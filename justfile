@@ -75,6 +75,18 @@ serve:
 serve-fixture:
     GB_DRAWS_FIXTURE_BEACONS=true uv run uvicorn --factory glassbowl_server.app:create_app --reload --app-dir server/src
 
+# Poll load test: simulated phones polling an event's version endpoint (docs/deployment.md)
+measure-poll *args:
+    PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.poll {{ args }}
+
+# Cache check: what Cloudflare does with the public version endpoint and immutable answers
+measure-cache *args:
+    PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.cache {{ args }}
+
+# Remote benchmark: import, freeze and a round of batches against real drand (needs GB_MEASURE_SESSION)
+measure-benchmark *args:
+    PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.benchmark {{ args }}
+
 # Run the server tests against the Docker database
 test-server *args:
     TEST_REQUIRE_DB=1 uv run pytest server/tests {{ args }}
