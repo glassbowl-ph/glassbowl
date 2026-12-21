@@ -1,0 +1,26 @@
+[package]
+name = "glassbowl-verify"
+version = "0.1.0"
+description = "Check a Glassbowl raffle's draws from its audit bundle and drand alone."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository = "https://github.com/glassbowl-ph/glassbowl"
+publish = false
+
+[lib]
+name = "glassbowl_verify"
+
+[[bin]]
+name = "glassbowl-verify"
+path = "src/main.rs"
+
+[dependencies]
+glassbowl-core = { path = "../glassbowl-core" }
+serde_json = "1"
+# Fetching beacons from drand's relays over rustls with ring: no OpenSSL or aws-lc (C) to build
+# for each release target. ureq's provider-free rustls feature is marked unstable; Cargo.lock pins it.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# Which characters are shown escaped, as Python's unicodedata.category does.
+unicode-general-category = "1"

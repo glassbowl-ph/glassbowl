@@ -1,6 +1,6 @@
 # Cargo workspace: the Rust core of glassbowl-draw/v1 (#66). See docs/packages.md.
 [workspace]
-members = ["crates/glassbowl-core"]
+members = ["crates/glassbowl-core", "crates/glassbowl-verify"]
 resolver = "3"
 
 [workspace.package]
