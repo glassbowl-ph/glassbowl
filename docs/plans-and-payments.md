@@ -50,7 +50,7 @@ Through Polar's hosted checkout, one-time. **Polar is the reseller and the merch
 
 ## Larger events
 
-There's no plan above the Event Pass in v1: custom plans were withdrawn ([#74](https://github.com/CPTimario/glassbowl/issues/74)) until a designed system replaces them ([#50](https://github.com/CPTimario/glassbowl/issues/50)). The pricing page shows "Larger events" as coming soon, with nothing to click, and a list over 3,000 entries is told the Event Pass is the largest plan for now, with no quote or contact offer.
+There's no plan above the Event Pass in v1: custom plans were withdrawn ([#74](https://github.com/glassbowl-ph/glassbowl/issues/74)) until a designed system replaces them ([#50](https://github.com/glassbowl-ph/glassbowl/issues/50)). The pricing page shows "Larger events" as coming soon, with nothing to click, and a list over 3,000 entries is told the Event Pass is the largest plan for now, with no quote or contact offer.
 
 The `CUSTOM` plan value and its limit enforcement stay (migration 0007), so #50 can decide whether to keep them; nothing in v1 puts an event on it. No route can change a plan, and event create and update refuse fields they don't know (422).
 

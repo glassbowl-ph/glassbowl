@@ -1,6 +1,6 @@
 # Deployment
 
-Glassbowl runs on free tiers, so the only fixed cost is the domain `glassbowl.app`. Nothing is deployed yet; [#28](https://github.com/CPTimario/glassbowl/issues/28) tracks it. This page describes the setup, what it asks of the code, and the steps to bring it up.
+Glassbowl runs on free tiers, so the only fixed cost is the domain `glassbowl.app`. It has been live since 19 December 2026 (`glassbowl.app` and `api.glassbowl.app`); [#28](https://github.com/glassbowl-ph/glassbowl/issues/28) tracks the measurements on the free tiers. This page describes the setup, what it asks of the code, and the steps to bring it up.
 
 Related: [Architecture](architecture.md) · [Configuration](configuration.md) · [Live updates](live-updates.md)
 

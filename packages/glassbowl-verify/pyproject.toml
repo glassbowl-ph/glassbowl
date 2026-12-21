@@ -8,7 +8,7 @@ dependencies = [
     # From the repository, so `pipx install` works without a package index, pinned to a commit so
     # an install doesn't drift with main; the workspace uses its own copy (tool.uv.sources).
     # glassbowl-draw/v1 never changes behaviour, so the pin only moves for a new algorithm version.
-    "glassbowl-draw @ git+https://github.com/CPTimario/glassbowl.git@a8fb6cd818a7e40d95ae5f47d9be544831c10cdc#subdirectory=packages/glassbowl-draw",
+    "glassbowl-draw @ git+https://github.com/glassbowl-ph/glassbowl.git@a8fb6cd818a7e40d95ae5f47d9be544831c10cdc#subdirectory=packages/glassbowl-draw",
 ]
 
 [project.scripts]

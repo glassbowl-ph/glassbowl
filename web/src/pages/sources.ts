@@ -1,6 +1,6 @@
 /** Where the public pages send people who want to check the method for themselves: the repo is
  * public, and drand is named as the source of the random number. */
-const REPO = 'https://github.com/CPTimario/glassbowl'
+const REPO = 'https://github.com/glassbowl-ph/glassbowl'
 
 export const SOURCES = {
   repo: REPO,
