@@ -83,6 +83,10 @@ measure-poll *args:
 measure-cache *args:
     PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.cache {{ args }}
 
+# Grant: put an unfrozen event on a plan without a payment, as the schema owner (needs GB_MEASURE_OWNER_DATABASE_URL)
+measure-grant *args:
+    PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.grant {{ args }}
+
 # Remote benchmark: import, freeze and a round of batches against real drand (needs GB_MEASURE_SESSION)
 measure-benchmark *args:
     PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.benchmark {{ args }}
