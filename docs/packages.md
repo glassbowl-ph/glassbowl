@@ -1,6 +1,6 @@
 # Packages
 
-The draw algorithm, `glassbowl-draw/v1`, is implemented in Python and TypeScript, and every implementation must produce the same bytes for the same input. A Rust core is being added to replace both (#66); until it does, Python is the reference. The command-line verifier checks a published event with the Python engine.
+The draw algorithm, `glassbowl-draw/v1`, is implemented in Python and TypeScript, and every implementation must produce the same bytes for the same input. A Rust core is being added to replace both (#66); until it does, Python is the reference. The command-line verifier is built from the Rust core; its Python version uses the Python engine until #109.
 
 Related: [Verification](verification.md) · [How a draw works](draws.md) · [Testing](testing.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
 
@@ -8,10 +8,11 @@ Related: [Verification](verification.md) · [How a draw works](draws.md) · [Tes
 |---|---|---|
 | [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python (`glassbowl_draw`) | The server; `glassbowl-verify` |
 | [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | The web app's audit page (Verify) |
-| [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line |
-| `crates/glassbowl-core` | Rust | Nothing yet: the server (#106), the audit page (#107) and the CLI (#108) move to it |
+| [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line, until #109 |
+| `crates/glassbowl-core` | Rust | The native `glassbowl-verify`; the server (#106) and the audit page (#107) move to it |
+| [`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
 
-All four, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
+All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
 
 ## glassbowl-draw (Python)
 
@@ -36,7 +37,7 @@ A port of the Python reference for the browser, with the same structure, so the 
 
 ## glassbowl-core (Rust)
 
-The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. Nothing uses it yet: the server, the audit page and the command-line verifier move to it in #106–#108.
+The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. The native `glassbowl-verify` uses it; the server and the audit page move to it in #106 and #107.
 
 | Module | Holds |
 |---|---|
@@ -52,15 +53,26 @@ The engine once more, as one core to build three ways later: a PyO3 extension fo
 
 ## glassbowl-verify
 
-Checks an event from its audit bundle and drand alone, with the same checks and verdict as the audit page's Verify button.
+Checks an event from its audit bundle and drand alone, with the same checks and verdict as the audit page's Verify button. It comes two ways, with the same arguments, words and exit codes: a native program built from the Rust core, downloaded from [GitHub Releases](https://github.com/glassbowl-ph/glassbowl/releases/latest), and the Python package, installed with `pipx` until #109.
 
 ```sh
-pipx install "git+https://github.com/glassbowl-ph/glassbowl.git#subdirectory=packages/glassbowl-verify"
 glassbowl-verify bundle.json                 # exit 0: checks out; 1: doesn't (says what and where); 2: couldn't finish
 glassbowl-verify bundle.json --event <uuid>  # it must be this event's
 glassbowl-verify bundle.json --offline       # check the bundle's own beacon signatures instead of asking drand
 glassbowl-verify bundle.json --json          # the verdict as JSON
 ```
+
+The native one (`crates/glassbowl-verify`) leaves judging to `glassbowl_core::verify` and holds what's left of the CLI:
+
+| Module | Holds |
+|---|---|
+| `args.rs` | The command line, read as the Python CLI's argparse reads it |
+| `words.rs`, `report.rs`, `safe.rs` | Each verdict code in the Python CLI's words, the text and `--json` verdicts, and terminal-safe text |
+| `relays.rs`, `beacons.rs` | Fetching beacons from drand's relays (rustls with ring, 5 s and 64 KiB per answer), four rounds at a time |
+
+`tests/python-cli.json` records what the Python CLI prints for a set of runs (written by `packages/glassbowl-verify/scripts/generate_cli_parity.py`, `just cli-parity`), and `tests/parity.rs` holds the native one to it byte for byte. `just check-cli-parity`, part of `check-rust`, fails if the Python output drifts. Releases are built by [dist](https://github.com/axodotdev/cargo-dist) (`dist-workspace.toml`, `.github/workflows/glassbowl-verify-release.yml`) when a `glassbowl-verify-v*` tag is pushed: archives for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows (x86_64), with SHA-256 checksums.
+
+The Python one:
 
 | Module | Holds |
 |---|---|

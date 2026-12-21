@@ -78,7 +78,8 @@ pub enum RaffleSetupError {
 impl fmt::Display for RaffleSetupError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DuplicateEntryId(id) => write!(f, "entry IDs must be unique: {id:?} repeats"),
+            // The reference's words (`raffle.py`, `raffle.ts`): verifiers print them as they are.
+            Self::DuplicateEntryId(_) => f.write_str("entry IDs must be unique"),
             Self::InvalidPrivateHash(id) => {
                 write!(
                     f,

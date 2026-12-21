@@ -1,0 +1,1452 @@
+{
+ "description": "What the Python glassbowl-verify prints and exits with, for each run the native one must match. Written by packages/glassbowl-verify/scripts/generate_cli_parity.py (just cli-parity).",
+ "runs": [
+  {
+   "name": "real",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: every random number fetched from drand and checked against its public key.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand down",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "down",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand down --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "down",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"bundle\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, relays forging",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "forged",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, relays forging --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "forged",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"bundle\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, relay serving another round",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "wrong-round",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, relay serving another round --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "wrong-round",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"bundle\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand answering once",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "first-only",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: random numbers from drand where it answered, the record's signed copies elsewhere.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand answering once --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "first-only",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"mixed\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, for another event",
+   "args": [
+    "-",
+    "--event",
+    "6b0d5f7e-0000-4000-8000-000000000000"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "stdout": "✗ Doesn't match: This record is for a different event from the one you named.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "real, for another event --json",
+   "args": [
+    "-",
+    "--event",
+    "6b0d5f7e-0000-4000-8000-000000000000",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is for a different event from the one you named.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry altered",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entry-altered.json"
+   },
+   "stdout": "✗ Doesn't match: Entry E-0005 doesn't match its fingerprint.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry altered --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entry-altered.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Entry E-0005 doesn't match its fingerprint.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry rehashed",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entry-rehashed.json"
+   },
+   "stdout": "✗ Doesn't match: The entry list doesn't match the fingerprint locked in before the draws: an entry was changed, added or removed.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry rehashed --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entry-rehashed.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The entry list doesn't match the fingerprint locked in before the draws: an entry was changed, added or removed.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit record altered",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/audit-record-altered.json"
+   },
+   "stdout": "✗ Doesn't match: Audit record 12 (draw.redraw) has been changed: its fingerprint doesn't match what it says.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit record altered --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/audit-record-altered.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Audit record 12 (draw.redraw) has been changed: its fingerprint doesn't match what it says.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "draw log altered",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/draw-log-altered.json"
+   },
+   "stdout": "✗ Doesn't match: Draw 1 in the draw log isn't the one in audit record 8.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "draw log altered --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/draw-log-altered.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Draw 1 in the draw log isn't the one in audit record 8.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "redraw rewritten",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/redraw-rewritten.json"
+   },
+   "stdout": "✗ Doesn't match: Round 2 · Batch 1: the published winners are E-0002, E-0044, E-0016; re-running the draw gives E-0054, E-0002, E-0016.\n  1st winner of the batch: published E-0002, re-run here E-0054.\n  Same entry list and random number (quicknet #34,874,715), different result, so the published winners don't follow from the draw.\n  Checked before that: Round 1 · Batch 1.\n  Up to audit record 17, fingerprint b5c9cec858204383c03b2659e31fe5349b4ceef42fc2bb18fa7e2689fedb3184.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "redraw rewritten --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/redraw-rewritten.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 2 \\u00b7 Batch 1: the published winners are E-0002, E-0044, E-0016; re-running the draw gives E-0054, E-0002, E-0016.\",\n  \"at\": 1,\n  \"difference\": {\n    \"label\": \"1st winner of the batch\",\n    \"published\": \"E-0002\",\n    \"rerun\": \"E-0054\",\n    \"note\": \"Same entry list and random number (quicknet #34,874,715), different result, so the published winners don't follow from the draw.\"\n  },\n  \"summary\": {\n    \"batches\": 1,\n    \"winners\": 5,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 1\n  },\n  \"upto\": 17,\n  \"head\": \"b5c9cec858204383c03b2659e31fe5349b4ceef42fc2bb18fa7e2689fedb3184\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\"\n  ]\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon forged",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-forged.json"
+   },
+   "stdout": "✗ Doesn't match: Round 2 · Batch 2: the random number used isn't drand's round 34874724.\n  Random number: published abababab…abab, re-run here ea39ddf5…43b6.\n  drand's round 34,874,724 is a different number, so this batch wasn't drawn with the random number it was locked in to.\n  Checked before that: Round 1 · Batch 1, Round 2 · Batch 1, Round 2 · Batch 2.\n  Up to audit record 17, fingerprint decb8b5d2e4da429892974a1fb44b965298c84b018cac3903a3b90972be19227.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon forged --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-forged.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 2 \\u00b7 Batch 2: the random number used isn't drand's round 34874724.\",\n  \"at\": 3,\n  \"difference\": {\n    \"label\": \"Random number\",\n    \"published\": \"abababab\\u2026abab\",\n    \"rerun\": \"ea39ddf5\\u202643b6\",\n    \"note\": \"drand's round 34,874,724 is a different number, so this batch wasn't drawn with the random number it was locked in to.\"\n  },\n  \"summary\": {\n    \"batches\": 3,\n    \"winners\": 8,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 3\n  },\n  \"upto\": 17,\n  \"head\": \"decb8b5d2e4da429892974a1fb44b965298c84b018cac3903a3b90972be19227\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "signature forged, drand down",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/signature-forged.json"
+   },
+   "drand": "down",
+   "stdout": "✗ Doesn't match: Round 1 · Batch 1: drand's round 34874710 couldn't be confirmed, and the record's copy isn't signed by drand.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "signature forged, drand down --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/signature-forged.json"
+   },
+   "drand": "down",
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 1 \\u00b7 Batch 1: drand's round 34874710 couldn't be confirmed, and the record's copy isn't signed by drand.\",\n  \"at\": 0,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "signature forged, drand up",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/signature-forged.json"
+   },
+   "stdout": "✗ Doesn't match: Round 1 · Batch 1: the record's copy of drand's signature for round 34874710 isn't drand's.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "signature forged, drand up --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/signature-forged.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 1 \\u00b7 Batch 1: the record's copy of drand's signature for round 34874710 isn't drand's.\",\n  \"at\": 0,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "another format",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/other-format.json"
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (something-else/v9).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "another format --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/other-format.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is in a format this tool can't check (something-else/v9).\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "ending at a commit",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/ending-at-commit.json"
+   },
+   "stdout": "✓ Checked: 4 batches, 8 winners, 1 redraw, 1 void.\n  Random numbers: every random number fetched from drand and checked against its public key.\n  Up to audit record 16, fingerprint 23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "ending at a commit --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/ending-at-commit.json"
+   },
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 8,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 3\n  },\n  \"upto\": 16,\n  \"head\": \"23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "extra batch",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/extra-batch.json"
+   },
+   "stdout": "✗ Doesn't match: The record lists 5 batches, but its draw log makes 4.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "extra batch --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/extra-batch.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The record lists 5 batches, but its draw log makes 4.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "missing batch",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/missing-batch.json"
+   },
+   "stdout": "✗ Doesn't match: The record lists 3 batches, but its draw log makes 4.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "missing batch --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/missing-batch.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The record lists 3 batches, but its draw log makes 4.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit cut short",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/audit-cut-short.json"
+   },
+   "stdout": "✗ Doesn't match: The record says it goes up to audit record 17, but it doesn't.\n  Up to audit record 17, fingerprint 23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit cut short --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/audit-cut-short.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The record says it goes up to audit record 17, but it doesn't.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "frozen twice",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/frozen-twice.json"
+   },
+   "stdout": "✗ Doesn't match: The audit log locks in the entry list more than once.\n  Up to audit record 18, fingerprint 11caa79c3fac51d7053c07e9a44bf3db9a47f4c35f737883eb52ae06d214e1c7.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "frozen twice --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/frozen-twice.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The audit log locks in the entry list more than once.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 18,\n  \"head\": \"11caa79c3fac51d7053c07e9a44bf3db9a47f4c35f737883eb52ae06d214e1c7\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "committed late",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/committed-late.json"
+   },
+   "stdout": "✗ Doesn't match: Round 1 · Batch 1 was locked in after drand's round 34874710 was already out, so its random number was known.\n  Up to audit record 17, fingerprint 8e012ac736a972d00102f8e67a1994c0f4fe8297f87e56d625443c5ed859107d.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "committed late --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/committed-late.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 1 \\u00b7 Batch 1 was locked in after drand's round 34874710 was already out, so its random number was known.\",\n  \"at\": 0,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"8e012ac736a972d00102f8e67a1994c0f4fe8297f87e56d625443c5ed859107d\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "malformed",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/malformed.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "malformed --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/malformed.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "real, first relay cut short",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "truncated",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: every random number fetched from drand and checked against its public key.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, first relay cut short --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "truncated",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "void reason missing",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/void-reason-missing.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "void reason missing --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/void-reason-missing.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon not an object",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-junk.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon not an object --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-junk.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entries missing",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entries-missing.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entries missing --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/entries-missing.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "number as boolean",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/number-as-boolean.json"
+   },
+   "stdout": "✗ Doesn't match: Audit record 8 breaks the draw rules (INVALID_EVENT): it couldn't have happened.\n  Up to audit record 17, fingerprint c7da5a2bcf356417369d1f84e71dd562c25c9543f6da009853575f71dd33786b.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "number as boolean --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/number-as-boolean.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Audit record 8 breaks the draw rules (INVALID_EVENT): it couldn't have happened.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"c7da5a2bcf356417369d1f84e71dd562c25c9543f6da009853575f71dd33786b\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "count as text",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/count-as-text.json"
+   },
+   "stdout": "✗ Doesn't match: The entry list isn't the one the audit log says was locked in.\n  Up to audit record 17, fingerprint c6ad48528e155abc3e70ce0b4c4daaf17e3428a1ed1e2fb3150a39e11e91b7b6.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "count as text --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/count-as-text.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"The entry list isn't the one the audit log says was locked in.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"c6ad48528e155abc3e70ce0b4c4daaf17e3428a1ed1e2fb3150a39e11e91b7b6\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "time without zone",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/time-without-zone.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint afde8528d46b33d566044342cd00c41c635884ab76b5f33573030838d492e3d3.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "time without zone --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/time-without-zone.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"afde8528d46b33d566044342cd00c41c635884ab76b5f33573030838d492e3d3\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "impossible time",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/time-impossible.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint 9fac4b490a084a4ce8525799081dfb05a808d227a7c9fd50358a52ba8643ea87.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "impossible time --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/time-impossible.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"9fac4b490a084a4ce8525799081dfb05a808d227a7c9fd50358a52ba8643ea87\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon copy missing",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-copy-missing.json"
+   },
+   "stdout": "✗ Doesn't match: Round 2 · Batch 1: the random number used isn't drand's round 34874715.\n  Random number: published 18d90970…0a8a, re-run here 18d90970…0a8a.\n  drand's round 34,874,715 is a different number, so this batch wasn't drawn with the random number it was locked in to.\n  Checked before that: Round 1 · Batch 1.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon copy missing --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/beacon-copy-missing.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"Round 2 \\u00b7 Batch 1: the random number used isn't drand's round 34874715.\",\n  \"at\": 1,\n  \"difference\": {\n    \"label\": \"Random number\",\n    \"published\": \"18d90970\\u20260a8a\",\n    \"rerun\": \"18d90970\\u20260a8a\",\n    \"note\": \"drand's round 34,874,715 is a different number, so this batch wasn't drawn with the random number it was locked in to.\"\n  },\n  \"summary\": {\n    \"batches\": 1,\n    \"winners\": 5,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 1\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"drand\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\"\n  ]\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand skipping the first",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "not-first",
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: random numbers from drand where it answered, the record's signed copies elsewhere.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "real, drand skipping the first --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "drand": "not-first",
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"mixed\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "number too large",
+   "args": [
+    "-"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/number-too-large.json"
+   },
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "number too large --json",
+   "args": [
+    "-",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/number-too-large.json"
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is incomplete or malformed: it can't be checked.\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit-cut-short.json offline",
+   "args": [
+    "vectors/bundles/audit-cut-short.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The record says it goes up to audit record 17, but it doesn't.\n  Up to audit record 17, fingerprint 23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "audit-record-altered.json offline",
+   "args": [
+    "vectors/bundles/audit-record-altered.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Audit record 12 (draw.redraw) has been changed: its fingerprint doesn't match what it says.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon-copy-missing.json offline",
+   "args": [
+    "vectors/bundles/beacon-copy-missing.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Round 2 · Batch 1: drand's round 34874715 couldn't be confirmed, and the record's copy isn't signed by drand.\n  Checked before that: Round 1 · Batch 1.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon-forged.json offline",
+   "args": [
+    "vectors/bundles/beacon-forged.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Round 2 · Batch 2: drand's round 34874724 couldn't be confirmed, and the record's copy isn't signed by drand.\n  Checked before that: Round 1 · Batch 1, Round 2 · Batch 1, Round 2 · Batch 2.\n  Up to audit record 17, fingerprint decb8b5d2e4da429892974a1fb44b965298c84b018cac3903a3b90972be19227.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "beacon-junk.json offline",
+   "args": [
+    "vectors/bundles/beacon-junk.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "committed-late.json offline",
+   "args": [
+    "vectors/bundles/committed-late.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Round 1 · Batch 1 was locked in after drand's round 34874710 was already out, so its random number was known.\n  Up to audit record 17, fingerprint 8e012ac736a972d00102f8e67a1994c0f4fe8297f87e56d625443c5ed859107d.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "count-as-text.json offline",
+   "args": [
+    "vectors/bundles/count-as-text.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The entry list isn't the one the audit log says was locked in.\n  Up to audit record 17, fingerprint c6ad48528e155abc3e70ce0b4c4daaf17e3428a1ed1e2fb3150a39e11e91b7b6.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "draw-log-altered.json offline",
+   "args": [
+    "vectors/bundles/draw-log-altered.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Draw 1 in the draw log isn't the one in audit record 8.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "ending-at-commit.json offline",
+   "args": [
+    "vectors/bundles/ending-at-commit.json",
+    "--offline"
+   ],
+   "stdout": "✓ Checked: 4 batches, 8 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 16, fingerprint 23dbba48c5a1f109d99349b24e6c5f405b00f7c989a2d4efd34a33ee46193e47.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "entries-missing.json offline",
+   "args": [
+    "vectors/bundles/entries-missing.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry-altered.json offline",
+   "args": [
+    "vectors/bundles/entry-altered.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Entry E-0005 doesn't match its fingerprint.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "entry-rehashed.json offline",
+   "args": [
+    "vectors/bundles/entry-rehashed.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The entry list doesn't match the fingerprint locked in before the draws: an entry was changed, added or removed.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "extra-batch.json offline",
+   "args": [
+    "vectors/bundles/extra-batch.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The record lists 5 batches, but its draw log makes 4.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "frozen-twice.json offline",
+   "args": [
+    "vectors/bundles/frozen-twice.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The audit log locks in the entry list more than once.\n  Up to audit record 18, fingerprint 11caa79c3fac51d7053c07e9a44bf3db9a47f4c35f737883eb52ae06d214e1c7.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "malformed.json offline",
+   "args": [
+    "vectors/bundles/malformed.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "missing-batch.json offline",
+   "args": [
+    "vectors/bundles/missing-batch.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: The record lists 3 batches, but its draw log makes 4.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "number-as-boolean.json offline",
+   "args": [
+    "vectors/bundles/number-as-boolean.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Audit record 8 breaks the draw rules (INVALID_EVENT): it couldn't have happened.\n  Up to audit record 17, fingerprint c7da5a2bcf356417369d1f84e71dd562c25c9543f6da009853575f71dd33786b.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "number-too-large.json offline",
+   "args": [
+    "vectors/bundles/number-too-large.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "other-format.json offline",
+   "args": [
+    "vectors/bundles/other-format.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (something-else/v9).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "real.json offline",
+   "args": [
+    "vectors/bundles/real.json",
+    "--offline"
+   ],
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "redraw-rewritten.json offline",
+   "args": [
+    "vectors/bundles/redraw-rewritten.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Round 2 · Batch 1: the published winners are E-0002, E-0044, E-0016; re-running the draw gives E-0054, E-0002, E-0016.\n  1st winner of the batch: published E-0002, re-run here E-0054.\n  Same entry list and random number (quicknet #34,874,715), different result, so the published winners don't follow from the draw.\n  Checked before that: Round 1 · Batch 1.\n  Up to audit record 17, fingerprint b5c9cec858204383c03b2659e31fe5349b4ceef42fc2bb18fa7e2689fedb3184.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "signature-forged.json offline",
+   "args": [
+    "vectors/bundles/signature-forged.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: Round 1 · Batch 1: drand's round 34874710 couldn't be confirmed, and the record's copy isn't signed by drand.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "time-impossible.json offline",
+   "args": [
+    "vectors/bundles/time-impossible.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint 9fac4b490a084a4ce8525799081dfb05a808d227a7c9fd50358a52ba8643ea87.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "time-without-zone.json offline",
+   "args": [
+    "vectors/bundles/time-without-zone.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint afde8528d46b33d566044342cd00c41c635884ab76b5f33573030838d492e3d3.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "void-reason-missing.json offline",
+   "args": [
+    "vectors/bundles/void-reason-missing.json",
+    "--offline"
+   ],
+   "stdout": "✗ Doesn't match: This record is incomplete or malformed: it can't be checked.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "real offline json",
+   "args": [
+    "vectors/bundles/real.json",
+    "--offline",
+    "--json"
+   ],
+   "stdout": "{\n  \"ok\": true,\n  \"inconclusive\": false,\n  \"problem\": null,\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 4,\n    \"winners\": 11,\n    \"redraws\": 1,\n    \"voids\": 1,\n    \"beacons\": 4\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"bundle\",\n  \"checked\": [\n    \"Round 1 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 1\",\n    \"Round 2 \\u00b7 Batch 2\",\n    \"Round 2 \\u00b7 Batch 2\"\n  ]\n}\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "byte-order mark",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "bom": true
+   },
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "not an object",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "text": "[1, 2]"
+   },
+   "stdout": "✗ Doesn't match: This isn't a record this tool can read.\n  Up to audit record 0, fingerprint none.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "not JSON",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "text": "{nope"
+   },
+   "stdout": "",
+   "exit": 1,
+   "stderr_prefix": "- isn't a bundle: "
+  },
+  {
+   "name": "event matches",
+   "args": [
+    "-",
+    "--offline",
+    "--event",
+    "59d43d94-8a85-44f9-bca5-42fceb198174"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json"
+   },
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "format missing",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"formatless\":1"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (None).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format true",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":true"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (True).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format number",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":12"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (12).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format fraction",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":1.5"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (1.5).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format exponent",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":1e20"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (1e+20).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format infinite",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":1e400"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (inf).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format list",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":[1,\"a\",null]"
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check ([1, 'a', None]).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format escapes",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":\"x\\u001b[2J\\u200b\\ue000\\u0378 \\u00b7\""
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (x\\x1b[2J\\u200b\\ue000\\u0378 ·).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format long",
+   "args": [
+    "-",
+    "--offline"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\""
+    ]
+   },
+   "stdout": "✗ Doesn't match: This record is in a format this tool can't check (yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy…\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "format escapes json",
+   "args": [
+    "-",
+    "--offline",
+    "--json"
+   ],
+   "stdin": {
+    "file": "vectors/bundles/real.json",
+    "replace": [
+     "\"format\":\"glassbowl-bundle/v1\"",
+     "\"format\":\"x\\u001b[2J\\u200b\\ue000\\u0378 \\u00b7\""
+    ]
+   },
+   "stdout": "{\n  \"ok\": false,\n  \"inconclusive\": false,\n  \"problem\": \"This record is in a format this tool can't check (x\\u001b[2J\\u200b\\ue000\\u0378 \\u00b7).\",\n  \"at\": null,\n  \"difference\": null,\n  \"summary\": {\n    \"batches\": 0,\n    \"winners\": 0,\n    \"redraws\": 0,\n    \"voids\": 0,\n    \"beacons\": 0\n  },\n  \"upto\": 17,\n  \"head\": \"ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8\",\n  \"beacons\": \"none\",\n  \"checked\": []\n}\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "usage: no arguments",
+   "args": [],
+   "stdout": "",
+   "exit": 2,
+   "stderr": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\nglassbowl-verify: error: the following arguments are required: bundle\n"
+  },
+  {
+   "name": "usage: two bundles",
+   "args": [
+    "a.json",
+    "b.json"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\nglassbowl-verify: error: unrecognized arguments: b.json\n"
+  },
+  {
+   "name": "usage: unknown option",
+   "args": [
+    "--bogus",
+    "x.json"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\nglassbowl-verify: error: unrecognized arguments: --bogus\n"
+  },
+  {
+   "name": "usage: event without a value",
+   "args": [
+    "x.json",
+    "--event"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\nglassbowl-verify: error: argument --event: expected one argument\n"
+  },
+  {
+   "name": "usage: explicit value on a flag",
+   "args": [
+    "--json=1",
+    "x.json"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\nglassbowl-verify: error: argument --json: ignored explicit argument '1'\n"
+  },
+  {
+   "name": "usage: help",
+   "args": [
+    "-h"
+   ],
+   "stdout": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\n\nCheck a Glassbowl raffle's draws from its audit bundle (the file the audit\npage's Download button saves) and drand alone.\n\npositional arguments:\n  bundle      the bundle file, or - to read it from standard input\n\noptions:\n  -h, --help  show this help message and exit\n  --event ID  the event ID it must be for (as in the audit page's address)\n  --offline   don't ask drand; check the bundle's copies of drand's signatures\n              instead\n  --json      print the verdict as JSON\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "usage: help anywhere",
+   "args": [
+    "x.json",
+    "--bogus",
+    "--help"
+   ],
+   "stdout": "usage: glassbowl-verify [-h] [--event ID] [--offline] [--json] bundle\n\nCheck a Glassbowl raffle's draws from its audit bundle (the file the audit\npage's Download button saves) and drand alone.\n\npositional arguments:\n  bundle      the bundle file, or - to read it from standard input\n\noptions:\n  -h, --help  show this help message and exit\n  --event ID  the event ID it must be for (as in the audit page's address)\n  --offline   don't ask drand; check the bundle's copies of drand's signatures\n              instead\n  --json      print the verdict as JSON\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "event with equals and a prefix",
+   "args": [
+    "--ev=nope",
+    "--off",
+    "vectors/bundles/real.json"
+   ],
+   "stdout": "✗ Doesn't match: This record is for a different event from the one you named.\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n",
+   "exit": 1,
+   "stderr": ""
+  },
+  {
+   "name": "after --",
+   "args": [
+    "--offline",
+    "--",
+    "vectors/bundles/real.json"
+   ],
+   "stdout": "✓ Checked: 4 batches, 11 winners, 1 redraw, 1 void.\n  Random numbers: the record's copies, signed by drand, checked (drand wasn't asked or didn't answer).\n  Up to audit record 17, fingerprint ef20aa824b83d8b299662c5a0ca76741fd2ecad4ccea18d7fd6e2e3615f0a7a8.\n  Compare that fingerprint with one shown at the event: a record cut short or rewritten afterwards would still check out on its own.\n",
+   "exit": 0,
+   "stderr": ""
+  },
+  {
+   "name": "missing file",
+   "args": [
+    "vectors/bundles/no-such.json"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr_prefix": "Can't read vectors/bundles/no-such.json: "
+  },
+  {
+   "name": "a directory",
+   "args": [
+    "vectors/bundles"
+   ],
+   "stdout": "",
+   "exit": 2,
+   "stderr_prefix": "Can't read vectors/bundles: "
+  },
+  {
+   "name": "not a bundle file",
+   "args": [
+    "vectors/README.md",
+    "--offline"
+   ],
+   "stdout": "",
+   "exit": 1,
+   "stderr_prefix": "vectors/README.md isn't a bundle: "
+  }
+ ]
+}

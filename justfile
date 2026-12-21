@@ -47,6 +47,7 @@ check-rust:
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
     just differential
+    just check-cli-parity
 
 # The Rust core against the Python reference on random raffles (a fresh seed each run, printed)
 differential count="1000" *args:
@@ -56,6 +57,14 @@ differential count="1000" *args:
     trap 'rm -f "$cases"' EXIT
     uv run python packages/glassbowl-draw/scripts/generate_differential.py --out "$cases" --count {{ count }} {{ args }}
     GLASSBOWL_DIFFERENTIAL_CASES="$cases" cargo test -p glassbowl-core --locked --test differential -- --ignored
+
+# Record what the Python glassbowl-verify prints for each run the native one must match
+cli-parity:
+    uv run python packages/glassbowl-verify/scripts/generate_cli_parity.py
+
+# Fail if the Python CLI's output has drifted from what the native CLI is tested against
+check-cli-parity: cli-parity
+    git diff --exit-code -- crates/glassbowl-verify/tests/python-cli.json
 
 # Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
 vectors:

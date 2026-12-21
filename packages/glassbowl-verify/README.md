@@ -10,6 +10,10 @@ Check a Glassbowl raffle's draws on your own machine, from the event's audit bun
 
 ## Install
 
+Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest): a single file built from the Glassbowl Rust core, with nothing else to install. It takes the same arguments and prints the same verdicts as this package; see [`crates/glassbowl-verify`](../../crates/glassbowl-verify/README.md).
+
+This Python package stays installable until it's retired (#109):
+
 ```sh
 pipx install "git+https://github.com/glassbowl-ph/glassbowl.git#subdirectory=packages/glassbowl-verify"
 ```
@@ -33,7 +37,7 @@ A bundle alone can't show that the log wasn't rewritten as a whole, or cut short
 
 ## Tests
 
-The cases in `vectors/bundles/` are real and tampered bundles, each with the verdict it must get. Both this tool and the audit page's verifier run them (`tests/test_verify.py`, `web/src/audit/cases.test.ts`). `vectors/schema/bundles/cases.schema.json` describes `cases.json`. Regenerate them with `just vectors`.
+The cases in `vectors/bundles/` are real and tampered bundles, each with the verdict it must get. This tool, the audit page's verifier and the Rust core run them (`tests/test_verify.py`, `web/src/audit/cases.test.ts`, `crates/glassbowl-core/tests/bundles.rs`). `scripts/generate_cli_parity.py` records what this CLI prints for the native one to match (`just cli-parity`). `vectors/schema/bundles/cases.schema.json` describes `cases.json`. Regenerate them with `just vectors`.
 
 ## License
 

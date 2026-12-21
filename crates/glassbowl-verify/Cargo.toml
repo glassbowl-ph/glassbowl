@@ -1,0 +1,34 @@
+[package]
+name = "glassbowl-verify"
+version = "0.1.0"
+description = "Check a Glassbowl raffle's draws from its audit bundle and drand alone."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository = "https://github.com/glassbowl-ph/glassbowl"
+publish = false
+
+[lib]
+name = "glassbowl_verify"
+
+[[bin]]
+name = "glassbowl-verify"
+path = "src/main.rs"
+
+[dependencies]
+glassbowl-core = { path = "../glassbowl-core" }
+# arbitrary_precision: numbers are printed and range-checked from their text, as the core reads them.
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+# Fetching beacons from drand's relays over rustls with ring: no OpenSSL or aws-lc (C) to build
+# for each release target. ureq's provider-free rustls feature is marked unstable; Cargo.lock pins it.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# Which characters are shown escaped, as Python's unicodedata.category does.
+unicode-general-category = "1"
+
+# Released by dist from glassbowl-verify-v* tags (dist-workspace.toml); publish = false keeps it off
+# crates.io, so it's named here.
+[package.metadata.dist]
+dist = true
+# Apache 2.0 asks for the NOTICE to travel with the program, next to LICENSE.
+include = ["NOTICE"]

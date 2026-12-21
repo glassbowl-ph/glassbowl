@@ -46,7 +46,7 @@ jobs:
           declare -A patterns=(
             [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/)'
             [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
-            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|vectors/|packages/glassbowl-draw/)'
+            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/|packages/glassbowl-draw/|packages/glassbowl-verify/)'
             [web]='^(web/|packages/glassbowl-draw-ts/|vectors/)'
             [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$)'
           )
@@ -123,8 +123,9 @@ jobs:
       - name: Check
         run: just check-draw-ts
 
-  # The Rust core (#66): vectors, unit tests, and the differential test against the Python
-  # reference, which is why it installs uv too.
+  # The Rust core and the native glassbowl-verify (#66): vectors, unit tests, and the tests
+  # against the Python reference (random raffles, the CLI run for run), which is why it installs
+  # uv too.
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -142,6 +143,9 @@ jobs:
         run: uv sync --locked
       - name: Check
         run: just check-rust
+      # The native glassbowl-verify as a download runs it, on the real bundle.
+      - name: Run glassbowl-verify
+        run: cargo run --locked -p glassbowl-verify -- --offline vectors/bundles/real.json
 
   web:
     needs: changes
