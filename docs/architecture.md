@@ -1,6 +1,6 @@
 # Architecture
 
-A monorepo with one API, one web app, and a draw algorithm implemented in Python and TypeScript, kept identical by shared test vectors.
+A monorepo with one API, one web app, and a draw algorithm implemented in Python and TypeScript, kept identical by shared test vectors, with a Rust core on its way to replacing both (#66).
 
 Related: [Overview](overview.md) · [Server](server.md) · [Web app](web.md) · [Packages](packages.md) · [Deployment](deployment.md)
 

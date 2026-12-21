@@ -12,7 +12,7 @@ Everything runs through `just` (recipes wrap uv and pnpm). `just check` is what 
 
 ```sh
 just sync              # install Python packages, dev tools and Node packages
-just check             # check-python + check-draw-ts + check-web
+just check             # check-python + check-draw-ts + check-rust + check-web
 just check-python      # ruff lint, format check, mypy (strict), pytest
 just fix               # apply ruff fixes and formatting
 just test -k name      # pytest with arguments (e.g. one test); just test-fast skips @pytest.mark.slow
@@ -21,6 +21,7 @@ just test-server       # server tests, failing (not skipping) without the databa
 just migrate && just serve   # the API on :8000
 just web               # the web app on :5173
 just vectors           # regenerate vectors/ (must leave them unchanged unless v1 is changing, which it never does)
+just check-rust        # rustfmt, clippy, the Rust core's tests, and `just differential` against the Python reference
 ```
 
 - Local settings come from `.env` (copy `.env.example`); `just` loads it into the environment.
@@ -33,6 +34,7 @@ just vectors           # regenerate vectors/ (must leave them unchanged unless v
 |---|---|
 | `packages/glassbowl-draw/` | The draw engine in Python (`glassbowl_draw`): pure functions, the drand client is its only I/O |
 | `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
+| `crates/glassbowl-core/` | The Rust core replacing both (#66); not used by anything yet. Python stays the reference until #109 |
 | `packages/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |
 | `vectors/` | Shared JSON test vectors (with JSON Schemas) both engines must pass byte for byte |
@@ -59,7 +61,7 @@ Routes (`api/`) → services (`services/`) → repositories (`repositories/`), S
 The algorithm is `glassbowl-draw/v1`. Anyone must be able to re-run a draw and get the same winners, so:
 
 - **Never change v1 behaviour.** Any change to output bytes for the same input is a new algorithm version, not a fix.
-- **Python and TypeScript move together.** A behaviour change lands with updated vectors in `vectors/`, and both implementations pass them.
+- **Python, TypeScript and Rust move together.** A behaviour change lands with updated vectors in `vectors/`, and every implementation passes them.
 - **Determinism only.** No clocks, no system randomness, no floats, no dict-order or locale dependence in anything that is hashed or sampled.
 - **Canonical JSON is RFC 8785 (JCS)**, values limited to strings, booleans and integers with |x| < 2^53. The encoder rejects anything else.
 - Keep seed derivation in its own function, separate from sampling.
