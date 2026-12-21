@@ -1,6 +1,7 @@
 {
   "name": "glassbowl-draw",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.0.1",
   "description": "The glassbowl-draw/v1 algorithm in TypeScript, for the browser verifier.",
   "type": "module",

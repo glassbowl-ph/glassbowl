@@ -3,6 +3,8 @@ name = "glassbowl-verify"
 version = "0.0.1"
 description = "Check a Glassbowl raffle's draws from its audit bundle and drand, on your own machine."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = [
     # From the repository, so `pipx install` works without a package index, pinned to a commit so

@@ -34,3 +34,7 @@ A bundle alone can't show that the log wasn't rewritten as a whole, or cut short
 ## Tests
 
 The cases in `vectors/bundles/` are real and tampered bundles, each with the verdict it must get. Both this tool and the audit page's verifier run them (`tests/test_verify.py`, `web/src/audit/cases.test.ts`). `vectors/schema/bundles/cases.schema.json` describes `cases.json`. Regenerate them with `just vectors`.
+
+## License
+
+Apache License 2.0: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The rest of the Glassbowl repository is licensed differently: see its [root `LICENSE`](../../LICENSE).
