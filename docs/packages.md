@@ -36,7 +36,7 @@ A port of the Python reference for the browser, with the same structure, so the 
 
 ## glassbowl-core (Rust)
 
-The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. The bundle verifier comes next (#105).
+The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. Nothing uses it yet: the server, the audit page and the command-line verifier move to it in #106–#108.
 
 | Module | Holds |
 |---|---|
@@ -44,10 +44,11 @@ The engine once more, as one core to build three ways later: a PyO3 extension fo
 | `merkle.rs` | Leaf hashes and the pool root (RFC 9162 style) |
 | `seed.rs`, `sampling.rs` | Seed derivation (kept apart from sampling), the HMAC stream and unbiased sampling |
 | `raffle/` | Events and their strict JSON form, batches and commitments, and `replay_json` over an event log |
-| `drand.rs` | Verifying a quicknet beacon against the pinned key (no fetching) |
+| `drand.rs` | Verifying a quicknet beacon against the pinned key, and reading a relay's answer (no fetching) |
+| `verify/` | The bundle verifier (`glassbowl_verify`'s `verify.py` and `shape.py`): `prepare`, then the host fetches the rounds it lists into `GenuineBeacons`, then `finish`. Findings are verdict codes ([Verification](verification.md#verdict-codes)) |
 
 - Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps its digits as written: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as in the Python reference. Cargo turns that feature on for every crate that links the core, so the hosts that will (#106–#108) must not rely on serde_json's default number handling.
-- Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds), and `tests/differential.rs`, which replays 1,000 random raffles written by `packages/glassbowl-draw/scripts/generate_differential.py` and must match the Python reference byte for byte (`just differential`, a fresh seed each run).
+- Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds, relay answers), `tests/bundles.rs` (every case in `vectors/bundles/`, with each failing case's code), and `tests/differential.rs`, which replays 1,000 random raffles written by `packages/glassbowl-draw/scripts/generate_differential.py` and must match the Python reference byte for byte (`just differential`, a fresh seed each run).
 
 ## glassbowl-verify
 

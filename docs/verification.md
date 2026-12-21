@@ -55,7 +55,51 @@ Beyond the live views:
 - **`glassbowl-verify`** ([`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish.
 - **Your own:** [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is precise enough to write one, and [`vectors/`](../vectors/README.md) holds the test vectors every implementation must reproduce byte for byte.
 
-The two verifiers are kept in agreement by `vectors/bundles/`: a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get. Both run every case.
+The two verifiers are kept in agreement by `vectors/bundles/`: a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get. Both run every case, and so does the Rust core's verifier (`crates/glassbowl-core/src/verify/`), which will replace both (#107, #108).
+
+### Verdict codes
+
+The Rust core's verifier returns each finding as a code with the data needed to word it, so every surface judges a bundle the same way and words it its own way. It checks in the order below and stops at the first finding. Codes marked *batch* also carry the batch's index in the bundle (`at`), its `round` and `batch` number, and the `beaconRound` it was locked in to. "Inconclusive" (the check couldn't finish for a reason that says nothing about the draws, such as a file that can't be read or an error on the device) is never a code: the host decides it.
+
+| Code | What it means | Data |
+|---|---|---|
+| `NOT_A_BUNDLE` | Not JSON (including text JSON can't carry, such as lone surrogates or `NaN`, and JSON nested more than 128 levels deep), or not a JSON object | `reason` |
+| `UNKNOWN_FORMAT` | `format` isn't `glassbowl-bundle/v1`, or `algorithm` isn't `glassbowl-draw/v1` | `format` |
+| `MALFORMED` | A field the checks read is missing or of the wrong type: integers are never booleans or fractions, times are UTC (`YYYY-MM-DDTHH:MM:SS[.ffffff]Z`) and real dates | |
+| `WRONG_EVENT` | The bundle is for another event than the one named | `named`, `event`, `raffleId` |
+| `EVENT_MISMATCH` | The draws (`raffleId`) are for another event than the audit log (`event`) | `event`, `raffleId` |
+| `AUDIT_RECORD_MISSING` | The log skips a record | `position`, `seq` |
+| `AUDIT_LINK_BROKEN` | A record doesn't link to the one before it | `position` |
+| `AUDIT_VALUE_INVALID` | A record holds values canonical JSON refuses (a fraction, a `null`) | `position`, `type` |
+| `AUDIT_RECORD_ALTERED` | A record's hash doesn't match what it says | `position`, `type`, `expected`, `actual` |
+| `AUDIT_UPTO_MISMATCH` | The log doesn't end at the record `upto` names | `upto`, `last` |
+| `ENTRIES_FROZEN_TWICE` | The entry list is locked in more than once | |
+| `ENTRIES_MISSING` | There were draws but the bundle has no locked-in entry list | |
+| `ENTRIES_FROZEN_AFTER_DRAW` | The entry list was locked in after the first draw | |
+| `ENTRIES_NOT_AS_FROZEN` | The entry count or pool root isn't the one the log locked in | |
+| `ENTRY_INVALID` | An entry's private hash isn't 64 lowercase hex characters | `entryId` |
+| `ENTRY_ALTERED` | An entry doesn't match its leaf hash | `entryId`, `expected`, `actual` |
+| `POOL_ROOT_MISMATCH` | The entries don't make the pool root locked in before the draws | `expected`, `actual` |
+| `DRAW_LOG_LENGTH` | The draw log and the audit log list a different number of draws | `audit`, `draws` |
+| `DRAW_LOG_ALTERED` | A draw in the draw log isn't the one in its audit record | `draw`, `seq` |
+| `DRAW_RULES_BROKEN` | An audit record breaks a draw rule; `rule` is the algorithm's error code (spec §9) | `seq`, `rule` |
+| `REPLAY_FAILED` | The draws can't be replayed at all (the entry list can't be set up) | `message` |
+| `BATCH_COUNT_MISMATCH` | The bundle publishes a different number of batches than the draws make | `published`, `replayed` |
+| `COMMITMENT_MISMATCH` | *batch:* the published commitment isn't the replayed one | |
+| `COMMIT_NOT_LOGGED` | *batch:* the audit log locked in something else | |
+| `COMMITTED_LATE` | *batch:* locked in after its drand round was out | |
+| `STATUS_MISMATCH` | *batch:* the published status isn't the replayed one | `published`, `replayed` |
+| `WINNERS_MISMATCH` | *batch:* the published winners aren't the replayed ones; `position` (from 1) is the first that differs | `position`, `published`, `replayed` |
+| `REDRAWS_MISMATCH` | *batch:* its redraws or void aren't the ones in the audit log | |
+| `REVEALED_EARLY` | *batch:* revealed more than 5 seconds before its drand round | |
+| `BEACON_COPY_WRONG_ROUND` | *batch:* the bundle's copy of drand's beacon is for another round | `copyRound` |
+| `BEACON_SIGNATURE_NOT_DRANDS` | *batch:* the bundle's copy of the signature isn't the one drand's relays serve | |
+| `BEACON_UNCONFIRMED` | *batch:* no relay served the round and the bundle's copy isn't signed by drand | |
+| `RANDOMNESS_MISMATCH` | *batch:* the random number used, or the bundle's copy of it, isn't drand's | `used`, `drand` |
+
+The verifier needs no network. It checks in two steps: everything up to the batches, which lists the drand rounds to fetch, then the batches. In between, the host asks drand's relays for those rounds (in its own order, stopping when drand is out of reach) and passes each relay's raw answer in. The verifier believes an answer only if its signature verifies, so a relay can withhold a beacon but never forge one. A round no relay serves is checked against the bundle's signed copy instead, and the verdict says where each random number was confirmed: `drand`, `bundle`, `mixed` or `none`.
+
+`vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, while the Python and TypeScript verifiers report findings in words. They also read JSON more loosely: Python's `json` takes `NaN` and lone surrogates, and both take deeper nesting, so a bundle with those in a field no check reads can pass there and be `NOT_A_BUNDLE` here. The Rust core refuses where they accept, never the other way round; the command-line verifier settles which it reports when it moves to the core (#108).
 
 ## The algorithm contract
 

@@ -52,6 +52,29 @@ pub fn decode_hash(text: &str) -> Option<[u8; 32]> {
     decode(text)?.try_into().ok()
 }
 
+/// Bytes from hex as Python's `bytes.fromhex` reads it: either case, and ASCII whitespace allowed
+/// between bytes but not inside one. For values a verifier compares or checks exactly as the
+/// Python reference does (a beacon's signature and randomness); the algorithm itself only ever
+/// takes lowercase hex ([`decode`]).
+pub fn decode_loose(text: &str) -> Option<Vec<u8>> {
+    let is_space = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c);
+    let nibble = |b: u8| (b as char).to_digit(16).map(|d| d as u8);
+    let mut out = Vec::with_capacity(text.len() / 2);
+    let raw = text.as_bytes();
+    let mut i = 0;
+    while i < raw.len() {
+        if is_space(raw[i]) {
+            i += 1;
+            continue;
+        }
+        let high = nibble(raw[i])?;
+        let low = nibble(*raw.get(i + 1)?)?;
+        out.push((high << 4) | low);
+        i += 2;
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +92,14 @@ mod tests {
         assert_eq!(decode("zz"), None);
         assert_eq!(decode_hash(&"ab".repeat(31)), None);
         assert!(decode_hash(&"ab".repeat(32)).is_some());
+    }
+
+    #[test]
+    fn loose_hex_reads_as_python_bytes_fromhex() {
+        assert_eq!(decode_loose(" ab\tCD\n"), Some(vec![0xab, 0xcd]));
+        assert_eq!(decode_loose(""), Some(vec![]));
+        assert_eq!(decode_loose("a b"), None);
+        assert_eq!(decode_loose("abc"), None);
+        assert_eq!(decode_loose("zz"), None);
     }
 }

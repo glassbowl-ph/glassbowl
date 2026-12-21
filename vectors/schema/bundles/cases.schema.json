@@ -29,11 +29,21 @@
             "type": ["integer", "null"],
             "minimum": 0
           },
+          "code": {
+            "description": "The verdict code of the first difference (docs/verification.md), on every case that fails conclusively. Asserted by the Rust core; the Python and TypeScript verifiers report it in words.",
+            "enum": ["NOT_A_BUNDLE", "UNKNOWN_FORMAT", "MALFORMED", "WRONG_EVENT", "EVENT_MISMATCH", "AUDIT_RECORD_MISSING", "AUDIT_LINK_BROKEN", "AUDIT_VALUE_INVALID", "AUDIT_RECORD_ALTERED", "AUDIT_UPTO_MISMATCH", "ENTRIES_FROZEN_TWICE", "ENTRIES_MISSING", "ENTRIES_FROZEN_AFTER_DRAW", "ENTRIES_NOT_AS_FROZEN", "ENTRY_INVALID", "ENTRY_ALTERED", "POOL_ROOT_MISMATCH", "DRAW_LOG_LENGTH", "DRAW_LOG_ALTERED", "DRAW_RULES_BROKEN", "REPLAY_FAILED", "BATCH_COUNT_MISMATCH", "COMMITMENT_MISMATCH", "COMMIT_NOT_LOGGED", "COMMITTED_LATE", "STATUS_MISMATCH", "WINNERS_MISMATCH", "REDRAWS_MISMATCH", "REVEALED_EARLY", "BEACON_COPY_WRONG_ROUND", "BEACON_SIGNATURE_NOT_DRANDS", "BEACON_UNCONFIRMED", "RANDOMNESS_MISMATCH"]
+          },
           "beacons": { "enum": ["drand", "bundle", "mixed", "none"] },
           "event": { "type": "string" }
         },
         "if": { "properties": { "ok": { "const": true } } },
-        "then": { "properties": { "inconclusive": { "const": false }, "at": { "const": null } } }
+        "then": {
+          "properties": { "inconclusive": { "const": false }, "at": { "const": null } },
+          "not": { "required": ["code"] }
+        },
+        "else": {
+          "anyOf": [{ "properties": { "inconclusive": { "const": true } } }, { "required": ["code"] }]
+        }
       }
     }
   }
