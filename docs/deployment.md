@@ -42,8 +42,8 @@ flowchart LR
 
 ## Deploying
 
-- **API:** Render deploys each commit to `main` once its GitHub checks (CI) pass (`autoDeployTrigger: checksPass` in `render.yaml`), so a commit that fails them never ships. The image migrates, then serves.
-- **Web app:** Cloudflare Pages' Git integration builds `main` (production) and pull requests (previews, which can't sign in: `*.pages.dev` is cross-site to the API).
+- **API:** Render deploys each commit to `main` once its GitHub checks (CI) pass (`autoDeployTrigger: checksPass` in `render.yaml`), so a commit that fails them never ships. Its `buildFilter` deploys only commits that change what the image is built from (`server/`, the two Python packages, `pyproject.toml`, `uv.lock`, `.dockerignore`; tests and markdown aside), so a docs or web-only merge doesn't restart the API. A change to `render.yaml`, a manual deploy or a settings change always deploys. The image migrates, then serves.
+- **Web app:** Cloudflare Pages' Git integration builds `main` (production) and pull requests (previews, which can't sign in: `*.pages.dev` is cross-site to the API). Its build watch paths (Settings → Builds → Build watch paths, a dashboard setting with no file in the repository) include only `web/*`, `packages/glassbowl-draw-ts/*`, `package.json` and `pnpm-*`, so other changes don't rebuild the site.
 - **Keep-alive Worker:** deployed by hand with Wrangler when `deploy/keepalive/` changes.
 
 ## Production setup, once
