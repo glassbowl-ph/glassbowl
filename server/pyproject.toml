@@ -3,6 +3,8 @@ name = "glassbowl-server"
 version = "0.0.1"
 description = "The Glassbowl API: events, draws and the audit log."
 readme = "README.md"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",

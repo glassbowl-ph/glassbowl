@@ -3,15 +3,15 @@ import type { ReactNode } from 'react'
 import { PoolBand } from '../../components/PoolMotif'
 import { PublicFooter, PublicNav } from '../PublicNav'
 import '../PublicNav.css'
-import { LAST_UPDATED } from './operator'
 import './Legal.css'
 
 /** The frame of a legal page (privacy, terms, data processing terms): public and static, so it
  * never wakes the API. */
-export function LegalPage({ eyebrow, title, lead, children }: {
+export function LegalPage({ eyebrow, title, lead, updated, children }: {
   eyebrow: string
   title: string
   lead: ReactNode
+  updated: string
   children: ReactNode
 }) {
   return (
@@ -22,7 +22,7 @@ export function LegalPage({ eyebrow, title, lead, children }: {
           <p className="legal__eyebrow">{eyebrow}</p>
           <h1 className="legal__headline">{title}</h1>
           <p className="legal__lead">{lead}</p>
-          <p className="legal__updated">Last updated {LAST_UPDATED}</p>
+          <p className="legal__updated">Last updated {updated}</p>
         </header>
         <div className="legal__body">{children}</div>
       </main>

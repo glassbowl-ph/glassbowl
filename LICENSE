@@ -1,0 +1,22 @@
+Glassbowl
+Copyright (c) 2026 Christopher Timario
+
+This repository is under two licences, by directory.
+
+Open source, under the Apache License, Version 2.0 (each directory has the full text in its own
+LICENSE file, and a NOTICE):
+
+  spec/                        the glassbowl-draw/v1 algorithm specification
+  vectors/                     the shared test vectors and their JSON Schemas
+  packages/glassbowl-draw/     the algorithm in Python
+  packages/glassbowl-draw-ts/  the algorithm in TypeScript, for the browser verifier
+  packages/glassbowl-verify/   the command-line verifier
+
+These are the parts anyone needs to check a Glassbowl draw or build their own verifier.
+
+Everything else, the Glassbowl service itself (server/, web/, deploy/ and the files at the root
+of the repository), is not licensed for reuse. All rights reserved. Its source is public so that
+anyone can read how the service works and check its draws; no licence is granted to copy, modify,
+distribute or run it, in whole or in part, except as the law allows without one.
+
+Neither licence covers the Glassbowl name or logo.

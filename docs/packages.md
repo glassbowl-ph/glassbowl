@@ -10,6 +10,8 @@ Related: [Verification](verification.md) · [How a draw works](draws.md) · [Tes
 | [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | The web app's audit page (Verify) |
 | [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line |
 
+All three, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
+
 ## glassbowl-draw (Python)
 
 The reference implementation: canonical JSON, the pool's Merkle root, commitments, seed derivation, the HMAC stream, unbiased sampling, full raffle replay and drand beacon verification. Pure functions; the drand client is its only I/O.

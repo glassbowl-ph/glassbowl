@@ -1,6 +1,7 @@
 {
   "name": "glassbowl",
   "private": true,
+  "license": "UNLICENSED",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=24"

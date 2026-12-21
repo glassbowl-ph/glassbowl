@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 
 import { CONTACT } from '../../setup/plan'
 import { LegalPage, Section } from './LegalPage'
-import { OPERATOR } from './operator'
+import { LAST_UPDATED, OPERATOR } from './operator'
 import { SUBPROCESSORS } from './subprocessors'
 
 const mail = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
@@ -13,6 +13,7 @@ export function Dpa() {
   return (
     <LegalPage
       eyebrow="Data processing"
+      updated={LAST_UPDATED.dpa}
       title="Data processing terms"
       lead={
         <>

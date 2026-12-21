@@ -11,3 +11,7 @@ just check-draw-ts   # lint, type check and the vector tests
 ```
 
 Parse event logs with `parseJson`, not `JSON.parse`: it keeps `1.0` or `1e2` from passing as integers, which the Python reference rejects. It needs `JSON.parse` source text access (Node 22+, Chrome 114+, Firefox 135+, Safari 18.4+) and throws where that's missing.
+
+## License
+
+Apache License 2.0: see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). The rest of the Glassbowl repository is licensed differently: see its [root `LICENSE`](../../LICENSE).

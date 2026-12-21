@@ -4,7 +4,7 @@ import { CONTACT, EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES, FREE_LIVE_
 import { ExternalLink } from '../ExternalLink'
 import { SOURCES } from '../sources'
 import { LegalPage, Section } from './LegalPage'
-import { OPERATOR } from './operator'
+import { LAST_UPDATED, OPERATOR } from './operator'
 
 const count = (n: number) => n.toLocaleString('en-US')
 const mail = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
@@ -15,6 +15,7 @@ export function Terms() {
   return (
     <LegalPage
       eyebrow="Terms"
+      updated={LAST_UPDATED.terms}
       title="Terms of use"
       lead="The rules for using Glassbowl. By creating an account or running a draw, you agree to them."
     >
@@ -113,8 +114,10 @@ export function Terms() {
       <Section id="code" title="The code">
         <p>
           Glassbowl’s source code is public on <ExternalLink href={SOURCES.repo}>GitHub</ExternalLink>, so anyone can
-          read how it works and check a draw with it. Making it public doesn’t grant a licence to reuse it beyond that.
-          The Glassbowl name and logo are ours.
+          read how it works and check a draw with it. The parts for checking draws are open source under the Apache
+          License 2.0, so anyone can use them, change them and build their own checker: the algorithm’s specification,
+          its test vectors, its Python and TypeScript implementations and the command-line verifier. The rest, the
+          service itself, is public to read but not licensed for reuse. The Glassbowl name and logo are ours.
         </p>
       </Section>
 

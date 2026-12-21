@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { CONTACT } from '../../setup/plan'
 import { ExternalLink } from '../ExternalLink'
 import { LegalPage, Section } from './LegalPage'
-import { OPERATOR } from './operator'
+import { LAST_UPDATED, OPERATOR } from './operator'
 import { SUBPROCESSORS } from './subprocessors'
 
 const mail = <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
@@ -14,6 +14,7 @@ export function Privacy() {
   return (
     <LegalPage
       eyebrow="Privacy"
+      updated={LAST_UPDATED.privacy}
       title="Privacy notice"
       lead="What Glassbowl keeps about you, why, for how long, and what you can do about it."
     >
