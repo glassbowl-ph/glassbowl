@@ -1,0 +1,5 @@
+# The Rust version CI uses (rustup reads this). Homebrew's cargo ignores it: keep it at the same
+# version, or install rustup (docs/development.md).
+[toolchain]
+channel = "1.98.1"
+components = ["rustfmt", "clippy"]

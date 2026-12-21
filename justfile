@@ -10,8 +10,8 @@ sync:
     uv sync
     pnpm install --frozen-lockfile
 
-# Everything CI runs: the Python checks, the TypeScript draw engine's and the web app's
-check: check-python check-draw-ts check-web
+# Everything CI runs: the Python checks, the TypeScript draw engine's, the Rust core's and the web app's
+check: check-python check-draw-ts check-rust check-web
 
 # Lint, formatting, types and tests for the Python packages and the server
 check-python: lint format-check typecheck test
@@ -40,6 +40,12 @@ test *args:
 # Lint, type check and test the TypeScript draw engine, which must pass every file in vectors/
 check-draw-ts:
     cd packages/glassbowl-draw-ts && pnpm lint && pnpm typecheck && pnpm test
+
+# Format check, lint (warnings are errors) and test the Rust core, which must pass every file in vectors/
+check-rust:
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+    cargo test --workspace --locked
 
 # Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
 vectors:
