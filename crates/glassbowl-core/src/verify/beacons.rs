@@ -26,6 +26,12 @@ impl GenuineBeacons {
         Ok(())
     }
 
+    /// Keep every beacon `other` holds (all genuine: that's the only way in), as a host does
+    /// when it checks rounds on several threads.
+    pub fn extend(&mut self, other: GenuineBeacons) {
+        self.by_round.extend(other.by_round);
+    }
+
     pub fn get(&self, round: u64) -> Option<&Beacon> {
         self.by_round.get(&round)
     }
