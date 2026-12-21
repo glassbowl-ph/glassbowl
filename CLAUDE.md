@@ -21,7 +21,8 @@ just test-server       # server tests, failing (not skipping) without the databa
 just migrate && just serve   # the API on :8000
 just web               # the web app on :5173
 just vectors           # regenerate vectors/ (must leave them unchanged unless v1 is changing, which it never does)
-just check-rust        # rustfmt, clippy, the Rust core's tests, and `just differential` against the Python reference
+just check-rust        # rustfmt, clippy, the Rust tests, `just differential` and `just check-cli-parity` against the Python reference
+just cli-parity        # re-record what the Python CLI prints, for the native CLI's parity test
 ```
 
 - Local settings come from `.env` (copy `.env.example`); `just` loads it into the environment.
@@ -34,8 +35,9 @@ just check-rust        # rustfmt, clippy, the Rust core's tests, and `just diffe
 |---|---|
 | `packages/glassbowl-draw/` | The draw engine in Python (`glassbowl_draw`): pure functions, the drand client is its only I/O |
 | `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
-| `crates/glassbowl-core/` | The Rust core replacing both (#66); not used by anything yet. Python stays the reference until #109 |
-| `packages/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier |
+| `crates/glassbowl-core/` | The Rust core replacing both (#66); only the native CLI uses it yet. Python stays the reference until #109 |
+| `crates/glassbowl-verify/` | The native `glassbowl-verify`, released from `glassbowl-verify-v*` tags with dist; matches the Python CLI byte for byte (`tests/python-cli.json`) |
+| `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |
 | `vectors/` | Shared JSON test vectors (with JSON Schemas) every engine must pass byte for byte |
 | `server/` | FastAPI app `glassbowl_server`, Alembic migrations, tests |

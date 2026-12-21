@@ -10,7 +10,9 @@ LICENSE file, and a NOTICE):
   vectors/                     the shared test vectors and their JSON Schemas
   packages/glassbowl-draw/     the algorithm in Python
   packages/glassbowl-draw-ts/  the algorithm in TypeScript, for the browser verifier
-  packages/glassbowl-verify/   the command-line verifier
+  packages/glassbowl-verify/   the command-line verifier in Python
+  crates/glassbowl-core/       the algorithm in Rust
+  crates/glassbowl-verify/     the command-line verifier, built from the Rust core
 
 These are the parts anyone needs to check a Glassbowl draw or build their own verifier.
 

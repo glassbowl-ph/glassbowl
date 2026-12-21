@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - **The API** owns all state. Postgres holds events, entry lists, rounds and the audit log; the in-process **resolver** reveals batches when their beacon is due.
-- **The draw engine** is a library, not a service: the API imports the Python one, the audit page the TypeScript one, `glassbowl-verify` the Python one. All three replay the same draw log to the same result.
+- **The draw engine** is a library, not a service: the API imports the Python one, the audit page the TypeScript one, the native `glassbowl-verify` the Rust core (its Python version the Python one). All of them replay the same draw log to the same result.
 - **The web app** is a static build. The console follows the API's event stream; the presenter and audit page read only the public, cacheable views, so they show exactly what's public.
 
 ## Repository layout
@@ -46,7 +46,8 @@ flowchart LR
 |---|---|
 | `packages/glassbowl-draw/` | The draw engine in Python (`glassbowl_draw`) |
 | `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
-| `packages/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier |
+| `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
+| `crates/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier, built from the Rust core |
 | `spec/` | The `glassbowl-draw/v1` specification, a contract for third-party verifiers |
 | `vectors/` | Shared JSON test vectors and their schemas; real and tampered audit bundles |
 | `server/` | The API (`glassbowl_server`), its Alembic migrations, Dockerfile and tests |

@@ -11,7 +11,8 @@ Related: [Development](development.md) · [Conventions](conventions.md) · [Pack
 | Python draw engine | `packages/glassbowl-draw/tests`, including the shared vectors and slow statistical tests | `just test packages/glassbowl-draw` |
 | Command-line verifier | `packages/glassbowl-verify/tests`, including every case in `vectors/bundles/` | `just test packages/glassbowl-verify` |
 | TypeScript draw engine | vitest, against every file in `vectors/` | `just check-draw-ts` |
-| Rust core | `crates/glassbowl-core`: unit tests, every file in `vectors/`, drand fixtures, and the differential test against the Python reference | `just check-rust` |
+| Rust core | `crates/glassbowl-core`: unit tests, every file in `vectors/` and `vectors/bundles/`, drand fixtures, and the differential test against the Python reference | `just check-rust` |
+| Native command-line verifier | `crates/glassbowl-verify`: unit tests, and 118 runs matched byte for byte against the Python CLI (`tests/python-cli.json`) | `just check-rust` |
 | Server | `server/tests` (pytest); most need Postgres | `just test-server` |
 | Web app | vitest with jsdom, next to the code they test | `just check-web` |
 
@@ -21,7 +22,7 @@ Related: [Development](development.md) · [Conventions](conventions.md) · [Pack
 
 The vectors are fixed cases. `just differential` adds random ones: the Python reference replays 1,000 random raffles (many rounds, redraws, voids and broken events) and 500 canonical values, and the Rust core must give the same bytes. Each run uses a new seed, printed first, so coverage grows over time; `just differential 1000 --seed N` repeats a run.
 
-`vectors/bundles/` holds a real audit bundle and tampered copies, each with the verdict it must get. Both verifiers, the web app's Verify button and `glassbowl-verify`, run every case.
+`vectors/bundles/` holds a real audit bundle and tampered copies, each with the verdict it must get. The web app's Verify button, the Python `glassbowl-verify` and the Rust core all run every case.
 
 ## Server tests
 
