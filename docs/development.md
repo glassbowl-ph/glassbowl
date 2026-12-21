@@ -9,6 +9,7 @@ Related: [Testing](testing.md) · [Configuration](configuration.md) · [Architec
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 if you don't have it)
 - [just](https://just.systems)
 - Node 24 with [pnpm](https://pnpm.io): `corepack enable` gives you the version `web/package.json` asks for
+- Rust, for the Rust core: [rustup](https://rustup.rs) installs the version `rust-toolchain.toml` pins. Another install (Homebrew, say) works when it's the same version; if it's newer, clippy may warn about things CI doesn't, and CI decides
 - Docker, for Postgres
 
 ## First run
@@ -34,9 +35,11 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 |---|---|
 | `just` | List every recipe |
 | `just sync` | Install the Python packages and dev tools into `.venv`, and the Node packages |
-| `just check` | Everything CI runs: `check-python`, `check-draw-ts`, `check-web` |
+| `just check` | Everything CI runs: `check-python`, `check-draw-ts`, `check-rust`, `check-web` |
 | `just check-python` | Ruff lint, format check, mypy (strict), pytest |
 | `just check-draw-ts` | Lint, type check and vector tests of the TypeScript draw engine |
+| `just check-rust` | rustfmt, clippy (warnings are errors), the Rust core's tests and `just differential` |
+| `just differential` | The Rust core against the Python reference on 1,000 random raffles; `just differential 5000 --seed N` to reproduce or go further |
 | `just check-web` | oxlint, tsc, vitest and the production build of the web app |
 | `just fix` | Apply ruff fixes and formatting |
 | `just test -k x` | pytest with arguments |
@@ -44,6 +47,7 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 | `just test-server` | The server tests, failing if the test database is missing |
 | `just benchmark` | The large-list benchmark (5,000 and 20,000 entries) |
 | `just vectors` | Regenerate `vectors/` from the Python implementation |
+| `just check-vectors` | Regenerate `vectors/` and fail if anything changed (CI runs it) |
 | `just db-up` / `just db-down` | Start or stop Postgres in Docker (the data volume is kept) |
 | `just migrate` | Apply migrations to the development database |
 | `just serve` / `just serve-fixture` | Run the API (against drand, or made-up beacons) |
@@ -52,6 +56,7 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 ## Workspaces
 
 - **Python:** a [uv](https://docs.astral.sh/uv/) workspace. The root `pyproject.toml` holds the shared dev tools and their settings (ruff, mypy strict, pytest markers); each package under `packages/` and `server/` has its own `pyproject.toml`.
+- **Rust:** a Cargo workspace (root `Cargo.toml`) with `crates/glassbowl-core`.
 - **Node:** a pnpm workspace (`pnpm-workspace.yaml`) with `packages/glassbowl-draw-ts` and `web`. The web app depends on the TypeScript draw engine through the workspace.
 
 ## Database migrations

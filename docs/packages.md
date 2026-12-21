@@ -1,6 +1,6 @@
 # Packages
 
-The draw algorithm, `glassbowl-draw/v1`, is implemented twice, Python and TypeScript, and both must produce the same bytes for the same input. A third package, the command-line verifier, checks a published event with the Python one.
+The draw algorithm, `glassbowl-draw/v1`, is implemented in Python and TypeScript, and every implementation must produce the same bytes for the same input. A Rust core is being added to replace both (#66); until it does, Python is the reference. The command-line verifier checks a published event with the Python engine.
 
 Related: [Verification](verification.md) · [How a draw works](draws.md) · [Testing](testing.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
 
@@ -9,8 +9,9 @@ Related: [Verification](verification.md) · [How a draw works](draws.md) · [Tes
 | [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python (`glassbowl_draw`) | The server; `glassbowl-verify` |
 | [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | The web app's audit page (Verify) |
 | [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line |
+| `crates/glassbowl-core` | Rust | Nothing yet: the server (#106), the audit page (#107) and the CLI (#108) move to it |
 
-All three, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
+All four, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
 
 ## glassbowl-draw (Python)
 
@@ -32,6 +33,21 @@ A port of the Python reference for the browser, with the same structure, so the 
 
 - Libraries: `@noble/hashes` (SHA-256, HMAC), `@noble/curves` (BLS12-381 short signatures, for quicknet) and `canonicalize` (RFC 8785). 64-bit stream values are bigints.
 - Parse event logs with `parseJson`, not `JSON.parse`: it keeps `1.0` or `1e2` from passing as integers, which the Python reference rejects. It needs `JSON.parse` source text access (Node 22+, Chrome 114+, Firefox 135+, Safari 18.4+) and throws where that's missing.
+
+## glassbowl-core (Rust)
+
+The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. The bundle verifier comes next (#105).
+
+| Module | Holds |
+|---|---|
+| `canonical.rs` | RFC 8785 canonical JSON over `CanonicalValue`, limited to strings, booleans and safe integers |
+| `merkle.rs` | Leaf hashes and the pool root (RFC 9162 style) |
+| `seed.rs`, `sampling.rs` | Seed derivation (kept apart from sampling), the HMAC stream and unbiased sampling |
+| `raffle/` | Events and their strict JSON form, batches and commitments, and `replay_json` over an event log |
+| `drand.rs` | Verifying a quicknet beacon against the pinned key (no fetching) |
+
+- Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps its digits as written: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as in the Python reference. Cargo turns that feature on for every crate that links the core, so the hosts that will (#106–#108) must not rely on serde_json's default number handling.
+- Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds), and `tests/differential.rs`, which replays 1,000 random raffles written by `packages/glassbowl-draw/scripts/generate_differential.py` and must match the Python reference byte for byte (`just differential`, a fresh seed each run).
 
 ## glassbowl-verify
 
@@ -57,6 +73,6 @@ It installs `glassbowl-draw` from this repository at the commit its `pyproject.t
 ## Spec and vectors
 
 - [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is the algorithm's specification, precise enough for a third party to write a verifier. It's a contract, not a design note: keep it in step with the code.
-- [`vectors/`](../vectors/README.md) holds the JSON test vectors both implementations must reproduce byte for byte, each with a JSON Schema in `vectors/schema/`. Section 11 of the spec lists what each file covers. `vectors/bundles/` holds real and tampered audit bundles that both verifiers must judge the same way.
+- [`vectors/`](../vectors/README.md) holds the JSON test vectors every implementation must reproduce byte for byte, each with a JSON Schema in `vectors/schema/`. Section 11 of the spec lists what each file covers. `vectors/bundles/` holds real and tampered audit bundles that both verifiers must judge the same way.
 
 The rules that keep a published draw reproducible forever are in [Verification](verification.md#the-algorithm-contract).

@@ -1,6 +1,6 @@
 # Shared test vectors
 
-JSON files that every implementation of `glassbowl-draw/v1` (Python and TypeScript) must reproduce exactly. They are part of the algorithm's specification, [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md), whose section 11 lists what each file covers and its conventions.
+JSON files that every implementation of `glassbowl-draw/v1` (Python, TypeScript and the Rust core) must reproduce exactly. They are part of the algorithm's specification, [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md), whose section 11 lists what each file covers and its conventions.
 
 Each file is described by a JSON Schema (draft 2020-12) in [`schema/`](schema), and the test suite checks every file against its schema.
 

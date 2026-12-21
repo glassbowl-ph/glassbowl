@@ -10,8 +10,8 @@ sync:
     uv sync
     pnpm install --frozen-lockfile
 
-# Everything CI runs: the Python checks, the TypeScript draw engine's and the web app's
-check: check-python check-draw-ts check-web
+# Everything CI runs: the Python checks, the TypeScript draw engine's, the Rust core's and the web app's
+check: check-python check-draw-ts check-rust check-web
 
 # Lint, formatting, types and tests for the Python packages and the server
 check-python: lint format-check typecheck test
@@ -41,10 +41,31 @@ test *args:
 check-draw-ts:
     cd packages/glassbowl-draw-ts && pnpm lint && pnpm typecheck && pnpm test
 
+# Format check, lint (warnings are errors) and test the Rust core, which must pass every file in vectors/
+check-rust:
+    cargo fmt --all --check
+    cargo clippy --workspace --all-targets --locked -- -D warnings
+    cargo test --workspace --locked
+    just differential
+
+# The Rust core against the Python reference on random raffles (a fresh seed each run, printed)
+differential count="1000" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cases="$(mktemp "${TMPDIR:-/tmp}/glassbowl-differential.XXXXXX")"
+    trap 'rm -f "$cases"' EXIT
+    uv run python packages/glassbowl-draw/scripts/generate_differential.py --out "$cases" --count {{ count }} {{ args }}
+    GLASSBOWL_DIFFERENTIAL_CASES="$cases" cargo test -p glassbowl-core --locked --test differential -- --ignored
+
 # Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
 vectors:
     uv run python packages/glassbowl-draw/scripts/generate_vectors.py
     uv run python packages/glassbowl-verify/scripts/generate_bundle_cases.py
+
+# Fail if regenerating vectors/ changes anything (they are part of v1; CI runs this)
+check-vectors: vectors
+    git diff --exit-code -- vectors/
+    test -z "$(git ls-files --others --exclude-standard vectors/)"
 
 # Run the tests without the slow statistical ones
 test-fast *args:

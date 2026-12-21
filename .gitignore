@@ -22,5 +22,8 @@ build/
 # Node
 node_modules/
 
+# Rust
+target/
+
 # OS
 .DS_Store
