@@ -6,6 +6,7 @@
 //! drand's relays stays with each host. `spec/glassbowl-draw-v1.md` and `vectors/` are the
 //! contract; until the Python and TypeScript engines are retired (#109), Python is the reference.
 
+pub mod canonical;
 pub mod hex;
 
 /// The algorithm's name, mixed into every seed.
