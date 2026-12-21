@@ -255,6 +255,7 @@ def case(  # noqa: PLR0913 - one field per column of the cases table
     inconclusive: bool = False,
     beacons: str | None = None,
     at: int | None = None,
+    code: str | None = None,
     event: str | None = None,
     describe: str,
 ) -> dict[str, Any]:
@@ -267,6 +268,8 @@ def case(  # noqa: PLR0913 - one field per column of the cases table
         "inconclusive": inconclusive,
         "at": at,
     }
+    if code is not None:
+        entry["code"] = code
     if beacons is not None:
         entry["beacons"] = beacons
     if event is not None:
@@ -348,6 +351,7 @@ def main() -> None:
             "real, for another event",
             "real.json",
             ok=False,
+            code="WRONG_EVENT",
             event=OTHER_EVENT,
             describe="A sound bundle for an event other than the one named is refused.",
         ),
@@ -355,30 +359,35 @@ def main() -> None:
             "entry altered",
             "entry-altered.json",
             ok=False,
+            code="ENTRY_ALTERED",
             describe="One entry's private hash changed: its leaf no longer matches.",
         ),
         case(
             "entry rehashed",
             "entry-rehashed.json",
             ok=False,
+            code="POOL_ROOT_MISMATCH",
             describe="One entry changed with its leaf recomputed: the root no longer matches.",
         ),
         case(
             "audit record altered",
             "audit-record-altered.json",
             ok=False,
+            code="AUDIT_RECORD_ALTERED",
             describe="A redraw's reason changed in the audit log alone: the chain breaks.",
         ),
         case(
             "draw log altered",
             "draw-log-altered.json",
             ok=False,
+            code="DRAW_LOG_ALTERED",
             describe="A commit changed in the draw log alone: it disagrees with the audit log.",
         ),
         case(
             "redraw rewritten",
             "redraw-rewritten.json",
             ok=False,
+            code="WINNERS_MISMATCH",
             at=1,
             describe="Another winner redrawn in both logs, chain re-hashed: the replay differs.",
         ),
@@ -386,6 +395,7 @@ def main() -> None:
             "beacon forged",
             "beacon-forged.json",
             ok=False,
+            code="RANDOMNESS_MISMATCH",
             at=3,
             describe="Another random number, consistent everywhere: it isn't drand's.",
         ),
@@ -394,6 +404,7 @@ def main() -> None:
             "signature-forged.json",
             drand="down",
             ok=False,
+            code="BEACON_UNCONFIRMED",
             at=0,
             describe="A bundle signature that isn't drand's, and drand can't be asked.",
         ),
@@ -401,6 +412,7 @@ def main() -> None:
             "signature forged, drand up",
             "signature-forged.json",
             ok=False,
+            code="BEACON_SIGNATURE_NOT_DRANDS",
             at=0,
             describe="The bundle's copy of a signature must be drand's even when drand answers.",
         ),
@@ -408,6 +420,7 @@ def main() -> None:
             "another format",
             "other-format.json",
             ok=False,
+            code="UNKNOWN_FORMAT",
             describe="A bundle in another format isn't guessed at.",
         ),
         case(
@@ -421,30 +434,35 @@ def main() -> None:
             "extra batch",
             "extra-batch.json",
             ok=False,
+            code="BATCH_COUNT_MISMATCH",
             describe="More published batches than the draw log makes.",
         ),
         case(
             "missing batch",
             "missing-batch.json",
             ok=False,
+            code="BATCH_COUNT_MISMATCH",
             describe="Fewer published batches than the draw log makes.",
         ),
         case(
             "audit cut short",
             "audit-cut-short.json",
             ok=False,
+            code="AUDIT_UPTO_MISMATCH",
             describe="The audit log stops before the record the bundle claims.",
         ),
         case(
             "frozen twice",
             "frozen-twice.json",
             ok=False,
+            code="ENTRIES_FROZEN_TWICE",
             describe="The entry list locked in twice.",
         ),
         case(
             "committed late",
             "committed-late.json",
             ok=False,
+            code="COMMITTED_LATE",
             at=0,
             describe="A batch locked in after its random number was already out.",
         ),
@@ -452,6 +470,7 @@ def main() -> None:
             "malformed",
             "malformed.json",
             ok=False,
+            code="MALFORMED",
             describe="A bundle missing its batches: malformed, not inconclusive.",
         ),
         case(
@@ -466,48 +485,56 @@ def main() -> None:
             "void reason missing",
             "void-reason-missing.json",
             ok=False,
+            code="MALFORMED",
             describe="A batch without its voidReason: malformed.",
         ),
         case(
             "beacon not an object",
             "beacon-junk.json",
             ok=False,
+            code="MALFORMED",
             describe="A batch whose beacon copy is neither a beacon nor null: malformed.",
         ),
         case(
             "entries missing",
             "entries-missing.json",
             ok=False,
+            code="MALFORMED",
             describe="A bundle without its entry list: malformed.",
         ),
         case(
             "number as boolean",
             "number-as-boolean.json",
             ok=False,
+            code="DRAW_RULES_BROKEN",
             describe="true where a batch number belongs, consistent everywhere: malformed.",
         ),
         case(
             "count as text",
             "count-as-text.json",
             ok=False,
+            code="ENTRIES_NOT_AS_FROZEN",
             describe="The frozen entry count as text, chain re-hashed: it doesn't match.",
         ),
         case(
             "time without zone",
             "time-without-zone.json",
             ok=False,
+            code="MALFORMED",
             describe="An audit time with no zone, chain re-hashed: malformed.",
         ),
         case(
             "impossible time",
             "time-impossible.json",
             ok=False,
+            code="MALFORMED",
             describe="An audit time that can't be (30 February, 25:61), re-hashed: malformed.",
         ),
         case(
             "beacon copy missing",
             "beacon-copy-missing.json",
             ok=False,
+            code="RANDOMNESS_MISMATCH",
             at=1,
             describe="A revealed batch published without its copy of drand's beacon.",
         ),
@@ -524,7 +551,9 @@ def main() -> None:
         "description": (
             "Audit bundles (glassbowl-bundle/v1) and the verdict each must get from every"
             " verifier. drand: how drand's relays answer (see the generator's docstring)."
-            " at: the index of the batch the first difference is in, if it's in one."
+            " at: the index of the batch the first difference is in, if it's in one. code: the"
+            " verdict code of the first difference (docs/verification.md), asserted by the Rust"
+            " core."
         ),
         "cases": cases,
     }

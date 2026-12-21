@@ -1,5 +1,5 @@
 {
-  "description": "Audit bundles (glassbowl-bundle/v1) and the verdict each must get from every verifier. drand: how drand's relays answer (see the generator's docstring). at: the index of the batch the first difference is in, if it's in one.",
+  "description": "Audit bundles (glassbowl-bundle/v1) and the verdict each must get from every verifier. drand: how drand's relays answer (see the generator's docstring). at: the index of the batch the first difference is in, if it's in one. code: the verdict code of the first difference (docs/verification.md), asserted by the Rust core.",
   "cases": [
     {
       "name": "real",
@@ -59,6 +59,7 @@
       "ok": false,
       "inconclusive": false,
       "at": null,
+      "code": "WRONG_EVENT",
       "event": "6b0d5f7e-0000-4000-8000-000000000000"
     },
     {
@@ -68,7 +69,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "ENTRY_ALTERED"
     },
     {
       "name": "entry rehashed",
@@ -77,7 +79,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "POOL_ROOT_MISMATCH"
     },
     {
       "name": "audit record altered",
@@ -86,7 +89,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "AUDIT_RECORD_ALTERED"
     },
     {
       "name": "draw log altered",
@@ -95,7 +99,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "DRAW_LOG_ALTERED"
     },
     {
       "name": "redraw rewritten",
@@ -104,7 +109,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": 1
+      "at": 1,
+      "code": "WINNERS_MISMATCH"
     },
     {
       "name": "beacon forged",
@@ -113,7 +119,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": 3
+      "at": 3,
+      "code": "RANDOMNESS_MISMATCH"
     },
     {
       "name": "signature forged, drand down",
@@ -122,7 +129,8 @@
       "drand": "down",
       "ok": false,
       "inconclusive": false,
-      "at": 0
+      "at": 0,
+      "code": "BEACON_UNCONFIRMED"
     },
     {
       "name": "signature forged, drand up",
@@ -131,7 +139,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": 0
+      "at": 0,
+      "code": "BEACON_SIGNATURE_NOT_DRANDS"
     },
     {
       "name": "another format",
@@ -140,7 +149,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "UNKNOWN_FORMAT"
     },
     {
       "name": "ending at a commit",
@@ -159,7 +169,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "BATCH_COUNT_MISMATCH"
     },
     {
       "name": "missing batch",
@@ -168,7 +179,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "BATCH_COUNT_MISMATCH"
     },
     {
       "name": "audit cut short",
@@ -177,7 +189,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "AUDIT_UPTO_MISMATCH"
     },
     {
       "name": "frozen twice",
@@ -186,7 +199,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "ENTRIES_FROZEN_TWICE"
     },
     {
       "name": "committed late",
@@ -195,7 +209,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": 0
+      "at": 0,
+      "code": "COMMITTED_LATE"
     },
     {
       "name": "malformed",
@@ -204,7 +219,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "real, first relay cut short",
@@ -223,7 +239,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "beacon not an object",
@@ -232,7 +249,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "entries missing",
@@ -241,7 +259,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "number as boolean",
@@ -250,7 +269,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "DRAW_RULES_BROKEN"
     },
     {
       "name": "count as text",
@@ -259,7 +279,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "ENTRIES_NOT_AS_FROZEN"
     },
     {
       "name": "time without zone",
@@ -268,7 +289,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "impossible time",
@@ -277,7 +299,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": null
+      "at": null,
+      "code": "MALFORMED"
     },
     {
       "name": "beacon copy missing",
@@ -286,7 +309,8 @@
       "drand": "up",
       "ok": false,
       "inconclusive": false,
-      "at": 1
+      "at": 1,
+      "code": "RANDOMNESS_MISMATCH"
     },
     {
       "name": "real, drand skipping the first",
