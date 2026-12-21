@@ -7,8 +7,9 @@ a temporary file.
 
 Logs are built by stepping a real :class:`Replay` and choosing mostly among the events it allows,
 so they reach deep states (several rounds, redraws, voids, disqualifications). About one event in
-ten is malformed or breaks a rule in half the logs, so the error paths are compared too; the
-other half only break rules the way real logs can (a pool too small, alternates run out).
+ten is malformed or breaks a rule in half the logs, aimed at each error code in turn, so the
+error paths are compared too. Everything comes from the seeded generator, so ``--seed`` repeats a
+run exactly.
 """
 
 import argparse
@@ -16,6 +17,7 @@ import json
 import random
 import secrets
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -105,7 +107,7 @@ def bad_event(rng: random.Random) -> dict[str, Any]:
         {**base, "extra": 1},
         {k: v for k, v in base.items() if k != key},
         {**base, "type": rng.choice(["shuffle", 1, None])},
-        {**reveal, "beaconRandomness": secrets.token_hex(32).upper()},
+        {**reveal, "beaconRandomness": rng.randbytes(32).hex().upper()},
         {**reveal, "beaconRandomness": "ab" * 31},
         {"type": "void", "round": 1, "batch": 1, "reason": rng.choice([None, 3, ["x"]])},
         {**base, "priorWinners": rng.choice(["exclude", "", ["EXCLUDE"]])},
@@ -115,13 +117,12 @@ def bad_event(rng: random.Random) -> dict[str, Any]:
 
 @dataclass
 class Step:
-    """Where a log stands, and the next event: one the history allows, or with ``breaking`` one
-    that is malformed or breaks a sequencing rule."""
+    """Where a log stands, and the next event: one the history allows (:meth:`allowed`), or one
+    that breaks a rule on purpose (:meth:`broken`), aimed at each error code in turn."""
 
     rng: random.Random
     batches: list[Batch]
     entry_ids: list[str]
-    breaking: bool
 
     @property
     def last(self) -> Batch | None:
@@ -135,30 +136,28 @@ class Step:
     def current(self) -> int:
         return max((b.round for b in self.counting), default=0)
 
-    def beacon_round(self) -> int:
-        previous = int(str(self.last.commitment["beaconRound"])) if self.last else 0
-        if self.breaking and chance(self.rng, 0.3):  # a beacon round that isn't later
-            return max(1, previous - self.rng.randint(0, MAX_BEACON_STEP))
-        return previous + self.rng.randint(1, MAX_BEACON_STEP)
+    def winners_in_current_round(self) -> set[str]:
+        return {w for b in self.counting if b.round == self.current for w in b.winners}
+
+    def previous_beacon(self) -> int:
+        return int(str(self.last.commitment["beaconRound"])) if self.last else 0
 
     def commit(self) -> dict[str, Any]:
         current = self.current
         in_current = sum(1 for b in self.counting if b.round == current)
         targets = [(current, in_current + 1), (current + 1, 1)] if current else [(1, 1)]
         round_, batch = self.rng.choice(targets)
-        if self.breaking and chance(self.rng, 0.3):
-            batch = max(1, batch + self.rng.choice([1, -1]))
         event: dict[str, Any] = {
             "type": "commit",
             "round": round_,
             "batch": batch,
             "batchSize": self.rng.randint(1, MAX_BATCH),
-            "beaconRound": self.beacon_round(),
+            "beaconRound": self.previous_beacon() + self.rng.randint(1, MAX_BEACON_STEP),
         }
         if chance(self.rng, 0.7):
             event["alternates"] = self.rng.randint(0, MAX_ALTERNATES)
         same_round = [b for b in self.counting if b.round == round_]
-        if same_round and not (self.breaking and chance(self.rng, 0.3)):
+        if same_round:
             event["priorWinners"] = str(same_round[0].prior_winners)
         elif chance(self.rng, 0.8):
             event["priorWinners"] = self.rng.choice(["EXCLUDE", "INCLUDE"])
@@ -174,66 +173,100 @@ class Step:
             "beaconRandomness": self.rng.randbytes(32).hex(),
         }
 
-    def void(self) -> dict[str, Any]:
-        target = self.counting[-1] if self.counting and not self.breaking else self.last
-        assert target is not None
+    def void(self, target: Batch) -> dict[str, Any]:
         reason = text(self.rng)
         return {"type": "void", "round": target.round, "batch": target.batch, "reason": reason}
 
-    def redraw(self) -> dict[str, Any]:
+    def redraw(self, entry_id: str) -> dict[str, Any]:
         last = self.last
         assert last is not None
-        winners = last.winners if last.winners and not self.breaking else self.entry_ids
         return {
             "type": "redraw",
             "round": last.round,
             "batch": last.batch,
-            "entryId": self.rng.choice(winners),
+            "entryId": entry_id,
             "reason": text(self.rng),
         }
 
-    def disqualify(self) -> dict[str, Any]:
-        if self.breaking:
-            entry_id = self.rng.choice([*self.entry_ids, text(self.rng) + "?"])
-            round_ = max(1, self.current + self.rng.choice([0, 1, -1]))
-        else:
-            current_winners = {
-                w for b in self.counting if b.round == self.current for w in b.winners
-            }
-            eligible = [i for i in self.entry_ids if i not in current_winners] or self.entry_ids
-            entry_id, round_ = self.rng.choice(eligible), max(1, self.current)
+    def disqualify(self, entry_id: str, round_: int) -> dict[str, Any]:
         reason = text(self.rng)
         return {"type": "disqualify", "round": round_, "entryId": entry_id, "reason": reason}
 
-    def next_event(self) -> dict[str, Any]:
-        if self.breaking:
-            moves = [self.commit, self.disqualify]
-            moves += [self.reveal, self.void, self.redraw] if self.batches else []
-            return bad_event(self.rng) if chance(self.rng, 0.3) else self.rng.choice(moves)()
+    def allowed(self) -> dict[str, Any]:
+        """An event the history allows. A redraw is offered only while alternates remain, and a
+        disqualification only for an entry that hasn't won the round."""
         last = self.last
-        if last is None:
-            moves = [self.commit, self.commit, self.commit, self.disqualify]
-        elif last.status is BatchStatus.COMMITTED:
-            moves = [self.reveal, self.reveal, self.reveal, self.void]
-        elif last.status is BatchStatus.REVEALED:
-            moves = [self.commit, self.commit, self.redraw, self.redraw, self.disqualify, self.void]
-        else:
-            moves = [self.commit, self.commit, self.disqualify]
-            moves += [self.void] if self.counting else []
+        winners = self.winners_in_current_round()
+        eligible = [i for i in self.entry_ids if i not in winners]
+        moves: list[Callable[[], dict[str, Any]]] = []
+        if last is None or last.status is not BatchStatus.COMMITTED:
+            moves += [self.commit, self.commit]
+        if last is not None and last.status is BatchStatus.COMMITTED:
+            moves += [self.reveal, self.reveal, self.reveal]
+        if self.counting:
+            moves.append(lambda: self.void(self.counting[-1]))
+        if eligible:
+            moves.append(lambda: self.disqualify(self.rng.choice(eligible), max(1, self.current)))
+        if last is not None and last.status is BatchStatus.REVEALED:
+            next_position = last.batch_size + len(last.replacements)
+            if next_position < len(last.sequence):
+                moves += [lambda: self.redraw(self.rng.choice(last.winners))] * 2
         return self.rng.choice(moves)()
+
+    def broken(self) -> dict[str, Any]:
+        """An event that is malformed or breaks one rule, each kind aimed at an error code."""
+        last = self.last
+        winners = sorted(self.winners_in_current_round())
+        breaks: list[Callable[[], dict[str, Any]]] = [
+            lambda: bad_event(self.rng),  # INVALID_EVENT
+            lambda: {**self.commit(), "batch": self.rng.randint(2, 5) + len(self.batches)},
+            lambda: {**self.commit(), "batchSize": len(self.entry_ids) + 1},  # POOL_TOO_SMALL
+            lambda: self.disqualify(text(self.rng) + "?", max(1, self.current)),  # UNKNOWN_ENTRY
+        ]
+        if last is not None:
+            beacon = max(1, self.previous_beacon() - self.rng.randint(0, MAX_BEACON_STEP))
+            breaks += [
+                lambda: {**self.commit(), "beaconRound": beacon},  # BEACON_ROUND_NOT_LATER
+                lambda: {**self.reveal(), "batch": last.batch + 1},  # OUT_OF_SEQUENCE
+                lambda: {**self.void(last), "batch": last.batch + 1},  # OUT_OF_SEQUENCE
+            ]
+        if last is not None and last.status is BatchStatus.REVEALED:
+            losers = [i for i in self.entry_ids if i not in last.winners]
+            if losers:
+                breaks.append(lambda: self.redraw(self.rng.choice(losers)))  # NOT_A_WINNER
+            if last.batch_size + len(last.replacements) >= len(last.sequence):
+                breaks.append(lambda: self.redraw(self.rng.choice(last.winners)))  # EXHAUSTED
+        if winners:
+            breaks.append(lambda: self.disqualify(self.rng.choice(winners), self.current))
+        if self.current > 1:
+            breaks.append(lambda: self.disqualify(self.rng.choice(self.entry_ids), 1))
+        same_round = [b for b in self.counting if b.round == self.current]
+        if same_round and (last is None or last.status is not BatchStatus.COMMITTED):
+            flipped = "INCLUDE" if str(same_round[0].prior_winners) == "EXCLUDE" else "EXCLUDE"
+            in_current = len(same_round)
+            breaks.append(  # INCONSISTENT_ROUND_SETTINGS
+                lambda: {
+                    **self.commit(),
+                    "round": self.current,
+                    "batch": in_current + 1,
+                    "priorWinners": flipped,
+                }
+            )
+        return self.rng.choice(breaks)()
 
 
 def raffle_case(rng: random.Random) -> dict[str, Any]:
     size = LARGE_POOL if chance(rng, LARGE_POOL_SHARE) else rng.randint(1, MAX_SMALL_POOL)
     entries = entries_for(rng, size)
-    raffle_id = text(rng) if chance(rng, 0.5) else secrets.token_hex(8)
+    raffle_id = text(rng) if chance(rng, 0.5) else rng.randbytes(8).hex()
     state = ReplayState(raffle_id, [to_entry(e) for e in entries])
     ids = [e["id"] for e in entries]
     events: list[dict[str, Any]] = []
     breaks = chance(rng, RULE_BREAKING_LOGS)
     break_share = rng.uniform(MIN_BREAK_SHARE, MAX_BREAK_SHARE) if breaks else 0.0
     for _ in range(rng.randint(1, MAX_EVENTS)):
-        event = Step(rng, state.batches, ids, chance(rng, break_share)).next_event()
+        step = Step(rng, state.batches, ids)
+        event = step.broken() if chance(rng, break_share) else step.allowed()
         events.append(event)
         try:
             state.extend_json([event])
