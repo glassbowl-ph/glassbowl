@@ -13,6 +13,7 @@ pub mod merkle;
 pub mod raffle;
 pub mod sampling;
 pub mod seed;
+pub mod verify;
 
 /// The algorithm's name, mixed into every seed.
 pub const ALGORITHM: &str = "glassbowl-draw/v1";
