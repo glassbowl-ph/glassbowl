@@ -39,7 +39,10 @@ pub fn relay_url(relay: &str, round: u64) -> String {
 // rustls deprecates ring's provider for lacking post-quantum key exchange. That doesn't matter
 // here: a beacon is public and believed only if drand's BLS signature verifies, so TLS guards
 // nothing secret, and ring builds for every release target without a C toolchain.
-#[expect(deprecated, reason = "ring has no post-quantum key exchange; beacons are public")]
+#[expect(
+    deprecated,
+    reason = "ring has no post-quantum key exchange; beacons are public"
+)]
 pub fn https(timeout: Duration) -> impl Fn(&str) -> Result<Vec<u8>, FetchError> + Sync {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(timeout))
