@@ -30,15 +30,21 @@ pub fn check_draws(bundle: &Bundle) -> Result<(), Problem> {
 }
 
 pub fn replay(bundle: &Bundle, entries: &[Entry]) -> Result<Vec<Batch>, Problem> {
-    replay_json(bundle.raffle_id, entries, bundle.draws).map_err(|error| match error {
-        // check_draws has matched the draw log to the audit log one for one, so the index is in
-        // range.
-        RaffleError::Replay(e) if e.event_index.is_some() => Problem::DrawRulesBroken {
-            seq: draw_records(bundle)[e.event_index.unwrap_or_default()].seq,
-            rule: e.code,
-        },
-        other => Problem::ReplayFailed {
-            message: other.to_string(),
-        },
+    replay_json(bundle.raffle_id, entries, bundle.draws).map_err(|error| {
+        // check_draws has matched the draw log to the audit log one for one, so an event's index
+        // is also its draw record's.
+        if let RaffleError::Replay(e) = &error
+            && let Some(record) = e
+                .event_index
+                .and_then(|i| draw_records(bundle).get(i).copied())
+        {
+            return Problem::DrawRulesBroken {
+                seq: record.seq,
+                rule: e.code,
+            };
+        }
+        Problem::ReplayFailed {
+            message: error.to_string(),
+        }
     })
 }

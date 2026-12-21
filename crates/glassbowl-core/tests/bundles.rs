@@ -259,3 +259,38 @@ fn a_verdict_says_its_problem_as_a_code_with_data() {
     );
     assert_eq!(problem["position"], 1);
 }
+
+/// The verdict codes are listed by hand in three places: kept in step here.
+#[test]
+fn the_codes_are_the_same_in_the_crate_the_schema_and_the_docs() {
+    let root = common::vectors_dir().join("..");
+    let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
+    let quoted = |text: &str, prefix: &str, suffix: &str| -> Vec<String> {
+        text.match_indices(prefix)
+            .filter_map(|(at, _)| {
+                let rest = &text[at + prefix.len()..];
+                let end = rest.find(suffix)?;
+                let code = &rest[..end];
+                code.bytes()
+                    .all(|b| b.is_ascii_uppercase() || b == b'_')
+                    .then(|| code.to_owned())
+            })
+            .collect()
+    };
+    let crate_codes = quoted(
+        &read("crates/glassbowl-core/src/verify/problem.rs"),
+        "=> \"",
+        "\"",
+    );
+    let schema: Value =
+        serde_json::from_str(&read("vectors/schema/bundles/cases.schema.json")).unwrap();
+    let schema_codes: Vec<String> =
+        common::array_of(&schema["properties"]["cases"]["items"]["properties"]["code"]["enum"])
+            .iter()
+            .map(|c| common::str_of(c).to_owned())
+            .collect();
+    let docs_codes = quoted(&read("docs/verification.md"), "\n| `", "` |");
+    assert_eq!(crate_codes.len(), 33);
+    assert_eq!(schema_codes, crate_codes);
+    assert_eq!(docs_codes, crate_codes);
+}

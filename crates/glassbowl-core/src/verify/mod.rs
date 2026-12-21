@@ -252,8 +252,14 @@ impl Prepared {
             beacons: Sources::None,
             checked: Vec::new(),
         };
-        // prepare has already checked this bundle's shape.
-        let bundle = bundle::check_shape(&self.value).unwrap_or_else(|_| unreachable!());
+        // prepare has passed this bundle's shape; it's read again to borrow from it here.
+        let bundle = match bundle::check_shape(&self.value) {
+            Ok(bundle) => bundle,
+            Err(problem) => {
+                verdict.problem = Some(problem);
+                return verdict;
+            }
+        };
         let total = self.replayed.len();
         for (i, batch) in self.replayed.iter().enumerate() {
             progress(Progress::Batches { done: i, total });

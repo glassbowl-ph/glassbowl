@@ -63,7 +63,7 @@ The Rust core's verifier returns each finding as a code with the data needed to 
 
 | Code | What it means | Data |
 |---|---|---|
-| `NOT_A_BUNDLE` | Not JSON (including text JSON can't carry, such as lone surrogates or `NaN`), or not a JSON object | `reason` |
+| `NOT_A_BUNDLE` | Not JSON (including text JSON can't carry, such as lone surrogates or `NaN`, and JSON nested more than 128 levels deep), or not a JSON object | `reason` |
 | `UNKNOWN_FORMAT` | `format` isn't `glassbowl-bundle/v1`, or `algorithm` isn't `glassbowl-draw/v1` | `format` |
 | `MALFORMED` | A field the checks read is missing or of the wrong type: integers are never booleans or fractions, times are UTC (`YYYY-MM-DDTHH:MM:SS[.ffffff]Z`) and real dates | |
 | `WRONG_EVENT` | The bundle is for another event than the one named | `named`, `event`, `raffleId` |
@@ -99,7 +99,7 @@ The Rust core's verifier returns each finding as a code with the data needed to 
 
 The verifier needs no network. It checks in two steps: everything up to the batches, which lists the drand rounds to fetch, then the batches. In between, the host asks drand's relays for those rounds (in its own order, stopping when drand is out of reach) and passes each relay's raw answer in. The verifier believes an answer only if its signature verifies, so a relay can withhold a beacon but never forge one. A round no relay serves is checked against the bundle's signed copy instead, and the verdict says where each random number was confirmed: `drand`, `bundle`, `mixed` or `none`.
 
-`vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, while the Python and TypeScript verifiers report findings in words.
+`vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, while the Python and TypeScript verifiers report findings in words. They also read JSON more loosely: Python's `json` takes `NaN` and lone surrogates, and both take deeper nesting, so a bundle with those in a field no check reads can pass there and be `NOT_A_BUNDLE` here. The Rust core refuses where they accept, never the other way round; the command-line verifier settles which it reports when it moves to the core (#108).
 
 ## The algorithm contract
 
