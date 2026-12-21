@@ -36,7 +36,7 @@ target-version = "py312"
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PL", "C90"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["glassbowl_draw", "glassbowl_server", "glassbowl_verify"]
+known-first-party = ["glassbowl_draw", "glassbowl_measure", "glassbowl_server", "glassbowl_verify"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["PLR2004", "PLR0913"]
@@ -54,11 +54,18 @@ files = [
     "server/src",
     "server/tests",
     "server/migrations",
+    "deploy/measure",
 ]
 plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/glassbowl-draw/tests", "packages/glassbowl-verify/tests", "server/tests"]
+testpaths = [
+    "packages/glassbowl-draw/tests",
+    "packages/glassbowl-verify/tests",
+    "server/tests",
+    "deploy/measure/tests",
+]
+pythonpath = ["deploy/measure"]
 addopts = "--strict-markers -m 'not benchmark'"
 markers = [
     "slow: long-running statistical tests",
