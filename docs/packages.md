@@ -36,7 +36,7 @@ A port of the Python reference for the browser, with the same structure, so the 
 Checks an event from its audit bundle and drand alone, with the same checks and verdict as the audit page's Verify button.
 
 ```sh
-pipx install "git+https://github.com/CPTimario/glassbowl.git#subdirectory=packages/glassbowl-verify"
+pipx install "git+https://github.com/glassbowl-ph/glassbowl.git#subdirectory=packages/glassbowl-verify"
 glassbowl-verify bundle.json                 # exit 0: checks out; 1: doesn't (says what and where); 2: couldn't finish
 glassbowl-verify bundle.json --event <uuid>  # it must be this event's
 glassbowl-verify bundle.json --offline       # check the bundle's own beacon signatures instead of asking drand

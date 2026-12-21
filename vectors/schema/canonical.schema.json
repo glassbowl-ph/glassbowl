@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/CPTimario/glassbowl/blob/main/vectors/schema/canonical.schema.json",
+  "$id": "https://github.com/glassbowl-ph/glassbowl/blob/main/vectors/schema/canonical.schema.json",
   "title": "glassbowl-draw/v1 canonical JSON vectors",
   "type": "object",
   "additionalProperties": false,

@@ -37,7 +37,7 @@ test('how it works walks through five steps, keeps the method folded away, and n
   expect(detail.open).toBe(true)
   expect(within(detail).getByText('SHA-256("glassbowl-draw/v1" || random number || commitment hash)')).toBeDefined()
   expect(within(detail).getByRole('link', { name: 'Specification' }).getAttribute('href')).toBe(
-    'https://github.com/CPTimario/glassbowl/blob/main/spec/glassbowl-draw-v1.md',
+    'https://github.com/glassbowl-ph/glassbowl/blob/main/spec/glassbowl-draw-v1.md',
   )
   expect(within(detail).getByRole('link', { name: 'Specification' }).getAttribute('target')).toBe('_blank')
 

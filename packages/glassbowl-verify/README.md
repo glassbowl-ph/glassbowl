@@ -11,7 +11,7 @@ Check a Glassbowl raffle's draws on your own machine, from the event's audit bun
 ## Install
 
 ```sh
-pipx install "git+https://github.com/CPTimario/glassbowl.git#subdirectory=packages/glassbowl-verify"
+pipx install "git+https://github.com/glassbowl-ph/glassbowl.git#subdirectory=packages/glassbowl-verify"
 ```
 
 It needs Python 3.12 or later, and `git` on your `PATH`: the draw engine, `glassbowl-draw`, is installed from this repository, at the commit the package pins.
