@@ -29,10 +29,10 @@ TIMEOUT = 10.0
 PROGRESS_EVERY = 15.0
 
 RENDER_REMINDER = """\
-While it ran, read from Render (dashboard → the service → Metrics, same time window):
-  - CPU: the peak and the typical level, against the free instance's 0.1 CPU.
-  - Memory: the peak, against 512 MB.
-  - HTTP requests and response times, if shown, to check against the table above.
+For the same time window (the free instance, 0.15 CPU and 512 MB, has no Metrics graphs):
+  - Render → the service → Logs: the highest "memory after …: container … (peak …)", against 512 MB.
+  - Render → the service → Events: any restart, an out-of-memory one included.
+  - Neon → Monitoring: the peak pooler client and Postgres connections.
 Also note the client's own machine and network: a slow laptop or Wi-Fi shows up as latency."""
 
 

@@ -92,7 +92,7 @@ A 403 or 429 error with a `cf-mitigated` header comes from Cloudflare (a rule or
 
 While the poll test and the benchmark run, read the providers' dashboards over the same window:
 
-- **Render** (the service → Metrics): CPU, peak and typical, on the free instance's 0.1 CPU. Memory, peak, against 512 MB, above all while a batch is drawn and revealed, and on the first draw after a restart, which replays the event's log from scratch.
+- **Render:** the free instance (0.15 CPU, 512 MB) shows no memory or CPU graphs; those are for paid plans. Memory comes from the log instead (the service → Logs): after every request that changes something (an import, the freeze, a draw) and after each reveal, the API logs a line such as `INFO glassbowl_server.memory: memory after POST /events/{event_id}/entries/import: container 230 MB (peak 310 MB); API peak 150 MB; worker peak 95 MB`. The container's figures are what the 512 MB limit counts (both processes and the page cache), from cgroup v2; the API and worker peaks are each process's own. Record the highest container peak during the import and the draw, and after a restart, when the first draw replays the event's log from scratch. The service's Events list shows any restart, an out-of-memory one included. CPU can't be measured on the free plan; the poll test's latency stands in for it.
 - **Neon** (the project → Monitoring, and Billing for usage):
   - **CU-hours a week:** record a quiet week and the week with the benchmark; the free plan allows 100 compute-hours a month.
   - **Compute suspended while idle:** the compute shows Idle, and the graphs drop to zero, within minutes of the last request. If it never suspends, something is querying on a timer.
@@ -106,8 +106,7 @@ Results for #28:
 | Poll test: phones, interval, minutes | |
 | Poll test: requests, errors (by status) | |
 | Poll test: p50 / p95 / p99 / max | |
-| Render CPU during the poll test (peak / typical) | |
-| Render memory during the poll test (peak) | |
+| Container memory peak during the poll test (from the log) | |
 | Cache: immutable result's second try (`cf-cache-status`, `Age`) | |
 | Cache: version endpoint (`cf-cache-status`, `Cache-Control`) | |
 | Benchmark: import 3,000 (Excel) | |
@@ -115,7 +114,7 @@ Results for #28:
 | Benchmark: draw, first / median of the rest / slowest of the rest | |
 | Benchmark: round read, first / median of the rest / slowest of the rest | |
 | Benchmark: round of 50 batches (with beacon waits) | |
-| Render memory during the draw (peak) | |
+| Container memory peak during the import and the draw (from the log) | |
 | Neon CU-hours, a quiet week / the benchmark's week | |
 | Neon compute suspends when idle (yes / no, after how long) | |
 | Neon storage for the benchmark event | |
