@@ -24,3 +24,10 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 # Which characters are shown escaped, as Python's unicodedata.category does.
 unicode-general-category = "1"
+
+# Released by dist from glassbowl-verify-v* tags (dist-workspace.toml); publish = false keeps it off
+# crates.io, so it's named here.
+[package.metadata.dist]
+dist = true
+# Apache 2.0 asks for the NOTICE to travel with the program, next to LICENSE.
+include = ["NOTICE"]
