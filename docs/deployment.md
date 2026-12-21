@@ -99,29 +99,29 @@ While the poll test and the benchmark run, read the providers' dashboards over t
   - **Storage per event:** run `SELECT pg_size_pretty(pg_database_size(current_database()))` in the SQL editor before and after the benchmark; the difference is one 3,000-entry, 50-batch event. Repeat it for the 20,000-entry event.
   - **Peak connections:** the Connections graph during the poll test and the draw, pooled and direct.
 
-Results for #28:
+Results for #28 (measured 19–21 December 2026):
 
 | Measurement | Result |
 |---|---|
-| Poll test: phones, interval, minutes | |
-| Poll test: requests, errors (by status) | |
-| Poll test: p50 / p95 / p99 / max | |
-| Container memory peak during the poll test (from the log) | |
-| Cache: immutable result's second try (`cf-cache-status`, `Age`) | |
-| Cache: version endpoint (`cf-cache-status`, `Cache-Control`) | |
-| Benchmark: import 3,000 (Excel) | |
-| Benchmark: freeze | |
-| Benchmark: draw, first / median of the rest / slowest of the rest | |
-| Benchmark: round read, first / median of the rest / slowest of the rest | |
-| Benchmark: round of 50 batches (with beacon waits) | |
-| Container memory peak during the import and the draw (from the log) | |
-| Neon CU-hours, a quiet week / the benchmark's week | |
-| Neon compute suspends when idle (yes / no, after how long) | |
-| Neon storage for the benchmark event | |
-| Neon peak connections | |
-| Large event day (20,000 entries, full draw, 500 phones for an hour): Neon CU-hours, share of 100 | |
-| Neon storage for the 20,000-entry event; large events that fit under the cap | |
-| Sign-in link from production reaches an inbox and signs in | |
+| Poll test: phones, interval, minutes | 500 phones, 2 s, 60 minutes (21 Dec, during and after a 20,000-entry draw, from one client in Manila) |
+| Poll test: requests, errors (by status) | 888,932 of 900,000 asked (99%); 0 errors; 844,589 × 304, 44,343 × 200 |
+| Poll test: p50 / p95 / p99 / max | 147 ms / 268 ms / 515 ms / 9.2 s (one 5 s stall in minute 15, most likely the network) |
+| Container memory peak during the poll test (from the log) | Not logged: the draw ran before the memory log line shipped (#97); no restart or out-of-memory event |
+| Cache: immutable result's second try (`cf-cache-status`, `Age`) | `HIT`, `Age` 2–3 |
+| Cache: version endpoint (`cf-cache-status`, `Cache-Control`) | `REVALIDATED`, `no-cache`: every poll reaches the API (no `s-maxage` sent, so the 1 s question is untested) |
+| Benchmark: import 3,000 (Excel) | 2.82 s (20,000: 15.74 s) |
+| Benchmark: freeze | 0.68 s (20,000: 2.21 s) |
+| Benchmark: draw, first / median of the rest / slowest of the rest | 1.27 / 0.92 / 1.57 s (20,000: 4.10 / 1.06 / 1.70 s) |
+| Benchmark: round read, first / median of the rest / slowest of the rest | 0.26 / 0.29 / 0.45 s (20,000: 0.28 / 0.30 / 0.47 s) |
+| Benchmark: round of 50 batches (with beacon waits) | 563.5 s; commitment lead 7.0–10.0 s (20,000: 581.1 s, lead 6.9–9.9 s) |
+| Container memory peak during the import and the draw (from the log) | 132 MB at rest; 210 MB peak after replaying the 20,000-entry event; 214 MB with the BLS library loaded (of 512 MB) |
+| Neon CU-hours, a quiet week / the benchmark's week | No quiet week yet / 3.15 CU-hours for 15–21 Dec (setup, two dry runs, the first event, both benchmarks, five deploys): about 15 a month at that pace |
+| Neon compute suspends when idle (yes / no, after how long) | Yes: idle overnight 20–21 Dec with the keep-alive pinging every 10 minutes |
+| Neon storage for the benchmark event | 1.3 MB (3,000 entries, 50 batches) |
+| Neon peak connections | Pooler clients: 2 steady during the draw and polling, 5 at a deploy's overlap (limit 10,000); Postgres connections near zero |
+| Large event day (20,000 entries, full draw, 500 phones for an hour): Neon CU-hours, share of 100 | About 0.3 CU-hours, 0.3% |
+| Neon storage for the 20,000-entry event; large events that fit under the cap | 8.0 MB; about 120 more under the free plan's 1 GB per project (45 MB used) |
+| Sign-in link from production reaches an inbox and signs in | Yes (confirmed 21 Dec; the key is restricted to `mail.glassbowl.app`) |
 
 **Cloudflare Pages doesn't wait for CI.** Its Git integration builds every push to `main` at once; unlike Render's `checksPass`, it has no setting to wait for GitHub checks (not verified against the current dashboard). Its build is `tsc -b && vite build`:
 
