@@ -35,6 +35,7 @@ from glassbowl_server.config import Settings
 from glassbowl_server.draws.beacons import BeaconSource
 from glassbowl_server.draws.log import draw_events, event_json
 from glassbowl_server.draws.replays import Replays
+from glassbowl_server.memory import log_memory
 from glassbowl_server.models import PendingBatch
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.repositories.draws import PendingBatchRepository
@@ -99,7 +100,10 @@ class Resolver:
         async with self.sessionmaker() as session:
             due = await PendingBatchRepository(session).due(self.clock())
         results = await asyncio.gather(*(self._resolve_logged(p) for p in due))
-        return sum(results)
+        resolved = sum(results)
+        if resolved:
+            log_memory(f"revealing or voiding {resolved} batch{'es' if resolved > 1 else ''}")
+        return resolved
 
     async def _resolve_logged(self, pending: PendingBatch) -> bool:
         async with self._slots:

@@ -14,6 +14,7 @@ from glassbowl_server.api.body_limit import BodySizeLimit
 from glassbowl_server.api.cache_control import NoStoreByDefault
 from glassbowl_server.api.cors import install_cors
 from glassbowl_server.api.csrf import require_client_header
+from glassbowl_server.api.memory_log import log_memory_after_changes
 from glassbowl_server.clock import Clock, system_clock
 from glassbowl_server.config import Settings
 from glassbowl_server.db import create_engine, create_sessionmaker
@@ -46,6 +47,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings()
     _require_sign_in_code_key(settings)
+    _show_info_logs()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -122,10 +124,24 @@ def _install_middleware(app: FastAPI, settings: Settings) -> None:
     install_error_handlers(app)
     app.middleware("http")(report_unexpected_errors)  # innermost: inside CORS, around the routes
     app.middleware("http")(require_client_header)
+    app.middleware("http")(log_memory_after_changes)  # after the CSRF check: refused ones too
     # Added after the CSRF check, so it runs before it, routing and any form parsing.
     app.add_middleware(BodySizeLimit, max_bytes=MAX_REQUEST_BYTES)
     app.add_middleware(NoStoreByDefault)  # around the 413 too: nothing uncacheable is cached
     install_cors(app, settings)  # outermost of all
+
+
+def _show_info_logs() -> None:
+    """Print the server's info lines (memory after each change, ignored orders) as well as its
+    warnings, on stderr, where Render's log shows them. Python prints only warnings when the root
+    logger has no handler, as under uvicorn. Where something has set up logging (pytest's log
+    capture, say), it adds no handler of its own."""
+    package = logging.getLogger("glassbowl_server")
+    package.setLevel(logging.INFO)
+    if not logging.getLogger().handlers and not package.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+        package.addHandler(handler)
 
 
 def _require_sign_in_code_key(settings: Settings) -> None:
