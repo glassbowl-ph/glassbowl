@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::problem::Problem;
 use super::time::parse_utc_ms;
 use crate::ALGORITHM;
-use crate::canonical::{JsonNumber, classify_number};
+use crate::canonical::{JsonNumber, MAX_SAFE_INTEGER, classify_number};
 
 pub const BUNDLE_FORMAT: &str = "glassbowl-bundle/v1";
 
@@ -118,7 +118,7 @@ fn well_formed(b: &Map<String, Value>) -> Option<Bundle<'_>> {
 pub fn int(value: Option<&Value>) -> Option<i64> {
     match value? {
         Value::Number(n) => match classify_number(n) {
-            JsonNumber::Int(i) => Some(i),
+            JsonNumber::Int(i) if (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&i) => Some(i),
             _ => None,
         },
         _ => None,

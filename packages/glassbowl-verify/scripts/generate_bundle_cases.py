@@ -239,6 +239,14 @@ def time_impossible() -> Bundle:
     return bundle
 
 
+def number_too_large() -> Bundle:
+    """A published batch number past 2^53 - 1: no verifier can read it exactly, so it's
+    malformed, not taken for a nearby number."""
+    bundle = real()
+    bundle["batches"][0]["round"] = 2**53 + 1
+    return bundle
+
+
 def beacon_copy_missing() -> Bundle:
     """A revealed batch published without its copy of drand's beacon."""
     bundle = real()
@@ -302,6 +310,7 @@ def main() -> None:
         "time-without-zone": time_without_zone,
         "time-impossible": time_impossible,
         "beacon-copy-missing": beacon_copy_missing,
+        "number-too-large": number_too_large,
     }
     for name, make in tampered.items():
         text = json.dumps(make(), ensure_ascii=False, separators=(",", ":"))  # as served
@@ -507,7 +516,8 @@ def main() -> None:
             "number-as-boolean.json",
             ok=False,
             code="DRAW_RULES_BROKEN",
-            describe="true where a batch number belongs, consistent everywhere: malformed.",
+            describe="true where a batch number belongs, consistent everywhere: it breaks the draw"
+            " rules.",
         ),
         case(
             "count as text",
@@ -545,6 +555,13 @@ def main() -> None:
             ok=True,
             beacons="mixed",
             describe="The first round from the bundle; drand asked for the rest of the group.",
+        ),
+        case(
+            "number too large",
+            "number-too-large.json",
+            ok=False,
+            code="MALFORMED",
+            describe="A batch's round past 2^53 - 1, which no verifier reads exactly: malformed.",
         ),
     ]
     document = {

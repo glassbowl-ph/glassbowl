@@ -264,7 +264,7 @@
     },
     {
       "name": "number as boolean",
-      "description": "true where a batch number belongs, consistent everywhere: malformed.",
+      "description": "true where a batch number belongs, consistent everywhere: it breaks the draw rules.",
       "bundle": "number-as-boolean.json",
       "drand": "up",
       "ok": false,
@@ -321,6 +321,16 @@
       "inconclusive": false,
       "at": null,
       "beacons": "mixed"
+    },
+    {
+      "name": "number too large",
+      "description": "A batch's round past 2^53 - 1, which no verifier reads exactly: malformed.",
+      "bundle": "number-too-large.json",
+      "drand": "up",
+      "ok": false,
+      "inconclusive": false,
+      "at": null,
+      "code": "MALFORMED"
     }
   ]
 }
