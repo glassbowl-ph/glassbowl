@@ -3,6 +3,7 @@ CLAUDE.local.md
 plans/
 .env
 .env.*
+.envrc
 !.env.example
 # The web app's build settings hold public URLs only.
 !web/.env.development
