@@ -46,6 +46,16 @@ check-rust:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
+    just differential
+
+# The Rust core against the Python reference on random raffles (a fresh seed each run, printed)
+differential count="1000" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cases="$(mktemp "${TMPDIR:-/tmp}/glassbowl-differential.XXXXXX")"
+    trap 'rm -f "$cases"' EXIT
+    uv run python packages/glassbowl-draw/scripts/generate_differential.py --out "$cases" --count {{ count }} {{ args }}
+    GLASSBOWL_DIFFERENTIAL_CASES="$cases" cargo test -p glassbowl-core --locked --test differential -- --ignored
 
 # Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
 vectors:
