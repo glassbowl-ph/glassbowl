@@ -1,7 +1,10 @@
 //! quicknet verification against genuine rounds and tampered ones (`test_drand.py`,
 //! `drand.test.ts`), from the Python suite's fixtures.
 
-use glassbowl_core::drand::{BeaconError, signature_is_valid, verify_beacon};
+use glassbowl_core::drand::{
+    BeaconError, GENESIS_TIME, RelayAnswerError, parse_relay_answer, round_time,
+    signature_is_valid, verify_beacon,
+};
 use glassbowl_core::hex;
 
 struct Round {
@@ -10,13 +13,16 @@ struct Round {
     randomness: [u8; 32],
 }
 
-fn fixture(round: u64) -> Round {
+fn fixture_text(round: u64) -> String {
     let path = format!(
         "{}/../../packages/glassbowl-draw/tests/fixtures/drand_round_{round}.json",
         env!("CARGO_MANIFEST_DIR")
     );
-    let data: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    std::fs::read_to_string(path).unwrap()
+}
+
+fn fixture(round: u64) -> Round {
+    let data: serde_json::Value = serde_json::from_str(&fixture_text(round)).unwrap();
     Round {
         round: data["round"].as_u64().unwrap(),
         signature: hex::decode(data["signature"].as_str().unwrap()).unwrap(),
@@ -109,4 +115,68 @@ fn a_signature_must_be_exactly_48_bytes() {
         Err(BeaconError::InvalidSignature { round: 1000 })
     );
     assert!(!signature_is_valid(1000, &r.signature[..47]));
+}
+
+#[test]
+fn rounds_come_out_every_three_seconds_from_genesis() {
+    assert_eq!(round_time(1), GENESIS_TIME);
+    assert_eq!(round_time(1000), GENESIS_TIME + 999 * 3);
+}
+
+#[test]
+fn a_relays_genuine_answer_is_read_and_checked() {
+    let beacon = parse_relay_answer(fixture_text(1000).as_bytes(), 1000).unwrap();
+    assert_eq!(beacon.randomness, fixture(1000).randomness);
+    let mut with_bom = b"\xef\xbb\xbf".to_vec();
+    with_bom.extend(fixture_text(1000).as_bytes());
+    assert!(parse_relay_answer(&with_bom, 1000).is_ok());
+}
+
+#[test]
+fn a_relays_answer_for_another_round_or_cut_short_is_passed_over() {
+    let text = fixture_text(1000);
+    assert_eq!(
+        parse_relay_answer(text.as_bytes(), 1001),
+        Err(RelayAnswerError::WrongRound {
+            asked: 1001,
+            got: 1000
+        })
+    );
+    assert_eq!(
+        parse_relay_answer(&text.as_bytes()[..40], 1000),
+        Err(RelayAnswerError::Malformed)
+    );
+}
+
+#[test]
+fn a_round_must_be_a_json_integer() {
+    let mut data: serde_json::Value = serde_json::from_str(&fixture_text(1000)).unwrap();
+    for round in [
+        r#""1000""#,
+        "true",
+        "1000.0",
+        "1e3",
+        "0",
+        "-1",
+        "18446744073709551616",
+    ] {
+        data["round"] = serde_json::from_str(round).unwrap();
+        assert_eq!(
+            parse_relay_answer(data.to_string().as_bytes(), 1000),
+            Err(RelayAnswerError::Malformed),
+            "{round}"
+        );
+    }
+}
+
+#[test]
+fn a_forged_answer_is_not_genuine() {
+    let mut data: serde_json::Value = serde_json::from_str(&fixture_text(1000)).unwrap();
+    let signature = data["signature"].as_str().unwrap().to_owned();
+    let last = if signature.ends_with('0') { "1" } else { "0" };
+    data["signature"] = format!("{}{last}", &signature[..signature.len() - 1]).into();
+    assert!(matches!(
+        parse_relay_answer(data.to_string().as_bytes(), 1000),
+        Err(RelayAnswerError::NotGenuine(_))
+    ));
 }

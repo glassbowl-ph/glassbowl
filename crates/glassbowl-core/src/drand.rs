@@ -68,6 +68,69 @@ impl fmt::Display for BeaconError {
 
 impl std::error::Error for BeaconError {}
 
+/// Why a relay's answer was passed over: the next relay may serve the round.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RelayAnswerError {
+    /// Not JSON, or without a round, signature and randomness the reference can read.
+    Malformed,
+    /// A well-formed beacon, for another round than the one asked for.
+    WrongRound { asked: u64, got: u64 },
+    /// Well formed, but not drand's.
+    NotGenuine(BeaconError),
+}
+
+impl fmt::Display for RelayAnswerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Malformed => f.write_str("malformed beacon response"),
+            Self::WrongRound { asked, got } => {
+                write!(f, "asked for round {asked}, got round {got}")
+            }
+            Self::NotGenuine(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for RelayAnswerError {}
+
+/// Unix time at which `round` is published (`round` ≥ 1).
+pub fn round_time(round: u64) -> u64 {
+    GENESIS_TIME.saturating_add(round.saturating_sub(1).saturating_mul(PERIOD_SECONDS))
+}
+
+/// A relay's JSON answer for `asked`, if it's drand's genuine beacon for that round. Port of
+/// `parse_beacon` (`drand.py`): the round is a JSON integer that fits the u64 the signed message
+/// holds (not `"1000"`, `1000.5` or `true`), and hex is read as Python's `bytes.fromhex` reads it.
+pub fn parse_relay_answer(body: &[u8], asked: u64) -> Result<Beacon, RelayAnswerError> {
+    use serde_json::Value;
+    // Python's json.loads takes UTF-8 bytes with or without a byte-order mark.
+    let body = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
+    let data: Value = serde_json::from_slice(body).map_err(|_| RelayAnswerError::Malformed)?;
+    let field = |name| data.get(name).ok_or(RelayAnswerError::Malformed);
+    let hex_field = |name| {
+        field(name)?
+            .as_str()
+            .and_then(hex::decode_loose)
+            .ok_or(RelayAnswerError::Malformed)
+    };
+    let round = field("round")?;
+    let signature = hex_field("signature")?;
+    let randomness = hex_field("randomness")?;
+    let round = match round {
+        Value::Number(n) => n.as_u64().filter(|r| *r >= 1),
+        _ => None,
+    }
+    .ok_or(RelayAnswerError::Malformed)?;
+    if round != asked {
+        return Err(RelayAnswerError::WrongRound { asked, got: round });
+    }
+    // Randomness of another length can't be SHA-256 of anything: not genuine, as in Python.
+    let randomness: [u8; HASH_SIZE] = randomness
+        .try_into()
+        .map_err(|_| RelayAnswerError::NotGenuine(BeaconError::RandomnessMismatch { round }))?;
+    verify_beacon(round, &signature, &randomness).map_err(RelayAnswerError::NotGenuine)
+}
+
 fn public_key() -> &'static G2Affine {
     static KEY: OnceLock<G2Affine> = OnceLock::new();
     KEY.get_or_init(|| {
