@@ -62,6 +62,11 @@ vectors:
     uv run python packages/glassbowl-draw/scripts/generate_vectors.py
     uv run python packages/glassbowl-verify/scripts/generate_bundle_cases.py
 
+# Fail if regenerating vectors/ changes anything (they are part of v1; CI runs this)
+check-vectors: vectors
+    git diff --exit-code -- vectors/
+    test -z "$(git ls-files --others --exclude-standard vectors/)"
+
 # Run the tests without the slow statistical ones
 test-fast *args:
     uv run pytest -m "not slow" {{ args }}

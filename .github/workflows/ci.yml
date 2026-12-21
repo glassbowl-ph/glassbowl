@@ -22,6 +22,7 @@ jobs:
     outputs:
       python: ${{ steps.filter.outputs.python }}
       draw-ts: ${{ steps.filter.outputs.draw-ts }}
+      rust: ${{ steps.filter.outputs.rust }}
       web: ${{ steps.filter.outputs.web }}
       image: ${{ steps.filter.outputs.image }}
     steps:
@@ -36,7 +37,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            for job in python draw-ts web image; do echo "$job=true" >> "$GITHUB_OUTPUT"; done
+            for job in python draw-ts rust web image; do echo "$job=true" >> "$GITHUB_OUTPUT"; done
             exit 0
           fi
           changed=$(git diff --name-only "$BASE...$HEAD")
@@ -45,6 +46,7 @@ jobs:
           declare -A patterns=(
             [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/)'
             [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
+            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|vectors/|packages/glassbowl-draw/)'
             [web]='^(web/|packages/glassbowl-draw-ts/|vectors/)'
             [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$)'
           )
@@ -87,6 +89,10 @@ jobs:
         run: uv sync --locked
       - name: Check
         run: just check-python
+      # Vectors are part of v1: regenerating them from the Python reference must change nothing.
+      - name: Vectors unchanged
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: just check-vectors
       # glassbowl-verify as someone outside the project installs it: its wheel alone, with
       # glassbowl-draw from the commit its dependency pins, run on the real bundle.
       - name: Install and run glassbowl-verify
@@ -116,6 +122,26 @@ jobs:
         run: pnpm install --frozen-lockfile --filter glassbowl-draw
       - name: Check
         run: just check-draw-ts
+
+  # The Rust core (#66): vectors, unit tests, and the differential test against the Python
+  # reference, which is why it installs uv too.
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - uses: extractions/setup-just@v4
+      - name: Install
+        run: uv sync --locked
+      - name: Check
+        run: just check-rust
 
   web:
     needs: changes
@@ -154,7 +180,7 @@ jobs:
   # One check that stands for the rest: it passes when every job either passed or was skipped as
   # not needed, so a branch rule can require it alone.
   ci:
-    needs: [changes, python, draw-ts, web, image]
+    needs: [changes, python, draw-ts, rust, web, image]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
