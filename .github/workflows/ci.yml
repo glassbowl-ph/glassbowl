@@ -13,7 +13,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which jobs a pull request needs, from the files it changes. Pushes to main run everything, so
+  # main is always fully checked and Render (autoDeployTrigger: checksPass) never deploys a commit
+  # whose checks were skipped. A change to this workflow, the justfile or the root manifests runs
+  # everything too.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.filter.outputs.python }}
+      draw-ts: ${{ steps.filter.outputs.draw-ts }}
+      web: ${{ steps.filter.outputs.web }}
+      image: ${{ steps.filter.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Match the changed files
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            for job in python draw-ts web image; do echo "$job=true" >> "$GITHUB_OUTPUT"; done
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE...$HEAD")
+          printf '%s\n' "$changed"
+          everything='^(\.github/workflows/|justfile$|pyproject\.toml$|uv\.lock$|package\.json$|pnpm-)'
+          declare -A patterns=(
+            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/)'
+            [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
+            [web]='^(web/|packages/glassbowl-draw-ts/|vectors/)'
+            [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$)'
+          )
+          for job in "${!patterns[@]}"; do
+            if grep -qE "$everything|${patterns[$job]}" <<< "$changed"; then run=true; else run=false; fi
+            echo "$job=$run" | tee -a "$GITHUB_OUTPUT"
+          done
+
   python:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -40,27 +82,11 @@ jobs:
         with:
           enable-cache: true
       - uses: extractions/setup-just@v4
-      # The TypeScript draw engine runs here, with the Python suite, so a vector change that one
-      # implementation passes and the other doesn't fails one job.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: packages/glassbowl-draw-ts/.node-version
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            packages/glassbowl-draw-ts/pnpm-lock.yaml
       - name: Install
         id: install
-        run: |
-          uv sync --locked
-          pnpm install --frozen-lockfile --filter glassbowl-draw
+        run: uv sync --locked
       - name: Check
         run: just check-python
-      # Even when the Python checks fail, so a vector change shows how both implementations fare.
-      - name: Check the TypeScript draw engine
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: just check-draw-ts
       # glassbowl-verify as someone outside the project installs it: its wheel alone, with
       # glassbowl-draw from the commit its dependency pins, run on the real bundle.
       - name: Install and run glassbowl-verify
@@ -70,7 +96,30 @@ jobs:
           uvx --isolated --from "$(ls "$RUNNER_TEMP"/verify/*.whl)" \
             glassbowl-verify --offline vectors/bundles/real.json
 
+  # Its own job, so a vector change shows how each implementation fares even when one fails.
+  draw-ts:
+    needs: changes
+    if: needs.changes.outputs.draw-ts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: packages/glassbowl-draw-ts/.node-version
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            packages/glassbowl-draw-ts/pnpm-lock.yaml
+      - uses: extractions/setup-just@v4
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter glassbowl-draw
+      - name: Check
+        run: just check-draw-ts
+
   web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -92,6 +141,8 @@ jobs:
 
   # The image Render builds, so a Dockerfile that can't build fails here and never reaches it.
   image:
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -99,3 +150,19 @@ jobs:
         run: docker build -f server/Dockerfile -t glassbowl-api:ci .
       - name: Load the app inside it
         run: docker run --rm glassbowl-api:ci python -c "import glassbowl_server.app"
+
+  # One check that stands for the rest: it passes when every job either passed or was skipped as
+  # not needed, so a branch rule can require it alone.
+  ci:
+    needs: [changes, python, draw-ts, web, image]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every needed job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in success|skipped) ;; *) exit 1 ;; esac
+          done

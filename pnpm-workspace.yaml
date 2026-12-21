@@ -1,5 +1,5 @@
 # The Node projects: the web app and the TypeScript draw engine it verifies draws with. Each keeps
-# its own lockfile, so CI's Python job can install the engine alone.
+# its own lockfile, so CI's draw-engine job can install the engine alone.
 packages:
   - web
   - packages/glassbowl-draw-ts
