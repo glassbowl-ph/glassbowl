@@ -7,6 +7,7 @@
 //! contract; until the Python and TypeScript engines are retired (#109), Python is the reference.
 
 pub mod canonical;
+pub mod drand;
 pub mod hex;
 pub mod merkle;
 pub mod raffle;
