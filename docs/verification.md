@@ -62,7 +62,7 @@ The two verifiers are kept in agreement by `vectors/bundles/`: a real event draw
 `glassbowl-draw/v1` must give the same winners for the same input forever, so:
 
 - **Never change v1 behaviour.** Any change to output bytes for the same input is a new algorithm version, not a fix.
-- **Python and TypeScript move together.** A behaviour change lands with updated vectors, and both implementations pass them.
+- **Python, TypeScript and the Rust core move together.** A behaviour change lands with updated vectors, and every implementation passes them.
 - **Determinism only.** No clocks, no system randomness, no floats, no dict-order or locale dependence in anything hashed or sampled.
 - **Canonical JSON is RFC 8785 (JCS)**, values limited to strings, booleans and integers with |x| < 2^53. The encoder rejects anything else.
 - Seed derivation stays in its own function, separate from sampling (so another seed source could be added later without touching sampling).

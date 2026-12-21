@@ -37,7 +37,7 @@ just check-rust        # rustfmt, clippy, the Rust core's tests, and `just diffe
 | `crates/glassbowl-core/` | The Rust core replacing both (#66); not used by anything yet. Python stays the reference until #109 |
 | `packages/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |
-| `vectors/` | Shared JSON test vectors (with JSON Schemas) both engines must pass byte for byte |
+| `vectors/` | Shared JSON test vectors (with JSON Schemas) every engine must pass byte for byte |
 | `server/` | FastAPI app `glassbowl_server`, Alembic migrations, tests |
 | `web/` | React app (Vite, TypeScript, react-router, vitest) |
 | `docs/` | Documentation, one topic per page, linked from `docs/README.md` |

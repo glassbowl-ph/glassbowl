@@ -74,18 +74,7 @@ impl Commitment {
     }
 
     fn to_json(&self) -> Value {
-        json!({
-            "raffleId": self.raffle_id,
-            "round": self.round,
-            "batch": self.batch,
-            "poolRoot": hex::encode(&self.pool_root),
-            "poolSize": self.pool_size,
-            "batchSize": self.batch_size,
-            "alternates": self.alternates,
-            "priorWinners": self.prior_winners.as_str(),
-            "beaconRound": self.beacon_round,
-            "prevCommitmentHash": hex::encode(&self.prev_commitment_hash),
-        })
+        self.to_canonical().to_json()
     }
 }
 

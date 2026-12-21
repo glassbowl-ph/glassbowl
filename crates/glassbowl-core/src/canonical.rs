@@ -45,7 +45,8 @@ pub(crate) enum JsonNumber {
 }
 
 pub(crate) fn classify_number(number: &serde_json::Number) -> JsonNumber {
-    // With serde_json's `arbitrary_precision`, a number keeps the text it was written with.
+    // With serde_json's `arbitrary_precision`, a number keeps its digits as written (only an
+    // exponent is normalised, `1E2` to `1e+2`), so integer text can be told from `-0.0` or `1e2`.
     let text = number.to_string();
     let digits = text.strip_prefix('-').unwrap_or(&text);
     let integer_text = !digits.is_empty()
@@ -57,6 +58,22 @@ pub(crate) fn classify_number(number: &serde_json::Number) -> JsonNumber {
     match text.parse::<i64>() {
         Ok(value) => JsonNumber::Int(value),
         Err(_) => JsonNumber::IntOutOfRange,
+    }
+}
+
+impl CanonicalValue {
+    /// The value as parsed JSON, for writing it out (not for hashing: use [`canonical_json`]).
+    pub fn to_json(&self) -> serde_json::Value {
+        use serde_json::Value;
+        match self {
+            Self::Str(s) => Value::from(s.as_str()),
+            Self::Bool(b) => Value::from(*b),
+            Self::Int(i) => Value::from(*i),
+            Self::List(items) => Value::Array(items.iter().map(Self::to_json).collect()),
+            Self::Object(map) => {
+                Value::Object(map.iter().map(|(k, v)| (k.clone(), v.to_json())).collect())
+            }
+        }
     }
 }
 
@@ -104,23 +121,29 @@ fn from_json(value: &serde_json::Value, path: &str) -> Result<CanonicalValue, Ca
 /// Encode `value` as RFC 8785 canonical JSON (UTF-8), after checking its domain.
 pub fn canonical_json(value: &CanonicalValue) -> Result<Vec<u8>, CanonicalJsonError> {
     let mut out = Vec::new();
-    write_value(&mut out, value, "$")?;
+    write_value(&mut out, value).map_err(|OutOfRange { path, value }| {
+        CanonicalJsonError(format!("${path}: integer {value} is outside ±(2**53 - 1)"))
+    })?;
     Ok(out)
 }
 
-fn write_value(
-    out: &mut Vec<u8>,
-    value: &CanonicalValue,
-    path: &str,
-) -> Result<(), CanonicalJsonError> {
+/// An integer outside the domain, and where: the path is built only on the way out of an error,
+/// so encoding allocates nothing for it.
+struct OutOfRange {
+    path: String,
+    value: i64,
+}
+
+fn write_value(out: &mut Vec<u8>, value: &CanonicalValue) -> Result<(), OutOfRange> {
     match value {
         CanonicalValue::Str(s) => write_string(out, s),
         CanonicalValue::Bool(b) => out.extend_from_slice(if *b { b"true" } else { b"false" }),
         CanonicalValue::Int(i) => {
             if !(-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(i) {
-                return Err(CanonicalJsonError(format!(
-                    "{path}: integer {i} is outside ±(2**53 - 1)"
-                )));
+                return Err(OutOfRange {
+                    path: String::new(),
+                    value: *i,
+                });
             }
             out.extend_from_slice(i.to_string().as_bytes());
         }
@@ -130,7 +153,10 @@ fn write_value(
                 if i > 0 {
                     out.push(b',');
                 }
-                write_value(out, item, path)?;
+                write_value(out, item).map_err(|e| OutOfRange {
+                    path: format!("[{i}]{}", e.path),
+                    ..e
+                })?;
             }
             out.push(b']');
         }
@@ -144,7 +170,10 @@ fn write_value(
                 }
                 write_string(out, key);
                 out.push(b':');
-                write_value(out, &map[key], path)?;
+                write_value(out, &map[key]).map_err(|e| OutOfRange {
+                    path: format!(".{key}{}", e.path),
+                    ..e
+                })?;
             }
             out.push(b'}');
         }
@@ -259,8 +288,17 @@ mod tests {
     }
 
     #[test]
-    fn an_out_of_range_int_built_directly_is_refused() {
+    fn an_out_of_range_int_built_directly_is_refused_with_its_path() {
         assert!(canonical_json(&CanonicalValue::Int(MAX_SAFE_INTEGER + 1)).is_err());
+        let nested = CanonicalValue::Object(
+            [(
+                "a".to_string(),
+                CanonicalValue::List(vec![CanonicalValue::Int(i64::MAX)]),
+            )]
+            .into(),
+        );
+        let error = canonical_json(&nested).unwrap_err();
+        assert!(error.0.starts_with("$.a[0]: integer"), "{error}");
         assert!(canonical_json(&CanonicalValue::Int(i64::MIN)).is_err());
     }
 }

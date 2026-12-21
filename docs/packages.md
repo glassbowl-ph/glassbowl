@@ -46,7 +46,7 @@ The engine once more, as one core to build three ways later: a PyO3 extension fo
 | `raffle/` | Events and their strict JSON form, batches and commitments, and `replay_json` over an event log |
 | `drand.rs` | Verifying a quicknet beacon against the pinned key (no fetching) |
 
-- Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps the text it was written with: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as in the Python reference.
+- Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps its digits as written: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as in the Python reference. Cargo turns that feature on for every crate that links the core, so the hosts that will (#106–#108) must not rely on serde_json's default number handling.
 - Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds), and `tests/differential.rs`, which replays 1,000 random raffles written by `packages/glassbowl-draw/scripts/generate_differential.py` and must match the Python reference byte for byte (`just differential`, a fresh seed each run).
 
 ## glassbowl-verify
