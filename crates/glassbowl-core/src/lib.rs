@@ -9,6 +9,7 @@
 pub mod canonical;
 pub mod hex;
 pub mod merkle;
+pub mod raffle;
 pub mod sampling;
 pub mod seed;
 

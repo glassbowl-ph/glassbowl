@@ -9,6 +9,7 @@ use common::{array_of, load, str_of, unhex};
 use glassbowl_core::canonical::{CanonicalValue, canonical_json};
 use glassbowl_core::hex;
 use glassbowl_core::merkle::{entry_leaf, merkle_root};
+use glassbowl_core::raffle::{Entry, ErrorCode, RaffleError, parse_event, replay_json};
 use glassbowl_core::sampling::{RandomStream, U64Source, first_positions, uniform};
 use glassbowl_core::seed::derive_seed;
 
@@ -139,4 +140,68 @@ fn string_map(value: &serde_json::Value) -> std::collections::BTreeMap<String, S
         .iter()
         .map(|(k, v)| (k.clone(), str_of(v).to_owned()))
         .collect()
+}
+
+#[test]
+fn every_vector_file_is_covered_here() {
+    let mut files: Vec<String> = std::fs::read_dir(common::vectors_dir())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.ends_with(".json"))
+        .collect();
+    files.sort();
+    assert_eq!(
+        files,
+        [
+            "canonical.json",
+            "merkle.json",
+            "raffle.json",
+            "sequence.json"
+        ]
+    );
+    for file in files {
+        assert_eq!(
+            str_of(&load(file.trim_end_matches(".json"))["algorithm"]),
+            glassbowl_core::ALGORITHM,
+            "{file}"
+        );
+    }
+}
+
+#[test]
+fn raffle_cases_replay_to_the_published_batches_or_errors() {
+    let vectors = load("raffle");
+    let raffle_id = str_of(&vectors["raffleId"]);
+    let entries: Vec<Entry> = array_of(&vectors["entries"])
+        .iter()
+        .map(|e| Entry::from_json(e).unwrap())
+        .collect();
+    for case in array_of(&vectors["cases"]) {
+        let name = str_of(&case["name"]);
+        let result = replay_json(raffle_id, &entries, array_of(&case["events"]));
+        match case.get("error") {
+            Some(expected) => {
+                let Err(RaffleError::Replay(error)) = result else {
+                    panic!("{name}: expected an error, got {result:?}")
+                };
+                let got = serde_json::json!({"eventIndex": error.event_index, "code": error.code.as_str()});
+                assert_eq!(&got, expected, "{name}");
+            }
+            None => {
+                let batches = result.unwrap_or_else(|e| panic!("{name}: {e}"));
+                let got: Vec<serde_json::Value> = batches.iter().map(|b| b.to_json()).collect();
+                assert_eq!(&serde_json::Value::from(got), &case["batches"], "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn invalid_events_are_refused_as_invalid() {
+    let vectors = load("raffle");
+    for case in array_of(&vectors["invalidEvents"]) {
+        let name = str_of(&case["name"]);
+        let error = parse_event(&case["event"]).expect_err(name);
+        assert_eq!(error.code, ErrorCode::InvalidEvent, "{name}");
+    }
 }
