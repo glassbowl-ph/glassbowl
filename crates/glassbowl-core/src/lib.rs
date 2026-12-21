@@ -8,6 +8,9 @@
 
 pub mod canonical;
 pub mod hex;
+pub mod merkle;
+pub mod sampling;
+pub mod seed;
 
 /// The algorithm's name, mixed into every seed.
 pub const ALGORITHM: &str = "glassbowl-draw/v1";
