@@ -33,6 +33,8 @@ pub const PUBLIC_KEY: &str = concat!(
 pub const GENESIS_TIME: u64 = 1_692_803_367;
 pub const PERIOD_SECONDS: u64 = 3;
 pub const DST: &[u8] = b"BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_";
+/// Bytes in a compressed G1 signature.
+pub const SIGNATURE_LENGTH: usize = 48;
 
 /// A genuine beacon round.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -77,7 +79,9 @@ fn public_key() -> &'static G2Affine {
 /// Check a round's BLS signature against the pinned quicknet public key. Round 0 doesn't exist;
 /// a u64 already holds every other round the signed message can name.
 pub fn signature_is_valid(round: u64, signature: &[u8]) -> bool {
-    if round == 0 {
+    // The length is checked first: the decoder reads 48 bytes and ignores the rest, and since the
+    // randomness is SHA-256 of the whole signature, trailing bytes would let a relay pick it.
+    if round == 0 || signature.len() != SIGNATURE_LENGTH {
         return false;
     }
     // Compressed, with the curve and subgroup checks: off-curve and off-subgroup points fail.

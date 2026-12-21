@@ -95,3 +95,18 @@ fn sha2_digest(bytes: &[u8]) -> [u8; 32] {
     use sha2::Digest;
     sha2::Sha256::digest(bytes).into()
 }
+
+#[test]
+fn a_signature_must_be_exactly_48_bytes() {
+    // Bytes after a valid point must not pass: the randomness is SHA-256 of the whole signature,
+    // so a relay could otherwise make as many "genuine" beacons for one round as it liked.
+    let r = fixture(1000);
+    let mut longer = r.signature.clone();
+    longer.push(0);
+    assert!(!signature_is_valid(1000, &longer));
+    assert_eq!(
+        verify_beacon(1000, &longer, &sha2_digest(&longer)),
+        Err(BeaconError::InvalidSignature { round: 1000 })
+    );
+    assert!(!signature_is_valid(1000, &r.signature[..47]));
+}
