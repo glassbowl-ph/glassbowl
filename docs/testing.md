@@ -12,7 +12,7 @@ Related: [Development](development.md) · [Conventions](conventions.md) · [Pack
 | Command-line verifier | `packages/glassbowl-verify/tests`, including every case in `vectors/bundles/` | `just test packages/glassbowl-verify` |
 | TypeScript draw engine | vitest, against every file in `vectors/` | `just check-draw-ts` |
 | Rust core | `crates/glassbowl-core`: unit tests, every file in `vectors/` and `vectors/bundles/`, drand fixtures, and the differential test against the Python reference | `just check-rust` |
-| Native command-line verifier | `crates/glassbowl-verify`: unit tests, and 118 runs matched byte for byte against the Python CLI (`tests/python-cli.json`) | `just check-rust` |
+| Native command-line verifier | `crates/glassbowl-verify`: unit tests, and every run recorded from the Python CLI matched byte for byte (`tests/python-cli.json`) | `just check-rust` |
 | Server | `server/tests` (pytest); most need Postgres | `just test-server` |
 | Web app | vitest with jsdom, next to the code they test | `just check-web` |
 

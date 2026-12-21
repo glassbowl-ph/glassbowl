@@ -62,8 +62,6 @@ glassbowl-verify bundle.json --offline       # check the bundle's own beacon sig
 glassbowl-verify bundle.json --json          # the verdict as JSON
 ```
 
-| Module | Holds |
-|---|---|
 The native one (`crates/glassbowl-verify`) leaves judging to `glassbowl_core::verify` and holds what's left of the CLI:
 
 | Module | Holds |
@@ -72,7 +70,7 @@ The native one (`crates/glassbowl-verify`) leaves judging to `glassbowl_core::ve
 | `words.rs`, `report.rs`, `safe.rs` | Each verdict code in the Python CLI's words, the text and `--json` verdicts, and terminal-safe text |
 | `relays.rs`, `beacons.rs` | Fetching beacons from drand's relays (rustls with ring, 5 s and 64 KiB per answer), four rounds at a time |
 
-`tests/python-cli.json` records what the Python CLI prints for 118 runs (written by `packages/glassbowl-verify/scripts/generate_cli_parity.py`, `just cli-parity`), and `tests/parity.rs` holds the native one to it byte for byte. `just check-cli-parity`, part of `check-rust`, fails if the Python output drifts. Releases are built by [dist](https://github.com/axodotdev/cargo-dist) (`dist-workspace.toml`, `.github/workflows/release.yml`) when a `glassbowl-verify-v*` tag is pushed: archives for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows (x86_64), with SHA-256 checksums.
+`tests/python-cli.json` records what the Python CLI prints for a set of runs (written by `packages/glassbowl-verify/scripts/generate_cli_parity.py`, `just cli-parity`), and `tests/parity.rs` holds the native one to it byte for byte. `just check-cli-parity`, part of `check-rust`, fails if the Python output drifts. Releases are built by [dist](https://github.com/axodotdev/cargo-dist) (`dist-workspace.toml`, `.github/workflows/glassbowl-verify-release.yml`) when a `glassbowl-verify-v*` tag is pushed: archives for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows (x86_64), with SHA-256 checksums.
 
 The Python one:
 

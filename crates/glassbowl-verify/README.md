@@ -25,11 +25,12 @@ Download the archive for your computer from the [latest release](https://github.
 ```sh
 sha256sum --check --ignore-missing sha256.sum     # macOS: shasum -a 256 --check --ignore-missing sha256.sum
 tar -xf glassbowl-verify-*.tar.xz
+cd glassbowl-verify-*/                            # it unpacks into a folder named after the archive
 ```
 
 The programs aren't signed. On macOS, if it's blocked as from an unidentified developer, run `xattr -d com.apple.quarantine glassbowl-verify` once; on Windows, choose **More info → Run anyway**. The Linux builds need glibc 2.35 or later.
 
-To build it yourself instead, with Rust installed: `cargo install --git https://github.com/glassbowl-ph/glassbowl glassbowl-verify`.
+To build it yourself instead, with Rust installed: `cargo install --locked --git https://github.com/glassbowl-ph/glassbowl glassbowl-verify`.
 
 ## Use
 
@@ -48,9 +49,10 @@ A bundle alone can't show that the log wasn't rewritten as a whole, or cut short
 
 ## How it relates to the Python version
 
-It's the native build of the Python `glassbowl-verify` in [`packages/glassbowl-verify`](../../packages/glassbowl-verify/README.md), which stays installable until #109. Both take the same arguments and print the same words and exit codes: `tests/python-cli.json` records what the Python one prints for 118 runs, and `tests/parity.rs` holds this one to it byte for byte (`just check-cli-parity`). Known differences, all at the edges:
+It's the native build of the Python `glassbowl-verify` in [`packages/glassbowl-verify`](../../packages/glassbowl-verify/README.md), which stays installable until #109. Both take the same arguments and print the same words and exit codes: `tests/python-cli.json` records what the Python one prints for a set of runs, and `tests/parity.rs` holds this one to it byte for byte (`just check-cli-parity`). Known differences, all at the edges:
 
 - JSON that Python reads but the Rust core refuses (`NaN`, lone surrogates, nesting deeper than 128 levels) isn't a bundle here: exit `1`.
+- An integer longer than 4,300 digits, which Python refuses to read, is read here; in a field no check reads, the bundle passes here and isn't a bundle there.
 - A `format` that's a JSON object prints its keys sorted; an `upto` beyond a 64-bit integer prints as 0.
 - Unassigned Unicode characters are escaped as this build's Unicode version has them (Python 3.12 uses Unicode 15.0).
 - On Windows it writes `\n` line endings and UTF-8 where Python writes `\r\n` and the console's encoding; parser and OS error details are worded differently.
