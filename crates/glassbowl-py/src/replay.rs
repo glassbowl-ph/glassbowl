@@ -5,6 +5,7 @@
 //! its own list of IDs, so 20,000-entry pools share their strings instead of copying them.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use glassbowl_core::raffle::{Batch, Entry, EntryPrivate, Replay, ReplayError};
 use pyo3::exceptions::PyValueError;
@@ -17,14 +18,13 @@ use crate::convert;
 /// A failed event, as `(code, message, event index)`. Python raises its own `ReplayError`.
 type Failure = (String, String, usize);
 
-/// One batch: `(round, batch, prior_winners, pool, commitment, commitment_hash, status, sequence,
-/// winners, replacements, void_reason)`, with entries as positions and each replacement as
-/// `(entry, replaced_by, reason)`.
+/// One batch without its pool (`pool()` gives that): `(round, batch, prior_winners, commitment,
+/// commitment_hash, status, sequence, winners, replacements, void_reason)`, with entries as
+/// positions and each replacement as `(entry, replaced_by, reason)`.
 type BatchTuple<'py> = (
     i64,
     i64,
     &'static str,
-    Vec<usize>,
     Bound<'py, PyDict>,
     Bound<'py, PyBytes>,
     &'static str,
@@ -94,22 +94,13 @@ impl ReplayState {
     }
 
     fn batch<'py>(&self, py: Python<'py>, index: usize) -> PyResult<BatchTuple<'py>> {
-        let batch = self
-            .replay
-            .batches()
-            .get(index)
-            .ok_or_else(|| PyValueError::new_err(format!("no batch {index}")))?;
-        let position = |id: &str| {
-            self.replay
-                .entry_position(id)
-                .expect("every pool entry comes from the list")
-        };
-        let positions = |ids: &[std::sync::Arc<str>]| ids.iter().map(|id| position(id)).collect();
+        let batch = self.get(index)?;
+        let position = |id: &str| self.position(id);
+        let positions = |ids: &[Arc<str>]| ids.iter().map(|id| position(id)).collect();
         Ok((
             batch.round,
             batch.batch,
             batch.prior_winners.as_str(),
-            positions(&batch.pool),
             commitment(py, batch)?,
             PyBytes::new(py, &batch.commitment_hash),
             batch.status.as_str(),
@@ -128,6 +119,32 @@ impl ReplayState {
                 .collect(),
             batch.void_reason.clone(),
         ))
+    }
+
+    /// A batch's pool as positions. It never changes once committed, so callers can keep it by
+    /// the batch's commitment hash.
+    fn pool(&self, index: usize) -> PyResult<Vec<usize>> {
+        Ok(self
+            .get(index)?
+            .pool
+            .iter()
+            .map(|id| self.position(id))
+            .collect())
+    }
+}
+
+impl ReplayState {
+    fn get(&self, index: usize) -> PyResult<&Batch> {
+        self.replay
+            .batches()
+            .get(index)
+            .ok_or_else(|| PyValueError::new_err(format!("no batch {index}")))
+    }
+
+    fn position(&self, id: &str) -> usize {
+        self.replay
+            .entry_position(id)
+            .expect("every batch's entries come from the list")
     }
 }
 

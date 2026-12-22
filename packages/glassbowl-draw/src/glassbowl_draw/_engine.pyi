@@ -28,11 +28,10 @@ def signature_is_valid(round: int, signature: bytes) -> bool: ...
 type _Failure = tuple[str, str, int]
 """A failed event: ``(code, message, event index)``."""
 
-type _BatchTuple = tuple[
+type _BatchTuple = tuple[  # a batch without its pool
     int,  # round
     int,  # batch
     str,  # prior winners
-    list[int],  # pool, as positions in the frozen list
     dict[str, str | int],  # commitment, in the reference's key order
     bytes,  # commitment hash
     str,  # status
@@ -51,3 +50,4 @@ class ReplayState:
     def extended(self, events: list[object]) -> tuple[ReplayState, _Failure | None]: ...
     def batch_count(self) -> int: ...
     def batch(self, index: int) -> _BatchTuple: ...
+    def pool(self, index: int) -> list[int]: ...

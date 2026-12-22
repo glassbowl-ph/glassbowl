@@ -24,7 +24,6 @@ profile = "release"
 # Rebuild the extension when the Rust changes, not only this package's own files.
 cache-keys = [
     { file = "pyproject.toml" },
-    { file = "src/**/*.py" },
     { file = "../../Cargo.toml" },
     { file = "../../Cargo.lock" },
     { file = "../../crates/glassbowl-core/**/*.rs" },

@@ -1,14 +1,15 @@
 """CPU-heavy work runs off the event loop, so one event's 20,000-entry import or a replay after a
 restart doesn't stall every other request on the instance (``/health`` included).
 
-- :func:`in_process`: big, self-contained jobs (reading and hashing an upload, a list's pool root,
-  replaying a log from scratch) go to one worker process. Python-bound hashing in a thread would
+- :func:`in_process`: big, self-contained jobs (reading and hashing an upload, a list's pool root)
+  go to one worker process. Python-bound hashing in a thread would
   hold the GIL, and the event loop would then wait for it after every database round trip. The
   worker is started with the app (:func:`warm_up`) and imports only what its jobs need (about
   45 MB); one is enough on an instance with a fraction of a CPU and 512 MB, and jobs queue for
   it.
-- :func:`in_thread`: small jobs that need state kept in this process (a few new events on a kept
-  replay) go to a thread, which costs no copying.
+- :func:`in_thread`: jobs that need state kept in this process go to a thread, which costs no
+  copying: replays (the Rust engine releases the GIL while it hashes and replays, so even one from
+  scratch doesn't hold up the loop).
 """
 
 import asyncio
