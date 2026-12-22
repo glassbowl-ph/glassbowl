@@ -30,3 +30,5 @@ packages/glassbowl-draw/src/glassbowl_draw/_engine.*.pyd
 
 # OS
 .DS_Store
+# The audit page's WebAssembly verifier, built by `just wasm`
+web/src/audit/wasm/
