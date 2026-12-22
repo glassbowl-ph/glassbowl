@@ -22,16 +22,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from glassbowl_draw.canonical import CanonicalJSONError, canonical_json
-from glassbowl_draw.merkle import private_columns_hash
-from glassbowl_draw.raffle import (
+from glassbowl_draw._reference.canonical import CanonicalJSONError, canonical_json
+from glassbowl_draw._reference.merkle import private_columns_hash
+from glassbowl_draw._reference.raffle import (
     Batch,
     BatchStatus,
     Entry,
     ReplayError,
     replay_json,
 )
-from glassbowl_draw.raffle import (
+from glassbowl_draw._reference.raffle import (
     Replay as ReplayState,
 )
 

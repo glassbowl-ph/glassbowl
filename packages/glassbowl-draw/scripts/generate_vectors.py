@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from glassbowl_draw import ALGORITHM
-from glassbowl_draw.canonical import CanonicalJSONError, canonical_json
-from glassbowl_draw.merkle import entry_leaf, merkle_root
-from glassbowl_draw.raffle import Entry, ReplayError, parse_event, replay_json
-from glassbowl_draw.sampling import RandomStream, first_positions, uniform
-from glassbowl_draw.seed import derive_seed
+from glassbowl_draw._reference.canonical import CanonicalJSONError, canonical_json
+from glassbowl_draw._reference.merkle import entry_leaf, merkle_root
+from glassbowl_draw._reference.raffle import Entry, ReplayError, parse_event, replay_json
+from glassbowl_draw._reference.sampling import RandomStream, first_positions, uniform
+from glassbowl_draw._reference.seed import derive_seed
 
 VECTORS = Path(__file__).resolve().parents[3] / "vectors"
 
