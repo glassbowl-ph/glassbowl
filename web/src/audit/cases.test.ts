@@ -2,6 +2,7 @@ import { parseJson, RELAYS } from 'glassbowl-draw'
 import { expect, test } from 'vitest'
 
 import casesRaw from '../../../vectors/bundles/cases.json?raw'
+import { caseWords } from './fixtures/caseWords'
 import { type Bundle, verifyBundle } from './verify'
 
 /** The shared bundle cases (``vectors/bundles``): the Verify button must give each the verdict
@@ -50,6 +51,11 @@ test.each(cases.map((c) => [c.name, c] as const))('%s', async (_, c) => {
     problem: c.ok,
   })
   if (c.beacons) expect(verdict.beacons).toBe(c.beacons)
+  expect({ problem: verdict.problem, difference: verdict.difference }).toEqual(caseWords[c.name])
+})
+
+test('every case has its words', () => {
+  expect(Object.keys(caseWords).sort()).toEqual(cases.map((c) => c.name).sort())
 })
 
 test('every bundle file is used by a case', () => {
