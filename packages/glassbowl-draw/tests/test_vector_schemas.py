@@ -36,3 +36,13 @@ def test_schemas_reject_a_broken_vector() -> None:
     broken = load(VECTORS / "merkle.json")
     broken["pools"][0]["root"] = "ABC"  # not 64 lowercase hex characters
     assert not Draft202012Validator(schema).is_valid(broken)
+
+
+def test_the_bundle_cases_match_their_schema() -> None:
+    schema = load(SCHEMAS / "bundles" / "cases.schema.json")
+    Draft202012Validator.check_schema(schema)
+    cases = load(VECTORS / "bundles" / "cases.json")
+    errors = list(Draft202012Validator(schema).iter_errors(cases))
+    assert not errors, "\n".join(f"{list(e.path)}: {e.message}" for e in errors[:5])
+    names = [case["name"] for case in cases["cases"]]
+    assert len(set(names)) == len(names)

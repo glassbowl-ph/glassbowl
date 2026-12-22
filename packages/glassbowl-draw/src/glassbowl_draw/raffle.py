@@ -2,8 +2,8 @@
 
 Replay is how the server builds each commitment and how a verifier checks a published raffle:
 both feed the same frozen entry list and the same events in, and must get the same pools, roots,
-commitments and winners out. The replay itself is the Rust core's (``_engine.ReplayState``); the
-events, batches and errors are the Python types below.
+commitments and winners out. The replay itself is the Rust core's (``_engine.ReplayState``),
+which also parses each event's JSON; the events, batches and errors are the Python types below.
 
 Events, in log order:
 
@@ -22,30 +22,11 @@ for nothing. Every commitment, voided or not, is chained through ``prevCommitmen
 
 import hashlib
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Any
 
 from glassbowl_draw import _engine
-
-# The event, batch and error types, and the event parser, are still defined with the Python
-# reference engine; they move here when it's retired (#109).
-from glassbowl_draw._reference.raffle import (
-    GENESIS_HASH,
-    Batch,
-    BatchStatus,
-    Commit,
-    Disqualify,
-    Entry,
-    ErrorCode,
-    Event,
-    PriorWinners,
-    Redraw,
-    Replacement,
-    ReplayError,
-    Reveal,
-    Void,
-    parse_event,
-    validate_event,
-)
 from glassbowl_draw.canonical import CanonicalJSONError, CanonicalValue, canonical_json
 
 __all__ = [
@@ -65,11 +46,162 @@ __all__ = [
     "Reveal",
     "Void",
     "commitment_hash",
-    "parse_event",
     "replay",
     "replay_json",
-    "validate_event",
 ]
+
+# --- the types ------------------------------------------------------------------------
+
+GENESIS_HASH = bytes(32)
+"""The ``prevCommitmentHash`` of a raffle's first commitment."""
+
+
+class PriorWinners(StrEnum):
+    EXCLUDE = "EXCLUDE"
+    INCLUDE = "INCLUDE"
+
+
+class BatchStatus(StrEnum):
+    COMMITTED = "COMMITTED"
+    REVEALED = "REVEALED"
+    VOIDED = "VOIDED"
+
+
+class ErrorCode(StrEnum):
+    INVALID_EVENT = "INVALID_EVENT"
+    OUT_OF_SEQUENCE = "OUT_OF_SEQUENCE"
+    BEACON_ROUND_NOT_LATER = "BEACON_ROUND_NOT_LATER"
+    INCONSISTENT_ROUND_SETTINGS = "INCONSISTENT_ROUND_SETTINGS"
+    POOL_TOO_SMALL = "POOL_TOO_SMALL"
+    UNKNOWN_ENTRY = "UNKNOWN_ENTRY"
+    NOT_A_WINNER = "NOT_A_WINNER"
+    ALREADY_WON = "ALREADY_WON"
+    ALTERNATES_EXHAUSTED = "ALTERNATES_EXHAUSTED"
+
+
+class ReplayError(ValueError):
+    """An event that the raffle's history doesn't allow. ``event_index`` is 0-based."""
+
+    def __init__(self, code: ErrorCode, message: str, event_index: int | None = None) -> None:
+        where = f"event {event_index}: " if event_index is not None else ""
+        super().__init__(f"{where}{code}: {message}")
+        self.code = code
+        self.message = message
+        self.event_index = event_index
+
+    def __reduce__(self) -> tuple[type["ReplayError"], tuple[ErrorCode, str, int | None]]:
+        # Picklable, for replays run in another process.
+        return type(self), (self.code, self.message, self.event_index)
+
+
+# --- inputs -------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One row of the frozen list: its public ID and either its private columns or, once those
+    are deleted, the ``private_columns_hash`` they had. Both give the same Merkle leaf."""
+
+    id: str
+    private: Mapping[str, str] | None = None
+    private_hash: str | None = None
+
+
+@dataclass(frozen=True)
+class Commit:
+    round: int
+    batch: int
+    batch_size: int
+    alternates: int
+    prior_winners: PriorWinners
+    beacon_round: int
+
+
+@dataclass(frozen=True)
+class Reveal:
+    round: int
+    batch: int
+    beacon_randomness: bytes
+
+
+@dataclass(frozen=True)
+class Redraw:
+    round: int
+    batch: int
+    entry_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Disqualify:
+    round: int
+    entry_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Void:
+    round: int
+    batch: int
+    reason: str
+
+
+type Event = Commit | Reveal | Redraw | Disqualify | Void
+
+
+# --- outputs ------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Replacement:
+    entry_id: str
+    replaced_by: str
+    reason: str
+
+
+@dataclass
+class Batch:
+    round: int
+    batch: int
+    prior_winners: PriorWinners
+    pool: list[str]
+    commitment: dict[str, CanonicalValue]
+    commitment_hash: bytes
+    status: BatchStatus = BatchStatus.COMMITTED
+    sequence: list[str] = field(default_factory=list)
+    winners: list[str] = field(default_factory=list)
+    replacements: list[Replacement] = field(default_factory=list)
+    void_reason: str | None = None
+
+    @property
+    def batch_size(self) -> int:
+        size = self.commitment["batchSize"]
+        assert isinstance(size, int)
+        return size
+
+    @property
+    def counts(self) -> bool:
+        return self.status is not BatchStatus.VOIDED
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "round": self.round,
+            "batch": self.batch,
+            "status": str(self.status),
+            "pool": self.pool,
+            "commitment": self.commitment,
+            "commitmentHash": self.commitment_hash.hex(),
+            "sequence": self.sequence,
+            "winners": self.winners,
+            "replacements": [
+                {"entryId": r.entry_id, "replacedBy": r.replaced_by, "reason": r.reason}
+                for r in self.replacements
+            ],
+            "voidReason": self.void_reason,
+        }
+
+
+# --- the replay, on the Rust core -------------------------------------------------------
 
 _NOT_STRINGS = "entry IDs and private columns must be strings"
 

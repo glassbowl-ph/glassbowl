@@ -21,7 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       python: ${{ steps.filter.outputs.python }}
-      draw-ts: ${{ steps.filter.outputs.draw-ts }}
       rust: ${{ steps.filter.outputs.rust }}
       web: ${{ steps.filter.outputs.web }}
       image: ${{ steps.filter.outputs.image }}
@@ -37,18 +36,17 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" != pull_request ]; then
-            for job in python draw-ts rust web image; do echo "$job=true" >> "$GITHUB_OUTPUT"; done
+            for job in python rust web image; do echo "$job=true" >> "$GITHUB_OUTPUT"; done
             exit 0
           fi
           changed=$(git diff --name-only "$BASE...$HEAD")
           printf '%s\n' "$changed"
           everything='^(\.github/workflows/|justfile$|pyproject\.toml$|uv\.lock$|package\.json$|pnpm-)'
           declare -A patterns=(
-            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
-            [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
-            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/|packages/glassbowl-draw/|packages/glassbowl-verify/)'
+            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
+            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/)'
             [web]='^(web/|crates/glassbowl-(core|wasm)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|vectors/)'
-            [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
+            [image]='^(server/|packages/glassbowl-draw/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
           )
           for job in "${!patterns[@]}"; do
             if grep -qE "$everything|${patterns[$job]}" <<< "$changed"; then run=true; else run=false; fi
@@ -93,43 +91,13 @@ jobs:
         run: uv sync --locked
       - name: Check
         run: just check-python
-      # Vectors are part of v1: regenerating them from the Python reference must change nothing.
+      # Vectors are part of v1: regenerating them (on the Rust core) must change nothing.
       - name: Vectors unchanged
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: just check-vectors
-      # glassbowl-verify as someone outside the project installs it: its wheel alone, with
-      # glassbowl-draw from the commit its dependency pins, run on the real bundle.
-      - name: Install and run glassbowl-verify
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          uv build --wheel packages/glassbowl-verify -o "$RUNNER_TEMP/verify"
-          uvx --isolated --from "$(ls "$RUNNER_TEMP"/verify/*.whl)" \
-            glassbowl-verify --offline vectors/bundles/real.json
 
-  # Its own job, so a vector change shows how each implementation fares even when one fails.
-  draw-ts:
-    needs: changes
-    if: needs.changes.outputs.draw-ts == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: packages/glassbowl-draw-ts/.node-version
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            packages/glassbowl-draw-ts/pnpm-lock.yaml
-      - uses: extractions/setup-just@v4
-      - name: Install
-        run: pnpm install --frozen-lockfile --filter glassbowl-draw
-      - name: Check
-        run: just check-draw-ts
-
-  # The Rust core and the native glassbowl-verify (#66): vectors, unit tests, and the tests
-  # against the Python reference (random raffles, the CLI run for run), which is why it installs
-  # uv too.
+  # The Rust core and the native glassbowl-verify: vectors, unit tests, and the CLI's frozen
+  # contract (crates/glassbowl-verify/tests/python-cli.json).
   rust:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -139,12 +107,7 @@ jobs:
       - name: Install the pinned toolchain (rust-toolchain.toml)
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: true
       - uses: extractions/setup-just@v4
-      - name: Install
-        run: uv sync --locked
       - name: Check
         run: just check-rust
       # The native glassbowl-verify as a download runs it, on the real bundle.
@@ -204,7 +167,7 @@ jobs:
   # One check that stands for the rest: it passes when every job either passed or was skipped as
   # not needed, so a branch rule can require it alone.
   ci:
-    needs: [changes, python, draw-ts, rust, web, image]
+    needs: [changes, python, rust, web, image]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

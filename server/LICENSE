@@ -5,8 +5,8 @@ public so that anyone can read how the service works and check its draws. No lic
 to copy, modify, distribute or run it, in whole or in part, except as the law allows without one.
 
 The parts for checking draws are open source under the Apache License, Version 2.0: the algorithm
-specification (spec/), the test vectors (vectors/), the Python and TypeScript implementations of
-the algorithm (packages/glassbowl-draw, packages/glassbowl-draw-ts) and the command-line verifier
-(packages/glassbowl-verify). Each has its own LICENSE file.
+specification (spec/), the test vectors (vectors/), the algorithm in Rust
+(crates/glassbowl-core) and for Python (packages/glassbowl-draw), and the verifiers built from it
+(crates/glassbowl-wasm, crates/glassbowl-verify). Each has its own LICENSE file.
 
 The Glassbowl name and logo are not licensed.

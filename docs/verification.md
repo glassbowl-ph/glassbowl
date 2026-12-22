@@ -52,10 +52,10 @@ Beyond the live views:
 ## The verifiers
 
 - **Audit page** (`web/`): the Verify button checks the event in the browser with the Rust core, compiled to WebAssembly (`crates/glassbowl-wasm`), fetching beacons from drand's relays directly. It words the core's codes as the page always has, and adds one check of its own: the results the page shows must be the record's (`PAGE_RESULTS_MISMATCH`). Phones can verify each batch on the day, as soon as it's published.
-- **`glassbowl-verify`** ([`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest); it's built from the Rust core, with nothing else to install. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish. The Python version ([`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md)) gives the same output and stays installable with `pipx` until #109.
+- **`glassbowl-verify`** ([`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest); it's built from the Rust core, with nothing else to install. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish.
 - **Your own:** [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is precise enough to write one, and [`vectors/`](../vectors/README.md) holds the test vectors every implementation must reproduce byte for byte.
 
-The two verifiers are kept in agreement by `vectors/bundles/`: a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get. Both run every case, and so does the Rust core's verifier (`crates/glassbowl-core/src/verify/`), which the native `glassbowl-verify` uses and the audit page will (#107).
+Both verifiers run the Rust core's verifier (`crates/glassbowl-core/src/verify/`), and `vectors/bundles/` holds a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get; the core runs every case.
 
 ### Verdict codes
 
@@ -99,14 +99,14 @@ The Rust core's verifier returns each finding as a code with the data needed to 
 
 The verifier needs no network. It checks in two steps: everything up to the batches, which lists the drand rounds to fetch, then the batches. In between, the host asks drand's relays for those rounds (in its own order, stopping when drand is out of reach) and passes each relay's raw answer in. The verifier believes an answer only if its signature verifies, so a relay can withhold a beacon but never forge one. A round no relay serves is checked against the bundle's signed copy instead, and the verdict says where each random number was confirmed: `drand`, `bundle`, `mixed` or `none`.
 
-`vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, and so does the audit page, which runs the core; the Python verifier reports findings in words. Python also reads JSON more loosely: its `json` takes `NaN`, lone surrogates and deeper nesting, so a bundle with those in a field no check reads can pass there and be `NOT_A_BUNDLE` here. The Rust core refuses where Python accepts, with one exception: Python refuses integers longer than 4,300 digits, which the Rust core reads (and rejects only where a check needs the value). The native `glassbowl-verify` says such a file isn't a bundle (exit `1`), as the Python one does for JSON it can't parse.
+`vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, and so does the audit page, which runs the core. The core reads JSON strictly: `NaN`, lone surrogates and very deep nesting make a file `NOT_A_BUNDLE`, and `glassbowl-verify` says it isn't a bundle (exit `1`).
 
 ## The algorithm contract
 
 `glassbowl-draw/v1` must give the same winners for the same input forever, so:
 
 - **Never change v1 behaviour.** Any change to output bytes for the same input is a new algorithm version, not a fix.
-- **Python, TypeScript and the Rust core move together.** A behaviour change lands with updated vectors, and every implementation passes them.
+- **The Rust core is the only implementation.** A behaviour change lands with updated vectors, and the core passes them.
 - **Determinism only.** No clocks, no system randomness, no floats, no dict-order or locale dependence in anything hashed or sampled.
 - **Canonical JSON is RFC 8785 (JCS)**, values limited to strings, booleans and integers with |x| < 2^53. The encoder rejects anything else.
 - Seed derivation stays in its own function, separate from sampling (so another seed source could be added later without touching sampling).

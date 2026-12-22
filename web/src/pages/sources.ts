@@ -5,8 +5,8 @@ const REPO = 'https://github.com/glassbowl-ph/glassbowl'
 export const SOURCES = {
   repo: REPO,
   spec: `${REPO}/blob/main/spec/glassbowl-draw-v1.md`,
-  engine: `${REPO}/tree/main/packages/glassbowl-draw`,
-  checker: `${REPO}/tree/main/packages/glassbowl-verify`,
+  engine: `${REPO}/tree/main/crates/glassbowl-core`,
+  checker: `${REPO}/tree/main/crates/glassbowl-verify`,
   vectors: `${REPO}/tree/main/vectors`,
   drand: 'https://drand.love',
 } as const

@@ -116,7 +116,7 @@ export function Terms() {
           Glassbowl’s source code is public on <ExternalLink href={SOURCES.repo}>GitHub</ExternalLink>, so anyone can
           read how it works and check a draw with it. The parts for checking draws are open source under the Apache
           License 2.0, so anyone can use them, change them and build their own checker: the algorithm’s specification,
-          its test vectors, its Python and TypeScript implementations and the command-line verifier. The rest, the
+          its test vectors, its implementation and the verifiers built from it. The rest, the
           service itself, is public to read but not licensed for reuse. The Glassbowl name and logo are ours.
         </p>
       </Section>

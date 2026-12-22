@@ -36,18 +36,16 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 |---|---|
 | `just` | List every recipe |
 | `just sync` | Install the Python packages and dev tools into `.venv`, and the Node packages |
-| `just check` | Everything CI runs: `check-python`, `check-draw-ts`, `check-rust`, `check-web` |
+| `just check` | Everything CI runs: `check-python`, `check-rust`, `check-web` |
 | `just check-python` | Ruff lint, format check, mypy (strict), pytest |
-| `just check-draw-ts` | Lint, type check and vector tests of the TypeScript draw engine |
-| `just check-rust` | rustfmt, clippy (warnings are errors), the Rust core's tests and `just differential` |
-| `just differential` | The Rust core, alone and through the Python package, against the Python reference on 1,000 random raffles; `just differential 5000 --seed N` to reproduce or go further |
+| `just check-rust` | rustfmt, clippy (warnings are errors), the Rust tests (the core's, and the command-line verifier's against its frozen output) |
 | `just check-web` | oxlint, tsc, vitest and the production build of the web app |
 | `just fix` | Apply ruff fixes and formatting |
 | `just test -k x` | pytest with arguments |
 | `just test-fast` | pytest without the slow statistical tests |
 | `just test-server` | The server tests, failing if the test database is missing |
 | `just benchmark` | The large-list benchmark (5,000 and 20,000 entries) |
-| `just vectors` | Regenerate `vectors/` from the Python implementation |
+| `just vectors` | Regenerate `vectors/` on the Rust core, through `glassbowl_draw` |
 | `just check-vectors` | Regenerate `vectors/` and fail if anything changed (CI runs it) |
 | `just db-up` / `just db-down` | Start or stop Postgres in Docker (the data volume is kept) |
 | `just migrate` | Apply migrations to the development database |
@@ -59,7 +57,7 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 
 - **Python:** a [uv](https://docs.astral.sh/uv/) workspace. The root `pyproject.toml` holds the shared dev tools and their settings (ruff, mypy strict, pytest markers); each package under `packages/` and `server/` has its own `pyproject.toml`.
 - **Rust:** a Cargo workspace (root `Cargo.toml`) with `crates/glassbowl-core`, `crates/glassbowl-py` (the core as a Python extension), `crates/glassbowl-wasm` (the core's verifier as WebAssembly, for the audit page) and `crates/glassbowl-verify`. `packages/glassbowl-draw` builds with maturin, so `uv sync` compiles `glassbowl-py` (about 2 minutes the first time, incremental after). Python edits are live; a Rust edit rebuilds on the next `uv sync` or `uv run`.
-- **Node:** a pnpm workspace (`pnpm-workspace.yaml`) with `packages/glassbowl-draw-ts` and `web`, each with its own lockfile. The web app no longer uses the TypeScript draw engine (#107); it verifies with the WebAssembly build of the core.
+- **Node:** a pnpm workspace (`pnpm-workspace.yaml`) with only `web`. The web app verifies with the WebAssembly build of the core.
 
 ## Database migrations
 
@@ -77,4 +75,4 @@ just migrate
 
 ## Working on an issue
 
-Work items are GitHub issues in this repository, grouped into epics on the "glassbowl" GitHub Project. Each issue's body is its spec, and its "Done when" list is the acceptance criteria. Reference the issue in commits (`Closes #N`, or `Refs #N` when it's not fully done). CI runs `just check` as separate jobs (Python with a Postgres service for the database tests, the TypeScript draw engine, the web app, and the API image Render builds). A pull request runs only the jobs its changed files touch: a docs-only change runs none, a change to `vectors/` runs the Python, engine, Rust and web jobs, and a change to the core or `crates/glassbowl-wasm` runs the web job too. A change to the workflow, the `justfile` or a root manifest or lockfile runs every job, and so does every push to `main`, so Render never deploys a commit whose checks were skipped. The `ci` job passes when every needed job passed, so it's the one check to require in a branch rule.
+Work items are GitHub issues in this repository, grouped into epics on the "glassbowl" GitHub Project. Each issue's body is its spec, and its "Done when" list is the acceptance criteria. Reference the issue in commits (`Closes #N`, or `Refs #N` when it's not fully done). CI runs `just check` as separate jobs (Python with a Postgres service for the database tests, Rust, the web app, and the API image Render builds). A pull request runs only the jobs its changed files touch: a docs-only change runs none, a change to `vectors/` runs the Python, Rust and web jobs, and a change to the core or `crates/glassbowl-wasm` runs the web job too. A change to the workflow, the `justfile` or a root manifest or lockfile runs every job, and so does every push to `main`, so Render never deploys a commit whose checks were skipped. The `ci` job passes when every needed job passed, so it's the one check to require in a branch rule.

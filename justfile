@@ -10,8 +10,8 @@ sync:
     uv sync
     pnpm install --frozen-lockfile
 
-# Everything CI runs: the Python checks, the TypeScript draw engine's, the Rust core's and the web app's
-check: check-python check-draw-ts check-rust check-web
+# Everything CI runs: the Python checks, the Rust core's and the web app's
+check: check-python check-rust check-web
 
 # Lint, formatting, types and tests for the Python packages and the server
 check-python: lint format-check typecheck test
@@ -37,41 +37,16 @@ typecheck:
 test *args:
     uv run pytest {{ args }}
 
-# Lint, type check and test the TypeScript draw engine, which must pass every file in vectors/
-check-draw-ts:
-    cd packages/glassbowl-draw-ts && pnpm lint && pnpm typecheck && pnpm test
-
 # Format check, lint (warnings are errors) and test the Rust core, which must pass every file in vectors/
 check-rust:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
-    just differential
-    just check-cli-parity
 
-# The Rust core, alone and through the Python binding, against the Python reference on random
-# raffles (a fresh seed each run, printed)
-differential count="1000" *args:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cases="$(mktemp "${TMPDIR:-/tmp}/glassbowl-differential.XXXXXX")"
-    trap 'rm -f "$cases"' EXIT
-    uv run python packages/glassbowl-draw/scripts/generate_differential.py --out "$cases" --count {{ count }} {{ args }}
-    GLASSBOWL_DIFFERENTIAL_CASES="$cases" cargo test -p glassbowl-core --locked --test differential -- --ignored
-    uv run python packages/glassbowl-draw/scripts/check_differential.py "$cases"
-
-# Record what the Python glassbowl-verify prints for each run the native one must match
-cli-parity:
-    uv run python packages/glassbowl-verify/scripts/generate_cli_parity.py
-
-# Fail if the Python CLI's output has drifted from what the native CLI is tested against
-check-cli-parity: cli-parity
-    git diff --exit-code -- crates/glassbowl-verify/tests/python-cli.json
-
-# Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
+# Regenerate vectors/, computed by the Rust core through glassbowl_draw (changing published vectors changes v1)
 vectors:
     uv run python packages/glassbowl-draw/scripts/generate_vectors.py
-    uv run python packages/glassbowl-verify/scripts/generate_bundle_cases.py
+    uv run python packages/glassbowl-draw/scripts/generate_bundle_cases.py
 
 # Fail if regenerating vectors/ changes anything (they are part of v1; CI runs this)
 check-vectors: vectors

@@ -21,7 +21,6 @@ services:
       paths:
         - server/**
         - packages/glassbowl-draw/**
-        - packages/glassbowl-verify/**
         # The draw engine: glassbowl-draw's extension is built from these in the image.
         - crates/glassbowl-core/**
         - crates/glassbowl-py/**

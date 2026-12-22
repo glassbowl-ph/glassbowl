@@ -8,9 +8,7 @@ LICENSE file, and a NOTICE):
 
   spec/                        the glassbowl-draw/v1 algorithm specification
   vectors/                     the shared test vectors and their JSON Schemas
-  packages/glassbowl-draw/     the algorithm in Python
-  packages/glassbowl-draw-ts/  the algorithm in TypeScript
-  packages/glassbowl-verify/   the command-line verifier in Python
+  packages/glassbowl-draw/     the algorithm for Python, over the Rust core
   crates/glassbowl-core/       the algorithm in Rust
   crates/glassbowl-wasm/       the audit page's verifier, built from the Rust core
   crates/glassbowl-verify/     the command-line verifier, built from the Rust core

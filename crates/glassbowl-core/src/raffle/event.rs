@@ -24,7 +24,7 @@ impl PriorWinners {
 }
 
 // Integers are i64 so that an event built directly with an out-of-range value is refused by
-// `validate_event`, as the reference refuses it, rather than being unrepresentable.
+// `validate_event`, as v1 requires, rather than being unrepresentable.
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Commit {

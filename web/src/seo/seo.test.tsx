@@ -166,7 +166,7 @@ test('robots.txt, sitemap.xml and llms.txt list the public pages and nothing els
   const llms = files['llms.txt']
   for (const page of PUBLIC_PAGES) expect(llms).toContain(`(${SITE_URL}${page.path})`)
   expect(llms).toContain('spec/glassbowl-draw-v1.md')
-  expect(llms).toContain('packages/glassbowl-verify')
+  expect(llms).toContain('crates/glassbowl-verify')
   expect(llms).toContain('drand quicknet')
   expect(llms).not.toMatch(/\/events|\/v\//)
 })

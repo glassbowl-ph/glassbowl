@@ -71,15 +71,23 @@ def run(records: list[AuditRecord]) -> EventCheck:
 
 def test_a_sound_event_is_identical_everywhere() -> None:
     check = run(draw_log(logged_commitment_hash()))
-    assert check == EventCheck(EVENT_ID, 20, 2, 1, chain=True, engines=True, logged_hashes=True)
+    assert check == EventCheck(EVENT_ID, 20, 2, 1, chain=True, logged_hashes=True)
     assert check.identical
 
 
 def test_a_logged_hash_that_differs_is_reported() -> None:
     check = run(draw_log("00" * 32))
-    assert check.chain and check.engines
+    assert check.chain
     assert not check.logged_hashes
     assert not check.identical
+
+
+def test_a_draw_log_the_engine_refuses_is_reported() -> None:
+    records = draw_log(logged_commitment_hash())
+    check = check_event(EVENT_ID, ROWS, records, [{"type": "bogus"}])
+    assert check.chain
+    assert check.batches == 0
+    assert not check.logged_hashes
 
 
 def test_a_broken_chain_is_reported() -> None:
@@ -87,7 +95,7 @@ def test_a_broken_chain_is_reported() -> None:
     records[0] = replace(records[0], payload={"entries": 21})
     check = run(records)
     assert not check.chain
-    assert check.engines and check.logged_hashes
+    assert check.logged_hashes
 
 
 def test_the_report_is_a_table_with_totals_and_short_ids() -> None:
@@ -97,8 +105,8 @@ def test_the_report_is_a_table_with_totals_and_short_ids() -> None:
 
     lines = text.splitlines()
     assert lines[0].startswith("| # | event | entries | draw events | batches | chain |")
-    assert lines[2] == ("| 1 | `12345678` | 20 | 2 | 1 | identical | identical | identical |")
-    assert lines[3].endswith("| identical | identical | **different** |")
+    assert lines[2] == "| 1 | `12345678` | 20 | 2 | 1 | identical | identical |"
+    assert lines[3].endswith("| identical | **different** |")
     assert str(EVENT_ID) not in text
     assert lines[-1] == "2 frozen events, 40 entries, 4 draw events, 2 batches: **1 different**."
     assert report([sound]).endswith("all identical.")
@@ -157,7 +165,7 @@ def test_any_difference_exits_1(
     monkeypatch.setattr(replay, "check_all", lambda url: checks(url, [sound]))
     assert replay.main([]) == 0
     monkeypatch.setattr(
-        replay, "check_all", lambda url: checks(url, [sound, replace(sound, engines=False)])
+        replay, "check_all", lambda url: checks(url, [sound, replace(sound, logged_hashes=False)])
     )
     assert replay.main([]) == 1
     assert "**1 different**" in capsys.readouterr().out

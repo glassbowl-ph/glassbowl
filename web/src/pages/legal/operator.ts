@@ -1,7 +1,7 @@
 /** When each legal page last changed: the date at its top. Change a page's date with its text. */
 export const LAST_UPDATED = {
   privacy: '19 December 2026',
-  terms: '21 December 2026',
+  terms: '22 December 2026',
   dpa: '19 December 2026',
 } as const
 

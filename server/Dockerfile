@@ -21,7 +21,6 @@ COPY pyproject.toml uv.lock ./
 # Every workspace member, so uv can read the workspace; --package installs only the server's,
 # and glassbowl-draw comes from the wheel built above rather than from its sources.
 COPY packages/glassbowl-draw packages/glassbowl-draw
-COPY packages/glassbowl-verify packages/glassbowl-verify
 COPY server server
 RUN uv sync --locked --no-dev --package glassbowl-server --no-install-package glassbowl-draw
 COPY --from=engine /wheels /tmp/wheels

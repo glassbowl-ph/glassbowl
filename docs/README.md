@@ -26,7 +26,7 @@ Glassbowl is a hosted tool for organisers to run multi-round raffle draws at the
 - [Architecture](architecture.md): components, repository layout, the data flow of one draw.
 - [Server](server.md): layers, code map and every route.
 - [Web app](web.md): screens, code layout, design system, build and deploy.
-- [Packages](packages.md): the Python and TypeScript draw engines, `glassbowl-verify`, the spec and vectors.
+- [Packages](packages.md): the Rust core and the packages built from it, `glassbowl-verify`, the spec and vectors.
 - [Conventions](conventions.md): how code here is written.
 
 ## Running it

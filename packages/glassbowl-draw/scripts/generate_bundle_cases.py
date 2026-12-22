@@ -1,5 +1,5 @@
 """Regenerate ``vectors/bundles/``: bundles to check and the verdict each must get, the same from
-the audit page's Verify button (``web/src/audit/verify.ts``) and from ``glassbowl-verify``.
+the Rust core's verifier, the audit page's Verify button and ``glassbowl-verify``.
 
 Run with ``just vectors``. Every case starts from ``real.json``, a real event drawn against drand
 quicknet, and changes it the way a forger might. ``drand`` says how drand's relays answer:

@@ -1,4 +1,5 @@
-"""Regenerate the shared test vectors in ``vectors/`` from the Python implementation.
+"""Regenerate the shared test vectors in ``vectors/``, computed by the Rust core through
+``glassbowl_draw`` (the only implementation since #109).
 
 Run with ``just vectors``. Vectors are part of the ``glassbowl-draw/v1`` contract: once published,
 a changed file means changed behaviour, which needs a new algorithm version (see CLAUDE.md).
@@ -10,11 +11,11 @@ from pathlib import Path
 from typing import Any
 
 from glassbowl_draw import ALGORITHM
-from glassbowl_draw._reference.canonical import CanonicalJSONError, canonical_json
-from glassbowl_draw._reference.merkle import entry_leaf, merkle_root
-from glassbowl_draw._reference.raffle import Entry, ReplayError, parse_event, replay_json
-from glassbowl_draw._reference.sampling import RandomStream, first_positions, uniform
-from glassbowl_draw._reference.seed import derive_seed
+from glassbowl_draw.canonical import CanonicalJSONError, canonical_json
+from glassbowl_draw.merkle import entry_leaf, merkle_root
+from glassbowl_draw.raffle import Entry, ReplayError, replay_json
+from glassbowl_draw.sampling import RandomStream, first_positions, uniform
+from glassbowl_draw.seed import derive_seed
 
 VECTORS = Path(__file__).resolve().parents[3] / "vectors"
 
@@ -339,9 +340,9 @@ def _invalid_events() -> list[dict[str, Any]]:
     ]
     for name, event in cases:
         try:
-            parse_event(event)
+            replay_json(RAFFLE_ID, [], [event])
         except ReplayError as error:
-            assert error.code == "INVALID_EVENT", name
+            assert (error.code, error.event_index) == ("INVALID_EVENT", 0), (name, error.code)
         else:  # pragma: no cover - guards the generator itself
             raise AssertionError(f"{name} was accepted")
     return [{"name": name, "event": event} for name, event in cases]

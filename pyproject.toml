@@ -4,7 +4,7 @@ name = "glassbowl-workspace"
 version = "0"
 license = "LicenseRef-Proprietary"
 requires-python = ">=3.12"
-dependencies = ["glassbowl-draw", "glassbowl-server", "glassbowl-verify"]
+dependencies = ["glassbowl-draw", "glassbowl-server"]
 
 [dependency-groups]
 dev = [
@@ -13,7 +13,6 @@ dev = [
     "mypy>=2.4",
     "py-ecc>=8.0",
     "pytest>=9.2",
-    "rfc8785>=0.1.4",  # the Python reference engine, glassbowl_draw._reference (until #109)
     "ruff>=0.17",
     "types-jsonschema>=4.26.0.20261006",
     "types-openpyxl>=3.1.5.20261204",
@@ -23,12 +22,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/glassbowl-draw", "packages/glassbowl-verify", "server"]
+members = ["packages/glassbowl-draw", "server"]
 
 [tool.uv.sources]
 glassbowl-draw = { workspace = true }
 glassbowl-server = { workspace = true }
-glassbowl-verify = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -38,7 +36,7 @@ target-version = "py312"
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PL", "C90"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["glassbowl_draw", "glassbowl_measure", "glassbowl_server", "glassbowl_verify"]
+known-first-party = ["glassbowl_draw", "glassbowl_measure", "glassbowl_server"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["PLR2004", "PLR0913"]
@@ -50,9 +48,6 @@ files = [
     "packages/glassbowl-draw/src",
     "packages/glassbowl-draw/tests",
     "packages/glassbowl-draw/scripts",
-    "packages/glassbowl-verify/src",
-    "packages/glassbowl-verify/tests",
-    "packages/glassbowl-verify/scripts",
     "server/src",
     "server/tests",
     "server/migrations",
@@ -63,7 +58,6 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = [
     "packages/glassbowl-draw/tests",
-    "packages/glassbowl-verify/tests",
     "server/tests",
     "deploy/measure/tests",
 ]
