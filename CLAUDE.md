@@ -33,9 +33,10 @@ just cli-parity        # re-record what the Python CLI prints, for the native CL
 
 | Path | What |
 |---|---|
-| `packages/glassbowl-draw/` | The draw engine in Python (`glassbowl_draw`): pure functions, the drand client is its only I/O |
+| `packages/glassbowl-draw/` | The draw engine for Python (`glassbowl_draw`): Python modules over the Rust core, built with maturin; the drand client is its only I/O. The pure-Python reference is `glassbowl_draw._reference` (generates `vectors/`) |
 | `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
-| `crates/glassbowl-core/` | The Rust core replacing both (#66); only the native CLI uses it yet. Python stays the reference until #109 |
+| `crates/glassbowl-core/` | The Rust core replacing both (#66): the server (through `glassbowl-py`) and the native CLI use it. The Python reference stays until #109 |
+| `crates/glassbowl-py/` | The core as a PyO3 extension, built into `glassbowl-draw` as `glassbowl_draw._engine`; `uv sync` needs Rust |
 | `crates/glassbowl-verify/` | The native `glassbowl-verify`, released from `glassbowl-verify-v*` tags with dist; matches the Python CLI byte for byte (`tests/python-cli.json`) |
 | `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |

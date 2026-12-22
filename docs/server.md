@@ -30,7 +30,7 @@ flowchart TD
 | `errors.py` | Domain errors and their HTTP status codes. |
 | `models.py` | The tables. Migrations must match them. |
 | `db.py`, `clock.py` | Engine and sessions (a session that uses the database may start the retention sweep); the current time behind a type tests can move. |
-| `cpu.py` | The worker process for CPU-heavy work (parsing, hashing, replays from scratch). |
+| `cpu.py` | Off-loop CPU work: the worker process for parsing and hashing uploads, a thread for replays (the Rust engine releases the GIL). |
 | `rate_limits.py` | In-memory sliding-window limiters and how a client is keyed (IP, IPv6 /64, inbox). |
 | `api/` | Routes by area, `deps.py` (dependencies), and the HTTP guards: `csrf.py` (the client header on unsafe requests), `cors.py` (the app's exact origin), `body_limit.py` (a size cap checked before anything reads the body), `cache_control.py` (`no-store` on every response that sets no `Cache-Control` of its own), `memory_log.py` (a memory line in the log after every request that changes something, from `memory.py`), and `health.py` (`GET /health`). |
 | `services/` | One service per area: auth, events, entries, draws, live, bundle, plans, payments, logos, retention; and `permissions.py`. |
@@ -38,7 +38,7 @@ flowchart TD
 | `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `logos.py` (the PNG checks and the SVG allowlist). |
 | `integrations/` | Adapters for outside services: `email.py` (Resend, or the log locally) and `payments.py` (Polar's SDK: checkout, order lookups and webhook signatures). |
 | `audit/` | `chain.py`: the audit record format, its hash and `verify_chain`. |
-| `draws/` | `log.py` (the draw log over the audit chain), `replays.py` (kept replays), `cold.py` (replaying a log, run in the CPU worker when from scratch), `beacons.py` (drand, or made-up beacons locally), `resolver.py` (reveals due batches). |
+| `draws/` | `log.py` (the draw log over the audit chain), `replays.py` (kept replays), `cold.py` (replaying a log, run in a CPU thread), `beacons.py` (drand, or made-up beacons locally), `resolver.py` (reveals due batches). |
 | `entries/` | `parsing.py` (CSV, Excel, TXT and paste), `preparing.py` (reading an upload into entries, hashing them and the pool root, in the CPU worker). |
 | `live/` | `broker.py` (`LISTEN`/`NOTIFY` fan-out for the console stream), `publication.py` (what's public when), `caches.py` (the version and result caches, single-flight). |
 

@@ -2,19 +2,21 @@
 
 A commitment carries only the root, yet the root binds the exact ordered list of entries. Each
 entry becomes a leaf whose bytes hold its public ID and a hash of its private columns, so private
-data never appears in a commitment but still can't be changed without changing the root.
+data never appears in a commitment but still can't be changed without changing the root. The
+hashing is the Rust core's; the checks are here.
 """
 
-import hashlib
 from collections.abc import Mapping, Sequence
 
-from glassbowl_draw.canonical import CanonicalJSONError, canonical_json
+from glassbowl_draw import _engine
+from glassbowl_draw.canonical import CanonicalJSONError
 
 LEAF_PREFIX = b"\x00"
 NODE_PREFIX = b"\x01"
 PRIVATE_HASH_LENGTH = 64
 """Characters in a private-columns hash: SHA-256 as lowercase hex."""
 _NOT_STRINGS = "entry IDs and private columns must be strings"
+_SURROGATE = "an entry ID or private column contains an unpaired surrogate"
 
 
 class EmptyPoolError(ValueError):
@@ -37,7 +39,10 @@ def private_columns_hash(private_columns: Mapping[str, str]) -> str:
         isinstance(key, str) and isinstance(value, str) for key, value in private_columns.items()
     ):
         raise CanonicalJSONError(_NOT_STRINGS)
-    return hashlib.sha256(canonical_json(private_columns)).hexdigest()
+    try:
+        return _engine.private_columns_hash(dict(private_columns))
+    except UnicodeEncodeError:
+        raise CanonicalJSONError(_SURROGATE) from None
 
 
 def entry_leaf_from_hash(public_id: str, private_hash: str) -> bytes:
@@ -47,22 +52,27 @@ def entry_leaf_from_hash(public_id: str, private_hash: str) -> bytes:
         raise CanonicalJSONError(_NOT_STRINGS)
     if len(private_hash) != PRIVATE_HASH_LENGTH or not set(private_hash) <= set("0123456789abcdef"):
         raise ValueError("the private hash must be 64 lowercase hex characters")
-    return canonical_json({"id": public_id, "private": private_hash})
+    try:
+        return _engine.entry_leaf_from_hash(public_id, private_hash)
+    except UnicodeEncodeError:
+        raise CanonicalJSONError(_SURROGATE) from None
 
 
 def leaf_hash(leaf: bytes) -> bytes:
     """``SHA-256(0x00 ‖ leaf)``."""
-    return hashlib.sha256(LEAF_PREFIX + leaf).digest()
+    return _engine.leaf_hash(leaf)
 
 
 def node_hash(left: bytes, right: bytes) -> bytes:
-    """``SHA-256(0x01 ‖ left ‖ right)``."""
-    return hashlib.sha256(NODE_PREFIX + left + right).digest()
+    """``SHA-256(0x01 ‖ left ‖ right)``, over two 32-byte hashes."""
+    return _engine.node_hash(left, right)
 
 
 def merkle_root(leaves: Sequence[bytes]) -> bytes:
     """Root hash over ``leaves`` in order. Raises :class:`EmptyPoolError` when there are none."""
-    return merkle_root_from_hashes([leaf_hash(leaf) for leaf in leaves])
+    if not leaves:
+        raise EmptyPoolError("the pool has no entries")
+    return _engine.merkle_root(list(leaves))
 
 
 def merkle_root_from_hashes(hashes: Sequence[bytes]) -> bytes:
@@ -70,13 +80,4 @@ def merkle_root_from_hashes(hashes: Sequence[bytes]) -> bytes:
     hashes each entry's leaf once and reuses it for every pool the entry is in."""
     if not hashes:
         raise EmptyPoolError("the pool has no entries")
-    # RFC 9162 splits at the largest power of two below the size, so every left subtree is
-    # perfect. Hashing pairs level by level and carrying an odd last node up unchanged builds
-    # exactly those subtrees, without recursion.
-    level = list(hashes)
-    while len(level) > 1:
-        paired = [node_hash(level[i], level[i + 1]) for i in range(0, len(level) - 1, 2)]
-        if len(level) % 2:
-            paired.append(level[-1])
-        level = paired
-    return level[0]
+    return _engine.merkle_root_from_hashes(list(hashes))

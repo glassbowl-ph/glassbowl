@@ -1,22 +1,25 @@
 # Packages
 
-The draw algorithm, `glassbowl-draw/v1`, is implemented in Python and TypeScript, and every implementation must produce the same bytes for the same input. A Rust core is being added to replace both (#66); until it does, Python is the reference. The command-line verifier is built from the Rust core; its Python version uses the Python engine until #109.
+The draw algorithm, `glassbowl-draw/v1`, has one Rust core (#66), which the server runs through the Python package and the command-line verifier natively. The TypeScript port serves the audit page until #107, and the pure-Python engine stays as the reference that generates the vectors until #109. Every implementation must produce the same bytes for the same input.
 
 Related: [Verification](verification.md) · [How a draw works](draws.md) · [Testing](testing.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
 
 | Package | Language | Used by |
 |---|---|---|
-| [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python (`glassbowl_draw`) | The server; `glassbowl-verify` |
+| [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python over the Rust core (`glassbowl_draw`) | The server; `glassbowl-verify` (which pins the earlier, pure-Python version) |
 | [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | The web app's audit page (Verify) |
 | [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line, until #109 |
-| `crates/glassbowl-core` | Rust | The native `glassbowl-verify`; the server (#106) and the audit page (#107) move to it |
+| `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the native `glassbowl-verify`; the audit page moves to it in #107 |
+| `crates/glassbowl-py` | Rust (PyO3) | Built into `glassbowl-draw` as `glassbowl_draw._engine` |
 | [`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
 
 All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
 
 ## glassbowl-draw (Python)
 
-The reference implementation: canonical JSON, the pool's Merkle root, commitments, seed derivation, the HMAC stream, unbiased sampling, full raffle replay and drand beacon verification. Pure functions; the drand client is its only I/O.
+The engine the server uses: canonical JSON, the pool's Merkle root, commitments, seed derivation, the HMAC stream, unbiased sampling, full raffle replay and drand beacon verification. The public modules keep their Python names, types and errors, and check their arguments; the work runs in the Rust core, built in as `glassbowl_draw._engine` (`crates/glassbowl-py`, through maturin), which releases the GIL for replays, Merkle roots and the BLS check. Pure functions; the drand client is its only I/O.
+
+The earlier pure-Python engine is kept, unchanged, in `glassbowl_draw._reference`: it generates `vectors/` and is the oracle for the differential test, `test_engine_parity.py` and `just measure-replay` until #109. It needs `rfc8785`, a dev dependency, so production never imports its encoder.
 
 | Module | Holds |
 |---|---|
@@ -26,7 +29,7 @@ The reference implementation: canonical JSON, the pool's Merkle root, commitment
 | `raffle.py` | The raffle state machine: commits, reveals, redraws, voids, and `replay_json` over an event log |
 | `drand.py` | drand quicknet beacons: fetching from the relays and verifying the BLS signature |
 
-`scripts/generate_vectors.py` writes `vectors/` (`just vectors`).
+`scripts/generate_vectors.py` writes `vectors/` from the reference (`just vectors`).
 
 ## glassbowl-draw-ts
 
@@ -37,7 +40,7 @@ A port of the Python reference for the browser, with the same structure, so the 
 
 ## glassbowl-core (Rust)
 
-The engine once more, as one core to build three ways later: a PyO3 extension for the server, WebAssembly for the audit page and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host. The native `glassbowl-verify` uses it; the server and the audit page move to it in #106 and #107.
+One core built three ways: a PyO3 extension for the server (`crates/glassbowl-py`), WebAssembly for the audit page (#107) and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host.
 
 | Module | Holds |
 |---|---|

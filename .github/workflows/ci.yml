@@ -44,11 +44,11 @@ jobs:
           printf '%s\n' "$changed"
           everything='^(\.github/workflows/|justfile$|pyproject\.toml$|uv\.lock$|package\.json$|pnpm-)'
           declare -A patterns=(
-            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/)'
+            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
             [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
             [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/|packages/glassbowl-draw/|packages/glassbowl-verify/)'
             [web]='^(web/|packages/glassbowl-draw-ts/|vectors/)'
-            [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$)'
+            [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
           )
           for job in "${!patterns[@]}"; do
             if grep -qE "$everything|${patterns[$job]}" <<< "$changed"; then run=true; else run=false; fi
@@ -80,6 +80,10 @@ jobs:
       TEST_REQUIRE_DB: "1"
     steps:
       - uses: actions/checkout@v7
+      # glassbowl-draw is built from the Rust core (crates/glassbowl-py), so uv sync compiles it.
+      - name: Install the pinned toolchain (rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -179,7 +183,7 @@ jobs:
       - name: Build the API image
         run: docker build -f server/Dockerfile -t glassbowl-api:ci .
       - name: Load the app inside it
-        run: docker run --rm glassbowl-api:ci python -c "import glassbowl_server.app"
+        run: docker run --rm glassbowl-api:ci python -c "import glassbowl_server.app, glassbowl_draw._engine"
 
   # One check that stands for the rest: it passes when every job either passed or was skipped as
   # not needed, so a branch rule can require it alone.

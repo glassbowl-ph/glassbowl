@@ -2,12 +2,13 @@
 
 Allowed values are strings, booleans, integers with ``|x| < 2**53``, lists of allowed values and
 objects with string keys. Floats and ``null`` are rejected so that every implementation produces
-the same bytes without depending on number formatting.
+the same bytes without depending on number formatting. The domain is checked here, with the words
+callers see; the Rust core writes the bytes.
 """
 
 from collections.abc import Mapping, Sequence
 
-import rfc8785
+from glassbowl_draw import _engine
 
 MAX_SAFE_INTEGER = 2**53 - 1
 
@@ -21,7 +22,7 @@ class CanonicalJSONError(ValueError):
 def canonical_json(value: CanonicalValue) -> bytes:
     """Encode ``value`` as RFC 8785 canonical JSON (UTF-8), after checking its domain."""
     _check(value, "$")
-    return rfc8785.dumps(value)
+    return _engine.canonical_json(value)
 
 
 def _check(value: object, path: str) -> None:

@@ -9,3 +9,6 @@ CLAUDE.local.md
 web
 vectors
 .env
+# Rust build output, and a locally built extension (the image builds its own)
+target
+packages/glassbowl-draw/src/glassbowl_draw/_engine.*.so

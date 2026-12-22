@@ -4,9 +4,7 @@ Kept apart from sampling on purpose: a different seed source (for example an off
 replace this function without touching how winners are drawn from a seed.
 """
 
-import hashlib
-
-from glassbowl_draw import ALGORITHM
+from glassbowl_draw import _engine
 
 HASH_SIZE = 32
 
@@ -21,4 +19,4 @@ def derive_seed(beacon_randomness: bytes, commitment_hash: bytes) -> bytes:
     for name, value in inputs.items():
         if len(value) != HASH_SIZE:
             raise ValueError(f"{name} must be {HASH_SIZE} bytes, got {len(value)}")
-    return hashlib.sha256(ALGORITHM.encode("ascii") + beacon_randomness + commitment_hash).digest()
+    return _engine.derive_seed(beacon_randomness, commitment_hash)

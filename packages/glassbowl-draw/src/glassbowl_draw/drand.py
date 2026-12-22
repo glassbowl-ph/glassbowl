@@ -17,7 +17,7 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-import py_arkworks_bls12381 as bls
+from glassbowl_draw import _engine
 
 CHAIN_HASH = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
 PUBLIC_KEY = bytes.fromhex(
@@ -69,17 +69,11 @@ def round_time(round_: int) -> int:
 
 
 def signature_is_valid(round_: int, signature: bytes) -> bool:
-    """Check a round's BLS signature against the pinned quicknet public key."""
+    """Check a round's BLS signature against the pinned quicknet public key (the Rust core's
+    check: compressed, on the curve and in the subgroup, 48 bytes exactly)."""
     if not 1 <= round_ < MAX_ROUND:
         return False
-    try:
-        sig = bls.G1Point.from_compressed_bytes(signature)  # rejects off-curve / off-subgroup
-        public_key = bls.G2Point.from_compressed_bytes(PUBLIC_KEY)
-    except Exception:  # the library raises plain exceptions for malformed points
-        return False
-    message = hashlib.sha256(round_.to_bytes(8, "big")).digest()
-    hashed = bls.G1Point.hash_to_curve(message, DST)
-    return bool(bls.GT.pairing(sig, bls.G2Point()) == bls.GT.pairing(hashed, public_key))
+    return _engine.signature_is_valid(round_, signature)
 
 
 def verify_beacon(round_: int, signature: bytes, randomness: bytes) -> Beacon:

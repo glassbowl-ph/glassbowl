@@ -1,0 +1,6 @@
+[env]
+# glassbowl-py is a Python extension module on Python's stable ABI (abi3, 3.12+): it needs no
+# interpreter to build and doesn't link libpython. Without these, PyO3 looks for an interpreter
+# (refusing an older system Python) and tries to link one. maturin sets its own.
+PYO3_NO_PYTHON = "1"
+PYO3_BUILD_EXTENSION_MODULE = "1"

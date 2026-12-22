@@ -1,7 +1,6 @@
 """Replaying an event's draw log, keeping the replay after every event (see ``draws/replays.py``).
-From scratch it runs in the CPU worker process (``glassbowl_server.cpu``): after a restart that's
-a Merkle root per batch ever committed, seconds at 20,000 entries. Only the engine is imported
-here, to keep the worker small."""
+It runs in a CPU thread (``glassbowl_server.cpu``): after a restart that's a Merkle root per batch
+ever committed, which the Rust engine computes with the GIL released."""
 
 from collections.abc import Sequence
 from typing import Any

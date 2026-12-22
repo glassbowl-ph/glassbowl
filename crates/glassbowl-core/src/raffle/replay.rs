@@ -174,6 +174,11 @@ impl Replay {
         &self.raffle.batches
     }
 
+    /// An entry's position in the frozen list, for hosts that hand pools back as positions.
+    pub fn entry_position(&self, id: &str) -> Option<usize> {
+        self.raffle.list.index.get(id).copied()
+    }
+
     pub fn apply(&mut self, event: &Event) -> Result<(), ReplayError> {
         self.raffle.apply(event).map_err(|e| self.at_index(e))?;
         self.applied += 1;
@@ -202,13 +207,19 @@ impl Replay {
     }
 }
 
-#[derive(Clone, Debug)]
-struct Raffle {
-    raffle_id: String,
-    /// Entry IDs in list order, and each one's position and leaf hash.
+/// The frozen entry list: IDs in list order, and each one's position and leaf hash. It never
+/// changes once built, so clones of a replay share it.
+#[derive(Debug)]
+struct FrozenList {
     ids: Vec<Arc<str>>,
     index: HashMap<Arc<str>, usize>,
     leaf_hashes: Vec<[u8; HASH_SIZE]>,
+}
+
+#[derive(Clone, Debug)]
+struct Raffle {
+    raffle_id: String,
+    list: Arc<FrozenList>,
     batches: Vec<Batch>,
     /// Disqualified entries per round. Only looked up, never iterated into output.
     disqualified: HashMap<i64, HashSet<Arc<str>>>,
@@ -231,9 +242,11 @@ impl Raffle {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             raffle_id: raffle_id.to_owned(),
-            ids,
-            index,
-            leaf_hashes,
+            list: Arc::new(FrozenList {
+                ids,
+                index,
+                leaf_hashes,
+            }),
             batches: Vec::new(),
             disqualified: HashMap::new(),
         })
@@ -273,8 +286,9 @@ impl Raffle {
         if let Some(out) = self.disqualified.get(&round) {
             excluded.extend(out.iter().map(|id| &**id));
         }
-        (0..self.ids.len())
-            .filter(|&i| !excluded.contains(&*self.ids[i]))
+        let ids = &self.list.ids;
+        (0..ids.len())
+            .filter(|&i| !excluded.contains(&*ids[i]))
             .collect()
     }
 
@@ -319,7 +333,7 @@ impl Raffle {
             .last()
             .map_or(GENESIS_HASH, |b| b.commitment_hash);
         let pool_root =
-            merkle_root_from_hashes(pool.iter().map(|&i| self.leaf_hashes[i]).collect())
+            merkle_root_from_hashes(pool.iter().map(|&i| self.list.leaf_hashes[i]).collect())
                 .expect("a batch size of at least 1 means a non-empty pool");
         let commitment = Commitment {
             raffle_id: self.raffle_id.clone(),
@@ -338,7 +352,10 @@ impl Raffle {
             round: event.round,
             batch: event.batch,
             prior_winners: event.prior_winners,
-            pool: pool.iter().map(|&i| Arc::clone(&self.ids[i])).collect(),
+            pool: pool
+                .iter()
+                .map(|&i| Arc::clone(&self.list.ids[i]))
+                .collect(),
             commitment,
             commitment_hash,
             status: BatchStatus::Committed,
@@ -466,7 +483,7 @@ impl Raffle {
     }
 
     fn disqualify(&mut self, event: &Disqualify) -> Result<(), ReplayError> {
-        let Some(&i) = self.index.get(event.entry_id.as_str()) else {
+        let Some(&i) = self.list.index.get(event.entry_id.as_str()) else {
             return Err(ReplayError::new(
                 ErrorCode::UnknownEntry,
                 format!("no entry {:?}", event.entry_id),
@@ -478,7 +495,7 @@ impl Raffle {
                 format!("round {} is over", event.round),
             ));
         }
-        let id = &self.ids[i];
+        let id = &self.list.ids[i];
         if self
             .counting()
             .any(|b| b.round == event.round && b.winners.contains(id))
@@ -585,6 +602,27 @@ mod tests {
             (error.code, error.event_index),
             (ErrorCode::InvalidEvent, Some(0))
         );
+    }
+
+    #[test]
+    fn a_clone_shares_the_list_and_extends_on_its_own() {
+        let entries: Vec<Entry> = (0..5).map(|i| entry(&format!("E-{i}"))).collect();
+        let mut original = Replay::new("r", &entries).unwrap();
+        let commit = serde_json::json!({"type": "commit", "round": 1, "batch": 1, "batchSize": 1,
+            "alternates": 0, "priorWinners": "EXCLUDE", "beaconRound": 10});
+        original.apply_json(&commit).unwrap();
+        let mut copy = original.clone();
+        assert!(Arc::ptr_eq(&original.raffle.list, &copy.raffle.list));
+        copy.apply_json(
+            &serde_json::json!({"type": "reveal", "round": 1, "batch": 1,
+            "beaconRandomness": "07".repeat(32)}),
+        )
+        .unwrap();
+        assert_eq!(original.batches()[0].status, BatchStatus::Committed);
+        assert_eq!(copy.batches()[0].status, BatchStatus::Revealed);
+        assert_eq!((original.applied(), copy.applied()), (1, 2));
+        assert_eq!(copy.entry_position("E-3"), Some(3));
+        assert_eq!(copy.entry_position("nope"), None);
     }
 
     #[test]

@@ -7,15 +7,16 @@
 3. Order: a partial Fisher-Yates shuffle over the pool in leaf order. For position p = 0, 1, …:
    ``j = p + uniform(len - p)``, swap p and j, emit the entry at p. Positions are produced lazily,
    so drawing k winners consumes only what k positions need.
+
+The stream, ``uniform`` and ``first_positions`` are the Rust core's.
 """
 
-import hmac
-import struct
 from collections.abc import Iterator, Sequence
 from typing import Protocol
 
+from glassbowl_draw import _engine
+
 U64_RANGE = 2**64
-_U64S_PER_BLOCK = 4
 
 
 class U64Source(Protocol):
@@ -24,35 +25,15 @@ class U64Source(Protocol):
     def next_u64(self) -> int: ...
 
 
-class RandomStream:
-    """The HMAC-SHA256 counter stream for one seed."""
-
-    def __init__(self, seed: bytes) -> None:
-        self._seed = seed
-        self._block_index = 0
-        self._buffer: list[int] = []
-
-    def next_block(self) -> bytes:
-        """The next 32-byte block. Consumes the block whole, without touching buffered u64s."""
-        block = hmac.digest(self._seed, struct.pack(">Q", self._block_index), "sha256")
-        self._block_index += 1
-        return block
-
-    def next_u64(self) -> int:
-        if not self._buffer:
-            self._buffer = list(struct.unpack(">4Q", self.next_block()))
-        return self._buffer.pop(0)
+RandomStream = _engine.RandomStream
+"""The HMAC-SHA256 counter stream for one seed: ``next_block()`` and ``next_u64()``."""
 
 
 def uniform(source: U64Source, n: int) -> int:
     """A uniformly distributed integer in ``[0, n)``, by rejection sampling."""
-    if n < 1:
-        raise ValueError(f"n must be at least 1, got {n}")
-    limit = U64_RANGE - (U64_RANGE % n)
-    while True:
-        x = source.next_u64()
-        if x < limit:
-            return x % n
+    if not 1 <= n < U64_RANGE:
+        raise ValueError(f"n must be at least 1 and below 2**64, got {n}")
+    return _engine.uniform(source, n)
 
 
 def draw_order[T](pool: Sequence[T], source: U64Source) -> Iterator[T]:
@@ -68,5 +49,4 @@ def first_positions(seed: bytes, pool_size: int, count: int) -> list[int]:
     """Leaf indices of the first ``count`` drawn positions of a pool of ``pool_size`` entries."""
     if not 0 <= count <= pool_size:
         raise ValueError(f"count must be between 0 and {pool_size}, got {count}")
-    order = draw_order(range(pool_size), RandomStream(seed))
-    return [next(order) for _ in range(count)]
+    return _engine.first_positions(seed, pool_size, count)

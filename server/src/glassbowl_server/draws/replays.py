@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from glassbowl_draw.raffle import Batch, Replay
-from glassbowl_server.cpu import in_process, in_thread
+from glassbowl_server.cpu import in_thread
 from glassbowl_server.draws import cold
 from glassbowl_server.repositories.entries import ReplayRow
 
@@ -70,9 +70,10 @@ class Replays:
             new = await in_thread(cold.extended, kept.states[shared], events[shared:])
             states = [*kept.states[: shared + 1], *new]
         else:
-            # From scratch: the big job, in the worker process.
+            # From scratch: the big job, but the Rust engine releases the GIL while it hashes and
+            # replays, so a thread doesn't hold up the event loop (and nothing is copied back).
             rows = [(row.public_id, row.private_hash) for row in await entries()]
-            states = await in_process(cold.replay, str(event_id), rows, events)
+            states = await in_thread(cold.replay, str(event_id), rows, events)
         if keep:
             self._keep(event_id, _Kept(list(events), states))
         return states[-1].batches
