@@ -1,6 +1,6 @@
-//! `glassbowl-verify bundle.json`: the audit page's verdict, on your own machine. The native
-//! build of the Python CLI in `packages/glassbowl-verify`, with the same arguments, words and exit
-//! codes (frozen in `tests/python-cli.json`). Judging is the Rust core's (`glassbowl_core::verify`);
+//! `glassbowl-verify bundle.json`: the audit page's verdict, on your own machine. It keeps the
+//! arguments, words and exit codes of the Python CLI it replaced (#109), frozen in
+//! `tests/python-cli.json`. Judging is the Rust core's (`glassbowl_core::verify`);
 //! this crate reads the file, fetches drand's beacons and words the verdict.
 
 pub mod args;

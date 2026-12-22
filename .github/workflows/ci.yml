@@ -44,11 +44,11 @@ jobs:
           printf '%s\n' "$changed"
           everything='^(\.github/workflows/|justfile$|pyproject\.toml$|uv\.lock$|package\.json$|pnpm-)'
           declare -A patterns=(
-            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
+            [python]='(\.py$|^server/|^packages/glassbowl-draw/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
             [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
-            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/|packages/glassbowl-draw/|packages/glassbowl-verify/)'
+            [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/)'
             [web]='^(web/|crates/glassbowl-(core|wasm)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|vectors/)'
-            [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
+            [image]='^(server/|packages/glassbowl-draw/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
           )
           for job in "${!patterns[@]}"; do
             if grep -qE "$everything|${patterns[$job]}" <<< "$changed"; then run=true; else run=false; fi
@@ -93,18 +93,10 @@ jobs:
         run: uv sync --locked
       - name: Check
         run: just check-python
-      # Vectors are part of v1: regenerating them from the Python reference must change nothing.
+      # Vectors are part of v1: regenerating them (on the Rust core) must change nothing.
       - name: Vectors unchanged
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: just check-vectors
-      # glassbowl-verify as someone outside the project installs it: its wheel alone, with
-      # glassbowl-draw from the commit its dependency pins, run on the real bundle.
-      - name: Install and run glassbowl-verify
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          uv build --wheel packages/glassbowl-verify -o "$RUNNER_TEMP/verify"
-          uvx --isolated --from "$(ls "$RUNNER_TEMP"/verify/*.whl)" \
-            glassbowl-verify --offline vectors/bundles/real.json
 
   # Its own job, so a vector change shows how each implementation fares even when one fails.
   draw-ts:

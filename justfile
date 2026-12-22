@@ -46,15 +46,6 @@ check-rust:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
-    just check-cli-parity
-
-# Record what the Python glassbowl-verify prints for each run the native one must match
-cli-parity:
-    uv run python packages/glassbowl-verify/scripts/generate_cli_parity.py
-
-# Fail if the Python CLI's output has drifted from what the native CLI is tested against
-check-cli-parity: cli-parity
-    git diff --exit-code -- crates/glassbowl-verify/tests/python-cli.json
 
 # Regenerate vectors/, computed by the Rust core through glassbowl_draw (changing published vectors changes v1)
 vectors:
