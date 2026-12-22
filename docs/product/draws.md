@@ -2,7 +2,7 @@
 
 Each batch of winners is committed first and revealed later against a drand beacon that didn't exist at commit time. This page follows one batch from the operator's click to the projector, then covers redraws, voids and what happens when drand is down.
 
-Related: [Overview](overview.md) · [Verification](verification.md) · [Live updates](live-updates.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
+Related: [Overview](overview.md) · [Verification](verification.md) · [Live updates](live-updates.md) · [The algorithm spec](../../spec/glassbowl-draw-v1.md)
 
 ## Rounds
 
@@ -49,7 +49,7 @@ The database is on Neon's free plan, whose compute sleeps only after 5 minutes w
 
 ## When drand is down
 
-The resolver tries drand's relays. If drand stays unavailable for `GB_DRAWS_BEACON_UNAVAILABLE_AFTER` (2 minutes), the batch is voided with reason `BeaconUnavailable`, and the next draw commits it afresh to a new future round. An open console makes that draw itself straight away (see [the web app](web.md)), so the operator sees the batch locked in again with nothing revealed. If relays served only forged beacons, the reason is `BeaconSignatureInvalid`; each forged beacon is logged at error level and the other relays are tried.
+The resolver tries drand's relays. If drand stays unavailable for `GB_DRAWS_BEACON_UNAVAILABLE_AFTER` (2 minutes), the batch is voided with reason `BeaconUnavailable`, and the next draw commits it afresh to a new future round. An open console makes that draw itself straight away (see [the web app](../code/web.md)), so the operator sees the batch locked in again with nothing revealed. If relays served only forged beacons, the reason is `BeaconSignatureInvalid`; each forged beacon is logged at error level and the other relays are tried.
 
 If the venue loses its connection mid-batch, nothing is voided: the server fetches drand and reveals on its own, and the console and projector show the result when they reconnect.
 
@@ -83,4 +83,4 @@ A commit request may name the batch it expects (`{"batch": k}`). If the console 
 
 ## The algorithm, in one paragraph
 
-The commitment for batch k of round R is `{raffleId, round, batch, poolRoot, poolSize, batchSize, alternates, priorWinners, beaconRound, prevCommitmentHash}`, hashed as RFC 8785 canonical JSON; the pool is the entries still eligible at that moment, Merkle-rooted RFC 9162-style. The seed is `SHA-256("glassbowl-draw/v1" ‖ beaconRandomness ‖ commitmentHash)`, the stream `HMAC-SHA256(seed, u64be(i))`, and winners come from unbiased rejection sampling and a partial Fisher–Yates shuffle over the pool in leaf order: the first `batchSize` positions win, and redraws take the next ones. [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is the normative version.
+The commitment for batch k of round R is `{raffleId, round, batch, poolRoot, poolSize, batchSize, alternates, priorWinners, beaconRound, prevCommitmentHash}`, hashed as RFC 8785 canonical JSON; the pool is the entries still eligible at that moment, Merkle-rooted RFC 9162-style. The seed is `SHA-256("glassbowl-draw/v1" ‖ beaconRandomness ‖ commitmentHash)`, the stream `HMAC-SHA256(seed, u64be(i))`, and winners come from unbiased rejection sampling and a partial Fisher–Yates shuffle over the pool in leaf order: the first `batchSize` positions win, and redraws take the next ones. [`spec/glassbowl-draw-v1.md`](../../spec/glassbowl-draw-v1.md) is the normative version.

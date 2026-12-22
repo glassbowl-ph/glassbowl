@@ -4,7 +4,7 @@ each drawn, waited for until its drand beacon reveals it, and read back as the c
 
 Signs in with the ``glassbowl_session`` cookie's value from ``GB_MEASURE_SESSION`` (never an
 argument). It creates a real event, which counts against the account's plan: see
-``docs/deployment.md``, "Measuring on the free tier".
+``docs/operations/measuring.md``.
 
     GB_MEASURE_SESSION=… just measure-benchmark [--entries 3000] [--batches 50]
 """

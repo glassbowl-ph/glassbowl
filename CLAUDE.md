@@ -4,7 +4,7 @@ This file guides Claude Code (claude.ai/code) in this repository.
 
 ## What this is
 
-Glassbowl is a hosted tool for organisers to run multi-round raffle draws at their events: genuinely random, publicly verifiable draws in batches per round, a live projector view and audited redraws. Each batch commits to a future drand beacon round, and winners follow deterministically from it, so anyone can re-run any draw. Start with `docs/README.md`; `docs/overview.md` has the vocabulary (entry, round, batch, commitment, beacon, redraw, void, freeze).
+Glassbowl is a hosted tool for organisers to run multi-round raffle draws at their events: genuinely random, publicly verifiable draws in batches per round, a live projector view and audited redraws. Each batch commits to a future drand beacon round, and winners follow deterministically from it, so anyone can re-run any draw. Start with `docs/README.md`; `docs/product/overview.md` has the vocabulary (entry, round, batch, commitment, beacon, redraw, void, freeze).
 
 ## Commands
 
@@ -41,20 +41,20 @@ just check-rust        # rustfmt, clippy and the Rust tests (vectors, bundle cas
 | `vectors/` | Shared JSON test vectors (with JSON Schemas) the core, and any third-party verifier, must pass byte for byte |
 | `server/` | FastAPI app `glassbowl_server`, Alembic migrations, tests |
 | `web/` | React app (Vite, TypeScript, react-router, vitest) |
-| `docs/` | Documentation, one topic per page, linked from `docs/README.md` |
+| `docs/` | Documentation, one topic per page, in `product/`, `code/` and `operations/`, indexed in reading order by `docs/README.md` |
 
 `plans/` is gitignored: local planning and design notes. Don't add planning docs to the repo; decisions that matter to code go in the issue or a code comment.
 
 ## Server architecture
 
-Routes (`api/`) → services (`services/`) → repositories (`repositories/`), SQLAlchemy 2 async with asyncpg. Pure business rules in `rules/` (plans, retention, logos); outside services in `integrations/` (Resend email, payments); `draws/`, `entries/`, `live/`, `audit/` for those domains. Full map and routes: `docs/server.md`.
+Routes (`api/`) → services (`services/`) → repositories (`repositories/`), SQLAlchemy 2 async with asyncpg. Pure business rules in `rules/` (plans, retention, logos); outside services in `integrations/` (Resend email, payments); `draws/`, `entries/`, `live/`, `audit/` for those domains. Full map and routes: `docs/code/server.md`.
 
 - Domain errors map to HTTP status codes only in `errors.py`. Error body: `{"error": {code, message, details}}`.
 - Services check roles via `services/permissions.py`; routes never decide. Tenancy: `EventRepository` is built per account, so other tenants' events are 404.
 - Every change to an event appends to its hash-chained audit log in the same transaction. Payloads hold account IDs, never emails (the log becomes public), and their shape is checked by verifiers.
 - The app's database role (`glassbowl_app`) gets SELECT and INSERT by default; a migration needing UPDATE or DELETE grants it. Never edit a merged migration; models must match migrations.
 - **Nothing on a timer may query Postgres while idle** (Neon free tier: 100 compute-hours a month). Caches and rate limits live in memory.
-- Settings are grouped models in `config.py`, each read from a `GB_GROUP_FIELD` variable (`GB_DATABASE_URL`, `GB_EMAIL_RESEND_API_KEY`, `GB_LIMITS_SIGN_IN_PER_IP`). `.env.example` and `docs/configuration.md` list them all. In tests build settings with `local_settings(...)` from `server/tests/app_settings.py`, which pins every group so `.env` can't leak in.
+- Settings are grouped models in `config.py`, each read from a `GB_GROUP_FIELD` variable (`GB_DATABASE_URL`, `GB_EMAIL_RESEND_API_KEY`, `GB_LIMITS_SIGN_IN_PER_IP`). `.env.example` and `docs/operations/configuration.md` list them all. In tests build settings with `local_settings(...)` from `server/tests/app_settings.py`, which pins every group so `.env` can't leak in.
 - Tests use fakes from `server/tests/fakes.py` (clock, outbox, beacons, payment gateway); nothing reaches the network.
 
 ## Rules for the draw engine
@@ -89,5 +89,5 @@ GitHub issues in this repo, grouped into epics (parent issues with sub-issues) o
 ## Keep in step
 
 - A behaviour change updates the doc page that describes it (`docs/`), in the same change.
-- A new setting goes in `config.py`, `.env.example` and `docs/configuration.md`.
+- A new setting goes in `config.py`, `.env.example` and `docs/operations/configuration.md`.
 - A change to the algorithm's code keeps `spec/glassbowl-draw-v1.md` accurate and `just vectors` byte-identical.

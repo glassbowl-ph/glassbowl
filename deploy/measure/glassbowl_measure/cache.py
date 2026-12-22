@@ -57,7 +57,7 @@ def notes(rows: list[CacheRow]) -> list[str]:
         seconds = [r for r in rows if r.what in CACHED_FOR_GOOD and r.attempt == SECOND_TRY]
         said += [
             f"{row.what}: the second try wasn't a HIT ({row.cf_cache_status or 'no header'})."
-            " Check the Cache Rule on `/public/` (docs/deployment.md, step 4)."
+            " Check the Cache Rule on `/public/` (docs/operations/deployment.md, step 4)."
             for row in seconds
             if (row.cf_cache_status or "").upper() != "HIT"
         ]

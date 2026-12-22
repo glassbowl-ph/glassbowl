@@ -1,5 +1,5 @@
 /** The services Glassbowl uses to run, as the privacy notice and the data processing terms list
- * them (docs/deployment.md). */
+ * them (docs/operations/deployment.md). */
 export const SUBPROCESSORS = [
   { name: 'Neon', role: 'Database hosting', data: 'Everything the service stores', where: 'EU (Frankfurt, Germany)' },
   { name: 'Render', role: 'Server hosting', data: 'Everything the service handles, while it handles it', where: 'EU (Frankfurt, Germany)' },

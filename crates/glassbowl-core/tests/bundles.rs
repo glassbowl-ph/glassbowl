@@ -289,7 +289,7 @@ fn the_codes_are_the_same_in_the_crate_the_schema_and_the_docs() {
             .iter()
             .map(|c| common::str_of(c).to_owned())
             .collect();
-    let docs_codes = quoted(&read("docs/verification.md"), "\n| `", "` |");
+    let docs_codes = quoted(&read("docs/product/verification.md"), "\n| `", "` |");
     assert_eq!(crate_codes.len(), 33);
     assert_eq!(schema_codes, crate_codes);
     assert_eq!(docs_codes, crate_codes);

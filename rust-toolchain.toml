@@ -1,5 +1,5 @@
 # The Rust version CI uses (rustup reads this). Homebrew's cargo ignores it: keep it at the same
-# version, or install rustup (docs/development.md).
+# version, or install rustup (docs/code/development.md).
 # server/Dockerfile builds the engine on the rust: image of this same version: move both together.
 [toolchain]
 channel = "1.98.1"

@@ -69,7 +69,7 @@ export type Verdict = {
   inconclusive: boolean
   /** What didn't match, in plain words; ``null`` when everything did. */
   problem: string | null
-  /** The core's code for it (docs/verification.md), or ``PAGE_RESULTS_MISMATCH`` for the page's
+  /** The core's code for it (docs/product/verification.md), or ``PAGE_RESULTS_MISMATCH`` for the page's
    * own check; ``null`` when everything matched or the check couldn't finish. */
   code: string | null
   /** The batch the first difference is in (an index into ``batches``), if it's in one. */

@@ -1,5 +1,5 @@
 //! What a verifier finds wrong: one code per kind of finding, with the data a host needs to say
-//! it in its own words. The codes and their meaning are listed in `docs/verification.md`.
+//! it in its own words. The codes and their meaning are listed in `docs/product/verification.md`.
 
 use serde_json::{Map, Value, json};
 

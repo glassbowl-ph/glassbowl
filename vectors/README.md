@@ -8,7 +8,7 @@ The files are generated with `just vectors`: Python scripts that describe each c
 
 ## Bundles
 
-`bundles/` holds audit bundles (`glassbowl-bundle/v1`, the file the audit page downloads) and `cases.json`, the verdict each must get. They aren't part of the algorithm's contract. They pin what the verifier says: the Rust core's tests, the audit page's Verify button and `glassbowl-verify` all run every case. A failing case also names its verdict code (`code`, listed in [`docs/verification.md`](../docs/verification.md#verdict-codes)). `real.json` is a real event drawn against drand quicknet, and the others are tampered copies of it, made by `packages/glassbowl-draw/scripts/generate_bundle_cases.py` (`just vectors`). `cases.json` is described by [`schema/bundles/cases.schema.json`](schema/bundles/cases.schema.json).
+`bundles/` holds audit bundles (`glassbowl-bundle/v1`, the file the audit page downloads) and `cases.json`, the verdict each must get. They aren't part of the algorithm's contract. They pin what the verifier says: the Rust core's tests, the audit page's Verify button and `glassbowl-verify` all run every case. A failing case also names its verdict code (`code`, listed in [`docs/product/verification.md`](../docs/product/verification.md#verdict-codes)). `real.json` is a real event drawn against drand quicknet, and the others are tampered copies of it, made by `packages/glassbowl-draw/scripts/generate_bundle_cases.py` (`just vectors`). `cases.json` is described by [`schema/bundles/cases.schema.json`](schema/bundles/cases.schema.json).
 
 ## License
 

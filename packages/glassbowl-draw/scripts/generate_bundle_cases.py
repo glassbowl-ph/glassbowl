@@ -569,8 +569,8 @@ def main() -> None:
             "Audit bundles (glassbowl-bundle/v1) and the verdict each must get from every"
             " verifier. drand: how drand's relays answer (see the generator's docstring)."
             " at: the index of the batch the first difference is in, if it's in one. code: the"
-            " verdict code of the first difference (docs/verification.md), asserted by the Rust"
-            " core."
+            " verdict code of the first difference (docs/product/verification.md), asserted by the"
+            " Rust core."
         ),
         "cases": cases,
     }

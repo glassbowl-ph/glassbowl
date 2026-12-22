@@ -2,7 +2,7 @@
 
 Anyone can check an event's draws without trusting the organiser or Glassbowl: on the audit page (the **Verify** button), with the `glassbowl-verify` command-line tool, or with their own implementation of the spec. This page covers what's checked and what's published to make that possible.
 
-Related: [How a draw works](draws.md) · [Live updates](live-updates.md) · [Packages](packages.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
+Related: [How a draw works](draws.md) · [Live updates](live-updates.md) · [Packages](../code/packages.md) · [The algorithm spec](../../spec/glassbowl-draw-v1.md)
 
 ## What a verifier checks
 
@@ -52,8 +52,8 @@ Beyond the live views:
 ## The verifiers
 
 - **Audit page** (`web/`): the Verify button checks the event in the browser with the Rust core, compiled to WebAssembly (`crates/glassbowl-wasm`), fetching beacons from drand's relays directly. It words the core's codes as the page always has, and adds one check of its own: the results the page shows must be the record's (`PAGE_RESULTS_MISMATCH`). Phones can verify each batch on the day, as soon as it's published.
-- **`glassbowl-verify`** ([`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest); it's built from the Rust core, with nothing else to install. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish.
-- **Your own:** [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is precise enough to write one, and [`vectors/`](../vectors/README.md) holds the test vectors every implementation must reproduce byte for byte.
+- **`glassbowl-verify`** ([`crates/glassbowl-verify`](../../crates/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest); it's built from the Rust core, with nothing else to install. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish.
+- **Your own:** [`spec/glassbowl-draw-v1.md`](../../spec/glassbowl-draw-v1.md) is precise enough to write one, and [`vectors/`](../../vectors/README.md) holds the test vectors every implementation must reproduce byte for byte.
 
 Both verifiers run the Rust core's verifier (`crates/glassbowl-core/src/verify/`), and `vectors/bundles/` holds a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get; the core runs every case.
 

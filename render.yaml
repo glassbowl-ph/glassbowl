@@ -1,6 +1,6 @@
 # The API on Render, as a Blueprint (New → Blueprint, pointing at this repository). Values marked
 # `sync: false` are secrets or per-environment: Render asks for them when the Blueprint is first
-# applied, and they never live in git. docs/deployment.md walks through the setup.
+# applied, and they never live in git. docs/operations/deployment.md walks through the setup.
 services:
   - type: web
     name: glassbowl-api
