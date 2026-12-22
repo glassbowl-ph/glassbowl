@@ -6,8 +6,8 @@
 //! 2. the audit log's hash chain is intact;
 //! 3. the entry list is the one locked in before the first draw (each leaf, and the root);
 //! 4. the draw events are the ones in the audit log;
-//! 5. replaying them gives every commitment, status and winner, and each batch was locked in
-//!    before its random number existed;
+//! 5. replaying them gives every commitment, batch number, status and winner, and each batch
+//!    was locked in before its random number existed;
 //! 6. each random number is drand's own: from drand's relays, through the host, or the bundle's
 //!    signed copy when no relay answered.
 //!

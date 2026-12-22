@@ -5,7 +5,7 @@ Check a Glassbowl raffle's draws on your own machine, from the event's audit bun
 1. **The audit log:** its hash chain is intact, up to the record the bundle claims.
 2. **The entry list:** it's the one locked in before the first draw (each entry's fingerprint, and the list's root).
 3. **The draw events:** they're the ones in the audit log.
-4. **The replay:** running them again gives every published commitment, status, winner and redraw, and each batch was locked in before its random number existed.
+4. **The replay:** running them again gives every published commitment, batch number, status, winner and redraw, and each batch was locked in before its random number existed.
 5. **The random numbers:** each is drand's own, fetched from drand's relays and checked against drand's public key. The bundle's signed copies are checked too, and instead of the relays when none answers.
 
 It's a single program with nothing to install alongside it, built from the Glassbowl Rust core (`crates/glassbowl-core`).

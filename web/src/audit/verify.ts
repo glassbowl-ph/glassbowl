@@ -11,8 +11,8 @@ import { batchName, list, type Problem, problemWords, status, winnersDifference 
  * 2. the audit log's hash chain is intact;
  * 3. the entry list is the one locked in before the first draw (each leaf, and the root);
  * 4. the draw events are the ones in the audit log;
- * 5. replaying them gives every published commitment, status and winner, and each batch was
- *    locked in before its random number existed;
+ * 5. replaying them gives every published commitment, batch number, status and winner, and each
+ *    batch was locked in before its random number existed;
  * 6. each random number is drand's own, fetched from drand's relays here and checked by the core
  *    against drand's public key (the signature in the bundle is checked too, and instead when no
  *    relay answers).

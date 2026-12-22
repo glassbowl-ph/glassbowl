@@ -35,6 +35,7 @@ type Fields = {
   COMMITMENT_MISMATCH: BatchFields
   COMMIT_NOT_LOGGED: BatchFields
   COMMITTED_LATE: BatchFields
+  BATCH_NUMBER_MISMATCH: BatchFields & { publishedRound: number; publishedBatch: number }
   STATUS_MISMATCH: BatchFields & { published: string; replayed: string }
   WINNERS_MISMATCH: BatchFields & { position: number; published: string[]; replayed: string[] }
   REDRAWS_MISMATCH: BatchFields
@@ -76,6 +77,7 @@ export const PROBLEM_CODES = [
   'COMMITMENT_MISMATCH',
   'COMMIT_NOT_LOGGED',
   'COMMITTED_LATE',
+  'BATCH_NUMBER_MISMATCH',
   'STATUS_MISMATCH',
   'WINNERS_MISMATCH',
   'REDRAWS_MISMATCH',
@@ -119,6 +121,7 @@ const WORDS: { [C in ProblemCode]: (p: Fields[C]) => string | Words } = {
   COMMITMENT_MISMATCH: (p) => `${name(p)}: what was locked in isn’t what re-running the draws gives.`,
   COMMIT_NOT_LOGGED: (p) => `${name(p)}: the audit log locked in something else.`,
   COMMITTED_LATE: (p) => `${name(p)} was locked in after drand’s round ${p.beaconRound} was already out, so its random number was known.`,
+  BATCH_NUMBER_MISMATCH: (p) => `${name(p)}: the record lists it as ${name({ round: p.publishedRound, batch: p.publishedBatch })}.`,
   STATUS_MISMATCH: (p) => `${name(p)}: the record says ${status(p.published)}, but re-running the draws says ${status(p.replayed)}.`,
   WINNERS_MISMATCH: (p) => ({
     text: `${name(p)}: the published winners are ${list(p.published)}; re-running the draw gives ${list(p.replayed)}.`,

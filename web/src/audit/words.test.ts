@@ -41,6 +41,7 @@ const cases: [Problem, string][] = [
   [{ code: 'COMMITMENT_MISMATCH', ...batch }, 'Round 2 · Batch 1: what was locked in isn’t what re-running the draws gives.'],
   [{ code: 'COMMIT_NOT_LOGGED', ...batch }, 'Round 2 · Batch 1: the audit log locked in something else.'],
   [{ code: 'COMMITTED_LATE', ...batch }, 'Round 2 · Batch 1 was locked in after drand’s round 34874715 was already out, so its random number was known.'],
+  [{ code: 'BATCH_NUMBER_MISMATCH', ...batch, publishedRound: 999, publishedBatch: 1 }, 'Round 2 · Batch 1: the record lists it as Round 999 · Batch 1.'],
   [
     { code: 'STATUS_MISMATCH', ...batch, published: 'REVEALED', replayed: 'VOIDED' },
     'Round 2 · Batch 1: the record says drawn, but re-running the draws says voided.',
