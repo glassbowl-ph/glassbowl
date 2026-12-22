@@ -7,8 +7,6 @@ the same bytes without depending on number formatting.
 
 from collections.abc import Mapping, Sequence
 
-import rfc8785
-
 MAX_SAFE_INTEGER = 2**53 - 1
 
 type CanonicalValue = str | bool | int | Sequence[CanonicalValue] | Mapping[str, CanonicalValue]
@@ -20,6 +18,10 @@ class CanonicalJSONError(ValueError):
 
 def canonical_json(value: CanonicalValue) -> bytes:
     """Encode ``value`` as RFC 8785 canonical JSON (UTF-8), after checking its domain."""
+    # Imported here: rfc8785 is a dev dependency, and the public engine imports this package's
+    # types without ever encoding through it (the API image has no rfc8785).
+    import rfc8785  # noqa: PLC0415
+
     _check(value, "$")
     return rfc8785.dumps(value)
 
