@@ -8,22 +8,22 @@ is checked the same way (only before the freeze; a custom plan's limit within 1 
 logged in the event's audit chain as ``plan.changed``. Nothing is hidden from verifiers.
 
 The owner's URL comes only from ``GB_MEASURE_OWNER_DATABASE_URL`` (never an argument, never
-printed). Neon's connection string can be pasted as the console gives it: see ``asyncpg_url``.
+printed). Neon's connection string can be pasted as the console gives it: see
+``glassbowl_measure.database.asyncpg_url``.
 
     GB_MEASURE_OWNER_DATABASE_URL=… just measure-grant --event <id> --entries 20000
 """
 
 import argparse
 import asyncio
-import os
 import sys
 import uuid
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from glassbowl_measure.api import MeasureError
+from glassbowl_measure.database import url_from_environment
 from glassbowl_server.clock import system_clock
 from glassbowl_server.db import create_engine, create_sessionmaker
 from glassbowl_server.errors import DomainError
@@ -33,32 +33,12 @@ from glassbowl_server.services.plans import PlanService
 
 OWNER_URL_VARIABLE = "GB_MEASURE_OWNER_DATABASE_URL"
 """The environment variable holding the schema owner's Postgres URL (Neon's direct endpoint)."""
-POSTGRES_SCHEMES = frozenset({"postgres", "postgresql", "postgresql+asyncpg"})
-
-
-def asyncpg_url(url: str) -> str:
-    """``url`` as SQLAlchemy's asyncpg driver takes it. Neon's console gives
-    ``postgresql://…?sslmode=require&channel_binding=require``; asyncpg spells the first
-    ``ssl=require`` and refuses the second, so it's dropped (TLS stays required)."""
-    parts = urlsplit(url.strip())
-    if parts.scheme not in POSTGRES_SCHEMES:
-        raise MeasureError(f"{OWNER_URL_VARIABLE} must be a postgresql:// URL")
-    query = []
-    for key, value in parse_qsl(parts.query):
-        if key == "channel_binding":
-            continue
-        query.append(("ssl" if key == "sslmode" else key, value))
-    return urlunsplit(parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
 
 
 def owner_url_from_environment() -> str:
-    value = os.environ.get(OWNER_URL_VARIABLE, "").strip()
-    if not value:
-        raise MeasureError(
-            f"set {OWNER_URL_VARIABLE} to the schema owner's URL (Neon's direct endpoint, not "
-            "the pooler); it's never taken as an argument"
-        )
-    return asyncpg_url(value)
+    return url_from_environment(
+        OWNER_URL_VARIABLE, "the schema owner's URL (Neon's direct endpoint, not the pooler)"
+    )
 
 
 @dataclass(frozen=True)

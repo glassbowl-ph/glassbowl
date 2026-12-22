@@ -4,7 +4,8 @@ import pytest
 
 from glassbowl_measure import grant
 from glassbowl_measure.api import MeasureError
-from glassbowl_measure.grant import Grant, asyncpg_url, owner_url_from_environment
+from glassbowl_measure.database import asyncpg_url
+from glassbowl_measure.grant import Grant, owner_url_from_environment
 from glassbowl_server.models import Plan
 
 
@@ -13,19 +14,19 @@ def test_neons_connection_string_becomes_an_asyncpg_url() -> None:
         "postgresql://owner:secret@ep-x.eu-central-1.aws.neon.tech/glassbowl"
         "?sslmode=require&channel_binding=require"
     )
-    assert asyncpg_url(neon) == (
+    assert asyncpg_url(neon, "GB_X") == (
         "postgresql+asyncpg://owner:secret@ep-x.eu-central-1.aws.neon.tech/glassbowl?ssl=require"
     )
 
 
 def test_an_asyncpg_url_is_kept() -> None:
     url = "postgresql+asyncpg://local_owner@localhost:5432/glassbowl"
-    assert asyncpg_url(url) == url
+    assert asyncpg_url(url, "GB_X") == url
 
 
 def test_other_schemes_are_refused() -> None:
     with pytest.raises(MeasureError, match="postgresql://"):
-        asyncpg_url("mysql://root@localhost/glassbowl")
+        asyncpg_url("mysql://root@localhost/glassbowl", "GB_X")
 
 
 def test_the_owner_url_comes_only_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:

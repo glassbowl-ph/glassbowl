@@ -119,6 +119,10 @@ measure-cache *args:
 measure-grant *args:
     PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.grant {{ args }}
 
+# Replay check: every frozen event's draws on the Rust and Python engines, read-only (needs GB_MEASURE_READONLY_DATABASE_URL)
+measure-replay *args:
+    PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.replay {{ args }}
+
 # Remote benchmark: import, freeze and a round of batches against real drand (needs GB_MEASURE_SESSION)
 measure-benchmark *args:
     PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.benchmark {{ args }}
