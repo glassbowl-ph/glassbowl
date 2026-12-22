@@ -138,12 +138,17 @@ def report(checks: Sequence[EventCheck]) -> str:
     return "\n".join(lines)
 
 
-class Scalar(Protocol):
+class Statements(Protocol):
+    async def execute(self, statement: Any) -> Any: ...
     async def scalar(self, statement: Any) -> Any: ...
 
 
-async def require_read_only(session: Scalar) -> None:
-    """Refuse to go on unless Postgres says this session's transactions are read-only."""
+async def require_read_only(session: Statements) -> None:
+    """Make the transaction read-only, as its first statement, and refuse to go on unless
+    Postgres confirms it. The setting asked for at connect isn't enough alone: Neon's pooler, and
+    possibly its proxy, don't pass it on, so ``ALTER ROLE … SET default_transaction_read_only``
+    (docs/deployment.md) is the other half."""
+    await session.execute(text("SET TRANSACTION READ ONLY"))
     if await session.scalar(text("SHOW transaction_read_only")) != "on":
         raise MeasureError("the session isn't read-only: nothing was read")
 

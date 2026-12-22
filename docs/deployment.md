@@ -94,7 +94,9 @@ The checks above that need numbers have scripts in `deploy/measure/` (`glassbowl
   GRANT SELECT (id, frozen_at) ON events TO glassbowl_readonly;
   GRANT SELECT (event_id, position, public_id, private_hash) ON entries TO glassbowl_readonly;
   GRANT SELECT ON audit_events TO glassbowl_readonly;
+  ALTER ROLE glassbowl_readonly SET default_transaction_read_only = on;
   ```
+  The last line makes every session of the role read-only, whichever endpoint it connects through: the setting the script asks for at connect didn't take effect on 22 Dec, and Neon's pooler may not pass such settings on. The script also makes its transaction read-only itself.
 
 A 403 or 429 error with a `cf-mitigated` header comes from Cloudflare (a rule or bot protection), not from the server.
 
@@ -130,6 +132,19 @@ Results for #28 (measured 19–21 December 2026):
 | Large event day (20,000 entries, full draw, 500 phones for an hour): Neon CU-hours, share of 100 | About 0.3 CU-hours, 0.3% |
 | Neon storage for the 20,000-entry event; large events that fit under the cap | 8.0 MB; about 120 more under the free plan's 1 GB per project (45 MB used) |
 | Sign-in link from production reaches an inbox and signs in | Yes (confirmed 21 Dec; the key is restricted to `mail.glassbowl.app`) |
+
+Results for #106, the server on the Rust core (measured 22 December 2026, after deploying a3a055b):
+
+| Measurement | Result |
+|---|---|
+| Replay check (`just measure-replay`) | 7 frozen events, 28,589 entries, 262 draw events, 131 batches: chain, engines and logged commitment hashes all identical |
+| Render build and deploy | About 2.0 min (1.0 min on the pure-Python engine): the image now compiles the core's wheel |
+| CI per run on `main` | 6.7 job-minutes, 11 billed (4.8 and 9 before); Python 110 → 147 s, image 31 → 52 s, Rust 89 → 136 s |
+| Benchmark, 20,000 entries: import (Excel) / freeze | 19.99 s / 1.82 s (15.74 s / 2.21 s on 21 Dec) |
+| Benchmark, 20,000 entries: draw, first / median of the rest / slowest of the rest | 2.68 / 0.97 / 1.12 s (4.10 / 1.06 / 1.70 s) |
+| Benchmark, 20,000 entries: round read, first / median / slowest | 0.31 / 0.33 / 0.74 s (0.28 / 0.30 / 0.47 s) |
+| Benchmark, 20,000 entries: round of 50 batches (with beacon waits) | 567.1 s (581.1 s) |
+| Container memory peak during the import and the draw (from the log) | 281 MB of 512 MB; API peak 221 MB, worker peak 85 MB. 196 MB after creating the event, 261 MB after the import, rising by about 0.4 MB a batch to 281 MB by the last |
 
 ## Deploying the web app
 
