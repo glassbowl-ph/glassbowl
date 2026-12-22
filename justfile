@@ -136,9 +136,9 @@ wasm:
     wasm-pack build crates/glassbowl-wasm --target web --no-pack --profile wasm --out-dir ../../web/src/audit/wasm
 
 # Lint, type check, test and build the web app
-check-web:
+check-web: wasm
     cd web && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 # Run the web app on http://localhost:5173 against the local API (`just serve`)
-web:
+web: wasm
     cd web && pnpm dev

@@ -47,7 +47,7 @@ jobs:
             [python]='(\.py$|^server/|^packages/glassbowl-draw/|^packages/glassbowl-verify/|^deploy/measure/|^vectors/|^crates/|^Cargo\.(toml|lock)$|^rust-toolchain\.toml$)'
             [draw-ts]='^(packages/glassbowl-draw-ts/|vectors/)'
             [rust]='^(crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|dist-workspace\.toml$|vectors/|packages/glassbowl-draw/|packages/glassbowl-verify/)'
-            [web]='^(web/|packages/glassbowl-draw-ts/|vectors/)'
+            [web]='^(web/|crates/glassbowl-(core|wasm)/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|vectors/)'
             [image]='^(server/|packages/glassbowl-draw/|packages/glassbowl-verify/|\.dockerignore$|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$)'
           )
           for job in "${!patterns[@]}"; do
@@ -157,6 +157,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The Verify button runs the Rust core as WebAssembly (crates/glassbowl-wasm), built by
+      # `just wasm` before the checks.
+      - name: Install the pinned toolchain (rust-toolchain.toml, with wasm32)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.15.2
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -165,11 +175,9 @@ jobs:
           cache-dependency-path: |
             pnpm-lock.yaml
             web/pnpm-lock.yaml
-            packages/glassbowl-draw-ts/pnpm-lock.yaml
       - uses: extractions/setup-just@v4
-      # The web app verifies draws with the workspace's draw engine, so both are installed.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --filter glassbowl-web
       - name: Check
         run: just check-web
       # The checked build, for web-deploy.yml to put on Cloudflare Pages once CI has passed.
