@@ -55,7 +55,7 @@ Beyond the live views:
 - **`glassbowl-verify`** ([`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md)): the same checks on your own machine, from a downloaded bundle. Download the program for your computer from the [latest release](https://github.com/glassbowl-ph/glassbowl/releases/latest); it's built from the Rust core, with nothing else to install. Exit code `0` when the draws check out, `1` when something doesn't match, `2` when the check couldn't finish.
 - **Your own:** [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is precise enough to write one, and [`vectors/`](../vectors/README.md) holds the test vectors every implementation must reproduce byte for byte.
 
-The two verifiers are kept in agreement by `vectors/bundles/`: a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get. Both run every case, and so does the Rust core's verifier (`crates/glassbowl-core/src/verify/`), which the native `glassbowl-verify` uses and the audit page will (#107).
+Both verifiers run the Rust core's verifier (`crates/glassbowl-core/src/verify/`), and `vectors/bundles/` holds a real event drawn against drand quicknet and tampered copies of it, each with the verdict it must get; the core runs every case.
 
 ### Verdict codes
 

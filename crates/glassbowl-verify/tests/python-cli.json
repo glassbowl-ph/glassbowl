@@ -1,5 +1,5 @@
 {
- "description": "What the Python glassbowl-verify prints and exits with, for each run the native one must match. Written by packages/glassbowl-verify/scripts/generate_cli_parity.py (just cli-parity).",
+ "description": "What the Python glassbowl-verify prints and exits with, for each run the native one must match. Written by packages/glassbowl-verify/scripts/generate_cli_parity.py, both retired in #109; frozen since.",
  "runs": [
   {
    "name": "real",

@@ -1,12 +1,14 @@
 """Replay check: re-run every frozen event's draws in production on the engine (``glassbowl_draw``,
-the Rust core), as before and after a change to it. For each event it checks:
+the Rust core), against what was logged when they were drawn. For each event it checks:
 
 - **chain**: the audit chain verifies (``verify_chain``);
 - **logged hashes**: the draw log replays, and each batch's commitment hash equals the
   ``commitmentHash`` its ``draw.commit`` record logged when it was drawn.
 
 Until #109 it also compared the Rust core with the Python reference; with one engine left, the
-hashes logged at draw time are what it's checked against.
+hashes logged at draw time are what it's checked against. A commitment hash covers the pool, the
+batch's settings and its beacon round, not the winners, so this catches a change to how an event
+is replayed up to the commitment; the winners are held to `vectors/`.
 
 It prints a markdown table for the issue and exits 1 on any difference. It reads entry IDs and
 hashes only, never private columns, and shows event IDs by an 8-character prefix, as the issue

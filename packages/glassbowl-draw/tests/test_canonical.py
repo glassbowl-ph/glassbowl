@@ -68,3 +68,9 @@ def test_error_names_the_path() -> None:
 def test_rejects_unpaired_surrogates(value: Any) -> None:
     with pytest.raises(CanonicalJSONError, match="surrogate"):
         canonical_json(value)
+
+
+@pytest.mark.parametrize("value", [{"name": chr(0xD800)}, {chr(0xDC00): "x"}])
+def test_rejects_lone_surrogates_in_values_and_keys(value: dict[str, str]) -> None:
+    with pytest.raises(CanonicalJSONError):
+        canonical_json(value)

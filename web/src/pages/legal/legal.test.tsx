@@ -49,7 +49,7 @@ test('the terms date their own change and say which code is open source', async 
   open('/terms')
 
   await screen.findByRole('heading', { name: 'Terms of use', level: 1 })
-  expect(screen.getByText('Last updated 21 December 2026')).toBeDefined()
+  expect(screen.getByText('Last updated 22 December 2026')).toBeDefined()
   expect(screen.getByText(/The parts for checking draws are open source under the Apache License 2\.0/)).toBeDefined()
   expect(screen.getByText(/the service itself, is public to read but not licensed for reuse/)).toBeDefined()
 })

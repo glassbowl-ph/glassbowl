@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from glassbowl_draw.canonical import canonical_json
+from glassbowl_draw.canonical import CanonicalJSONError, canonical_json
 from glassbowl_draw.merkle import entry_leaf, merkle_root, private_columns_hash
 from glassbowl_draw.raffle import (
     GENESIS_HASH,
@@ -125,6 +125,21 @@ def test_a_copy_is_extended_without_changing_the_original() -> None:
     assert committed.batches[0].winners == []
     assert committed.applied == 1
     assert state.applied == 3
+
+
+def test_a_refused_event_leaves_the_replay_as_it_was() -> None:
+    state = Replay("test-raffle", ENTRIES)
+    state.extend([commit(1, 1, 2, 10), Reveal(1, 1, beacon("a"))])
+    with pytest.raises(ReplayError):
+        state.extend([commit(1, 3, 1, 20)])
+    assert state.applied == 2
+    state.extend([commit(1, 2, 1, 20)])
+    assert state.applied == 3
+
+
+def test_a_lone_surrogate_in_an_entry_id_is_refused() -> None:
+    with pytest.raises(CanonicalJSONError):
+        Replay("test-raffle", [Entry(chr(0xD800), {"name": "x"})])
 
 
 def test_vectors_cover_the_required_scenarios() -> None:
@@ -310,7 +325,7 @@ def test_entry_ids_must_be_unique() -> None:
 # --- parsing ------------------------------------------------------------------------------
 
 
-def test_parse_event_defaults_alternates_and_prior_winners() -> None:
+def test_event_json_defaults_alternates_and_prior_winners() -> None:
     (batch,) = replay_json(
         "test-raffle",
         ENTRIES,
@@ -337,7 +352,7 @@ def test_parse_event_defaults_alternates_and_prior_winners() -> None:
         },
     ],
 )
-def test_parse_event_rejects_malformed_events(data: dict[str, Any]) -> None:
+def test_event_json_rejects_malformed_events(data: dict[str, Any]) -> None:
     assert parse_error(data).code is ErrorCode.INVALID_EVENT
 
 
@@ -362,7 +377,7 @@ VALID_COMMIT = {"type": "commit", "round": 1, "batch": 1, "batchSize": 2, "beaco
     ],
     ids=str,
 )
-def test_parse_event_is_strict_about_commit_fields(change: dict[str, Any]) -> None:
+def test_event_json_is_strict_about_commit_fields(change: dict[str, Any]) -> None:
     assert parse_error({**VALID_COMMIT, **change}).code is ErrorCode.INVALID_EVENT
 
 
@@ -371,12 +386,12 @@ def test_parse_event_is_strict_about_commit_fields(change: dict[str, Any]) -> No
     ["AB" * 32, "ab" * 31, "ab " * 32, "zz" * 32, 7],
     ids=["upper", "short", "spaces", "nonhex", "int"],
 )
-def test_parse_event_requires_lowercase_hex_randomness(randomness: object) -> None:
+def test_event_json_requires_lowercase_hex_randomness(randomness: object) -> None:
     event = {"type": "reveal", "round": 1, "batch": 1, "beaconRandomness": randomness}
     assert parse_error(event).code is ErrorCode.INVALID_EVENT
 
 
-def test_parse_event_requires_string_ids_and_reasons() -> None:
+def test_event_json_requires_string_ids_and_reasons() -> None:
     for event in (
         {"type": "disqualify", "round": 1, "entryId": 3, "reason": "x"},
         {"type": "void", "round": 1, "batch": 1, "reason": None},
@@ -413,11 +428,17 @@ def test_vector_invalid_events_are_rejected() -> None:
 
 
 @pytest.mark.parametrize("data", [None, [1], "commit", 7])
-def test_parse_event_rejects_non_objects(data: object) -> None:
+def test_event_json_rejects_non_objects(data: object) -> None:
     assert parse_error(data).code is ErrorCode.INVALID_EVENT
 
 
-def test_parse_event_rejects_unpaired_surrogates_in_strings() -> None:
+@pytest.mark.parametrize("size", [2**64, -(2**64), 2**53])
+def test_event_json_refuses_integers_beyond_the_safe_range(size: int) -> None:
+    event = {"type": "commit", "round": 1, "batch": 1, "batchSize": size, "beaconRound": 9}
+    assert parse_error(event).code is ErrorCode.INVALID_EVENT
+
+
+def test_event_json_rejects_unpaired_surrogates_in_strings() -> None:
     event = {"type": "void", "round": 1, "batch": 1, "reason": chr(0xD800)}
     assert parse_error(event).code is ErrorCode.INVALID_EVENT
 

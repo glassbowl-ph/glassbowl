@@ -1,6 +1,7 @@
 //! The CLI's contract: every run in `python-cli.json`, recorded from the Python CLI (#108) before
-//! it was retired (#109) and frozen since, must give the same standard output and exit code byte for byte, and the same standard error (up to
-//! `stderr_prefix` where the rest is a parser's or the OS's own message).
+//! it was retired (#109) and frozen since, must give the same standard output and exit code byte
+//! for byte, and the same standard error (up to `stderr_prefix` where the rest is a parser's or
+//! the OS's own message).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

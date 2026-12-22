@@ -42,7 +42,7 @@ flowchart LR
 
 ## Deploying
 
-- **API:** Render deploys each commit to `main` once its GitHub checks (CI) pass (`autoDeployTrigger: checksPass` in `render.yaml`), so a commit that fails them never ships. Its `buildFilter` deploys only commits that change what the image is built from (`server/`, the two Python packages, the Rust core and `crates/glassbowl-py`, `Cargo.toml`, `Cargo.lock`, `.cargo/`, `pyproject.toml`, `uv.lock`, `.dockerignore`; tests and markdown aside), so a docs or web-only merge doesn't restart the API. A change to `render.yaml`, a manual deploy or a settings change always deploys. The image migrates, then serves.
+- **API:** Render deploys each commit to `main` once its GitHub checks (CI) pass (`autoDeployTrigger: checksPass` in `render.yaml`), so a commit that fails them never ships. Its `buildFilter` deploys only commits that change what the image is built from (`server/`, `packages/glassbowl-draw`, the Rust core and `crates/glassbowl-py`, `Cargo.toml`, `Cargo.lock`, `.cargo/`, `pyproject.toml`, `uv.lock`, `.dockerignore`; tests and markdown aside), so a docs or web-only merge doesn't restart the API. A change to `render.yaml`, a manual deploy or a settings change always deploys. The image migrates, then serves.
 - **Web app:** GitHub Actions deploys CI's checked build to Cloudflare Pages once CI passes: `main` to production, pull requests as previews (which can't sign in: `*.pages.dev` is cross-site to the API). Every push to `main` redeploys production, since CI builds everything on `main`; a pull request that doesn't touch the web app gets no preview. See [Deploying the web app](#deploying-the-web-app) below.
 - **Keep-alive Worker:** deployed by hand with Wrangler when `deploy/keepalive/` changes.
 
