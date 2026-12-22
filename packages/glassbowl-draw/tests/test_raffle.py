@@ -22,7 +22,6 @@ from glassbowl_draw.raffle import (
     ReplayError,
     Reveal,
     Void,
-    parse_event,
     replay,
     replay_json,
 )
@@ -58,6 +57,15 @@ def commit(
 
 def run(events: list[Event]) -> list[Batch]:
     return replay("test-raffle", ENTRIES, events)
+
+
+def parse_error(data: object) -> ReplayError:
+    """The error replaying ``data`` as the only event gives: the Rust core parses each event's
+    JSON just before applying it."""
+    with pytest.raises(ReplayError) as caught:
+        replay_json("test-raffle", ENTRIES, [data])
+    assert caught.value.event_index == 0
+    return caught.value
 
 
 def error_code(events: list[Event]) -> ErrorCode:
@@ -303,10 +311,13 @@ def test_entry_ids_must_be_unique() -> None:
 
 
 def test_parse_event_defaults_alternates_and_prior_winners() -> None:
-    event = parse_event(
-        {"type": "commit", "round": 1, "batch": 1, "batchSize": 4, "beaconRound": 9}
+    (batch,) = replay_json(
+        "test-raffle",
+        ENTRIES,
+        [{"type": "commit", "round": 1, "batch": 1, "batchSize": 4, "beaconRound": 9}],
     )
-    assert event == Commit(1, 1, 4, 4, EXCLUDE, 9)
+    assert batch.commitment["alternates"] == 4
+    assert batch.prior_winners is EXCLUDE
 
 
 @pytest.mark.parametrize(
@@ -327,9 +338,7 @@ def test_parse_event_defaults_alternates_and_prior_winners() -> None:
     ],
 )
 def test_parse_event_rejects_malformed_events(data: dict[str, Any]) -> None:
-    with pytest.raises(ReplayError) as caught:
-        parse_event(data)
-    assert caught.value.code is ErrorCode.INVALID_EVENT
+    assert parse_error(data).code is ErrorCode.INVALID_EVENT
 
 
 # --- strict validation --------------------------------------------------------------------
@@ -354,9 +363,7 @@ VALID_COMMIT = {"type": "commit", "round": 1, "batch": 1, "batchSize": 2, "beaco
     ids=str,
 )
 def test_parse_event_is_strict_about_commit_fields(change: dict[str, Any]) -> None:
-    with pytest.raises(ReplayError) as caught:
-        parse_event({**VALID_COMMIT, **change})
-    assert caught.value.code is ErrorCode.INVALID_EVENT
+    assert parse_error({**VALID_COMMIT, **change}).code is ErrorCode.INVALID_EVENT
 
 
 @pytest.mark.parametrize(
@@ -365,9 +372,8 @@ def test_parse_event_is_strict_about_commit_fields(change: dict[str, Any]) -> No
     ids=["upper", "short", "spaces", "nonhex", "int"],
 )
 def test_parse_event_requires_lowercase_hex_randomness(randomness: object) -> None:
-    with pytest.raises(ReplayError) as caught:
-        parse_event({"type": "reveal", "round": 1, "batch": 1, "beaconRandomness": randomness})
-    assert caught.value.code is ErrorCode.INVALID_EVENT
+    event = {"type": "reveal", "round": 1, "batch": 1, "beaconRandomness": randomness}
+    assert parse_error(event).code is ErrorCode.INVALID_EVENT
 
 
 def test_parse_event_requires_string_ids_and_reasons() -> None:
@@ -375,9 +381,7 @@ def test_parse_event_requires_string_ids_and_reasons() -> None:
         {"type": "disqualify", "round": 1, "entryId": 3, "reason": "x"},
         {"type": "void", "round": 1, "batch": 1, "reason": None},
     ):
-        with pytest.raises(ReplayError) as caught:
-            parse_event(event)
-        assert caught.value.code is ErrorCode.INVALID_EVENT
+        assert parse_error(event).code is ErrorCode.INVALID_EVENT
 
 
 def test_invalid_values_are_reported_before_sequencing_rules() -> None:
@@ -405,23 +409,17 @@ def test_disqualifying_for_a_later_round_is_allowed() -> None:
 
 def test_vector_invalid_events_are_rejected() -> None:
     for case in load_vectors()["invalidEvents"]:
-        with pytest.raises(ReplayError) as caught:
-            parse_event(case["event"])
-        assert caught.value.code is ErrorCode.INVALID_EVENT, case["name"]
+        assert parse_error(case["event"]).code is ErrorCode.INVALID_EVENT, case["name"]
 
 
 @pytest.mark.parametrize("data", [None, [1], "commit", 7])
 def test_parse_event_rejects_non_objects(data: object) -> None:
-    with pytest.raises(ReplayError) as caught:
-        parse_event(data)
-    assert caught.value.code == ErrorCode.INVALID_EVENT
+    assert parse_error(data).code is ErrorCode.INVALID_EVENT
 
 
 def test_parse_event_rejects_unpaired_surrogates_in_strings() -> None:
     event = {"type": "void", "round": 1, "batch": 1, "reason": chr(0xD800)}
-    with pytest.raises(ReplayError) as caught:
-        parse_event(event)
-    assert caught.value.code == ErrorCode.INVALID_EVENT
+    assert parse_error(event).code is ErrorCode.INVALID_EVENT
 
 
 def test_replay_json_reports_a_malformed_event_at_its_index() -> None:
