@@ -14,7 +14,7 @@ Related: [Development](development.md) · [Conventions](conventions.md) · [Pack
 | Rust core | `crates/glassbowl-core`: unit tests, every file in `vectors/` and `vectors/bundles/`, drand fixtures, and the differential test against the Python reference | `just check-rust` |
 | Native command-line verifier | `crates/glassbowl-verify`: unit tests, and every run recorded from the Python CLI matched byte for byte (`tests/python-cli.json`) | `just check-rust` |
 | Server | `server/tests` (pytest); most need Postgres | `just test-server` |
-| Web app | vitest with jsdom, next to the code they test | `just check-web` |
+| Web app | vitest with jsdom, next to the code they test; the Verify tests run the real WebAssembly verifier, so run `just wasm` once (and after a change to the core) before `pnpm test` | `just check-web` |
 
 ## Shared vectors
 

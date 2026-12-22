@@ -24,8 +24,6 @@ import { batchName, list, type Problem, problemWords, status, winnersDifference 
  * re-written, still links up and replays. Only a head seen earlier catches those, so the verdict
  * names the record it checked and its hash, to compare with one shown at the event. */
 
-export const BUNDLE_FORMAT = 'glassbowl-bundle/v1'
-
 type AuditRow = { seq: number; type: string; at: string; payload: Record<string, unknown>; prevHash: string; hash: string }
 type BundleBatch = Omit<PublicResult, 'seq'> & { beacon: { round: number; randomness: string; signature: string } | null }
 

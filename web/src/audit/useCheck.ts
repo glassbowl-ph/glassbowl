@@ -11,8 +11,8 @@ export type CheckState =
   | { phase: 'failed' }
   | { phase: 'unsupported' }
 
-/** Whether this browser can run the check: the verifier is WebAssembly (Safari 15+, and every
- * current browser). */
+/** Whether this browser can run the check: the verifier is WebAssembly (Safari 16+, which also has
+ * the CSP's ``'wasm-unsafe-eval'``, and every current browser). */
 export function browserCanCheck(): boolean {
   return typeof WebAssembly === 'object'
 }

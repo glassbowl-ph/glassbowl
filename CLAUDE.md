@@ -26,7 +26,7 @@ just cli-parity        # re-record what the Python CLI prints, for the native CL
 ```
 
 - Local settings come from `.env` (copy `.env.example`); `just` loads it into the environment.
-- On a loaded machine, web tests can time out: `cd web && pnpm exec vitest run --maxWorkers=2`.
+- On a loaded machine, web tests can time out: `cd web && pnpm exec vitest run --maxWorkers=2`. Running them without `just check-web` needs `just wasm` first (the Verify tests load the real WebAssembly).
 - Don't run server code from inside `server/src/glassbowl_server/integrations/`: `email.py` there shadows the standard library.
 
 ## Layout

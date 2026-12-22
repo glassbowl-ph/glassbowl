@@ -17,7 +17,14 @@ test('a browser without WebAssembly is unsupported', async () => {
 })
 
 test('a module this browser can’t compile is unsupported too', async () => {
-  await expect(loadEngine(serving('not WebAssembly'))).rejects.toBeInstanceOf(EngineUnsupported)
+  const broken = new Uint8Array([0, 0x61, 0x73, 0x6d, 99, 0, 0, 0])
+  await expect(loadEngine(serving(broken))).rejects.toBeInstanceOf(EngineUnsupported)
+})
+
+test('the app’s HTML in place of the module (an old page after a deploy) is a plain failure', async () => {
+  const failure = loadEngine(serving('<!doctype html><html></html>'))
+  await expect(failure).rejects.toThrow('not WebAssembly')
+  await expect(failure).rejects.not.toBeInstanceOf(EngineUnsupported)
 })
 
 test('a failed download is a plain failure, to retry', async () => {

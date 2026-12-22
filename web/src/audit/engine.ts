@@ -27,10 +27,19 @@ async function load(fetcher: typeof fetch): Promise<Engine> {
   const response = await fetcher(wasmUrl)
   if (!response.ok) throw new Error(`the verifier didn’t load (${response.status})`)
   const bytes = await response.arrayBuffer()
+  // Pages answers a missing asset (an old page after a deploy) with the app's HTML: not this
+  // browser's fault, so a plain failure, and Try again reloads.
+  if (!isWasm(bytes)) throw new Error('the verifier didn’t load (not WebAssembly)')
   try {
     await init({ module_or_path: bytes })
   } catch (error) {
     throw new EngineUnsupported(error instanceof Error ? error.message : String(error))
   }
   return { prepare, Beacons }
+}
+
+/** WebAssembly's magic number, ``\0asm``. */
+const isWasm = (bytes: ArrayBuffer) => {
+  const head = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength))
+  return head.length === 4 && head[0] === 0 && head[1] === 0x61 && head[2] === 0x73 && head[3] === 0x6d
 }

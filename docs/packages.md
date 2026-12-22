@@ -9,8 +9,9 @@ Related: [Verification](verification.md) · [How a draw works](draws.md) · [Tes
 | [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python over the Rust core (`glassbowl_draw`) | The server; `glassbowl-verify` (which pins the earlier, pure-Python version) |
 | [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | Nothing since #107; kept passing the vectors until #109 |
 | [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line, until #109 |
-| `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the native `glassbowl-verify`; the audit page moves to it in #107 |
+| `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the audit page (through `crates/glassbowl-wasm`), the native `glassbowl-verify` |
 | `crates/glassbowl-py` | Rust (PyO3) | Built into `glassbowl-draw` as `glassbowl_draw._engine` |
+| `crates/glassbowl-wasm` | Rust (WebAssembly) | The audit page's Verify button, built by `just wasm` |
 | [`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
 
 All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
