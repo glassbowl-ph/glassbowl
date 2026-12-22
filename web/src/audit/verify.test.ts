@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import type { PublicResult } from '../public/publicApi'
 import raw from '../../../vectors/bundles/real.json?raw'
 import { resultsOf } from './fixtures/results'
+import { ROUNDS_IN_FLIGHT } from './beacons'
 import { testEngine } from './testing/engine'
 import { type Bundle, type Options, type Progress, verifyBundle } from './verify'
 
@@ -194,7 +195,7 @@ describe('where the random numbers come from', () => {
     const verdict = await run(bundle, fetcher)
     expect(verdict.beacons).toBe('bundle')
     const rounds = new Set(asked.map((url) => url.split('/').at(-1)))
-    expect(rounds.size).toBeLessThanOrEqual(4) // one batch of rounds at most, never one per round after
+    expect(rounds.size).toBeLessThanOrEqual(ROUNDS_IN_FLIGHT) // one window of rounds at most, never one per round after
   })
 })
 
