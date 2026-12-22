@@ -11,13 +11,15 @@ dependencies = []
 # The engine is the Rust core (crates/glassbowl-core) through crates/glassbowl-py, built into this
 # package as glassbowl_draw._engine: building it needs Rust (docs/development.md).
 [build-system]
-requires = ["maturin>=1.7,<2"]
+requires = ["maturin==1.16.0"]  # pinned, so every build of the engine uses the same tool
 build-backend = "maturin"
 
 [tool.maturin]
 manifest-path = "../../crates/glassbowl-py/Cargo.toml"
 python-source = "src"
 module-name = "glassbowl_draw._engine"
+# Cargo builds from Cargo.lock as it stands, as `cargo --locked` does.
+locked = true
 profile = "release"
 
 [tool.uv]
