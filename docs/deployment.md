@@ -133,6 +133,19 @@ Results for #28 (measured 19–21 December 2026):
 | Neon storage for the 20,000-entry event; large events that fit under the cap | 8.0 MB; about 120 more under the free plan's 1 GB per project (45 MB used) |
 | Sign-in link from production reaches an inbox and signs in | Yes (confirmed 21 Dec; the key is restricted to `mail.glassbowl.app`) |
 
+Results for #106, the server on the Rust core (measured 22 December 2026, after deploying a3a055b):
+
+| Measurement | Result |
+|---|---|
+| Replay check (`just measure-replay`) | 7 frozen events, 28,589 entries, 262 draw events, 131 batches: chain, engines and logged commitment hashes all identical |
+| Render build and deploy | About 2.0 min (1.0 min on the pure-Python engine): the image now compiles the core's wheel |
+| CI per run on `main` | 6.7 job-minutes, 11 billed (4.8 and 9 before); Python 110 → 147 s, image 31 → 52 s, Rust 89 → 136 s |
+| Benchmark, 20,000 entries: import (Excel) / freeze | 19.99 s / 1.82 s (15.74 s / 2.21 s on 21 Dec) |
+| Benchmark, 20,000 entries: draw, first / median of the rest / slowest of the rest | 2.68 / 0.97 / 1.12 s (4.10 / 1.06 / 1.70 s) |
+| Benchmark, 20,000 entries: round read, first / median / slowest | 0.31 / 0.33 / 0.74 s (0.28 / 0.30 / 0.47 s) |
+| Benchmark, 20,000 entries: round of 50 batches (with beacon waits) | 567.1 s (581.1 s) |
+| Container memory peak during the import and the draw (from the log) | 281 MB of 512 MB; API peak 221 MB, worker peak 85 MB. 196 MB after creating the event, 261 MB after the import, rising by about 0.4 MB a batch to 281 MB by the last |
+
 ## Deploying the web app
 
 The web app deploys from GitHub Actions, after CI. CI's web job builds and checks `web/` (`just check-web`: lint, types, tests, build) and keeps `web/dist` as the run's `web-dist` artifact for 30 days. When CI finishes, `.github/workflows/web-deploy.yml` uploads that artifact to the Pages project with wrangler (`pages deploy`):
