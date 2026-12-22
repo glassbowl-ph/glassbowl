@@ -49,7 +49,8 @@ check-rust:
     just differential
     just check-cli-parity
 
-# The Rust core against the Python reference on random raffles (a fresh seed each run, printed)
+# The Rust core, alone and through the Python binding, against the Python reference on random
+# raffles (a fresh seed each run, printed)
 differential count="1000" *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -57,6 +58,7 @@ differential count="1000" *args:
     trap 'rm -f "$cases"' EXIT
     uv run python packages/glassbowl-draw/scripts/generate_differential.py --out "$cases" --count {{ count }} {{ args }}
     GLASSBOWL_DIFFERENTIAL_CASES="$cases" cargo test -p glassbowl-core --locked --test differential -- --ignored
+    uv run python packages/glassbowl-draw/scripts/check_differential.py "$cases"
 
 # Record what the Python glassbowl-verify prints for each run the native one must match
 cli-parity:
