@@ -91,8 +91,8 @@ just web          # dev server on :5173, calling the API at VITE_API_URL (web/.e
 just check-web    # oxlint, tsc, vitest, production build
 ```
 
-- Cloudflare Pages builds `web/` (`pnpm build`, output `dist`, Node from `.node-version`) after `pnpm install --frozen-lockfile` at the repository root, because the app depends on `packages/glassbowl-draw-ts` through the workspace.
+- CI builds `web/` (`pnpm build`, output `dist`, Node from `.node-version`) after `pnpm install --frozen-lockfile` at the repository root, and once its checks pass GitHub Actions uploads `dist` to Cloudflare Pages ([Deploying the web app](deployment.md#deploying-the-web-app)).
 - With no `404.html`, Pages serves `index.html` (the shell) for every route that matches no file, so client-side routes work. `_redirects` holds one rule, serving the pre-rendered home page at `/`.
 - `web/public/_headers` sets the security headers, including a strict Content Security Policy: the API and drand's relays are the only other origins. It also caches the hashed assets.
 - `www.glassbowl.app` redirects to `glassbowl.app` with a Cloudflare rule, outside the repo.
-- Pull requests get preview deployments on `pages.dev`, but sign-in doesn't work there: the session cookie is for `glassbowl.app`, and the API allows only that origin.
+- Pull requests from branches of this repository get preview deployments on `pages.dev`, after CI passes, but sign-in doesn't work there: the session cookie is for `glassbowl.app`, and the API allows only that origin.
