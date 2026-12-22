@@ -1,6 +1,6 @@
 # glassbowl-draw/v1
 
-How Glassbowl draws raffle winners, precisely enough that anyone can reimplement it and check a published raffle without trusting Glassbowl. The Python package `glassbowl-draw` is the reference implementation; the files in [`vectors/`](../vectors) are the conformance tests (see [Test vectors](#11-test-vectors)).
+How Glassbowl draws raffle winners, precisely enough that anyone can reimplement it and check a published raffle without trusting Glassbowl. The pure-Python engine in the `glassbowl-draw` package (`glassbowl_draw._reference`) is the reference implementation; the files in [`vectors/`](../vectors) are the conformance tests (see [Test vectors](#11-test-vectors)).
 
 **Status:** stable. Any change that alters an output for the same input is a new algorithm version (`glassbowl-draw/v2`), never an edit to this one.
 
