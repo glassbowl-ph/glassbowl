@@ -1,0 +1,22 @@
+[package]
+name = "glassbowl-py"
+version = "0.1.0"
+description = "The glassbowl-draw/v1 Rust core as a Python extension, glassbowl_draw._engine."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Built by maturin from packages/glassbowl-draw (its pyproject.toml turns on pyo3's
+# extension-module feature). cargo test has nothing to run here: the binding is tested from Python.
+[lib]
+name = "_engine"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+glassbowl-core = { path = "../glassbowl-core" }
+pyo3 = { version = "0.27", features = ["abi3-py312"] }
+# arbitrary_precision: numbers keep their text, as the core reads them.
+serde_json = { version = "1", features = ["arbitrary_precision"] }
