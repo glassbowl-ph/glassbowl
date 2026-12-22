@@ -172,6 +172,14 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check
         run: just check-web
+      # The checked build, for web-deploy.yml to put on Cloudflare Pages once CI has passed.
+      - name: Keep the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 30
 
   # The image Render builds, so a Dockerfile that can't build fails here and never reaches it.
   image:
