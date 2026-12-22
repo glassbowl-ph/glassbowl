@@ -1,12 +1,12 @@
-"""Replay check: re-run every frozen event's draws in production on both engines, the Rust core
-(``glassbowl_draw``) and the Python reference (``glassbowl_draw._reference``), before the
-server's engine changes (#106). For each event it checks:
+"""Replay check: re-run every frozen event's draws in production on the engine (``glassbowl_draw``,
+the Rust core), as before and after a change to it. For each event it checks:
 
-- **chain**: the audit chain verifies (``verify_chain``, whose hashing now runs on Rust);
-- **engines**: both engines replay the draw log to the same batches, or refuse it at the same
-  event with the same code;
-- **logged hashes**: each batch's commitment hash equals the ``commitmentHash`` its
-  ``draw.commit`` record logged when it was drawn.
+- **chain**: the audit chain verifies (``verify_chain``);
+- **logged hashes**: the draw log replays, and each batch's commitment hash equals the
+  ``commitmentHash`` its ``draw.commit`` record logged when it was drawn.
+
+Until #109 it also compared the Rust core with the Python reference; with one engine left, the
+hashes logged at draw time are what it's checked against.
 
 It prints a markdown table for the issue and exits 1 on any difference. It reads entry IDs and
 hashes only, never private columns, and shows event IDs by an 8-character prefix, as the issue
@@ -32,7 +32,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from glassbowl_draw import raffle
-from glassbowl_draw._reference import raffle as reference
 from glassbowl_measure.api import MeasureError
 from glassbowl_measure.database import url_from_environment
 from glassbowl_server.audit.chain import AuditRecord, ChainBrokenError, verify_chain
@@ -57,27 +56,21 @@ class EventCheck:
     draw_events: int
     batches: int
     chain: bool
-    engines: bool
     logged_hashes: bool
 
     @property
     def identical(self) -> bool:
-        return self.chain and self.engines and self.logged_hashes
-
-
-type Outcome = list[dict[str, Any]] | tuple[str, int | None]
+        return self.chain and self.logged_hashes
 
 
 def replayed(
-    engine: Any, event_id: uuid.UUID, entries: Sequence[raffle.Entry], events: list[Any]
-) -> tuple[list[raffle.Batch], Outcome]:
-    """The batches, and what is compared between engines: their JSON, or the refused event's
-    code and index (the engines may word the message differently)."""
+    event_id: uuid.UUID, entries: Sequence[raffle.Entry], events: list[Any]
+) -> list[raffle.Batch] | None:
+    """The batches, or ``None`` when the engine refuses the draw log."""
     try:
-        batches = engine.replay_json(str(event_id), entries, events)
-    except raffle.ReplayError as error:
-        return [], (str(error.code), error.event_index)
-    return batches, [b.to_json() for b in batches]
+        return raffle.replay_json(str(event_id), entries, events)
+    except raffle.ReplayError:
+        return None
 
 
 def check_event(
@@ -86,7 +79,7 @@ def check_event(
     records: Sequence[AuditRecord],
     events: list[dict[str, Any]],
 ) -> EventCheck:
-    """Compare one event's chain, engines and logged hashes. ``records`` is its whole audit
+    """Check one event's chain and logged hashes. ``records`` is its whole audit
     chain, ``events`` the draw log in it (``draw_events``) and ``rows`` the list's ``(public_id,
     private_hash)`` pairs in order."""
     try:
@@ -96,18 +89,16 @@ def check_event(
         chain = False
 
     entries = [raffle.Entry(public_id, private_hash=hash_) for public_id, hash_ in rows]
-    batches, rust = replayed(raffle, event_id, entries, events)
-    _, python = replayed(reference, event_id, entries, events)
+    batches = replayed(event_id, entries, events)
     logged = [r.payload.get("commitmentHash") for r in records if r.type == COMMIT_TYPE]
-    hashes = [b.commitment_hash.hex() for b in batches]
+    hashes = None if batches is None else [b.commitment_hash.hex() for b in batches]
     return EventCheck(
         event_id=event_id,
         entries=len(rows),
         draw_events=len(events),
-        batches=len(batches),
+        batches=len(batches or []),
         chain=chain,
-        engines=rust == python,
-        logged_hashes=isinstance(rust, list) and hashes == logged,
+        logged_hashes=hashes == logged,
     )
 
 
@@ -118,14 +109,14 @@ def report(checks: Sequence[EventCheck]) -> str:
         return "identical" if same else "**different**"
 
     lines = [
-        "| # | event | entries | draw events | batches | chain | engines | logged hashes |",
-        "|---|---|---|---|---|---|---|---|",
+        "| # | event | entries | draw events | batches | chain | logged hashes |",
+        "|---|---|---|---|---|---|---|",
     ]
     for number, check in enumerate(checks, start=1):
         lines.append(
             f"| {number} | `{str(check.event_id)[:SHOWN_ID]}` | {check.entries:,} "
             f"| {check.draw_events:,} | {check.batches:,} | {word(check.chain)} "
-            f"| {word(check.engines)} | {word(check.logged_hashes)} |"
+            f"| {word(check.logged_hashes)} |"
         )
     different = sum(1 for check in checks if not check.identical)
     lines += [
