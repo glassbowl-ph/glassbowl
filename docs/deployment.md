@@ -94,7 +94,9 @@ The checks above that need numbers have scripts in `deploy/measure/` (`glassbowl
   GRANT SELECT (id, frozen_at) ON events TO glassbowl_readonly;
   GRANT SELECT (event_id, position, public_id, private_hash) ON entries TO glassbowl_readonly;
   GRANT SELECT ON audit_events TO glassbowl_readonly;
+  ALTER ROLE glassbowl_readonly SET default_transaction_read_only = on;
   ```
+  The last line makes every session of the role read-only, whichever endpoint it connects through: the setting the script asks for at connect didn't take effect on 22 Dec, and Neon's pooler may not pass such settings on. The script also makes its transaction read-only itself.
 
 A 403 or 429 error with a `cf-mitigated` header comes from Cloudflare (a rule or bot protection), not from the server.
 

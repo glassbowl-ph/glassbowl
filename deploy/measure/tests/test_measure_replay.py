@@ -105,18 +105,33 @@ def test_the_report_is_a_table_with_totals_and_short_ids() -> None:
 
 
 class FakeSession:
-    def __init__(self, read_only: str) -> None:
-        self.read_only = read_only
+    """A session whose transaction becomes read-only when asked, unless ``honours`` is off."""
+
+    def __init__(self, *, honours: bool) -> None:
+        self.honours = honours
+        self.read_only = "off"
+        self.statements: list[str] = []
+
+    async def execute(self, statement: Any) -> None:
+        self.statements.append(str(statement))
+        if self.honours and str(statement) == "SET TRANSACTION READ ONLY":
+            self.read_only = "on"
 
     async def scalar(self, statement: Any) -> str:
+        self.statements.append(str(statement))
         assert str(statement) == "SHOW transaction_read_only"
         return self.read_only
 
 
-def test_a_writable_session_is_refused() -> None:
+def test_the_transaction_is_made_read_only_first() -> None:
+    session = FakeSession(honours=True)
+    asyncio.run(require_read_only(session))
+    assert session.statements == ["SET TRANSACTION READ ONLY", "SHOW transaction_read_only"]
+
+
+def test_a_session_that_stays_writable_is_refused() -> None:
     with pytest.raises(MeasureError, match="read-only"):
-        asyncio.run(require_read_only(FakeSession("off")))
-    asyncio.run(require_read_only(FakeSession("on")))
+        asyncio.run(require_read_only(FakeSession(honours=False)))
 
 
 def test_the_url_comes_only_from_the_environment(
