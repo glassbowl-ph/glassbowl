@@ -1,7 +1,6 @@
-# The Node projects: the web app (which verifies with the Rust core, as WebAssembly) and the
-# TypeScript draw engine, until #109. Each keeps its own lockfile, so CI's jobs install one alone.
+# The Node project: the web app, which verifies draws with the Rust core as WebAssembly. It keeps
+# its own lockfile (web/pnpm-lock.yaml).
 packages:
   - web
-  - packages/glassbowl-draw-ts
 
 sharedWorkspaceLockfile: false
