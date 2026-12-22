@@ -150,5 +150,13 @@ export const caseWords: Record<string, { problem: string | null; difference: Dif
   "number too large": {
     "problem": "This record is incomplete or malformed: it can’t be checked.",
     "difference": null
+  },
+  "batch relabelled": {
+    "problem": "Round 2 · Batch 1: the record lists it as Round 999 · Batch 1.",
+    "difference": null
+  },
+  "batch numbers swapped": {
+    "problem": "Round 1 · Batch 1: the record lists it as Round 2 · Batch 1.",
+    "difference": null
   }
 }

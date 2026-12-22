@@ -331,6 +331,26 @@
       "inconclusive": false,
       "at": null,
       "code": "MALFORMED"
+    },
+    {
+      "name": "batch relabelled",
+      "description": "A batch's own round number changed to 999, its commitment left alone.",
+      "bundle": "batch-relabelled.json",
+      "drand": "up",
+      "ok": false,
+      "inconclusive": false,
+      "at": 1,
+      "code": "BATCH_NUMBER_MISMATCH"
+    },
+    {
+      "name": "batch numbers swapped",
+      "description": "Two batches' round and batch numbers swapped, their commitments left alone.",
+      "bundle": "batch-numbers-swapped.json",
+      "drand": "up",
+      "ok": false,
+      "inconclusive": false,
+      "at": 0,
+      "code": "BATCH_NUMBER_MISMATCH"
     }
   ]
 }
