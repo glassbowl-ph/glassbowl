@@ -10,7 +10,7 @@ sync:
     uv sync
     pnpm install --frozen-lockfile
 
-# Everything CI runs: the Python checks, the TypeScript draw engine's, the Rust core's and the web app's
+# Everything CI runs: the Python checks, the Rust core's and the web app's
 check: check-python check-rust check-web
 
 # Lint, formatting, types and tests for the Python packages and the server

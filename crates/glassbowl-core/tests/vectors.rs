@@ -1,5 +1,4 @@
-//! Every file in `vectors/`, reproduced exactly: the conformance tests of spec §11. Modelled on
-//! `packages/glassbowl-draw-ts/test/vectors.test.ts`.
+//! Every file in `vectors/`, reproduced exactly: the conformance tests of spec §11.
 
 mod common;
 

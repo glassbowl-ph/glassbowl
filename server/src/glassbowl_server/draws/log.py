@@ -16,7 +16,7 @@ from glassbowl_server.repositories.audit import AuditRepository
 
 
 def event_json(event: Event) -> dict[str, CanonicalValue]:
-    """An engine event in the JSON form ``glassbowl_draw.raffle.parse_event`` reads."""
+    """An engine event in the JSON form ``glassbowl_draw.raffle.replay_json`` reads."""
     match event:
         case Commit():
             return {

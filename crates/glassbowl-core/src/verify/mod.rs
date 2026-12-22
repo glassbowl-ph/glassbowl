@@ -1,6 +1,6 @@
-//! Checking an event's draws from its audit bundle (`glassbowl-bundle/v1`) and drand alone: a
-//! port of `glassbowl_verify/verify.py` and `shape.py`, which the browser's
-//! `web/src/audit/verify.ts` matches verdict for verdict.
+//! Checking an event's draws from its audit bundle (`glassbowl-bundle/v1`) and drand alone: first
+//! a port of the retired Python `glassbowl_verify`'s `verify.py` and `shape.py`, now what the
+//! audit page and `glassbowl-verify` both run.
 //!
 //! 1. the bundle is the expected event's, when one is named;
 //! 2. the audit log's hash chain is intact;
@@ -292,7 +292,7 @@ pub fn verify_bundle(bytes: &[u8], event_id: Option<&str>, beacons: &GenuineBeac
 
 /// The audit record the bundle claims to go up to, and its last record's hash, as far as they can
 /// be read before the bundle is checked (`verify.py` `_position`). An `upto` beyond an i64 reads
-/// as 0 here, where Python keeps it; such a bundle is malformed either way.
+/// as 0 here, where the retired Python verifier kept it; such a bundle is malformed either way.
 fn position(value: &Value) -> (i64, Option<String>) {
     let upto = match value.get("upto") {
         Some(Value::Number(n)) if !matches!(classify_number(n), JsonNumber::NotInteger) => {

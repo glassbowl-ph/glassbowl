@@ -12,8 +12,8 @@ pub fn encode(bytes: &[u8]) -> String {
     out
 }
 
-/// Whether `text` is exactly `len` lowercase hex characters (uppercase is rejected, as the
-/// reference does).
+/// Whether `text` is exactly `len` lowercase hex characters (uppercase is rejected, as v1
+/// requires).
 pub fn is_lowercase_hex(text: &str, len: usize) -> bool {
     text.len() == len
         && text
@@ -54,7 +54,7 @@ pub fn decode_hash(text: &str) -> Option<[u8; 32]> {
 
 /// Bytes from hex as Python's `bytes.fromhex` reads it: either case, and ASCII whitespace allowed
 /// between bytes but not inside one. For values a verifier compares or checks exactly as the
-/// Python reference does (a beacon's signature and randomness); the algorithm itself only ever
+/// retired Python verifier did (a beacon's signature and randomness); the algorithm itself only ever
 /// takes lowercase hex ([`decode`]).
 pub fn decode_loose(text: &str) -> Option<Vec<u8>> {
     let is_space = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c);

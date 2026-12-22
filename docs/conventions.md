@@ -33,7 +33,7 @@ Related: [Development](development.md) · [Testing](testing.md) · [Server](serv
 
 ### Draw engine
 
-The `glassbowl-draw/v1` contract in [Verification](verification.md#the-algorithm-contract) overrides everything else: output bytes never change for the same input, Python and TypeScript move together, and both pass `vectors/`.
+The `glassbowl-draw/v1` contract in [Verification](verification.md#the-algorithm-contract) overrides everything else: output bytes never change for the same input, and the Rust core, the only implementation, passes `vectors/`.
 
 ## TypeScript
 

@@ -12,7 +12,7 @@ Everything runs through `just` (recipes wrap uv and pnpm). `just check` is what 
 
 ```sh
 just sync              # install Python packages, dev tools and Node packages
-just check             # check-python + check-draw-ts + check-rust + check-web
+just check             # check-python + check-rust + check-web
 just check-python      # ruff lint, format check, mypy (strict), pytest
 just fix               # apply ruff fixes and formatting
 just test -k name      # pytest with arguments (e.g. one test); just test-fast skips @pytest.mark.slow
@@ -20,9 +20,8 @@ just db-up             # Postgres in Docker; needed by the server's @pytest.mark
 just test-server       # server tests, failing (not skipping) without the database
 just migrate && just serve   # the API on :8000
 just web               # the web app on :5173 (builds the verifier's WebAssembly first: `just wasm`)
-just vectors           # regenerate vectors/ (must leave them unchanged unless v1 is changing, which it never does)
-just check-rust        # rustfmt, clippy, the Rust tests, `just differential` and `just check-cli-parity` against the Python reference
-just cli-parity        # re-record what the Python CLI prints, for the native CLI's parity test
+just vectors           # regenerate vectors/ on the Rust core (must leave them unchanged unless v1 is changing, which it never does)
+just check-rust        # rustfmt, clippy and the Rust tests (vectors, bundle cases, the CLI's frozen output)
 ```
 
 - Local settings come from `.env` (copy `.env.example`); `just` loads it into the environment.
@@ -33,15 +32,13 @@ just cli-parity        # re-record what the Python CLI prints, for the native CL
 
 | Path | What |
 |---|---|
-| `packages/glassbowl-draw/` | The draw engine for Python (`glassbowl_draw`): Python modules over the Rust core, built with maturin; the drand client is its only I/O. The pure-Python reference is `glassbowl_draw._reference` (generates `vectors/`) |
-| `packages/glassbowl-draw-ts/` | Its TypeScript port; nothing uses it since #107, and it goes in #109 |
-| `crates/glassbowl-core/` | The Rust core replacing both (#66): the server (through `glassbowl-py`), the audit page (through `glassbowl-wasm`) and the native CLI use it. The Python reference stays until #109 |
+| `crates/glassbowl-core/` | The draw engine and bundle verifier: the only implementation of v1 (#66). The server (through `glassbowl-py`), the audit page (through `glassbowl-wasm`) and the CLI use it |
+| `packages/glassbowl-draw/` | `glassbowl_draw`, the Python layer over the core for the server: types and functions over `_engine`, built with maturin; the drand client is its only I/O. Its scripts generate `vectors/` (`just vectors`) |
 | `crates/glassbowl-py/` | The core as a PyO3 extension, built into `glassbowl-draw` as `glassbowl_draw._engine`; `uv sync` needs Rust |
 | `crates/glassbowl-wasm/` | The core's verifier as WebAssembly, for the audit page's Verify button; `just wasm` builds it into `web/src/audit/wasm/` (gitignored), and `just check-web` and `just web` run it first |
-| `crates/glassbowl-verify/` | The native `glassbowl-verify`, released from `glassbowl-verify-v*` tags with dist; matches the Python CLI byte for byte (`tests/python-cli.json`) |
-| `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
+| `crates/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier, released from `glassbowl-verify-v*` tags with dist; its output is frozen in `tests/python-cli.json` (recorded from the retired Python CLI) |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |
-| `vectors/` | Shared JSON test vectors (with JSON Schemas) every engine must pass byte for byte |
+| `vectors/` | Shared JSON test vectors (with JSON Schemas) the core, and any third-party verifier, must pass byte for byte |
 | `server/` | FastAPI app `glassbowl_server`, Alembic migrations, tests |
 | `web/` | React app (Vite, TypeScript, react-router, vitest) |
 | `docs/` | Documentation, one topic per page, linked from `docs/README.md` |
@@ -65,7 +62,7 @@ Routes (`api/`) → services (`services/`) → repositories (`repositories/`), S
 The algorithm is `glassbowl-draw/v1`. Anyone must be able to re-run a draw and get the same winners, so:
 
 - **Never change v1 behaviour.** Any change to output bytes for the same input is a new algorithm version, not a fix.
-- **Python, TypeScript and Rust move together.** A behaviour change lands with updated vectors in `vectors/`, and every implementation passes them.
+- **The Rust core is the only implementation.** A behaviour change lands with updated vectors in `vectors/`, and the core passes them.
 - **Determinism only.** No clocks, no system randomness, no floats, no dict-order or locale dependence in anything that is hashed or sampled.
 - **Canonical JSON is RFC 8785 (JCS)**, values limited to strings, booleans and integers with |x| < 2^53. The encoder rejects anything else.
 - Keep seed derivation in its own function, separate from sampling.

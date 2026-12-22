@@ -47,9 +47,9 @@ The exit code is `0` when the draws check out, `1` when something doesn't match 
 
 A bundle alone can't show that the log wasn't rewritten as a whole, or cut short, after the event: both would still check out. So the verdict prints the last record's fingerprint. Compare it with one shown at the event: on the presenter window, the audit page or an earlier bundle.
 
-## How it relates to the Python version
+## How it relates to the retired Python version
 
-It's the native build of the Python `glassbowl-verify` in [`packages/glassbowl-verify`](../../packages/glassbowl-verify/README.md), which stays installable until #109. Both take the same arguments and print the same words and exit codes: `tests/python-cli.json` records what the Python one prints for a set of runs, and `tests/parity.rs` holds this one to it byte for byte (`just check-cli-parity`). Known differences, all at the edges:
+It replaced a Python `glassbowl-verify`, retired in #109, and takes the same arguments and prints the same words and exit codes: `tests/python-cli.json` records what the Python one printed for a set of runs, frozen, and `tests/parity.rs` holds this one to it byte for byte. Known differences, all at the edges:
 
 - JSON that Python reads but the Rust core refuses (`NaN`, lone surrogates, nesting deeper than 128 levels) isn't a bundle here: exit `1`.
 - An integer longer than 4,300 digits, which Python refuses to read, is read here; in a field no check reads, the bundle passes here and isn't a bundle there.
