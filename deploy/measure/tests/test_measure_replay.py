@@ -14,11 +14,10 @@ from glassbowl_measure import replay
 from glassbowl_measure.api import MeasureError
 from glassbowl_measure.replay import EventCheck, check_event, report, require_read_only
 from glassbowl_server.audit.chain import GENESIS_HASH, AuditRecord, chain_hash, record_body
-from glassbowl_server.repositories.entries import ReplayRow
 
 EVENT_ID = uuid.UUID("12345678-0000-4000-8000-000000000000")
 AT = datetime(2026, 12, 19, 10, 0, tzinfo=UTC)
-ROWS = [ReplayRow(f"GB-{i:04d}", private_columns_hash({"name": f"P{i}"}), None) for i in range(20)]
+ROWS = [(f"GB-{i:04d}", private_columns_hash({"name": f"P{i}"})) for i in range(20)]
 COMMIT: dict[str, CanonicalValue] = {
     "type": "commit",
     "round": 1,
@@ -47,7 +46,7 @@ def chain(payloads: list[tuple[str, dict[str, CanonicalValue]]]) -> list[AuditRe
 
 
 def logged_commitment_hash() -> str:
-    entries = [Entry(r.public_id, private_hash=r.private_hash) for r in ROWS]
+    entries = [Entry(public_id, private_hash=hash_) for public_id, hash_ in ROWS]
     return replay_json(str(EVENT_ID), entries, [COMMIT])[0].commitment_hash.hex()
 
 

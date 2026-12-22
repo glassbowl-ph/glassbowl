@@ -38,9 +38,8 @@ from glassbowl_measure.database import url_from_environment
 from glassbowl_server.audit.chain import AuditRecord, ChainBrokenError, verify_chain
 from glassbowl_server.db import create_sessionmaker
 from glassbowl_server.draws.log import draw_events
-from glassbowl_server.models import Event
+from glassbowl_server.models import Entry, Event
 from glassbowl_server.repositories.audit import AuditRepository
-from glassbowl_server.repositories.entries import EntryRepository, ReplayRow
 
 READONLY_URL_VARIABLE = "GB_MEASURE_READONLY_DATABASE_URL"
 """The environment variable holding a read-only role's Postgres URL."""
@@ -83,19 +82,20 @@ def replayed(
 
 def check_event(
     event_id: uuid.UUID,
-    rows: Sequence[ReplayRow],
+    rows: Sequence[tuple[str, str]],
     records: Sequence[AuditRecord],
     events: list[dict[str, Any]],
 ) -> EventCheck:
     """Compare one event's chain, engines and logged hashes. ``records`` is its whole audit
-    chain and ``events`` the draw log in it (``draw_events``)."""
+    chain, ``events`` the draw log in it (``draw_events``) and ``rows`` the list's ``(public_id,
+    private_hash)`` pairs in order."""
     try:
         verify_chain(event_id, records)
         chain = True
     except ChainBrokenError:
         chain = False
 
-    entries = [raffle.Entry(row.public_id, private_hash=row.private_hash) for row in rows]
+    entries = [raffle.Entry(public_id, private_hash=hash_) for public_id, hash_ in rows]
     batches, rust = replayed(raffle, event_id, entries, events)
     _, python = replayed(reference, event_id, entries, events)
     logged = [r.payload.get("commitmentHash") for r in records if r.type == COMMIT_TYPE]
@@ -153,6 +153,17 @@ async def frozen_events(session: AsyncSession) -> list[uuid.UUID]:
     return list(await session.scalars(query))
 
 
+async def entry_hashes(session: AsyncSession, event_id: uuid.UUID) -> list[tuple[str, str]]:
+    """The list's IDs and private hashes in order: the only entry columns read, so the role
+    needs no others (docs/deployment.md)."""
+    query = (
+        select(Entry.public_id, Entry.private_hash)
+        .where(Entry.event_id == event_id)
+        .order_by(Entry.position)
+    )
+    return [(public_id, hash_) for public_id, hash_ in await session.execute(query)]
+
+
 async def check_all(url: str) -> list[EventCheck]:
     engine = create_async_engine(url, connect_args={"server_settings": READ_ONLY})
     try:
@@ -161,7 +172,7 @@ async def check_all(url: str) -> list[EventCheck]:
             checks = []
             for event_id in await frozen_events(session):
                 audit = AuditRepository(session, event_id)
-                rows = await EntryRepository(session, event_id).for_replay()
+                rows = await entry_hashes(session, event_id)
                 records = await audit.records()
                 events = await draw_events(audit)
                 checks.append(check_event(event_id, rows, records, events))
