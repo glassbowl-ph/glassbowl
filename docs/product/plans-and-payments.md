@@ -2,7 +2,7 @@
 
 Every event starts free. A one-off Event Pass lifts its limits, up to 3,000 entries; larger events are coming later. Verification is the same on every plan.
 
-Related: [Overview](overview.md) · [Entry lists](entry-lists.md) · [Configuration](configuration.md)
+Related: [Overview](overview.md) · [Entry lists](entry-lists.md) · [Configuration](../operations/configuration.md)
 
 ## Plans
 

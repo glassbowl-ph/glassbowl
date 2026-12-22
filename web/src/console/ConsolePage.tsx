@@ -27,7 +27,7 @@ import './console.css'
 /** After a batch's random number is due, how long to wait for the stream before asking. */
 const LATE_RESULT_MS = 5000
 
-/** Why the server sets a batch aside when its random number never came (see docs/draws.md). */
+/** Why the server sets a batch aside when its random number never came (see docs/product/draws.md). */
 const LATE_NUMBER_REASONS = new Set(['BeaconUnavailable', 'BeaconSignatureInvalid'])
 
 type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }

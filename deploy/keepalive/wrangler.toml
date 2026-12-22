@@ -1,7 +1,7 @@
 # Keeps the API's free Render instance awake: it sleeps after 15 idle minutes and takes about a
 # minute to wake. Every 10 minutes around the clock uses about 720–744 of Render's 750 free
 # instance hours a month, so the API is the only free service kept warm.
-# Deploy: cd deploy/keepalive && npx wrangler deploy (docs/deployment.md).
+# Deploy: cd deploy/keepalive && npx wrangler deploy (docs/operations/deployment.md).
 name = "glassbowl-keepalive"
 main = "src/index.js"
 compatibility_date = "2026-12-01"

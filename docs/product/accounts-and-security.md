@@ -2,7 +2,7 @@
 
 Sign-in is passwordless, every event belongs to one tenant, and the free tier is protected against abuse without storing anything per request in Postgres.
 
-Related: [Configuration](configuration.md) · [Entry lists](entry-lists.md) · [Architecture](architecture.md)
+Related: [Configuration](../operations/configuration.md) · [Entry lists](entry-lists.md) · [Architecture](../code/architecture.md)
 
 ## Sign-in
 
@@ -65,7 +65,7 @@ Email goes through Resend's HTTPS API (Render's free plan blocks SMTP), from `GB
 
 ## Free-tier abuse limits
 
-Each limit is set by an environment variable (see [Configuration](configuration.md)), so changing one takes a restart, not a new build. Over a limit the API answers 429 with `details.retry_after` and a `Retry-After` header, both in seconds.
+Each limit is set by an environment variable (see [Configuration](../operations/configuration.md)), so changing one takes a restart, not a new build. Over a limit the API answers 429 with `details.retry_after` and a `Retry-After` header, both in seconds.
 
 | Variable | Default | Limits | Over it |
 |---|---|---|---|

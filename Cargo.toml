@@ -1,4 +1,4 @@
-# Cargo workspace: the Rust core of glassbowl-draw/v1 (#66). See docs/packages.md.
+# Cargo workspace: the Rust core of glassbowl-draw/v1 (#66). See docs/code/packages.md.
 [workspace]
 members = [
     "crates/glassbowl-core",

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import verificationDoc from '../../../docs/verification.md?raw'
+import verificationDoc from '../../../docs/product/verification.md?raw'
 import { formatBeacon } from './record'
 import { PROBLEM_CODES, type Problem, problemWords } from './words'
 
@@ -81,7 +81,7 @@ test('a random number that differs is shown side by side', () => {
   )
 })
 
-test('every code is worded, and they are the codes docs/verification.md lists', () => {
+test('every code is worded, and they are the codes docs/product/verification.md lists', () => {
   const tested = new Set([...cases.map(([p]) => p.code), 'WINNERS_MISMATCH', 'RANDOMNESS_MISMATCH'])
   expect([...tested].sort()).toEqual([...PROBLEM_CODES].sort())
   const documented = [...verificationDoc.matchAll(/^\| `([A-Z_]+)` \|/gm)].map((m) => m[1])

@@ -2,7 +2,7 @@
 
 The operator console, the projector and audience phones all follow an event as it's drawn, without costing the database anything while nobody is watching.
 
-Related: [How a draw works](draws.md) · [Verification](verification.md) · [Architecture](architecture.md)
+Related: [How a draw works](draws.md) · [Verification](verification.md) · [Architecture](../code/architecture.md)
 
 ## Operator console: Server-Sent Events
 

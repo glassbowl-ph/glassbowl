@@ -2,7 +2,7 @@
 
 A monorepo with one API, one web app, and a draw algorithm in a Rust core that the API, the audit page and the command-line verifier run, held to shared test vectors (#66).
 
-Related: [Overview](overview.md) · [Server](server.md) · [Web app](web.md) · [Packages](packages.md) · [Deployment](deployment.md)
+Related: [Overview](../product/overview.md) · [Server](server.md) · [Web app](web.md) · [Packages](packages.md) · [Deployment](../operations/deployment.md)
 
 ## Components
 
@@ -64,7 +64,7 @@ Planning documents and design notes don't live in the repository: decisions that
 3. When the beacon round is due, the resolver fetches and verifies it, appends `draw.reveal` and removes the pending batch, again in one transaction under the event lock.
 4. The console sees the reveal on its stream and tells the presenter to show it; phones fetch the immutable result and can verify it at once.
 
-Details: [How a draw works](draws.md), [Live updates](live-updates.md).
+Details: [How a draw works](../product/draws.md), [Live updates](../product/live-updates.md).
 
 ## Principles that cut across the code
 

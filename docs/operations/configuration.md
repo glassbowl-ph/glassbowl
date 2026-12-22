@@ -1,8 +1,8 @@
 # Configuration
 
-The API reads its settings from the environment, or from a `.env` file in the working directory. Settings come in groups, and each variable is `GB_` plus its group and field: `GB_EMAIL_RESEND_API_KEY` is `settings.email.resend_api_key` in code. [`.env.example`](../.env.example) lists every setting by group, and `server/src/glassbowl_server/config.py` documents each one.
+The API reads its settings from the environment, or from a `.env` file in the working directory. Settings come in groups, and each variable is `GB_` plus its group and field: `GB_EMAIL_RESEND_API_KEY` is `settings.email.resend_api_key` in code. [`.env.example`](../../.env.example) lists every setting by group, and `server/src/glassbowl_server/config.py` documents each one.
 
-Related: [Development](development.md) · [Deployment](deployment.md) · [Accounts and security](accounts-and-security.md)
+Related: [Development](../code/development.md) · [Deployment](deployment.md) · [Accounts and security](../product/accounts-and-security.md)
 
 ## Formats
 
@@ -92,7 +92,7 @@ Polar is the merchant of record. Without the token and the product, checkout ans
 | `GB_LIMITS_SIGN_IN_CODES_PER_IP` | `30/h` |
 | `GB_LIMITS_IMPORTS_PER_ACCOUNT` | `60/h` |
 
-What each one limits: [Accounts and security](accounts-and-security.md#free-tier-abuse-limits).
+What each one limits: [Accounts and security](../product/accounts-and-security.md#free-tier-abuse-limits).
 
 ### `GB_PROXY_*`: the client's address
 

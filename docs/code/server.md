@@ -2,7 +2,7 @@
 
 The API is a FastAPI app over Postgres (`server/src/glassbowl_server`): SQLAlchemy 2 async with asyncpg, Alembic migrations in `server/migrations/`. This page maps the code and lists the routes; the behaviour behind them is in the feature pages.
 
-Related: [Architecture](architecture.md) · [Conventions](conventions.md) · [Configuration](configuration.md) · [Testing](testing.md)
+Related: [Architecture](architecture.md) · [Conventions](conventions.md) · [Configuration](../operations/configuration.md) · [Testing](testing.md)
 
 ## Layers
 
@@ -26,7 +26,7 @@ flowchart TD
 | Path | Holds |
 |---|---|
 | `app.py` | The application factory: settings, engine, the email sender, beacon source and payment gateway (each injectable for tests), the resolver and the CPU worker in the lifespan. |
-| `config.py` | Settings, in groups ([Configuration](configuration.md)). |
+| `config.py` | Settings, in groups ([Configuration](../operations/configuration.md)). |
 | `errors.py` | Domain errors and their HTTP status codes. |
 | `models.py` | The tables. Migrations must match them. |
 | `db.py`, `clock.py` | Engine and sessions (a session that uses the database may start the retention sweep); the current time behind a type tests can move. |
@@ -62,7 +62,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | Route | Who | Does |
 |---|---|---|
 | `POST /events`, `GET /events` | signed in | Create an event; list yours. Each event carries its `entry_count` and `round_count`, here and in `GET /events/{id}`, which also work out `finished` (every round has all its winners revealed) |
-| `GET /events/{id}`, `PATCH /events/{id}` | member; owner | Read; update details. For the owner of a free event not yet locked, these and `POST /events` carry `live_events` (Free's live events: the cap, the owner's other live ones, and until when this one would be live; see [Plans and payments](plans-and-payments.md)) |
+| `GET /events/{id}`, `PATCH /events/{id}` | member; owner | Read; update details. For the owner of a free event not yet locked, these and `POST /events` carry `live_events` (Free's live events: the cap, the owner's other live ones, and until when this one would be live; see [Plans and payments](../product/plans-and-payments.md)) |
 | `GET /events/{id}/members` | member | Owner and operators |
 | `POST /events/{id}/operators` | owner | Invite an operator (paid plans, up to 3) |
 | `POST /events/{id}/operators/{account_id}/invite` | owner | Send an operator's invite email again, only after it failed (409 otherwise) |
@@ -109,9 +109,9 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 
 ## Feature pages
 
-- [How a draw works](draws.md): commits, the resolver, redraws, voids.
-- [Verification](verification.md): the audit log and the bundle.
-- [Live updates](live-updates.md): the stream, the public views and their caching.
-- [Entry lists](entry-lists.md): imports, the freeze, retention, large lists.
-- [Plans and payments](plans-and-payments.md): plans, checkout, the webhook, logos.
-- [Accounts and security](accounts-and-security.md): sign-in, CSRF and CORS, tenancy, roles, abuse limits.
+- [How a draw works](../product/draws.md): commits, the resolver, redraws, voids.
+- [Verification](../product/verification.md): the audit log and the bundle.
+- [Live updates](../product/live-updates.md): the stream, the public views and their caching.
+- [Entry lists](../product/entry-lists.md): imports, the freeze, retention, large lists.
+- [Plans and payments](../product/plans-and-payments.md): plans, checkout, the webhook, logos.
+- [Accounts and security](../product/accounts-and-security.md): sign-in, CSRF and CORS, tenancy, roles, abuse limits.

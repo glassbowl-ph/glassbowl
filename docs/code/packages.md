@@ -2,17 +2,17 @@
 
 The draw algorithm, `glassbowl-draw/v1`, has one implementation, the Rust core (#66): the server runs it through the Python package, the audit page as WebAssembly and the command-line verifier natively. The earlier Python and TypeScript engines and the Python verifier were retired in #109. A third-party verifier must produce the same bytes for the same input, which `vectors/` checks.
 
-Related: [Verification](verification.md) · [How a draw works](draws.md) · [Testing](testing.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
+Related: [Verification](../product/verification.md) · [How a draw works](../product/draws.md) · [Testing](testing.md) · [The algorithm spec](../../spec/glassbowl-draw-v1.md)
 
 | Package | Language | Used by |
 |---|---|---|
-| [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python over the Rust core (`glassbowl_draw`) | The server; its scripts generate `vectors/` |
+| [`packages/glassbowl-draw`](../../packages/glassbowl-draw/README.md) | Python over the Rust core (`glassbowl_draw`) | The server; its scripts generate `vectors/` |
 | `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the audit page (through `crates/glassbowl-wasm`), the native `glassbowl-verify` |
 | `crates/glassbowl-py` | Rust (PyO3) | Built into `glassbowl-draw` as `glassbowl_draw._engine` |
 | `crates/glassbowl-wasm` | Rust (WebAssembly) | The audit page's Verify button, built by `just wasm` |
-| [`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
+| [`crates/glassbowl-verify`](../../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
 
-All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
+All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../../LICENSE).
 
 ## glassbowl-draw (Python)
 
@@ -39,7 +39,7 @@ One core built three ways: a PyO3 extension for the server (`crates/glassbowl-py
 | `seed.rs`, `sampling.rs` | Seed derivation (kept apart from sampling), the HMAC stream and unbiased sampling |
 | `raffle/` | Events and their strict JSON form, batches and commitments, and `replay_json` over an event log |
 | `drand.rs` | Verifying a quicknet beacon against the pinned key, and reading a relay's answer (no fetching) |
-| `verify/` | The bundle verifier: `prepare`, then the host fetches the rounds it lists into `GenuineBeacons`, then `finish`. Findings are verdict codes ([Verification](verification.md#verdict-codes)) |
+| `verify/` | The bundle verifier: `prepare`, then the host fetches the rounds it lists into `GenuineBeacons`, then `finish`. Findings are verdict codes ([Verification](../product/verification.md#verdict-codes)) |
 
 - Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps its digits as written: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as v1 requires. Cargo turns that feature on for every crate that links the core, so its hosts must not rely on serde_json's default number handling.
 - Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds, relay answers) and `tests/bundles.rs` (every case in `vectors/bundles/`, with each failing case's code).
@@ -74,7 +74,7 @@ glassbowl-verify bundle.json --json          # the verdict as JSON
 
 ## Spec and vectors
 
-- [`spec/glassbowl-draw-v1.md`](../spec/glassbowl-draw-v1.md) is the algorithm's specification, precise enough for a third party to write a verifier. It's a contract, not a design note: keep it in step with the code.
-- [`vectors/`](../vectors/README.md) holds the JSON test vectors every implementation must reproduce byte for byte, each with a JSON Schema in `vectors/schema/`. Section 11 of the spec lists what each file covers. `vectors/bundles/` holds real and tampered audit bundles with the verdict code each must get.
+- [`spec/glassbowl-draw-v1.md`](../../spec/glassbowl-draw-v1.md) is the algorithm's specification, precise enough for a third party to write a verifier. It's a contract, not a design note: keep it in step with the code.
+- [`vectors/`](../../vectors/README.md) holds the JSON test vectors every implementation must reproduce byte for byte, each with a JSON Schema in `vectors/schema/`. Section 11 of the spec lists what each file covers. `vectors/bundles/` holds real and tampered audit bundles with the verdict code each must get.
 
-The rules that keep a published draw reproducible forever are in [Verification](verification.md#the-algorithm-contract).
+The rules that keep a published draw reproducible forever are in [Verification](../product/verification.md#the-algorithm-contract).

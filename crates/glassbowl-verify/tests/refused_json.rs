@@ -1,4 +1,4 @@
-//! JSON the Rust core refuses but Python's `json` reads (#105, `docs/verification.md`): the CLI
+//! JSON the Rust core refuses but Python's `json` reads (#105, `docs/product/verification.md`): the CLI
 //! says the file isn't a bundle and exits 1, as the Python CLI does for JSON it can't parse.
 
 use glassbowl_verify::relays::FetchError;

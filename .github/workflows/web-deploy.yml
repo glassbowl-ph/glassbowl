@@ -5,7 +5,7 @@ name: Web deploy
 # checks passed reaches Pages. CI runs every job on main, so every push to main redeploys
 # production; a pull request that doesn't touch the web app has no build and gets no preview. A
 # re-run of CI on an older main commit doesn't deploy, so production never goes back by itself:
-# roll back in Pages instead. docs/deployment.md has the setup, cutover and rollback.
+# roll back in Pages instead. docs/operations/deployment.md has the setup, cutover and rollback.
 #
 # Pull requests from forks are never deployed: their artifact would run with this repository's
 # Cloudflare token. GitHub runs this file as it is on main, so a change to it takes effect once

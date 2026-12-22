@@ -2,7 +2,7 @@
 
 The React app (`web/`): Vite, React, TypeScript and react-router, built with pnpm and deployed to Cloudflare Pages at `glassbowl.app`. It holds the organiser's app, the operator console, the presenter window and the public audit page.
 
-Related: [Architecture](architecture.md) · [Live updates](live-updates.md) · [Verification](verification.md) · [Conventions](conventions.md)
+Related: [Architecture](architecture.md) · [Live updates](../product/live-updates.md) · [Verification](../product/verification.md) · [Conventions](conventions.md)
 
 ## Screens
 
@@ -91,7 +91,7 @@ just web          # dev server on :5173, calling the API at VITE_API_URL (web/.e
 just check-web    # oxlint, tsc, vitest, production build
 ```
 
-- CI builds `web/` (`pnpm build`, output `dist`, Node from `.node-version`) after `pnpm install --frozen-lockfile` at the repository root, and once its checks pass GitHub Actions uploads `dist` to Cloudflare Pages ([Deploying the web app](deployment.md#deploying-the-web-app)).
+- CI builds `web/` (`pnpm build`, output `dist`, Node from `.node-version`) after `pnpm install --frozen-lockfile` at the repository root, and once its checks pass GitHub Actions uploads `dist` to Cloudflare Pages ([Deploying the web app](../operations/deployment.md#deploying-the-web-app)).
 - With no `404.html`, Pages serves `index.html` (the shell) for every route that matches no file, so client-side routes work. `_redirects` holds one rule, serving the pre-rendered home page at `/`.
 - `web/public/_headers` sets the security headers, including a strict Content Security Policy: the API and drand's relays are the only other origins. It also caches the hashed assets.
 - `www.glassbowl.app` redirects to `glassbowl.app` with a Cloudflare rule, outside the repo.

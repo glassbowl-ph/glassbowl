@@ -2,7 +2,7 @@
 
 Glassbowl is a hosted tool for event organisers to run multi-round raffle draws: genuinely random, publicly verifiable draws in batches per round, a live projector view and audited redraws. The name comes from a raffle bowl made of glass, so everyone can see inside.
 
-Related: [How a draw works](draws.md) · [Verification](verification.md) · [Architecture](architecture.md)
+Related: [How a draw works](draws.md) · [Verification](verification.md) · [Architecture](../code/architecture.md)
 
 ## Who uses it
 

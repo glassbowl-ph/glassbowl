@@ -3,7 +3,7 @@ import { formatBeacon } from './record'
 import type { Difference } from './verify'
 
 /** The Verify button's words for each finding of the Rust core's verifier (``Problem::to_json`` in
- * ``crates/glassbowl-core/src/verify/problem.rs``; the codes are listed in docs/verification.md).
+ * ``crates/glassbowl-core/src/verify/problem.rs``; the codes are listed in docs/product/verification.md).
  * The core judges, the page words: the texts are the ones the page has always shown. */
 
 type BatchFields = { round: number; batch: number; beaconRound: number }

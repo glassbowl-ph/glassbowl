@@ -82,7 +82,7 @@ serve:
 serve-fixture:
     GB_DRAWS_FIXTURE_BEACONS=true uv run uvicorn --factory glassbowl_server.app:create_app --reload --app-dir server/src
 
-# Poll load test: simulated phones polling an event's version endpoint (docs/deployment.md)
+# Poll load test: simulated phones polling an event's version endpoint (docs/operations/measuring.md)
 measure-poll *args:
     PYTHONPATH=deploy/measure uv run python -m glassbowl_measure.poll {{ args }}
 

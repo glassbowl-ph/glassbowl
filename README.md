@@ -16,11 +16,17 @@ The full algorithm, precise enough to write your own verifier, is in [`spec/glas
 
 ## Status
 
-Early development. Nothing is deployed yet.
+Live at [glassbowl.app](https://glassbowl.app) since 19 December 2026.
 
 ## Documentation
 
-Everything else is in [`docs/`](docs/README.md): the [overview](docs/overview.md), [architecture](docs/architecture.md), [how a draw works](docs/draws.md), [verification](docs/verification.md), and how to [develop](docs/development.md), [test](docs/testing.md), [configure](docs/configuration.md) and [deploy](docs/deployment.md) it.
+Everything else is in [`docs/`](docs/README.md), in three folders:
+
+| Folder | Holds | Start with |
+|---|---|---|
+| [`docs/product/`](docs/product/) | What Glassbowl does and why a draw can be trusted | [Overview](docs/product/overview.md), [how a draw works](docs/product/draws.md), [verification](docs/product/verification.md) |
+| [`docs/code/`](docs/code/) | How it's built and how to change it | [Architecture](docs/code/architecture.md), [development](docs/code/development.md), [testing](docs/code/testing.md) |
+| [`docs/operations/`](docs/operations/) | Running it in production | [Configuration](docs/operations/configuration.md), [deployment](docs/operations/deployment.md), [measuring](docs/operations/measuring.md) |
 
 ## Quick start
 
@@ -46,4 +52,17 @@ just web                     # the web app on :5173
 
 ## License
 
-Two licences, by directory. The parts anyone needs to check a draw or build their own verifier are open source under the Apache License 2.0: `spec/`, `vectors/`, `packages/glassbowl-draw`, `crates/glassbowl-core`, `crates/glassbowl-wasm` and `crates/glassbowl-verify`. The service itself (`server/`, `web/`, `deploy/`) is public to read but not licensed for reuse. Neither covers the Glassbowl name or logo. Details in [`LICENSE`](LICENSE).
+Two licences, by directory. The parts anyone needs to check a draw or build their own verifier are open source; the service itself is public to read but not licensed for reuse. Each directory has its own `LICENSE` file:
+
+| Directory | Holds | Licence |
+|---|---|---|
+| [`spec/`](spec/) | The algorithm's specification | [Apache 2.0](spec/LICENSE) |
+| [`vectors/`](vectors/) | The shared test vectors and their schemas | [Apache 2.0](vectors/LICENSE) |
+| [`crates/glassbowl-core`](crates/glassbowl-core/) | The draw engine and bundle verifier in Rust | [Apache 2.0](crates/glassbowl-core/LICENSE) |
+| [`crates/glassbowl-py`](crates/glassbowl-py/) | The core as a Python extension | [Apache 2.0](crates/glassbowl-py/LICENSE) |
+| [`crates/glassbowl-wasm`](crates/glassbowl-wasm/) | The audit page's verifier, as WebAssembly | [Apache 2.0](crates/glassbowl-wasm/LICENSE) |
+| [`crates/glassbowl-verify`](crates/glassbowl-verify/) | The command-line verifier | [Apache 2.0](crates/glassbowl-verify/LICENSE) |
+| [`packages/glassbowl-draw`](packages/glassbowl-draw/) | The algorithm for Python, over the core | [Apache 2.0](packages/glassbowl-draw/LICENSE) |
+| [`server/`](server/), [`web/`](web/), [`deploy/`](deploy/) and the root files | The Glassbowl service | [All rights reserved](LICENSE) |
+
+Neither licence covers the Glassbowl name or logo. Details in [`LICENSE`](LICENSE).

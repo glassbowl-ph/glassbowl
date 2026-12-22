@@ -16,7 +16,7 @@ is public.
 
 It connects read-only: the URL comes only from ``GB_MEASURE_READONLY_DATABASE_URL`` (never an
 argument, never printed), every transaction is opened read-only, and it refuses to run unless
-Postgres confirms that. Give it a role that can only SELECT (docs/deployment.md).
+Postgres confirms that. Give it a role that can only SELECT (docs/operations/measuring.md).
 
     GB_MEASURE_READONLY_DATABASE_URL=… just measure-replay
 """
@@ -140,7 +140,7 @@ async def require_read_only(session: Statements) -> None:
     """Make the transaction read-only, as its first statement, and refuse to go on unless
     Postgres confirms it. The setting asked for at connect isn't enough alone: Neon's pooler, and
     possibly its proxy, don't pass it on, so ``ALTER ROLE … SET default_transaction_read_only``
-    (docs/deployment.md) is the other half."""
+    (docs/operations/measuring.md) is the other half."""
     await session.execute(text("SET TRANSACTION READ ONLY"))
     if await session.scalar(text("SHOW transaction_read_only")) != "on":
         raise MeasureError("the session isn't read-only: nothing was read")
@@ -153,7 +153,7 @@ async def frozen_events(session: AsyncSession) -> list[uuid.UUID]:
 
 async def entry_hashes(session: AsyncSession, event_id: uuid.UUID) -> list[tuple[str, str]]:
     """The list's IDs and private hashes in order: the only entry columns read, so the role
-    needs no others (docs/deployment.md)."""
+    needs no others (docs/operations/measuring.md)."""
     query = (
         select(Entry.public_id, Entry.private_hash)
         .where(Entry.event_id == event_id)

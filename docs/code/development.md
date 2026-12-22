@@ -2,7 +2,7 @@
 
 Everything runs through [`just`](https://just.systems), whose recipes wrap uv and pnpm. `just check` is what CI runs and what "done" means.
 
-Related: [Testing](testing.md) · [Configuration](configuration.md) · [Architecture](architecture.md) · [Conventions](conventions.md)
+Related: [Testing](testing.md) · [Configuration](../operations/configuration.md) · [Architecture](architecture.md) · [Conventions](conventions.md)
 
 ## Prerequisites
 
