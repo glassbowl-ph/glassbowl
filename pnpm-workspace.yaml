@@ -1,5 +1,5 @@
-# The Node projects: the web app and the TypeScript draw engine it verifies draws with. Each keeps
-# its own lockfile, so CI's draw-engine job can install the engine alone.
+# The Node projects: the web app (which verifies with the Rust core, as WebAssembly) and the
+# TypeScript draw engine, until #109. Each keeps its own lockfile, so CI's jobs install one alone.
 packages:
   - web
   - packages/glassbowl-draw-ts

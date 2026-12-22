@@ -21,7 +21,18 @@ js-sys = "0.3.107"
 
 # Built by `just wasm` (wasm-pack, --profile wasm) into web/src/audit/wasm/.
 [package.metadata.wasm-pack.profile.custom]
-wasm-opt = ["-Oz"]
+# Rust 1.98's default wasm32 features, which the bundled wasm-opt doesn't assume; all are in
+# Safari 15+, Chrome 85+ and Firefox 79+ (the page's floor is iOS 16).
+wasm-opt = [
+    "-Oz",
+    "--enable-bulk-memory",
+    "--enable-bulk-memory-opt",
+    "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int",
+    "--enable-sign-ext",
+    "--enable-reference-types",
+    "--enable-multivalue",
+]
 
 [package.metadata.wasm-pack.profile.custom.wasm-bindgen]
 omit-default-module-path = true

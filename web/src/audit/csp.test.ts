@@ -1,4 +1,4 @@
-import { RELAYS } from 'glassbowl-draw'
+import { RELAYS } from './beacons'
 import { expect, test } from 'vitest'
 
 import headers from '../../public/_headers?raw'

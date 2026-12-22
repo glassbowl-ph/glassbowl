@@ -1,12 +1,15 @@
-import { parseJson, RELAYS } from 'glassbowl-draw'
+// @vitest-environment node
 import { expect, test } from 'vitest'
 
 import casesRaw from '../../../vectors/bundles/cases.json?raw'
+import { RELAYS } from './beacons'
 import { caseWords } from './fixtures/caseWords'
+import { testEngine } from './testing/engine'
 import { type Bundle, verifyBundle } from './verify'
 
-/** The shared bundle cases (``vectors/bundles``): the Verify button must give each the verdict
- * glassbowl-verify gives it (``packages/glassbowl-verify/tests/test_verify.py``). */
+/** The shared bundle cases (``vectors/bundles``), through the WebAssembly build of the core: the
+ * Verify button must give each the verdict glassbowl-verify gives it (``at``, and ``code`` where
+ * cases.json names one), in the words the page has always used (``fixtures/caseWords``). */
 
 type Case = {
   name: string
@@ -15,12 +18,14 @@ type Case = {
   ok: boolean
   inconclusive: boolean
   at: number | null
+  code?: string
   beacons?: string
   event?: string
 }
 
 const files = import.meta.glob<string>('../../../vectors/bundles/*.json', { query: '?raw', import: 'default', eager: true })
-const load = (name: string) => parseJson(files[`../../../vectors/bundles/${name}`]!) as Bundle
+const raw = (name: string) => files[`../../../vectors/bundles/${name}`]!
+const load = (name: string) => JSON.parse(raw(name)) as Bundle
 const { cases } = JSON.parse(casesRaw) as { cases: Case[] }
 
 const flip = (hex: string) => hex.slice(0, -1) + (Number.parseInt(hex.at(-1)!, 16) ^ 1).toString(16)
@@ -42,14 +47,16 @@ function relays(mode: Case['drand']): typeof fetch {
 }
 
 test.each(cases.map((c) => [c.name, c] as const))('%s', async (_, c) => {
-  const bundle = load(c.bundle)
-  const verdict = await verifyBundle(c.event ?? bundle.event, bundle, { fetch: relays(c.drand), beacons: new Map() })
+  const bytes = new TextEncoder().encode(raw(c.bundle))
+  const event = c.event ?? load('real.json').event
+  const verdict = await verifyBundle(testEngine, event, bytes, { fetch: relays(c.drand), beacons: new testEngine.Beacons() })
   expect({ ok: verdict.ok, inconclusive: verdict.inconclusive, at: verdict.at, problem: verdict.problem === null }).toEqual({
     ok: c.ok,
     inconclusive: c.inconclusive,
     at: c.at,
     problem: c.ok,
   })
+  if (c.code) expect(verdict.code).toBe(c.code)
   if (c.beacons) expect(verdict.beacons).toBe(c.beacons)
   expect({ problem: verdict.problem, difference: verdict.difference }).toEqual(caseWords[c.name])
 })

@@ -1,5 +1,4 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { CHAIN_HASH, parseJson } from 'glassbowl-draw'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -7,8 +6,15 @@ import type { PublicIndex, PublicResult, PublicRound } from '../public/publicApi
 import { routes } from '../routes'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 import raw from '../../../vectors/bundles/real.json?raw'
+import { CHAIN_HASH } from './beacons'
 import { resultsOf } from './fixtures/results'
 import type { Bundle } from './verify'
+
+// The page loads the verifier over the network; here it's the same build, loaded from disk.
+vi.mock('./engine', async (original) => ({
+  ...(await original<typeof import('./engine')>()),
+  loadEngine: async () => (await import('./testing/engine')).testEngine,
+}))
 
 /** The page's public views, made from a real bundle as the server makes them from the log. */
 function views(bundle: Bundle, change: (results: PublicResult[]) => void = () => {}): Replies {
@@ -46,7 +52,7 @@ function views(bundle: Bundle, change: (results: PublicResult[]) => void = () =>
   }
 }
 
-const bundle = () => parseJson(raw) as Bundle
+const bundle = () => JSON.parse(raw) as Bundle
 
 async function openAndCheck(replies: Replies) {
   fakeApi(replies)
@@ -100,4 +106,11 @@ test('before any check, a drawn batch is only drawn, not checked', async () => {
   const round1 = await screen.findByRole('region', { name: /Round 1/ })
   expect(within(round1).getByText('Drawn')).toBeDefined()
   expect(within(round1).queryByText('Checked')).toBeNull()
+})
+
+test('a browser without WebAssembly is told so, and pointed at the command-line verifier', async () => {
+  vi.stubGlobal('WebAssembly', undefined)
+  await openAndCheck(views(bundle()))
+  expect(await screen.findByRole('heading', { name: 'This browser can’t run the check' })).toBeDefined()
+  expect(screen.getByRole('link', { name: 'command-line verifier' })).toBeDefined()
 })
