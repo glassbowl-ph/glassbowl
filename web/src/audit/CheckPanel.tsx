@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { DownloadIcon, DrawIcon, SearchIcon, ShareIcon, TickIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
+import { SOURCES } from '../pages/sources'
 import { bundleAt, publicBundle } from '../public/publicApi'
 import type { Row } from './record'
 import { saveFile } from './save'
@@ -40,8 +41,8 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
             This browser can’t run the check
           </h2>
           <p className="alert">
-            It’s missing features the check needs to read the record exactly. Update your browser, or try another one; the draws themselves
-            aren’t in question.
+            The check runs as WebAssembly, which this browser doesn’t support. Update your browser, try another one, or use the{' '}
+            <a href={SOURCES.checker}>command-line verifier</a>; the draws themselves aren’t in question.
           </p>
         </>
       )}

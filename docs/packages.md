@@ -1,16 +1,17 @@
 # Packages
 
-The draw algorithm, `glassbowl-draw/v1`, has one Rust core (#66), which the server runs through the Python package and the command-line verifier natively. The TypeScript port serves the audit page until #107, and the pure-Python engine stays as the reference that generates the vectors until #109. Every implementation must produce the same bytes for the same input.
+The draw algorithm, `glassbowl-draw/v1`, has one Rust core (#66), which the server runs through the Python package and the command-line verifier natively. The audit page runs it as WebAssembly (#107). The TypeScript port is no longer used, and the pure-Python engine stays as the reference that generates the vectors; both go in #109. Every implementation must produce the same bytes for the same input.
 
 Related: [Verification](verification.md) · [How a draw works](draws.md) · [Testing](testing.md) · [The algorithm spec](../spec/glassbowl-draw-v1.md)
 
 | Package | Language | Used by |
 |---|---|---|
 | [`packages/glassbowl-draw`](../packages/glassbowl-draw/README.md) | Python over the Rust core (`glassbowl_draw`) | The server; `glassbowl-verify` (which pins the earlier, pure-Python version) |
-| [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | The web app's audit page (Verify) |
+| [`packages/glassbowl-draw-ts`](../packages/glassbowl-draw-ts/README.md) | TypeScript | Nothing since #107; kept passing the vectors until #109 |
 | [`packages/glassbowl-verify`](../packages/glassbowl-verify/README.md) | Python (`glassbowl_verify`) | Anyone, from the command line, until #109 |
-| `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the native `glassbowl-verify`; the audit page moves to it in #107 |
+| `crates/glassbowl-core` | Rust | The server (through `crates/glassbowl-py`), the audit page (through `crates/glassbowl-wasm`), the native `glassbowl-verify` |
 | `crates/glassbowl-py` | Rust (PyO3) | Built into `glassbowl-draw` as `glassbowl_draw._engine` |
+| `crates/glassbowl-wasm` | Rust (WebAssembly) | The audit page's Verify button, built by `just wasm` |
 | [`crates/glassbowl-verify`](../crates/glassbowl-verify/README.md) | Rust | Anyone, from the command line: downloads from GitHub Releases |
 
 All of them, with the spec and the vectors, are open source under the Apache License 2.0, so anyone can reuse them to check draws or build another verifier. The rest of the repository (the server, the web app and the deployment) is public to read but not licensed for reuse. See the root [`LICENSE`](../LICENSE).
@@ -40,7 +41,7 @@ A port of the Python reference for the browser, with the same structure, so the 
 
 ## glassbowl-core (Rust)
 
-One core built three ways: a PyO3 extension for the server (`crates/glassbowl-py`), WebAssembly for the audit page (#107) and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host.
+One core built three ways: a PyO3 extension for the server (`crates/glassbowl-py`), WebAssembly for the audit page (`crates/glassbowl-wasm`, #107) and a native `glassbowl-verify` (decision RD-23, #66). Its modules map one to one onto the Python ones, so the two read side by side. Pure functions only: fetching beacons from drand's relays stays with each host.
 
 | Module | Holds |
 |---|---|
@@ -53,6 +54,13 @@ One core built three ways: a PyO3 extension for the server (`crates/glassbowl-py
 
 - Libraries: `sha2` and `hmac`, arkworks (`ark-bls12-381`) for the pairing check, and `serde_json` only at the JSON boundary, never for canonical bytes. `serde_json` runs with `arbitrary_precision`, so a number keeps its digits as written: `-0` is the integer 0, while `1.0` and `1e2` are not integers, as in the Python reference. Cargo turns that feature on for every crate that links the core, so the hosts that will (#106–#108) must not rely on serde_json's default number handling.
 - Tests: `tests/vectors.rs` (every file in `vectors/`), `tests/drand.rs` (genuine and tampered rounds, relay answers), `tests/bundles.rs` (every case in `vectors/bundles/`, with each failing case's code), and `tests/differential.rs`, which replays 1,000 random raffles written by `packages/glassbowl-draw/scripts/generate_differential.py` and must match the Python reference byte for byte (`just differential`, a fresh seed each run).
+
+## glassbowl-wasm
+
+The core's bundle verifier for the audit page's Verify button (`crates/glassbowl-wasm`, through wasm-bindgen). `just wasm` builds it with wasm-pack into `web/src/audit/wasm/`, which is gitignored; `just check-web` and `just web` build it first, and so does CI's web job. It exports `prepare(bundle, eventId, onProgress)`, whose `Check` lists the drand rounds to fetch (`beacon_rounds`), and a `Beacons` store that keeps a relay's answer only if it's drand's genuine beacon. The page fetches the rounds (`web/src/audit/beacons.ts`, with the native verifier's rules), then calls `finish`, which returns the core's verdict as JSON; the page words its codes (`words.ts`).
+
+- Built for size and speed with `[profile.wasm]` (root `Cargo.toml`: `opt-level = "s"`, LTO, one codegen unit, `panic = "abort"`), then wasm-opt `-Oz` with the features Rust 1.98 emits by default (bulk memory, sign extension, and so on; Safari 15 and every current browser have them).
+- The site's CSP allows `'wasm-unsafe-eval'` for it, and nothing else beyond `'self'`.
 
 ## glassbowl-verify
 

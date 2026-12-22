@@ -19,14 +19,14 @@ just test -k name      # pytest with arguments (e.g. one test); just test-fast s
 just db-up             # Postgres in Docker; needed by the server's @pytest.mark.db tests
 just test-server       # server tests, failing (not skipping) without the database
 just migrate && just serve   # the API on :8000
-just web               # the web app on :5173
+just web               # the web app on :5173 (builds the verifier's WebAssembly first: `just wasm`)
 just vectors           # regenerate vectors/ (must leave them unchanged unless v1 is changing, which it never does)
 just check-rust        # rustfmt, clippy, the Rust tests, `just differential` and `just check-cli-parity` against the Python reference
 just cli-parity        # re-record what the Python CLI prints, for the native CLI's parity test
 ```
 
 - Local settings come from `.env` (copy `.env.example`); `just` loads it into the environment.
-- On a loaded machine, web tests can time out: `cd web && pnpm exec vitest run --maxWorkers=2`.
+- On a loaded machine, web tests can time out: `cd web && pnpm exec vitest run --maxWorkers=2`. Running them without `just check-web` needs `just wasm` first (the Verify tests load the real WebAssembly).
 - Don't run server code from inside `server/src/glassbowl_server/integrations/`: `email.py` there shadows the standard library.
 
 ## Layout
@@ -34,9 +34,10 @@ just cli-parity        # re-record what the Python CLI prints, for the native CL
 | Path | What |
 |---|---|
 | `packages/glassbowl-draw/` | The draw engine for Python (`glassbowl_draw`): Python modules over the Rust core, built with maturin; the drand client is its only I/O. The pure-Python reference is `glassbowl_draw._reference` (generates `vectors/`) |
-| `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
-| `crates/glassbowl-core/` | The Rust core replacing both (#66): the server (through `glassbowl-py`) and the native CLI use it. The Python reference stays until #109 |
+| `packages/glassbowl-draw-ts/` | Its TypeScript port; nothing uses it since #107, and it goes in #109 |
+| `crates/glassbowl-core/` | The Rust core replacing both (#66): the server (through `glassbowl-py`), the audit page (through `glassbowl-wasm`) and the native CLI use it. The Python reference stays until #109 |
 | `crates/glassbowl-py/` | The core as a PyO3 extension, built into `glassbowl-draw` as `glassbowl_draw._engine`; `uv sync` needs Rust |
+| `crates/glassbowl-wasm/` | The core's verifier as WebAssembly, for the audit page's Verify button; `just wasm` builds it into `web/src/audit/wasm/` (gitignored), and `just check-web` and `just web` run it first |
 | `crates/glassbowl-verify/` | The native `glassbowl-verify`, released from `glassbowl-verify-v*` tags with dist; matches the Python CLI byte for byte (`tests/python-cli.json`) |
 | `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
 | `spec/glassbowl-draw-v1.md` | The algorithm spec for third-party verifiers. A contract: keep it in step with the code |

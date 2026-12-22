@@ -1,15 +1,21 @@
-import { bytesToHex, canonicalJson, concatBytes, entryLeafFromHash, hexToBytes, leafHash, parseJson, replayJson, sha256 } from 'glassbowl-draw'
+// @vitest-environment node
 import { describe, expect, test } from 'vitest'
 
 import type { PublicResult } from '../public/publicApi'
 import raw from '../../../vectors/bundles/real.json?raw'
 import { resultsOf } from './fixtures/results'
-import { type Bundle, verifyBundle } from './verify'
+import { testEngine } from './testing/engine'
+import { type Bundle, type Options, type Progress, verifyBundle } from './verify'
 
-/** A real bundle, shared with glassbowl-verify (``vectors/bundles``): an event drawn against
+/** The page's half of the check, around the WebAssembly core: fetching beacons for it, comparing
+ * the page's own results with the record, and turning the core's verdict into the page's. What the
+ * core finds in a tampered bundle is pinned by the shared cases (``cases.test.ts``) and the core's
+ * own tests.
+ *
+ * A real bundle, shared with glassbowl-verify (``vectors/bundles``): an event drawn against
  * drand quicknet itself (round 1 drawn; round 2 batch 1 redrawn; batch 2 revealed, voided by the
  * owner and locked in again). */
-const fresh = () => parseJson(raw) as Bundle
+const fresh = () => JSON.parse(raw) as Bundle
 
 /** ``hex`` with its last bit flipped. */
 const flip = (hex: string) => hex.slice(0, -1) + (Number.parseInt(hex.at(-1)!, 16) ^ 1).toString(16)
@@ -29,21 +35,11 @@ function relays(bundle = fresh(), { down = false, forged = false } = {}) {
   return { fetcher, asked }
 }
 
+const bytesOf = (bundle: unknown) => new TextEncoder().encode(JSON.stringify(bundle))
+
 /** Each check starts with no beacons known, as a fresh page does. */
-const run = (bundle: Bundle, fetcher: typeof fetch, published?: readonly (PublicResult | undefined)[]) =>
-  verifyBundle(bundle.event, bundle, { fetch: fetcher, published, beacons: new Map() })
-
-
-/** Re-hashes the audit chain after a test changes a record, as a forger would. */
-function rechain(bundle: Bundle): void {
-  let previous = '0'.repeat(64)
-  for (const record of bundle.audit) {
-    record.prevHash = previous
-    const body = canonicalJson({ eventId: bundle.event, seq: record.seq, type: record.type, at: record.at, payload: record.payload })
-    record.hash = bytesToHex(sha256(concatBytes(hexToBytes(previous), body)))
-    previous = record.hash
-  }
-}
+const run = (bundle: Bundle, fetcher: typeof fetch, published?: readonly (PublicResult | undefined)[], options: Options = {}) =>
+  verifyBundle(testEngine, fresh().event, bytesOf(bundle), { fetch: fetcher, published, beacons: new testEngine.Beacons(), ...options })
 
 const draws = (bundle: Bundle) => bundle.audit.filter((r) => r.type.startsWith('draw.'))
 
@@ -84,77 +80,6 @@ describe('one entry altered', () => {
     expect(verdict.batches.every((b) => b.state === 'unchecked')).toBe(true)
   })
 
-  test('even with its fingerprint recomputed, the list no longer matches the locked-in root', async () => {
-    const bundle = fresh()
-    const entry = bundle.entries!.list[4]!
-    entry.privateHash = 'f'.repeat(64)
-    entry.leafHash = bytesToHex(leafHash(entryLeafFromHash(entry.id, entry.privateHash)))
-    const verdict = await run(bundle, relays().fetcher)
-    expect(verdict.problem).toMatch(/doesn’t match the fingerprint locked in before the draws/)
-  })
-})
-
-describe('one event altered', () => {
-  test('in the audit log alone, the chain breaks there', async () => {
-    const bundle = fresh()
-    const redraw = draws(bundle).find((r) => r.type === 'draw.redraw')!
-    ;(redraw.payload.event as { reason: string }).reason = 'left early'
-    const verdict = await run(bundle, relays().fetcher)
-    expect(verdict.problem).toBe(`Audit record ${redraw.seq} (draw.redraw) has been changed: its fingerprint doesn’t match what it says.`)
-  })
-
-  test('in the draw log alone, it disagrees with the audit log', async () => {
-    const bundle = fresh()
-    ;(bundle.draws[0] as { batchSize: number }).batchSize = 4
-    const verdict = await run(bundle, relays().fetcher)
-    expect(verdict.problem).toBe(`Draw 1 in the draw log isn’t the one in audit record ${draws(bundle)[0]!.seq}.`)
-  })
-
-  test('rewritten everywhere and re-hashed, re-running the draws exposes it', async () => {
-    const bundle = fresh()
-    const redraw = draws(bundle).find((r) => r.type === 'draw.redraw')!
-    const at = draws(bundle).indexOf(redraw)
-    // Redraw a different winner of the same batch, in both logs, and fix up the chain.
-    const batch = bundle.batches[1]!
-    const other = batch.winners.find((id) => id !== batch.replacements[0]!.replacedBy)!
-    ;(redraw.payload.event as { entryId: string }).entryId = other
-    ;(bundle.draws[at] as { entryId: string }).entryId = other
-    rechain(bundle)
-    const verdict = await run(bundle, relays().fetcher)
-    expect(verdict.ok).toBe(false)
-    expect(verdict.problem).toMatch(/^Round 2 · Batch 1: the published winners are .*; re-running the draw gives .*\.$/)
-    expect(verdict.batches.map((b) => b.state)).toEqual(['checked', 'mismatch', 'unchecked', 'unchecked'])
-  })
-})
-
-describe('one beacon altered', () => {
-  test('a different random number, made consistent everywhere else, isn’t drand’s', async () => {
-    const bundle = fresh()
-    const reveal = draws(bundle).findLast((r) => r.type === 'draw.reveal')!
-    const at = draws(bundle).indexOf(reveal)
-    const forged = 'ab'.repeat(32)
-    ;(reveal.payload.event as { beaconRandomness: string }).beaconRandomness = forged
-    ;(bundle.draws[at] as { beaconRandomness: string }).beaconRandomness = forged
-    rechain(bundle)
-    // Publish what the forged number draws, so only drand can tell.
-    const replayed = replayJson(bundle.raffleId, bundle.entries!.list, bundle.draws)
-    bundle.batches = bundle.batches.map((b, i) => ({
-      ...b,
-      winners: replayed[i]!.winners,
-      replacements: replayed[i]!.replacements,
-      beacon: i === 3 ? { ...b.beacon!, randomness: forged } : b.beacon,
-    }))
-    const verdict = await run(bundle, relays(fresh()).fetcher)
-    expect(verdict.problem).toBe(`Round 2 · Batch 2: the random number used isn’t drand’s round ${bundle.batches[3]!.commitment.beaconRound}.`)
-    expect(verdict.batches.map((b) => b.state)).toEqual(['checked', 'checked', 'checked', 'mismatch'])
-  })
-
-  test('a bundle signature that isn’t drand’s fails when drand can’t be asked', async () => {
-    const bundle = fresh()
-    bundle.batches[0]!.beacon!.signature = flip(bundle.batches[0]!.beacon!.signature)
-    const verdict = await run(bundle, relays(bundle, { down: true }).fetcher)
-    expect(verdict.problem).toMatch(/^Round 1 · Batch 1: drand’s round \d+ couldn’t be confirmed/)
-  })
 })
 
 test('the results this page shows must be the bundle’s', async () => {
@@ -164,11 +89,30 @@ test('the results this page shows must be the bundle’s', async () => {
   published[3] = { ...published[3]!, winners: ['E-0001', ...published[3]!.winners.slice(1)] }
   const verdict = await run(fresh(), relays().fetcher, published)
   expect(verdict.problem).toMatch(/^Round 2 · Batch 2: this page shows E-0001, .*, but the record’s draw gives /)
+  expect(verdict.code).toBe('PAGE_RESULTS_MISMATCH')
+  expect(verdict.difference).toMatchObject({ label: '1st winner of the batch', published: 'E-0001' })
+  expect(verdict.batches.map((b) => b.state)).toEqual(['checked', 'checked', 'checked', 'mismatch'])
 })
 
-test('a bundle in another format isn’t guessed at', async () => {
-  const bundle = { ...fresh(), format: 'something-else/v9' }
-  expect((await run(bundle, relays().fetcher)).problem).toMatch(/format this page can’t check/)
+test('the page’s results are compared only up to the core’s first finding', async () => {
+  const bundle = fresh()
+  bundle.batches[0]!.beacon!.signature = flip(bundle.batches[0]!.beacon!.signature)
+  const published = resultsOf(fresh())
+  published[1] = { ...published[1]!, commitmentHash: 'f'.repeat(64) }
+  const verdict = await run(bundle, relays(fresh()).fetcher, published)
+  expect(verdict.code).toBe('BEACON_SIGNATURE_NOT_DRANDS')
+  expect(verdict.at).toBe(0)
+})
+
+test('a page difference in an earlier batch comes before the core’s finding in a later one', async () => {
+  const bundle = fresh()
+  bundle.batches[3]!.beacon!.signature = flip(bundle.batches[3]!.beacon!.signature)
+  const published = resultsOf(fresh())
+  published[1] = { ...published[1]!, commitmentHash: 'f'.repeat(64) }
+  const verdict = await run(bundle, relays(fresh()).fetcher, published)
+  expect(verdict.code).toBe('PAGE_RESULTS_MISMATCH')
+  expect(verdict.at).toBe(1)
+  expect(verdict.batches.map((b) => b.state)).toEqual(['checked', 'mismatch', 'unchecked', 'unchecked'])
 })
 
 /** The bundle as it stood when its last batch had been locked in but not yet revealed. */
@@ -214,45 +158,10 @@ describe('a bundle taken during the event', () => {
 })
 
 test('a bundle for another event is refused, however sound', async () => {
-  const verdict = await verifyBundle('6b0d5f7e-0000-4000-8000-000000000000', fresh(), { fetch: relays().fetcher, beacons: new Map() })
+  const verdict = await verifyBundle(testEngine, '6b0d5f7e-0000-4000-8000-000000000000', bytesOf(fresh()), { fetch: relays().fetcher })
   expect(verdict.problem).toBe('This record is for a different event from the one at this address.')
-})
-
-describe('batches and records out of step', () => {
-  test('an extra batch', async () => {
-    const bundle = fresh()
-    bundle.batches.push({ ...bundle.batches[0]! })
-    expect((await run(bundle, relays().fetcher)).problem).toBe('The record lists 5 batches, but its draw log makes 4.')
-  })
-
-  test('a missing batch', async () => {
-    const bundle = fresh()
-    bundle.batches.pop()
-    expect((await run(bundle, relays().fetcher)).problem).toBe('The record lists 3 batches, but its draw log makes 4.')
-  })
-
-  test('an audit log cut short of what the bundle claims', async () => {
-    const bundle = fresh()
-    bundle.audit.pop()
-    expect((await run(bundle, relays().fetcher)).problem).toBe(`The record says it goes up to audit record ${bundle.upto}, but it doesn’t.`)
-  })
-
-  test('the entry list locked in twice', async () => {
-    const bundle = fresh()
-    const frozen = bundle.audit.find((r) => r.type === 'entries.frozen')!
-    bundle.audit.push({ ...frozen, seq: bundle.upto + 1 })
-    bundle.upto += 1
-    rechain(bundle)
-    expect((await run(bundle, relays().fetcher)).problem).toBe('The audit log locks in the entry list more than once.')
-  })
-
-  test('a batch locked in after its random number was out', async () => {
-    const bundle = fresh()
-    const commit = draws(bundle).find((r) => r.type === 'draw.commit')!
-    commit.at = new Date(Date.parse(commit.at) + 3_600_000).toISOString()
-    rechain(bundle)
-    expect((await run(bundle, relays().fetcher)).problem).toMatch(/^Round 1 · Batch 1 was locked in after drand’s round .* was already out/)
-  })
+  expect(verdict.code).toBe('WRONG_EVENT')
+  expect(verdict.batches.every((b) => b.state === 'unchecked')).toBe(true)
 })
 
 describe('where the random numbers come from', () => {
@@ -279,12 +188,6 @@ describe('where the random numbers come from', () => {
     expect(verdict.beacons).toBe('mixed')
   })
 
-  test('the bundle’s copy of a signature must be drand’s even when drand answers', async () => {
-    const bundle = fresh()
-    bundle.batches[0]!.beacon!.signature = flip(bundle.batches[0]!.beacon!.signature)
-    expect((await run(bundle, relays(fresh()).fetcher)).problem).toMatch(/^Round 1 · Batch 1: the record’s copy of drand’s signature for round .* isn’t drand’s\.$/)
-  })
-
   test('once drand is out of reach, later rounds aren’t asked for', async () => {
     const bundle = fresh()
     const { fetcher, asked } = relays(bundle, { down: true })
@@ -301,6 +204,13 @@ describe('a record that can’t be read', () => {
     const verdict = await run(bundle, relays().fetcher)
     expect(verdict.problem).toBe('This record is incomplete or malformed: it can’t be checked.')
     expect(verdict.inconclusive).toBe(false)
+    expect(verdict.batches).toEqual([])
+  })
+
+  test('not JSON at all', async () => {
+    const verdict = await verifyBundle(testEngine, fresh().event, new TextEncoder().encode('<html>'), { fetch: relays().fetcher })
+    expect(verdict.code).toBe('NOT_A_BUNDLE')
+    expect(verdict.problem).toBe('This isn’t a record this page can read.')
   })
 
   test('an error in this browser is inconclusive, not a mismatch', async () => {
@@ -314,4 +224,24 @@ describe('a record that can’t be read', () => {
     expect(verdict.inconclusive).toBe(true)
     expect(verdict.batches.every((b) => b.state !== 'mismatch')).toBe(true)
   })
+})
+
+describe('the beacons the page keeps', () => {
+  test('a second check fetches no round the first one got', async () => {
+    const beacons = new testEngine.Beacons()
+    const first = relays()
+    expect((await run(fresh(), first.fetcher, undefined, { beacons })).beacons).toBe('drand')
+    expect(first.asked.length).toBeGreaterThan(0)
+    const second = relays()
+    expect((await run(fresh(), second.fetcher, undefined, { beacons })).beacons).toBe('drand')
+    expect(second.asked).toEqual([])
+  })
+})
+
+test('progress goes audit, entries, beacons, then batch by batch', async () => {
+  const steps: Progress[] = []
+  await run(fresh(), relays().fetcher, undefined, { onProgress: (p) => steps.push(p) })
+  const names = steps.map((p) => (p.step === 'batches' ? `batches ${p.done}/${p.total}` : p.step))
+  expect(names.slice(0, 3)).toEqual(['audit', 'entries', 'beacons'])
+  expect(names.slice(3)).toEqual(['batches 0/4', 'batches 1/4', 'batches 2/4', 'batches 3/4', 'batches 4/4'])
 })

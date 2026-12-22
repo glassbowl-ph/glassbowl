@@ -4,3 +4,5 @@
 [toolchain]
 channel = "1.98.1"
 components = ["rustfmt", "clippy"]
+# The audit page's Verify is built for the browser (crates/glassbowl-wasm).
+targets = ["wasm32-unknown-unknown"]

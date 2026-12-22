@@ -131,10 +131,14 @@ measure-benchmark *args:
 test-server *args:
     TEST_REQUIRE_DB=1 uv run pytest server/tests {{ args }}
 
+# Build the audit page's verifier as WebAssembly into web/src/audit/wasm/ (needs rustup's wasm32 target and wasm-pack)
+wasm:
+    wasm-pack build crates/glassbowl-wasm --target web --no-pack --profile wasm --out-dir ../../web/src/audit/wasm
+
 # Lint, type check, test and build the web app
-check-web:
+check-web: wasm
     cd web && pnpm lint && pnpm typecheck && pnpm test && pnpm build
 
 # Run the web app on http://localhost:5173 against the local API (`just serve`)
-web:
+web: wasm
     cd web && pnpm dev

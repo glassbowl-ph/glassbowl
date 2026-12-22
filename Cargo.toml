@@ -1,6 +1,11 @@
 # Cargo workspace: the Rust core of glassbowl-draw/v1 (#66). See docs/packages.md.
 [workspace]
-members = ["crates/glassbowl-core", "crates/glassbowl-py", "crates/glassbowl-verify"]
+members = [
+    "crates/glassbowl-core",
+    "crates/glassbowl-py",
+    "crates/glassbowl-verify",
+    "crates/glassbowl-wasm",
+]
 resolver = "3"
 
 [workspace.package]
@@ -10,6 +15,15 @@ license = "Apache-2.0"
 
 [profile.release]
 opt-level = 3
+
+# The audit page's WebAssembly (crates/glassbowl-wasm, `just wasm`): small over fast, since it's
+# downloaded on Verify. "s" was the spike's measured setting (#103).
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
 
 # Keep the BLS pairing and hashing fast in tests and debug builds.
 [profile.dev.package."*"]

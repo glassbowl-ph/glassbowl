@@ -59,9 +59,11 @@ test('no pre-rendered page has an inline script the CSP would block: JSON-LD is 
     expect(scripts).toHaveLength(page.jsonLd ? 1 : 0)
     if (page.jsonLd) expect(JSON.parse(scripts[0].textContent ?? '')).toEqual(page.jsonLd)
   }
-  // The CSP allows scripts from the site only.
+  // The CSP allows scripts from the site only, and compiling WebAssembly (the Verify button's
+  // verifier), never eval or inline scripts.
   expect(headers).toMatch(/Content-Security-Policy: default-src 'self';/)
-  expect(headers).not.toMatch(/unsafe-inline|script-src/)
+  expect(/script-src ([^;]+);/.exec(headers)?.[1]?.split(' ')).toEqual(["'self'", "'wasm-unsafe-eval'"])
+  expect(headers).not.toMatch(/unsafe-inline|'unsafe-eval'/)
 })
 
 test('the home page carries Organization and WebSite data', () => {

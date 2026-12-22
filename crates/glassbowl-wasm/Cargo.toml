@@ -1,0 +1,38 @@
+[package]
+name = "glassbowl-wasm"
+version = "0.1.0"
+description = "The Glassbowl bundle verifier as WebAssembly, for the audit page's Verify button."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository = "https://github.com/glassbowl-ph/glassbowl"
+publish = false
+
+[lib]
+# cdylib for wasm-pack; rlib so `cargo test` runs the native unit tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+glassbowl-core = { path = "../glassbowl-core" }
+# arbitrary_precision: the core reads numbers from their text; never rely on serde_json's own.
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+
+# Built by `just wasm` (wasm-pack, --profile wasm) into web/src/audit/wasm/.
+[package.metadata.wasm-pack.profile.custom]
+# Rust 1.98's default wasm32 features, which the bundled wasm-opt doesn't assume; all are in
+# Safari 15+, Chrome 85+ and Firefox 79+ (the page's floor is iOS 16).
+wasm-opt = [
+    "-Oz",
+    "--enable-bulk-memory",
+    "--enable-bulk-memory-opt",
+    "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int",
+    "--enable-sign-ext",
+    "--enable-reference-types",
+    "--enable-multivalue",
+]
+
+[package.metadata.wasm-pack.profile.custom.wasm-bindgen]
+omit-default-module-path = true

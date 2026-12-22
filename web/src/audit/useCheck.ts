@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { publicBundle, type PublicResult } from '../public/publicApi'
-import type { Bundle, Progress, Verdict } from './verify'
+import type { Engine } from './engine'
+import type { Progress, Verdict } from './verify'
 
 export type CheckState =
   | { phase: 'idle' }
@@ -10,15 +11,10 @@ export type CheckState =
   | { phase: 'failed' }
   | { phase: 'unsupported' }
 
-/** Whether this browser has what the check relies on: reading a number's exact source text from
- * JSON (so ``1.0`` isn't taken for the integer 1) and spotting broken Unicode in hashed text. */
+/** Whether this browser can run the check: the verifier is WebAssembly (Safari 16+, which also has
+ * the CSP's ``'wasm-unsafe-eval'``, and every current browser). */
 export function browserCanCheck(): boolean {
-  try {
-    const source = JSON.parse('1.0', (_key, value, context?: { source?: string }) => context?.source ?? value) as unknown
-    return source === '1.0' && typeof ''.isWellFormed === 'function'
-  } catch {
-    return false
-  }
+  return typeof WebAssembly === 'object'
 }
 
 /** The one-click check: fetches the latest bundle and verifies it on this device. Each run is
@@ -26,7 +22,7 @@ export function browserCanCheck(): boolean {
  * page's lifetime, so checking again after the next batch fetches only its new round. */
 export function useCheck(eventId: string, published: () => (PublicResult | undefined)[]) {
   const [state, setState] = useState<CheckState>({ phase: 'idle' })
-  const beacons = useRef(new Map())
+  const beacons = useRef<InstanceType<Engine['Beacons']> | null>(null)
   const run = useRef(0)
 
   useEffect(
@@ -45,14 +41,22 @@ export function useCheck(eventId: string, published: () => (PublicResult | undef
     }
     setState({ phase: 'running', progress: null })
     try {
-      // The engine (BLS12-381 included) loads only when someone checks, not with every page.
-      const [{ parseJson }, { verifyBundle }, { blob }] = await Promise.all([
-        import('glassbowl-draw'),
+      // The verifier (WebAssembly, BLS12-381 included) loads only when someone checks, not with
+      // every page.
+      const [{ loadEngine, EngineUnsupported }, { verifyBundle }, { blob }] = await Promise.all([
+        import('./engine'),
         import('./verify'),
         publicBundle(eventId),
       ])
-      const bundle = parseJson(await blob.text()) as Bundle
-      const verdict = await verifyBundle(eventId, bundle, {
+      let engine: Engine
+      try {
+        engine = await loadEngine()
+      } catch (error) {
+        if (current()) setState(error instanceof EngineUnsupported ? { phase: 'unsupported' } : { phase: 'failed' })
+        return
+      }
+      beacons.current ??= new engine.Beacons()
+      const verdict = await verifyBundle(engine, eventId, new Uint8Array(await blob.arrayBuffer()), {
         published: published(),
         beacons: beacons.current,
         onProgress: (progress: Progress) => {

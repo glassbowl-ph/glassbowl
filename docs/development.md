@@ -9,7 +9,8 @@ Related: [Testing](testing.md) · [Configuration](configuration.md) · [Architec
 - [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 if you don't have it)
 - [just](https://just.systems)
 - Node 24 with [pnpm](https://pnpm.io): `corepack enable` gives you the version `web/package.json` asks for
-- Rust, for the draw engine: `just sync` compiles it into the Python package (`glassbowl_draw._engine`), so the server needs it too. [rustup](https://rustup.rs) installs the version `rust-toolchain.toml` pins. Another install (Homebrew, say) works when it's the same version; if it's newer, clippy may warn about things CI doesn't, and CI decides
+- Rust, for the draw engine: `just sync` compiles it into the Python package (`glassbowl_draw._engine`), so the server needs it too, and the web app's verifier is the same core as WebAssembly. [rustup](https://rustup.rs) installs the version `rust-toolchain.toml` pins, with the `wasm32-unknown-unknown` target it lists; a Rust that isn't rustup's can't add that target. Another install (Homebrew, say) works when it's the same version; if it's newer, clippy may warn about things CI doesn't, and CI decides
+- [wasm-pack](https://rustwasm.github.io/wasm-pack/) 0.15 (`brew install wasm-pack` or `cargo install wasm-pack`), for `just wasm`, which `just web` and `just check-web` run first
 - Docker, for Postgres
 
 ## First run
@@ -51,13 +52,14 @@ The local database trusts connections and listens on 127.0.0.1 only, so there ar
 | `just db-up` / `just db-down` | Start or stop Postgres in Docker (the data volume is kept) |
 | `just migrate` | Apply migrations to the development database |
 | `just serve` / `just serve-fixture` | Run the API (against drand, or made-up beacons) |
-| `just web` | Run the web app's dev server |
+| `just wasm` | Build the audit page's verifier (the Rust core as WebAssembly) into `web/src/audit/wasm/` |
+| `just web` | Build the verifier, then run the web app's dev server |
 
 ## Workspaces
 
 - **Python:** a [uv](https://docs.astral.sh/uv/) workspace. The root `pyproject.toml` holds the shared dev tools and their settings (ruff, mypy strict, pytest markers); each package under `packages/` and `server/` has its own `pyproject.toml`.
-- **Rust:** a Cargo workspace (root `Cargo.toml`) with `crates/glassbowl-core`, `crates/glassbowl-py` (the core as a Python extension) and `crates/glassbowl-verify`. `packages/glassbowl-draw` builds with maturin, so `uv sync` compiles `glassbowl-py` (about 2 minutes the first time, incremental after). Python edits are live; a Rust edit rebuilds on the next `uv sync` or `uv run`.
-- **Node:** a pnpm workspace (`pnpm-workspace.yaml`) with `packages/glassbowl-draw-ts` and `web`. The web app depends on the TypeScript draw engine through the workspace.
+- **Rust:** a Cargo workspace (root `Cargo.toml`) with `crates/glassbowl-core`, `crates/glassbowl-py` (the core as a Python extension), `crates/glassbowl-wasm` (the core's verifier as WebAssembly, for the audit page) and `crates/glassbowl-verify`. `packages/glassbowl-draw` builds with maturin, so `uv sync` compiles `glassbowl-py` (about 2 minutes the first time, incremental after). Python edits are live; a Rust edit rebuilds on the next `uv sync` or `uv run`.
+- **Node:** a pnpm workspace (`pnpm-workspace.yaml`) with `packages/glassbowl-draw-ts` and `web`, each with its own lockfile. The web app no longer uses the TypeScript draw engine (#107); it verifies with the WebAssembly build of the core.
 
 ## Database migrations
 
@@ -75,4 +77,4 @@ just migrate
 
 ## Working on an issue
 
-Work items are GitHub issues in this repository, grouped into epics on the "glassbowl" GitHub Project. Each issue's body is its spec, and its "Done when" list is the acceptance criteria. Reference the issue in commits (`Closes #N`, or `Refs #N` when it's not fully done). CI runs `just check` as separate jobs (Python with a Postgres service for the database tests, the TypeScript draw engine, the web app, and the API image Render builds). A pull request runs only the jobs its changed files touch: a docs-only change runs none, and a change to `vectors/` runs the Python, engine and web jobs. A change to the workflow, the `justfile` or a root manifest or lockfile runs every job, and so does every push to `main`, so Render never deploys a commit whose checks were skipped. The `ci` job passes when every needed job passed, so it's the one check to require in a branch rule.
+Work items are GitHub issues in this repository, grouped into epics on the "glassbowl" GitHub Project. Each issue's body is its spec, and its "Done when" list is the acceptance criteria. Reference the issue in commits (`Closes #N`, or `Refs #N` when it's not fully done). CI runs `just check` as separate jobs (Python with a Postgres service for the database tests, the TypeScript draw engine, the web app, and the API image Render builds). A pull request runs only the jobs its changed files touch: a docs-only change runs none, a change to `vectors/` runs the Python, engine, Rust and web jobs, and a change to the core or `crates/glassbowl-wasm` runs the web job too. A change to the workflow, the `justfile` or a root manifest or lockfile runs every job, and so does every push to `main`, so Render never deploys a commit whose checks were skipped. The `ci` job passes when every needed job passed, so it's the one check to require in a branch rule.
