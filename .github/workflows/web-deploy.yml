@@ -2,9 +2,10 @@ name: Web deploy
 
 # Deploys the web app that CI built and checked to Cloudflare Pages: main to production, and a
 # pull request's branch as a preview. It runs after CI, never instead of it, so only a build whose
-# checks passed reaches Pages. When CI skipped the web job (the change didn't touch the web app),
-# there's nothing to deploy and production stays as it is. docs/deployment.md has the setup,
-# cutover and rollback.
+# checks passed reaches Pages. CI runs every job on main, so every push to main redeploys
+# production; a pull request that doesn't touch the web app has no build and gets no preview. A
+# re-run of CI on an older main commit doesn't deploy, so production never goes back by itself:
+# roll back in Pages instead. docs/deployment.md has the setup, cutover and rollback.
 #
 # Pull requests from forks are never deployed: their artifact would run with this repository's
 # Cloudflare token. GitHub runs this file as it is on main, so a change to it takes effect once
@@ -19,9 +20,9 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: web-deploy-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash  # with pipefail, so a failed wrangler isn't hidden behind tee
 
 jobs:
   deploy:
@@ -29,21 +30,39 @@ jobs:
       github.event.workflow_run.conclusion == 'success' && (
         (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') ||
         (github.event.workflow_run.event == 'pull_request' &&
-          github.event.workflow_run.head_repository.full_name == github.repository)
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.head_branch != 'main')
       )
+    # On the job, so a run that skips it never cancels a deploy; a newer deploy of the same
+    # branch replaces an older one.
+    concurrency:
+      group: web-deploy-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     env:
       RUN_ID: ${{ github.event.workflow_run.id }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       SHA: ${{ github.event.workflow_run.head_sha }}
+      EVENT: ${{ github.event.workflow_run.event }}
     steps:
       - name: Find the build
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=web-dist" --jq '.total_count')
-          if [ "$count" -gt 0 ]; then found=true; else found=false; fi
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=web-dist" \
+            --jq '[.artifacts[] | select(.expired | not)] | length')
+          found=false
+          if [ "$count" -gt 0 ]; then found=true; fi
+          # Production only from main's latest commit, so a re-run of an older CI run can't roll
+          # the site back.
+          if [ "$found" = true ] && [ "$EVENT" = push ]; then
+            tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')
+            if [ "$tip" != "$SHA" ]; then
+              found=false
+              echo "Not main's latest commit ($tip); production is unchanged." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
           echo "found=$found" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
         if: steps.build.outputs.found == 'true'
@@ -65,4 +84,5 @@ jobs:
           echo "Deployed \`$BRANCH\` ($SHA) to ${url:-Cloudflare Pages}" >> "$GITHUB_STEP_SUMMARY"
       - name: Nothing to deploy
         if: steps.build.outputs.found != 'true'
-        run: echo "CI didn't build the web app for this change; Pages is unchanged." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Nothing deployed: no current build for this run; Pages is unchanged." >> "$GITHUB_STEP_SUMMARY"

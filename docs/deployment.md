@@ -43,7 +43,7 @@ flowchart LR
 ## Deploying
 
 - **API:** Render deploys each commit to `main` once its GitHub checks (CI) pass (`autoDeployTrigger: checksPass` in `render.yaml`), so a commit that fails them never ships. Its `buildFilter` deploys only commits that change what the image is built from (`server/`, the two Python packages, the Rust core and `crates/glassbowl-py`, `Cargo.toml`, `Cargo.lock`, `.cargo/`, `pyproject.toml`, `uv.lock`, `.dockerignore`; tests and markdown aside), so a docs or web-only merge doesn't restart the API. A change to `render.yaml`, a manual deploy or a settings change always deploys. The image migrates, then serves.
-- **Web app:** GitHub Actions deploys CI's checked build to Cloudflare Pages once CI passes: `main` to production, pull requests as previews (which can't sign in: `*.pages.dev` is cross-site to the API). A change CI doesn't build the web app for leaves the site as it is. See [Deploying the web app](#deploying-the-web-app) below.
+- **Web app:** GitHub Actions deploys CI's checked build to Cloudflare Pages once CI passes: `main` to production, pull requests as previews (which can't sign in: `*.pages.dev` is cross-site to the API). Every push to `main` redeploys production, since CI builds everything on `main`; a pull request that doesn't touch the web app gets no preview. See [Deploying the web app](#deploying-the-web-app) below.
 - **Keep-alive Worker:** deployed by hand with Wrangler when `deploy/keepalive/` changes.
 
 ## Production setup, once
@@ -137,13 +137,13 @@ The web app deploys from GitHub Actions, after CI. CI's web job builds and check
 
 - **Only after CI passes:** a run that failed anything deploys nothing, so a commit with failing web tests never goes live.
 - **Production** is a push to `main`; a **preview** is a pull request from a branch of this repository (never a fork), on `<branch>.glassbowl-7at.pages.dev`. Previews can't sign in (`*.pages.dev` is cross-site to the API) but can read the public pages.
-- **Unchanged web app:** when CI skipped the web job, there's no artifact and nothing is deployed.
+- **What deploys:** every push to `main` (CI runs every job there), and a pull request only when it changes the web app (otherwise CI skips the web job and there's no build). A re-run of CI on an older `main` commit deploys nothing: production only ever takes `main`'s latest commit.
 - **Secrets:** `CLOUDFLARE_API_TOKEN` (an API token with Account → Cloudflare Pages: Edit) and `CLOUDFLARE_ACCOUNT_ID`, as GitHub Actions secrets.
-- **The deploy isn't a check on the commit,** so it never holds up Render's `checksPass`. Its result is in the Actions tab (Web deploy), with the URL in the job summary.
+- **Its result** is in the Actions tab (Web deploy), with the URL in the job summary; a failed upload fails the run. GitHub files a `workflow_run` run's check against `main`'s latest commit, so whether Render's `checksPass` waits for it is to be confirmed on the first deploy.
 
 **Cutover from Pages' Git builds** (once): add the two secrets, merge the change that adds `web-deploy.yml`, and check in Pages → Deployments that the Actions upload of that commit is production and serves as before ([Checks after deploying](#checks-after-deploying)). Only then turn off the Git integration's automatic deployments (Settings → Builds → Branch control: production off, previews none). Until then both deploy the same build, which does no harm.
 
-**Rollback:** Pages → Deployments → … → Rollback is instant. Re-running an earlier `main` run's Web deploy puts its artifact back (while it's kept), and a revert on `main` deploys after CI as usual.
+**Rollback:** Pages → Deployments → … → Rollback is instant. A revert on `main` deploys after CI as usual. Re-running an older run doesn't roll back: it deploys only `main`'s latest commit.
 
 ## Upgrade path
 
