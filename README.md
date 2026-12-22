@@ -46,4 +46,4 @@ just web                     # the web app on :5173
 
 ## License
 
-Two licences, by directory. The parts anyone needs to check a draw or build their own verifier are open source under the Apache License 2.0: `spec/`, `vectors/`, `packages/glassbowl-draw`, `packages/glassbowl-draw-ts`, `packages/glassbowl-verify`, `crates/glassbowl-core` and `crates/glassbowl-verify`. The service itself (`server/`, `web/`, `deploy/`) is public to read but not licensed for reuse. Neither covers the Glassbowl name or logo. Details in [`LICENSE`](LICENSE).
+Two licences, by directory. The parts anyone needs to check a draw or build their own verifier are open source under the Apache License 2.0: `spec/`, `vectors/`, `packages/glassbowl-draw`, `packages/glassbowl-draw-ts`, `packages/glassbowl-verify`, `crates/glassbowl-core`, `crates/glassbowl-wasm` and `crates/glassbowl-verify`. The service itself (`server/`, `web/`, `deploy/`) is public to read but not licensed for reuse. Neither covers the Glassbowl name or logo. Details in [`LICENSE`](LICENSE).

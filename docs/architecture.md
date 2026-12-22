@@ -1,6 +1,6 @@
 # Architecture
 
-A monorepo with one API, one web app, and a draw algorithm in a Rust core that the API and the command-line verifier run, with the Python reference and the TypeScript port kept identical to it by shared test vectors until the core replaces them (#66).
+A monorepo with one API, one web app, and a draw algorithm in a Rust core that the API, the audit page and the command-line verifier run, with the Python reference and the TypeScript port kept identical to it by shared test vectors until #109 retires them (#66).
 
 Related: [Overview](overview.md) · [Server](server.md) · [Web app](web.md) · [Packages](packages.md) · [Deployment](deployment.md)
 
@@ -27,7 +27,7 @@ flowchart LR
     Pres -- "poll public views" --> Routes
     Audit -- "poll public views, bundle" --> Routes
     Audit -- "beacons" --> drand[(drand relays)]
-    Audit --> TS[glassbowl-draw-ts]
+    Audit --> Wasm[glassbowl-wasm]
     Repos --> PG[(Postgres)]
     Resolver -- "beacons" --> drand
     Services --> Resend[Resend]
@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - **The API** owns all state. Postgres holds events, entry lists, rounds and the audit log; the in-process **resolver** reveals batches when their beacon is due.
-- **The draw engine** is a library, not a service: the API imports `glassbowl_draw`, the Rust core as a Python extension; the audit page uses the TypeScript one, the native `glassbowl-verify` the Rust core (its Python version the pure-Python engine it pins). All of them replay the same draw log to the same result.
+- **The draw engine** is a library, not a service: the API imports `glassbowl_draw`, the Rust core as a Python extension; the audit page the Rust core as WebAssembly, the native `glassbowl-verify` the Rust core (its Python version the pure-Python engine it pins). All of them replay the same draw log to the same result.
 - **The web app** is a static build. The console follows the API's event stream; the presenter and audit page read only the public, cacheable views, so they show exactly what's public.
 
 ## Repository layout
@@ -45,8 +45,9 @@ flowchart LR
 | Path | Holds |
 |---|---|
 | `packages/glassbowl-draw/` | The draw engine in Python (`glassbowl_draw`) |
-| `packages/glassbowl-draw-ts/` | Its TypeScript port, for the browser verifier |
+| `packages/glassbowl-draw-ts/` | Its TypeScript port, unused since #107, until #109 |
 | `packages/glassbowl-verify/` | `glassbowl-verify` in Python, until #109 |
+| `crates/glassbowl-wasm/` | The core's verifier as WebAssembly, for the audit page |
 | `crates/glassbowl-verify/` | `glassbowl-verify`, the command-line verifier, built from the Rust core |
 | `spec/` | The `glassbowl-draw/v1` specification, a contract for third-party verifiers |
 | `vectors/` | Shared JSON test vectors and their schemas; real and tampered audit bundles |
