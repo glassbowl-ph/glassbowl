@@ -68,10 +68,10 @@ cli-parity:
 check-cli-parity: cli-parity
     git diff --exit-code -- crates/glassbowl-verify/tests/python-cli.json
 
-# Regenerate vectors/ from the Python implementation (changing published vectors changes v1)
+# Regenerate vectors/, computed by the Rust core through glassbowl_draw (changing published vectors changes v1)
 vectors:
     uv run python packages/glassbowl-draw/scripts/generate_vectors.py
-    uv run python packages/glassbowl-verify/scripts/generate_bundle_cases.py
+    uv run python packages/glassbowl-draw/scripts/generate_bundle_cases.py
 
 # Fail if regenerating vectors/ changes anything (they are part of v1; CI runs this)
 check-vectors: vectors

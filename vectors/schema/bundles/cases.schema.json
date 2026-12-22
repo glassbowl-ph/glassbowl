@@ -19,7 +19,7 @@
           "description": { "type": "string" },
           "bundle": { "type": "string", "pattern": "^[a-z0-9-]+\\.json$" },
           "drand": {
-            "description": "How drand's relays answer: see packages/glassbowl-verify/scripts/generate_bundle_cases.py.",
+            "description": "How drand's relays answer: see packages/glassbowl-draw/scripts/generate_bundle_cases.py.",
             "enum": ["up", "down", "forged", "wrong-round", "first-only", "not-first", "truncated"]
           },
           "ok": { "type": "boolean" },
