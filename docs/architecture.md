@@ -1,6 +1,6 @@
 # Architecture
 
-A monorepo with one API, one web app, and a draw algorithm implemented in Python and TypeScript, kept identical by shared test vectors, with a Rust core on its way to replacing both (#66).
+A monorepo with one API, one web app, and a draw algorithm in a Rust core that the API and the command-line verifier run, with the Python reference and the TypeScript port kept identical to it by shared test vectors until the core replaces them (#66).
 
 Related: [Overview](overview.md) · [Server](server.md) · [Web app](web.md) · [Packages](packages.md) · [Deployment](deployment.md)
 
@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - **The API** owns all state. Postgres holds events, entry lists, rounds and the audit log; the in-process **resolver** reveals batches when their beacon is due.
-- **The draw engine** is a library, not a service: the API imports the Python one, the audit page the TypeScript one, the native `glassbowl-verify` the Rust core (its Python version the Python one). All of them replay the same draw log to the same result.
+- **The draw engine** is a library, not a service: the API imports `glassbowl_draw`, the Rust core as a Python extension; the audit page uses the TypeScript one, the native `glassbowl-verify` the Rust core (its Python version the pure-Python engine it pins). All of them replay the same draw log to the same result.
 - **The web app** is a static build. The console follows the API's event stream; the presenter and audit page read only the public, cacheable views, so they show exactly what's public.
 
 ## Repository layout
