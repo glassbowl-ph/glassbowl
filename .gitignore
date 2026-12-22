@@ -24,6 +24,9 @@ node_modules/
 
 # Rust
 target/
+# glassbowl_draw._engine as maturin builds it in place for uv's editable install
+packages/glassbowl-draw/src/glassbowl_draw/_engine.*.so
+packages/glassbowl-draw/src/glassbowl_draw/_engine.*.pyd
 
 # OS
 .DS_Store

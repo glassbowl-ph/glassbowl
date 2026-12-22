@@ -474,14 +474,10 @@ version = "0.0.1"
 source = { editable = "packages/glassbowl-draw" }
 dependencies = [
     { name = "py-arkworks-bls12381" },
-    { name = "rfc8785" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "py-arkworks-bls12381", specifier = ">=0.5" },
-    { name = "rfc8785", specifier = ">=0.1.4" },
-]
+requires-dist = [{ name = "py-arkworks-bls12381", specifier = ">=0.5" }]
 
 [[package]]
 name = "glassbowl-server"
@@ -550,6 +546,7 @@ dev = [
     { name = "mypy" },
     { name = "py-ecc" },
     { name = "pytest" },
+    { name = "rfc8785" },
     { name = "ruff" },
     { name = "types-jsonschema" },
     { name = "types-openpyxl" },
@@ -569,6 +566,7 @@ dev = [
     { name = "mypy", specifier = ">=2.4" },
     { name = "py-ecc", specifier = ">=8.0" },
     { name = "pytest", specifier = ">=9.2" },
+    { name = "rfc8785", specifier = ">=0.1.4" },
     { name = "ruff", specifier = ">=0.17" },
     { name = "types-jsonschema", specifier = ">=4.26.0.20261006" },
     { name = "types-openpyxl", specifier = ">=3.1.5.20261204" },
