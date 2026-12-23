@@ -132,6 +132,23 @@
   font-weight: 600;
 }
 
+/* One tone per person, by their place in the list (an event has at most 4 people), so people
+   whose addresses start alike ("qa-owner", "qa-operator") still look different. */
+.people__avatar--1 {
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+.people__avatar--2 {
+  background: var(--pending-tint);
+  color: var(--pending);
+}
+
+.people__avatar--3 {
+  background: var(--verified-tint);
+  color: var(--verified);
+}
+
 .people__who {
   display: grid;
   flex: 1 1 16rem;

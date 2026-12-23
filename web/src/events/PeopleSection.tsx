@@ -19,6 +19,9 @@ import { fieldError, messageOf } from '../lib/errorMessages'
 
 import { countLine, initials } from './people'
 
+/** Avatar tones (``people__avatar--0`` to ``--3`` in ``EventPage.css``), one per place in the list. */
+const AVATAR_TONES = 4
+
 /** How long a toast stays before it goes by itself. */
 const TOAST_MS = 6000
 
@@ -160,7 +163,7 @@ function inviteToast(member: Member): Toast {
       detail: 'Send again in a minute, or ask them to sign in at glassbowl.app with this address.',
     }
   }
-  return { title: `Invite sent to ${member.email}`, detail: 'They can sign in with the link in the email.' }
+  return { title: `Invite sent to ${member.email}`, detail: 'They sign in at glassbowl.app with this address.' }
 }
 
 
@@ -168,7 +171,7 @@ function inviteToast(member: Member): Toast {
 function roleLine(member: Member, you: boolean): string {
   if (member.role === 'owner') return you ? 'Owner (you)' : 'Owner'
   if (you) return 'Operator (you)'
-  if (member.invite_email_failed) return 'Operator · added, but we couldn’t email the sign-in link'
+  if (member.invite_email_failed) return 'Operator · added, but we couldn’t email the invite'
   if (!member.signed_in) return 'Operator · hasn’t signed in yet'
   return 'Operator'
 }
@@ -193,9 +196,9 @@ function PeopleList({
   return (
     <>
       <ul className="people" aria-label="People on this event">
-        {members.map((member) => (
+        {members.map((member, index) => (
           <li key={member.account_id} className="people__row">
-            <span className="people__avatar" aria-hidden="true">
+            <span className={`people__avatar people__avatar--${index % AVATAR_TONES}`} aria-hidden="true">
               {initials(member.email)}
             </span>
             <span className="people__who">
@@ -216,7 +219,9 @@ function PeopleList({
             </span>
             {owner && member.role === 'operator' && (
               <span className="people__actions">
-                {member.invite_email_failed && <SendAgain eventId={eventId} member={member} onResent={onResent} onFailed={onFailed} />}
+                {(member.invite_email_failed || !member.signed_in) && (
+                  <SendAgain eventId={eventId} member={member} onResent={onResent} onFailed={onFailed} />
+                )}
                 <Button variant="secondary" aria-label={`Remove ${member.email}`} onClick={() => onRemove(member)}>
                   Remove
                 </Button>
@@ -229,8 +234,9 @@ function PeopleList({
         <div className="people__empty">
           <p className="people-note__title">No operators yet</p>
           <p className="small muted">
-            Operators run the draw on the day: they draw batches and redraw no-shows. Only you can change the event or
-            void a draw.
+            Operators help run the event: they can add and edit rounds that haven’t started, upload and lock in the
+            list, draw, redraw no-shows and void. The event’s details, its people, the Event Pass, the logo and
+            deleting private data stay yours.
           </p>
         </div>
       )}
@@ -263,8 +269,14 @@ function SendAgain({
   }
 
   return (
-    <Button variant="secondary" aria-busy={busy || undefined} disabled={busy} onClick={send}>
-      {busy ? 'Sending…' : 'Send again'}
+    <Button
+      variant="secondary"
+      aria-busy={busy || undefined}
+      aria-label={`${member.invite_email_failed ? 'Send again' : 'Resend invite'} to ${member.email}`}
+      disabled={busy}
+      onClick={send}
+    >
+      {busy ? 'Sending…' : member.invite_email_failed ? 'Send again' : 'Resend invite'}
     </Button>
   )
 }
@@ -324,7 +336,8 @@ function InviteCard({
           Invite an operator
         </h2>
         <p className="small muted">
-          We email them a link to sign in. No password, and no account to set up. Up to {limit} operators per event.
+          We email them an invite. They sign in with that address: no password, and no account to set up. Up to{' '}
+          {limit} operators per event.
         </p>
       </div>
       <TextField
