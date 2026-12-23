@@ -61,7 +61,7 @@ An Event Pass event can replace the presenter window's "Powered by Glassbowl" ba
 
 - `PUT /events/{id}/logo` (owner, multipart `file`) takes a PNG or SVG of up to 256 KB and 4,096 pixels a side, and answers `{"url"}`. A Free event gets 402 `plan_limit_exceeded` with `limit: "logo"`. `DELETE /events/{id}/logo` removes it.
 - **SVGs are allowlisted, not cleaned:** only a fixed set of elements (shapes, text, gradients, clipping, masks and filters; no scripts, links, images, foreign content or animation), every reference pointing inside the file (`#id`, `url(#id)`), and no document type, processing instructions, encodings other than UTF-8, editor attributes, CSS escapes or at-rules. Anything else is refused with 422.
-- **Serving:** `GET /public/events/{id}/logo/{sha256}`, immutable and cached for a year (a new upload gets a new URL), with a `sandbox` Content-Security-Policy, `nosniff` and `Content-Disposition: attachment`. A replaced or removed logo answers 404 at the origin, though caches may keep old copies; the projector stops asking for it within a minute.
+- **Serving:** `GET /public/events/{id}/logo/{sha256}` (and `HEAD`, with the same headers), immutable and cached for a year (a new upload gets a new URL), with a `sandbox` Content-Security-Policy, `nosniff` and `Content-Disposition: attachment`. A replaced or removed logo answers 404 at the origin, though caches may keep old copies; the projector stops asking for it within a minute.
 
 ## Testing payments locally
 
