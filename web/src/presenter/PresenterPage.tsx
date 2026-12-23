@@ -126,7 +126,7 @@ function Presenter({ eventId }: { eventId: string }) {
   const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
   // The confirm card takes the bar's place at the foot of the stage, clear of the winners; as it
   // closes the bar comes back, so focus can return to it.
-  const bar = useControlBar(counting || asking !== null, false)
+  const bar = useControlBar(counting || asking !== null)
   const { poke: showBar } = bar
   const close = useCallback(() => {
     setAsking(null)
