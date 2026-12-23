@@ -5,6 +5,8 @@ import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { messageOf } from '../lib/errorMessages'
 
+import { retentionNote } from './retention'
+
 /** What happens to the list's private columns, or what happened to them; the owner can delete
  * them now, to honour an entrant's request to be erased, say. Not offered without a list. */
 export function PrivateColumns({ event, entries, onDeleted }: {
@@ -82,17 +84,4 @@ function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClos
       </div>
     </Dialog>
   )
-}
-
-/** What happens to the list's private columns, or what happened to them. */
-function retentionNote(event: EventSummary): string {
-  const day = (iso: string) =>
-    new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: event.time_zone ?? 'UTC' }).format(new Date(iso))
-  if (event.private_deleted_at) {
-    return `Names and other private columns were deleted on ${day(event.private_deleted_at)}. Entries show their IDs.`
-  }
-  if (!event.private_deletion_due) return 'Names and other private columns are kept until the event has a date.'
-  return `Names and other private columns are deleted on ${day(event.private_deletion_due)}, ${
-    event.retention_days === 1 ? '1 day' : `${event.retention_days} days`
-  } after the event. IDs, fingerprints and the record stay.`
 }

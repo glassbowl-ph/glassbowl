@@ -12,7 +12,7 @@ import { useSetup } from './context'
 import { setupPath } from './steps'
 import { LogoSection } from './LogoSection'
 import { StepPage } from './StepPage'
-import { browserZone, zoneOptions } from './timeZones'
+import { browserZone, todayIn, zoneOptions } from './timeZones'
 
 const DEFAULT_RETENTION_DAYS = 30
 const RETENTION_CHOICES = [7, 14, 30, 60, 90]
@@ -85,11 +85,17 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
   const [failure, setFailure] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
+  // A new date can't be in the past, in the event's time zone (the server's rule too). A date
+  // already saved stays as it is, so an event that has happened can still be edited.
+  const dateChanging = !event || date !== (event.date ?? '')
+  const today = todayIn(zone)
+  const pastDate = dateChanging && date !== '' && date < today
   const save = async () => {
     if (!name.trim()) {
       setNameMissing(true)
       return
     }
+    if (pastDate) return
     if (deletesNow(event, retention) && !confirmingDeletion) {
       setConfirmingDeletion(true) // shown below; Continue again confirms
       return
@@ -144,13 +150,14 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
             label="Date"
             type="date"
             value={date}
-            error={dateError}
+            min={dateChanging ? today : undefined}
+            error={pastDate ? 'The date can’t be in the past. Pick today or a later date.' : dateError}
             onChange={(change) => setDate(change.target.value)}
           />
           <SelectField
             label="Time zone"
             value={zone}
-            options={zoneOptions(zone)}
+            options={zoneOptions(zone, date)}
             error={zoneError}
             onChange={(change) => setZone(change.target.value)}
           />

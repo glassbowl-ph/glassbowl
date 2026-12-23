@@ -50,7 +50,9 @@ export function RoundsStep() {
   }
 
   const proceed = () => {
-    if (editing !== null) setFailure('Save or cancel the round you’re editing first.')
+    // The first round, still unsaved, has nothing to go back to, so no Cancel to point to.
+    if (editing === 'new' && !rounds?.length) setFailure('Save round 1 first.')
+    else if (editing !== null) setFailure('Save or cancel the round you’re editing first.')
     else if (!rounds?.length) setFailure('Add at least one round.')
     else navigate(setupPath(event.id, 'entries'))
   }
@@ -109,8 +111,8 @@ export function RoundsStep() {
             onCancel={() => setEditing(null)}
           />
         )}
-        {atLimit && editing === null && !paying(checkout) && (
-          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" />
+        {atLimit && editing === null && (
+          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" pending={paying(checkout)} />
         )}
         {rounds !== null && editing === null && !atLimit && (
           <div>

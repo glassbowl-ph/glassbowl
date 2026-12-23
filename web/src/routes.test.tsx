@@ -185,7 +185,7 @@ test('a start page with no events says so, with the way to make one', async () =
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': { status: 200, body: [] } })
   open('/events')
   await screen.findByText('No events yet')
-  expect(screen.getAllByRole('link', { name: 'New event' })).toHaveLength(2) // the header and the empty state
+  expect(screen.getAllByRole('link', { name: 'New event' })).toHaveLength(1) // the empty state's, not the header's too
 })
 
 test('a finished event says so and links to its record', async () => {
@@ -200,6 +200,7 @@ test('a finished event says so and links to its record', async () => {
   expect(card?.textContent).toContain('Finished · all checked')
   expect(card?.querySelector('a')?.textContent).toBe('View record')
   expect(card?.querySelector('a')?.getAttribute('href')).toBe(`/v/${spring.id}`)
+  expect(within(card!).getByRole('link', { name: 'Event page' }).getAttribute('href')).toBe(`/events/${spring.id}`)
 })
 
 test('an address that matches no page says so, without waking the API', async () => {

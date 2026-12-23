@@ -19,7 +19,7 @@ from glassbowl_server.errors import (
 from glassbowl_server.integrations import email_templates
 from glassbowl_server.integrations.email import EmailSender
 from glassbowl_server.models import Account, Plan, Role
-from glassbowl_server.rate_limits import Rate
+from glassbowl_server.rate_limits import Rate, RateLimits, email_key
 from glassbowl_server.repositories.accounts import AccountRepository
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.repositories.event_rows import lock_event
@@ -53,15 +53,19 @@ class LiveEvents:
 class EventService:
     """Everything here acts as ``account``; other tenants' events are simply not found."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913, PLR0917 - its collaborators, all injected
         self,
         session: AsyncSession,
         account: Account,
         email: EmailSender,
         app_url: str,
         clock: Clock,
+        limits: RateLimits | None = None,
     ) -> None:
         self.session = session
+        self.limits = limits
+        """The email limits a resent invite counts against; without them, only a failed invite
+        can be sent again."""
         self.clock = clock
         self.account = account
         self.email = email
@@ -184,14 +188,23 @@ class EventService:
         return await self._member(event_id, invitee.id)
 
     async def resend_invite(self, event_id: uuid.UUID, account_id: uuid.UUID) -> Member:
-        """Send an operator's invite email again, only after it failed: one resend per failure,
-        so the button can't be used to flood an inbox or spend the shared email quota."""
+        """Send an operator's invite email again: after it failed (one resend per failure), or
+        while they haven't signed in, the email lost, say. Resending a delivered invite counts
+        against the inbox's and everyone's sign-in email limits, as a sign-in link does, so the
+        button can't be used to flood an inbox or spend the shared email quota."""
         view = await self.authorize(event_id, Action.INVITE_OPERATORS)
         member = await self.events.member(event_id, account_id)
         if member is None or member.role is not Role.OPERATOR:
             raise NotFoundError("that account isn't an operator of this event")
         if not member.invite_email_failed:
-            raise ConflictError("that invite was sent; it can be sent again only if it fails")
+            if member.signed_in or self.limits is None:
+                raise ConflictError(
+                    "they've signed in already; they can sign in again with their address"
+                    if member.signed_in
+                    else "that invite was sent; it can be sent again only if it fails"
+                )
+            self.limits.sign_in_per_email.hit(email_key(member.email))
+            self.limits.sign_in_overall.hit("all")
         await self._send_invite(view, account_id, member.email)
         return await self._member(event_id, account_id)
 

@@ -184,7 +184,8 @@ class LimitSettings(BaseModel):
 
     sign_in_per_email: RateEnv = Rate(5, timedelta(minutes=15))
     """Sign-in links emailed to one inbox (``+tags`` ignored), so nobody can flood it. Over it,
-    the request is answered as usual but nothing more is sent: the recent links are there."""
+    the request is answered as usual but nothing more is sent: the recent links are there.
+    Resent operator invites count too (429 over it), as does ``sign_in_overall``."""
 
     sign_in_per_ip: RateEnv = Rate(30, timedelta(hours=1))
     """Sign-in links asked for from one IP address (an IPv6 /64), against bulk sign-ups."""

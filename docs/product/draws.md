@@ -6,7 +6,7 @@ Related: [Overview](overview.md) · [Verification](verification.md) · [Live upd
 
 ## Rounds
 
-The owner sets up each round (`POST /events/{id}/rounds`): prize, total winners, batch size, alternates (default: the batch size), `prior_winners` (`EXCLUDE` by default, or `INCLUDE`) and live view. Settings can change until the round's first batch is committed and stay fixed after that, even if that batch is voided. Round n+1 can't start until round n has all its winners.
+The owner sets up each round (`POST /events/{id}/rounds`): prize, total winners, batch size, alternates (default: the batch size), `prior_winners` (`EXCLUDE` by default, or `INCLUDE`) and live view. Winners and batch size are whole numbers from 1 to 20,000, alternates from 0, and a batch can't be bigger than the round; the round editor checks these before saving, and the API's 422 names the field with a sentence the form shows under it ("Per batch can't be more than the winners."). Round 1 has no earlier winners, so its editor doesn't offer `prior_winners`. Settings can change until the round's first batch is committed and stay fixed after that, even if that batch is voided. Round n+1 can't start until round n has all its winners.
 
 ## One batch, start to finish
 

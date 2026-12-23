@@ -9,6 +9,7 @@ import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
 import { autoIdRange } from './ids'
+import { planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 
@@ -89,14 +90,14 @@ export function EntriesStep() {
     >
       {loaded ? (
         <p className="callout">
-          {loaded === 1 ? 'One entry is' : `${loaded} entries are`} loaded already. A new file or paste
+          {loaded === 1 ? 'One entry is' : `${loaded.toLocaleString('en-US')} entries are`} loaded already. A new file or paste
           replaces {loaded === 1 ? 'it' : 'them'}; Continue keeps {loaded === 1 ? 'it' : 'them'}.
         </p>
       ) : null}
       <div className="setup__columns">
         <DropZone
           accept={ACCEPT}
-          note="CSV, Excel (.xlsx) or TXT · free up to 1,000 entries"
+          note={`CSV, Excel (.xlsx) or TXT · ${planName(event)}: up to ${event.limits.entries.toLocaleString('en-US')} entries`}
           disabled={busy}
           onFile={(file) => void chooseFile(file)}
         />

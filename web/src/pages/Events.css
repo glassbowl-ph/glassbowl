@@ -78,3 +78,7 @@
   border-radius: var(--radius-md);
   text-align: center;
 }
+
+.events__empty > a {
+  margin-top: var(--space-16);
+}
