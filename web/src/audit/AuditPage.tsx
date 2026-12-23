@@ -404,10 +404,18 @@ function Status({ row, now, round, check }: {
   if (row.status === 'VOIDED') return <Badge kind="void">Void · {short(voidWords(row.voidReason).text)}</Badge>
   if (row.status === 'COMMITTED') return <Badge kind="pending">{waitingWords(row, round.round, now)}</Badge>
   const redraws = row.replacements
+  // "Checked" only once this device has re-run the batch, redraws included (their reasons are
+  // in the notes below the table); until then it's just drawn.
+  if (stillChecked(row, check)) {
+    if (redraws.length === 0) return <Badge kind="verified">Checked</Badge>
+    return (
+      <Badge kind="verified">
+        Checked · {redraws.length} {redraws.length === 1 ? 'redraw' : 'redraws'}
+      </Badge>
+    )
+  }
   if (redraws.length > 1) return <Badge kind="redraw">{redraws.length} redraws · reasons below</Badge>
   if (redraws.length === 1) return <Badge kind="redraw">Redraw · {short(redraws[0].reason)}</Badge>
-  // "Checked" only once this device has re-run the batch; until then it's just drawn.
-  if (stillChecked(row, check)) return <Badge kind="verified">Checked</Badge>
   return <Badge kind="neutral">Drawn</Badge>
 }
 

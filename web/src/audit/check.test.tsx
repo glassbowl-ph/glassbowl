@@ -75,6 +75,9 @@ test('one click checks every batch, and each one is marked checked', async () =>
   expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the voided batch\./)).toBeDefined()
   expect(screen.getByText(/4 random numbers, all genuine and signed/)).toBeDefined()
   expect(within(round1()).getByText('Checked')).toBeDefined()
+  const round2 = screen.getByRole('region', { name: /Round 2/ })
+  expect(within(round2).getByText('Checked · 1 redraw')).toBeDefined() // checked, redraw and all
+  expect(within(round2).queryByText(/^Redraw ·/)).toBeNull()
   expect(screen.getByRole('button', { name: /Share this result/ })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: /Find your ID/ }))
   expect(document.activeElement).toBe(screen.getByLabelText('Find your ID'))
@@ -96,7 +99,7 @@ test('a published winner that doesn’t follow from the draw is shown side by si
   const round2 = screen.getByRole('region', { name: /Round 2/ })
   const rows = within(round2).getAllByRole('row').slice(1)
   expect(within(rows[2]!).getByText('Doesn’t match')).toBeDefined()
-  expect(within(rows[0]!).getByText(/Redraw/)).toBeDefined()
+  expect(within(rows[0]!).getByText('Checked · 1 redraw')).toBeDefined() // before the difference, so it matched
   expect(screen.getByText('Show technical details')).toBeDefined()
 })
 

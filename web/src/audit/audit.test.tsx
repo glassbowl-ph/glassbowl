@@ -242,6 +242,7 @@ test('find your ID: loads the list only when asked, and says whether it won', as
   expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false)
 
   const field = screen.getByLabelText('Find your ID')
+  expect(field.getAttribute('placeholder')).toBe('The ID on your ticket') // no example in another event's format
   const find = async (id: string) => {
     fireEvent.change(field, { target: { value: id } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Find' })))
