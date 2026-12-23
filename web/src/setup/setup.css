@@ -334,6 +334,13 @@
 }
 
 /* Free's live events before the lock (screen 3.6): info while slots are left, a warning for the last one. */
+/* The lock step's notices line up with its summary card. */
+.live-note,
+.summary ~ .upgrade,
+.upgrade:has(~ .summary) {
+  max-width: 720px;
+}
+
 .live-note__body {
   display: grid;
   gap: var(--space-8);
