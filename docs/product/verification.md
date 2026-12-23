@@ -99,6 +99,8 @@ The Rust core's verifier returns each finding as a code with the data needed to 
 
 The verifier needs no network. It checks in two steps: everything up to the batches, which lists the drand rounds to fetch, then the batches. In between, the host asks drand's relays for those rounds (in its own order, stopping when drand is out of reach) and passes each relay's raw answer in. The verifier believes an answer only if its signature verifies, so a relay can withhold a beacon but never forge one. A round no relay serves is checked against the bundle's signed copy instead, and the verdict says where each random number was confirmed: `drand`, `bundle`, `mixed` or `none`.
 
+Both Glassbowl verifiers fetch by the same rule, chosen for slow connections: up to 8 rounds at a time, the next starting as soon as one is done; each round asks one relay, taking the four in turn, and asks the next only if that one fails, answers with something that isn't drand's beacon, or hasn't answered within half a second. So a check makes about one request per round while drand is healthy, and a relay that's down or slow costs half a second, not the round. Once a round has failed on every relay, drand is taken to be out of reach: no new rounds are asked for, and the rest are checked against the bundle's signed copies.
+
 `vectors/bundles/cases.json` gives each failing case its code. The Rust core asserts it, and so does the audit page, which runs the core. The core reads JSON strictly: `NaN`, lone surrogates and very deep nesting make a file `NOT_A_BUNDLE`, and `glassbowl-verify` says it isn't a bundle (exit `1`).
 
 ## The algorithm contract
