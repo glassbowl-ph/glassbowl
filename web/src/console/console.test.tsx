@@ -629,26 +629,20 @@ test('the presenter row clears once the window opens, and the random number chec
   }
 })
 
-test('at the plan’s round limit, Add round says so up front and offers the Event Pass, not a form', async () => {
-  const free = { ...EVENT, plan: 'FREE', limits: { ...EVENT.limits, rounds: 1 } }
-  consoleApi(() => ROUND, { 'GET /events/e1': ok(free) })
-  open()
-  await screen.findByText('Free covers up to 1 rounds.')
-  await press('Add round')
-  const dialog = screen.getByRole('dialog', { name: 'Add a round' })
-  expect(within(dialog).getByRole('button', { name: /Buy Event Pass/ })).toBeDefined()
-  expect(within(dialog).queryByRole('button', { name: /Save/ })).toBeNull()
-})
-
-test('an operator at the round limit is told only the owner can buy the Event Pass', async () => {
-  const free = { ...EVENT, role: 'operator', plan: 'FREE', limits: { ...EVENT.limits, rounds: 1 } }
-  consoleApi(() => ROUND, { 'GET /events/e1': ok(free) })
-  open()
-  await screen.findByText('Free covers up to 1 rounds.')
-  await press('Add round')
-  const dialog = screen.getByRole('dialog', { name: 'Add a round' })
-  expect(within(dialog).getByText('Only the event’s owner can buy an Event Pass.')).toBeDefined()
-  expect(within(dialog).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+test('at the plan’s round limit, Add round explains, for owner and operator alike, and offers no form or checkout', async () => {
+  for (const role of ['owner', 'operator']) {
+    const free = { ...EVENT, role, plan: 'FREE', limits: { ...EVENT.limits, rounds: 1 } }
+    consoleApi(() => ROUND, { 'GET /events/e1': ok(free) })
+    open()
+    await screen.findByText('Free covers up to 1 rounds.')
+    await press('Add round')
+    const dialog = screen.getByRole('dialog', { name: 'Add a round' })
+    expect(
+      within(dialog).getByText('Free covers up to 1 rounds, and an event’s plan can’t change once its list is locked in.'),
+    ).toBeDefined()
+    expect(within(dialog).queryByRole('button', { name: /Buy|Save/ })).toBeNull()
+    cleanup()
+  }
 })
 
 test('a batch locked in elsewhere brings its round up, and a batch the projector has gone past says it was shown', async () => {

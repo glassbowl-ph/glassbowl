@@ -16,7 +16,6 @@ import { openPresenter } from '../presenter/channel'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
-import { UpgradeCallout } from '../setup/UpgradeCallout'
 
 import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
 import { counting, currentRound, latestBatch, progressOf } from './progress'
@@ -277,8 +276,17 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
       )}
       {dialog === 'add' && atRoundLimit && (
         <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
-          {/* The owner can buy the Event Pass here; an operator is told only the owner can. */}
-          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" />
+          {/* The console only runs locked events, and a locked event's plan can't change (the
+              server refuses), so there's nothing to buy here: it explains, for owner and operator. */}
+          <p>
+            {planName(event)} covers up to {event.limits.rounds} rounds, and an event’s plan can’t change once its list
+            is locked in.
+          </p>
+          <div className="dialog__actions">
+            <Button variant="ghost" onClick={() => setDialog(null)}>
+              Close
+            </Button>
+          </div>
         </Dialog>
       )}
       {dialog === 'add' && !atRoundLimit && (
