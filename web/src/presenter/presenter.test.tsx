@@ -604,7 +604,7 @@ test('before the list is locked in, the projector says so, links to Lock in, and
     'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 0 }),
   })
   open()
-  await screen.findByRole('heading', { name: 'The entry list isn’t locked in yet.' })
+  await screen.findByRole('heading', { name: 'The list isn’t locked in yet.' })
   expect(screen.getByRole('link', { name: 'Go to Lock in' }).getAttribute('href')).toBe(`${window.location.origin}/events/e1/setup/lock`)
   expect(screen.queryByText('Live')).toBeNull()
   expect(screen.queryByText('Starts in a moment')).toBeNull()

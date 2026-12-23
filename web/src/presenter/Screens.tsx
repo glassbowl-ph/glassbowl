@@ -121,7 +121,7 @@ export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
   return (
     <div className="present-unlocked">
       <p className="present-eyebrow">Not ready to draw</p>
-      <h1 className="present-headline">The entry list isn’t locked in yet.</h1>
+      <h1 className="present-headline">The list isn’t locked in yet.</h1>
       <p className="present-sub">
         Lock it in at the last step of setup, then the draw can start here.{' '}
         <a href={lockUrl} target="_blank" rel="noreferrer" className="present-unlocked__link">

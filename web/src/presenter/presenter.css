@@ -539,29 +539,38 @@
   background: var(--border-strong);
 }
 
+/* A sheet on the stage's bottom edge, as wide as its content, so it covers the proof strip
+ * whole (nothing peeks out half hidden) and the winners above stay in view. */
 .present-confirm {
   position: fixed;
-  bottom: calc(50% - 540 * var(--px) + 24 * var(--px));
+  bottom: calc(50% - 540 * var(--px));
   left: 50%;
   z-index: 5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: calc(12 * var(--px)) calc(48 * var(--px));
+  column-gap: calc(48 * var(--px));
   align-items: center;
   box-sizing: border-box;
-  width: calc(1440 * var(--px));
-  margin-left: calc(-720 * var(--px));
-  padding: calc(28 * var(--px)) calc(36 * var(--px));
+  width: calc(1728 * var(--px));
+  margin-left: calc(-864 * var(--px));
+  padding: calc(28 * var(--px)) calc(36 * var(--px)) calc(36 * var(--px));
   border: calc(2 * var(--px)) solid var(--muted);
-  border-radius: var(--radius-lg);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface-raised);
   box-shadow: var(--elevation-2);
   color: var(--text);
 }
 
-/* Everything reads down the left; Draw now and Not yet stand on the right. */
+/* Everything reads down the left; Draw now and Not yet stand on the right. The rows have no
+ * gap (the buttons span rows the card may not use, and empty rows would each add one), so
+ * the lines are spaced by their margins. */
 .present-confirm > * {
   grid-column: 1;
+}
+
+.present-confirm > * + *:not(.present-confirm__actions) {
+  margin-top: calc(12 * var(--px));
 }
 
 .present-confirm > .present-confirm__actions {
