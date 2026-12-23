@@ -22,7 +22,7 @@ test('the privacy notice names the operator, the roles, retention and rights, an
   const fetch = open('/privacy')
 
   await screen.findByRole('heading', { name: 'Privacy notice', level: 1 })
-  expect(screen.getByText('Last updated 19 December 2026')).toBeDefined()
+  expect(screen.getByText('Last updated 23 December 2026')).toBeDefined()
   expect(sections()).toEqual([
     'Who we are',
     'Who decides what happens to your data',

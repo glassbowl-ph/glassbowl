@@ -30,6 +30,7 @@ Through Polar's hosted checkout, one-time. **Polar is the reseller and the merch
 - **Checkout:** `POST /events/{id}/checkout` (owner only) answers `{"url"}`, Polar's payment page, for a free event whose list isn't frozen.
   - While the event's last checkout is still live, the same URL comes back, so a second tab or a reload doesn't lead to paying twice. Live means Polar hasn't marked it expired or failed, and it has more than 5 minutes left; a confirmed or succeeded one counts as live, so a payment going through isn't followed by a second. Once its order is recorded, though, it's spent: an event refunded back to Free gets a new checkout.
   - The checkout carries `event_id` and `plan: PASS` in its metadata, which Polar copies onto the order.
+  - It also carries the owner's email (`customer_email`), so Polar's page opens with it filled in; the buyer can change it. If Polar refuses the address (it turns away some, `example.com` among them), the checkout is created again without it.
   - Polar sends the organiser back to the setup step named in the optional body `{"step": "details" | "check" | "rounds" | "lock"}` (default `check`), with `?checkout=done`; the checkout page's back link adds `?checkout=cancelled`.
   - A list over the pass's 3,000 entries gets 402 `plan_limit_exceeded` with `lift: null` instead: the Event Pass is the largest plan for now.
   - Without `GB_POLAR_ACCESS_TOKEN` and `GB_POLAR_EVENT_PASS_PRODUCT` it answers 503 `payments_unavailable`.
