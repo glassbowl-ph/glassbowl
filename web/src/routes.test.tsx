@@ -265,6 +265,14 @@ test('an event the server fails to load shows its support reference', async () =
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
 })
 
+test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
+  const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+  open('/events/e9')
+  await screen.findByRole('heading', { name: 'Event unavailable' })
+  // Once per StrictMode run of the effect; never the rounds or the entries.
+  expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
+})
+
 const HINT = 'glassbowl-signed-in'
 
 test('the logo goes home from the signed-in pages', async () => {
