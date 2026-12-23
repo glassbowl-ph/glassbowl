@@ -58,7 +58,7 @@ If the venue loses its connection mid-batch, nothing is voided: the server fetch
 `POST /events/{id}/rounds/{n}/batches/{b}/redraws` (owner or operator, with `entry_id` and a mandatory `reason`). The winner is replaced by the batch's next unused alternate in the committed sequence; nobody picks it. The redrawn entry stays out of the pool for the rest of the round.
 
 - Only the latest batch can be redrawn: committing the next batch closes it (409 `round_closed`).
-- When the alternates run out (409 `alternates_exhausted`), voiding is the only way forward.
+- When the alternates run out (409 `alternates_exhausted`), voiding is the only way forward. The console shows how many the newest batch has left (from its commitment: `min(poolSize, batchSize + alternates)` positions, less the batch size and the redraws so far) and turns Redraw off at none.
 
 ## Downloading winners
 
