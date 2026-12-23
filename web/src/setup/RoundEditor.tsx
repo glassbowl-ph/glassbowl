@@ -8,6 +8,7 @@ import { TextField } from '../components/ui/TextField'
 import { fieldError, messageOf } from '../lib/errorMessages'
 
 import { REVEAL_OPTIONS } from './reveal'
+import { numberErrors } from './rounds'
 import './setup.css'
 
 
@@ -46,15 +47,16 @@ export function RoundEditor({
 }) {
   const [draft, setDraft] = useState(() => draftOf(initial))
   const [failure, setFailure] = useState<unknown>(null)
-  const [prizeMissing, setPrizeMissing] = useState(false)
+  // Set by the first Save: from then on each field says what's wrong as it's typed.
+  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((was) => ({ ...was, [key]: value }))
 
+  const problems = { prize: draft.prize.trim() ? undefined : 'Name the prize.', ...numberErrors(draft) }
+  const own: Partial<typeof problems> = tried ? problems : {}
   const save = async () => {
-    if (!draft.prize.trim()) {
-      setPrizeMissing(true)
-      return
-    }
+    setTried(true)
+    if (Object.values(problems).some(Boolean)) return
     const fields: RoundFields = {
       ...draft,
       prize: draft.prize.trim(),
@@ -73,10 +75,10 @@ export function RoundEditor({
   }
 
   const errors = {
-    prize: prizeMissing && !draft.prize.trim() ? 'Name the prize.' : fieldError(failure, 'prize'),
-    winners: fieldError(failure, 'winners'),
-    batch_size: fieldError(failure, 'batch_size'),
-    alternates: fieldError(failure, 'alternates'),
+    prize: own.prize ?? fieldError(failure, 'prize'),
+    winners: own.winners ?? fieldError(failure, 'winners'),
+    batch_size: own.batch_size ?? fieldError(failure, 'batch_size'),
+    alternates: own.alternates ?? fieldError(failure, 'alternates'),
   }
   const general = failure && !Object.values(errors).some(Boolean) ? messageOf(failure) : null
   const number_ = (key: 'winners' | 'batch_size' | 'alternates') => ({
@@ -113,13 +115,15 @@ export function RoundEditor({
         <TextField label="Winners" {...number_('winners')} />
         <TextField label="Per batch" {...number_('batch_size')} />
         <TextField
-          label="Alternates"
+          label="Alternates per batch"
           placeholder={draft.batch_size}
-          helper="Next in line if a winner isn’t there."
+          helper="Next in line if a winner isn’t there. Leave empty for as many as per batch."
           {...number_('alternates')}
         />
       </div>
       <div className="round-editor__choices">
+        {/* Round 1 has no earlier winners to leave out. */}
+        {number > 1 && (
         <div className="choice">
           <span className="choice__label">Earlier winners</span>
           <Toggle
@@ -130,6 +134,7 @@ export function RoundEditor({
           </Toggle>
           <p className="field__helper">On by default. Turn off if one person may win twice.</p>
         </div>
+        )}
         <div className="choice">
           <span className="choice__label">Reveal on the projector</span>
           <SegmentedControl<RevealMode>

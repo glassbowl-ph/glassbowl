@@ -327,25 +327,25 @@
   background: var(--primary);
 }
 
-/* The thank-you screen */
-.present-done {
-  display: grid;
-  gap: calc(20 * var(--u));
-  padding-top: calc(40 * var(--u));
-}
-
-.present-done__line,
-.present-done__check {
-  margin: 0;
+/* The thank-you screen: laid out as between draws (.present-between), with the QR code. */
+.present-done__line {
+  margin: calc(32 * var(--u)) 0 0;
   color: var(--muted);
   font-size: calc(40 * var(--u));
   font-weight: 500;
   line-height: 1.3;
 }
 
-.present-done__check {
-  margin-top: calc(8 * var(--u));
+/* Before the list is locked in */
+.present-unlocked {
+  display: grid;
+  gap: calc(32 * var(--u));
+  padding-top: calc(32 * var(--u));
+}
+
+.present-unlocked__link {
   color: var(--primary);
+  font-weight: 600;
 }
 
 /* The reveal (the prototype's beats): each winner's gold ball lifts out of the pool, then its
@@ -397,7 +397,7 @@
   }
 
   .present-between,
-  .present-done {
+  .present-unlocked {
     animation: present-enter 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
@@ -453,7 +453,9 @@
 }
 
 /* The control bar (on mouse move) and the confirm card, in stage pixels from the window's centre:
-   the bar's top at 860, the card's bottom at 236 above the stage's foot. */
+   the bar's top at 860; the card, which replaces the bar while it's open, along the stage's foot,
+   over the pool and the proof strip, so the winners above stay in view. Both are opaque, with an
+   edge in --muted that stands out from the stage and the pool's rings (WCAG 1.4.11). */
 .present-bar {
   position: fixed;
   top: calc(50% + 320 * var(--px));
@@ -463,7 +465,7 @@
   align-items: center;
   gap: calc(8 * var(--px));
   padding: calc(8 * var(--px));
-  border: 1px solid var(--border-strong);
+  border: calc(2 * var(--px)) solid var(--muted);
   border-radius: var(--radius-full);
   background: var(--surface-raised);
   box-shadow: var(--elevation-2);
@@ -537,23 +539,43 @@
   background: var(--border-strong);
 }
 
+/* A sheet on the stage's bottom edge, as wide as its content, so it covers the proof strip
+ * whole (nothing peeks out half hidden) and the winners above stay in view. */
 .present-confirm {
   position: fixed;
-  bottom: calc(50% - 540 * var(--px) + 236 * var(--px));
+  bottom: calc(50% - 540 * var(--px));
   left: 50%;
   z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: calc(18 * var(--px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: calc(48 * var(--px));
+  align-items: center;
   box-sizing: border-box;
-  width: calc(760 * var(--px));
-  margin-left: calc(-380 * var(--px));
-  padding: calc(32 * var(--px)) calc(36 * var(--px));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  width: calc(1728 * var(--px));
+  margin-left: calc(-864 * var(--px));
+  padding: calc(28 * var(--px)) calc(36 * var(--px)) calc(36 * var(--px));
+  border: calc(2 * var(--px)) solid var(--muted);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface-raised);
   box-shadow: var(--elevation-2);
   color: var(--text);
+}
+
+/* Everything reads down the left; Draw now and Not yet stand on the right. The rows have no
+ * gap (the buttons span rows the card may not use, and empty rows would each add one), so
+ * the lines are spaced by their margins. */
+.present-confirm > * {
+  grid-column: 1;
+}
+
+.present-confirm > * + *:not(.present-confirm__actions) {
+  margin-top: calc(12 * var(--px));
+}
+
+.present-confirm > .present-confirm__actions {
+  grid-row: 1 / span 8;
+  grid-column: 2;
 }
 
 .present-confirm__title {
@@ -596,7 +618,6 @@
 .present-confirm__actions {
   display: flex;
   gap: calc(12 * var(--px));
-  margin-top: calc(8 * var(--px));
 }
 
 @media (prefers-reduced-motion: reduce) {

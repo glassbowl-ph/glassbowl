@@ -238,9 +238,35 @@ def test_send_again_resends_an_invite_and_clears_the_failure(
     assert again.status_code == 200
     assert again.json()["invite_email_failed"] is False
     assert "Spring fair" in outbox.last_to("cy@example.com").body
-    # Sent now, so it can't be sent again: one resend per failure, never a flood.
+    # Still not signed in, so it can go again (the email got lost), within the inbox's limit.
+    sent = len(outbox.messages)
     twice = ada.post(f"/events/{event_id}/operators/{cy['account_id']}/invite")
-    assert twice.status_code == 409
+    assert twice.status_code == 200 and len(outbox.messages) == sent + 1
+
+
+@pytest.mark.db
+def test_a_delivered_invite_is_resent_within_the_inbox_limit_and_not_after_sign_in(
+    sign_in: SignIn, outbox: Outbox, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = paid_event(ada, database_url)
+    cy = ada.post(f"/events/{event_id}/operators", json={"email": "cy@example.com"}).json()
+    url = f"/events/{event_id}/operators/{cy['account_id']}/invite"
+    # Counted as sign-in emails to that inbox (5 in 15 minutes by default), never a flood.
+    answers = [ada.post(url).status_code for _ in range(6)]
+    assert answers == [200] * 5 + [429]
+    assert sum(1 for m in outbox.messages if m.to == "cy@example.com") == 6  # the invite + 5
+    # Resends have their own share of the inbox's limit: Cy still gets a sign-in code (asked of
+    # the same app, whose limits the resends used).
+    sent = len(outbox.messages)
+    assert ada.post("/auth/sign-in", json={"email": "cy@example.com"}).status_code == 202
+    assert len(outbox.messages) == sent + 1
+    assert outbox.sign_in_token("cy@example.com")
+
+    dee = ada.post(f"/events/{event_id}/operators", json={"email": "dee@example.com"}).json()
+    sign_in("dee@example.com")
+    signed_in = ada.post(f"/events/{event_id}/operators/{dee['account_id']}/invite")
+    assert signed_in.status_code == 409
 
 
 @pytest.mark.db

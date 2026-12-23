@@ -13,7 +13,7 @@ from fakes import FakeBeacons, FakeClock, Outbox, SignIn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from paid import event_with, set_plan
-from sqlalchemy import CheckConstraint, Table, text
+from sqlalchemy import CheckConstraint, Table, text, update
 from sqlalchemy.exc import DBAPIError
 
 from glassbowl_draw.raffle import Entry, replay_json
@@ -169,6 +169,18 @@ def test_the_database_holds_custom_limits_to_the_import_limit() -> None:
 db = pytest.mark.db
 
 
+def _set_date(url: str, event_id: str, day: date) -> None:
+    async def change() -> None:
+        engine = create_engine(url)
+        async with create_sessionmaker(engine)() as session:
+            stored = update(Event).where(Event.id == uuid.UUID(event_id))
+            await session.execute(stored.values(date=day))
+            await session.commit()
+        await engine.dispose()
+
+    asyncio.run(change())
+
+
 def _freeze(client: TestClient, event_id: str) -> int:
     return client.post(f"/events/{event_id}/entries/freeze").status_code
 
@@ -274,8 +286,8 @@ def test_two_free_events_at_a_time(sign_in: SignIn, clock: FakeClock, database_u
     paid = event_with(ada, 10, "Winter gala")
     set_plan(database_url, paid, Plan.PASS)
     assert _freeze(ada, paid) == 200
-    # Moving the first event's date into the past doesn't end it early...
-    ada.patch(f"/events/{first}", json={"date": "2000-01-01"})
+    # Its date passing (stored directly: a new date can't be in the past) doesn't end it early...
+    _set_date(database_url, first, date(2000, 1, 1))
     assert _freeze(ada, third) == 402
     # ...but once it's over (its day, and the day after it went live), the next can go live.
     clock.advance(timedelta(hours=37, minutes=59))

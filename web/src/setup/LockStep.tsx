@@ -15,6 +15,7 @@ import { LiveEventsNote } from './LiveEventsNote'
 import { FREE_LIVE_EVENTS, planSummary } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
+import { todayIn } from './timeZones'
 import { CheckoutNote, type Limit, UpgradeCallout } from './UpgradeCallout'
 import { paying, useCheckoutReturn } from './useCheckoutReturn'
 
@@ -100,7 +101,7 @@ export function LockStep() {
       step="lock"
       eventId={event.id}
       title="Lock in the list"
-      intro="Before the first draw, the list is locked in. After that nobody, including you and us, can add, remove or reorder an entry."
+      intro="Before the first draw, the list is locked in. Once locked in, the list can’t change: no entry can be added, removed or reordered."
       error={failed ? 'The list didn’t load. Reload the page to try again.' : (missing ?? failure)}
       busy={busy}
       continueLabel="Lock in the list"
@@ -111,20 +112,24 @@ export function LockStep() {
       onContinue={() => void lock()}
     >
       <CheckoutNote status={checkout} />
-      {limit && limit.kind !== 'free_events' && !paying(checkout) && (
-        <UpgradeCallout event={event} limit={limit} step="lock" />
+      {limit && limit.kind !== 'free_events' && (
+        <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}
       <dl className="summary">
         <div className="summary__row">
           <dt>Event</dt>
-          <dd>{event.date ? `${event.name} · ${formatShortDay(event.date)}` : event.name}</dd>
+          <dd>
+            {event.date
+              ? `${event.name} · ${formatShortDay(event.date)}${event.date < todayIn(event.time_zone) ? ' (passed)' : ''}`
+              : event.name}
+          </dd>
         </div>
         <div className="summary__row">
           <dt>Entries</dt>
           <dd>
             {summary
               ? [
-                  summary.total,
+                  summary.total.toLocaleString('en-US'),
                   summary.first && summary.last && `IDs ${idRange(summary.first, summary.last)}`,
                   'no duplicates',
                 ]
@@ -153,8 +158,8 @@ export function LockStep() {
         </div>
       </dl>
       {liveLimit
-        ? !paying(checkout) && <UpgradeCallout event={event} limit={liveLimit} step="lock" />
-        : live && <LiveEventsNote live={live} timeZone={event.time_zone} />}
+        ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
+        : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}
       <div className="lock-points">
         <p className="label muted">When you lock in</p>
         <ul>

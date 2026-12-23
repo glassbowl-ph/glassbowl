@@ -608,12 +608,24 @@
 }
 
 .proof-strip__link {
-  overflow: hidden;
+  display: grid;
+  min-width: 0;
   color: var(--primary);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: right;
   text-decoration: none;
-  text-overflow: ellipsis;
+}
+
+.proof-strip__label {
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: 500;
+}
+
+.proof-strip__url {
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
 }
 
 .result-card__row {

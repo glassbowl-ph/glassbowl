@@ -93,6 +93,14 @@ function onIndex(state: ShowState, batches: IndexBatch[]): ShowState {
   return { current, queue, step: 0, known, results }
 }
 
+/** Revealed batches the show has gone past: neither on screen nor waiting their turn. */
+export function pastOf(state: ShowState): BatchKey[] {
+  const known = state.known ?? {}
+  return (Object.keys(known) as BatchKey[]).filter(
+    (key) => known[key] === 'REVEALED' && key !== state.current && !state.queue.includes(key),
+  )
+}
+
 /** How many screens a revealed batch of ``winners`` takes in ``mode``. */
 export function screensOf(winners: number, mode: RevealMode): number {
   if (winners === 0) return 1

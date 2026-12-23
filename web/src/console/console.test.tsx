@@ -67,6 +67,7 @@ const EVENT = {
   frozen_at: '2027-04-01T10:00:00Z',
   pool_root: 'ab'.repeat(32),
   plan: 'PASS',
+  entry_count: 409,
   limits: { entries: 3000, rounds: null, operators: true, logo: true },
 }
 const ROUND: RoundState = {
@@ -157,7 +158,13 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   expect(localStorage.getItem('glassbowl-projector-theme-e1')).toBe('light')
   localStorage.clear()
 
+  // Like the presenter's bar, the console asks before it locks anything in.
   await press('Lock in and draw batch 1')
+  const confirm = screen.getByRole('dialog', { name: 'Start round 1 · Door prizes?' })
+  expect(within(confirm).getByText('3 winners, shown together')).toBeDefined()
+  expect(within(confirm).getByText('From all 409 entries')).toBeDefined()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Draw now' })))
   expect(calls.some((c) => c.method === 'POST' && c.path === '/events/e1/rounds/1/batches')).toBe(true)
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
   expect(screen.getByText(/The random number arrives in about \d+ seconds/)).toBeDefined()
@@ -454,7 +461,7 @@ test('while the projector is partway through a batch, Next there moves it on', a
   const presenter = new BroadcastChannel(channelName('e1'))
   const heard: PresenterMessage[] = []
   const status = (shown: number) =>
-    ({ type: 'status', online: true, showing: { round: 1, batch: 1, shown, total: 3 }, more: shown < 3 }) satisfies PresenterMessage
+    ({ type: 'status', online: true, showing: { round: 1, batch: 1, shown, total: 3 }, more: shown < 3, past: [] }) satisfies PresenterMessage
   presenter.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
     heard.push(data)
     if (data.type === 'ping') presenter.postMessage(status(1))
@@ -522,6 +529,7 @@ test('a draw another screen beat shows that batch, not an error', async () => {
   open()
   await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
   await press('Lock in and draw batch 2')
+  await press('Draw now')
   await screen.findByRole('button', { name: 'Drawing batch 2…' })
   expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ batch: 2 })
   expect(screen.queryByRole('alert')).toBeNull()
@@ -534,4 +542,149 @@ test('a round says how many entries can win, and a drawn winner shows name then 
   const result = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
   const first = within(result).getAllByRole('listitem')[0]
   expect(first.textContent).toBe('Booth 12GB-0088')
+})
+
+test('“Not yet” closes the confirm without drawing', async () => {
+  const calls = consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }))
+  open()
+  await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
+  await press('Lock in and draw batch 2')
+  const confirm = screen.getByRole('dialog', { name: 'Draw batch 2 of round 1?' })
+  expect(within(confirm).getByText('From 406 entries: this round’s 3 winners are left out')).toBeDefined()
+  await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Not yet' })))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+})
+
+test('a batch voided and locked in again: both rows stay, the second says so, and the void’s number wasn’t used', async () => {
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  try {
+    const voided = batch({ status: 'VOIDED', void_reason: 'Wrong table', commitment_hash: 'aa'.repeat(32) })
+    const again = { ...REVEALED, beacon_round: 12483300 }
+    consoleApi(() => ({ ...ROUND, drawn: 3, batches: [voided, again] }))
+    open()
+    await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+    const rows = within(screen.getByRole('region', { name: 'Batches' })).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows[0].textContent).toContain('12,483,281 · not used')
+    expect(rows[1].textContent).toMatch(/^Batch 1 · locked in again/)
+    expect(rows[1].textContent).toContain('12,483,300')
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+  } finally {
+    errors.mockRestore()
+  }
+})
+
+test('a redraw of a redraw shows the whole chain in the batch table', async () => {
+  const lou = { id: 'GB-0402', label: 'Lou' }
+  const max = { id: 'GB-0777', label: 'Max' }
+  const twice = {
+    ...REVEALED,
+    winners: [WINNERS[0], max, WINNERS[2]],
+    replacements: [
+      { entry: WINNERS[1], replaced_by: lou, reason: 'Not here' },
+      { entry: lou, replaced_by: max, reason: 'Left early' },
+    ],
+  }
+  consoleApi(() => ({ ...ROUND, drawn: 3, batches: [twice] }))
+  open()
+  await screen.findByText('GB-0088 · GB-0777 (for GB-0251 → GB-0402) · GB-0399')
+  expect(screen.getByText('2 redraws')).toBeDefined()
+})
+
+test('the result says how many alternates are left, and with none, Redraw is off and says why', async () => {
+  const commitment = { poolSize: 409, batchSize: 3, alternates: 1 }
+  let state: RoundState = { ...ROUND, winners: 6, drawn: 3, batches: [{ ...REVEALED, commitment }] }
+  consoleApi(() => state)
+  open()
+  await screen.findByText('1 alternate left for redraws')
+  expect(screen.getByRole('button', { name: 'Redraw a no-show' })).toHaveProperty('disabled', false)
+
+  state = {
+    ...state,
+    batches: [{ ...REVEALED, commitment, replacements: [{ entry: WINNERS[1], replaced_by: { id: 'GB-0402', label: 'Lou' }, reason: 'Not here' }] }],
+  }
+  await streamOpened()
+  await act(async () => stream().send(8, 'draw.redraw', { event: { type: 'redraw', round: 1, batch: 1 } }))
+  await screen.findByText('No alternates left')
+  const redraw = screen.getByRole('button', { name: 'Redraw a no-show' })
+  expect(redraw).toHaveProperty('disabled', true)
+  expect(screen.getByText(/Batch 1 has no alternates left, so no one can be redrawn. Void it to draw it again./)).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Void batch 1' })).toBeDefined()
+})
+
+test('the presenter row clears once the window opens, and the random number check gives a time, not “seconds ago”', async () => {
+  consoleApi(() => ROUND)
+  open()
+  await screen.findByText('The presenter window isn’t open yet', undefined, { timeout: 3000 })
+  expect(screen.getByText(/^The public random number service answered at \d\d:\d\d:\d\d\.$/)).toBeDefined()
+  const presenter = new BroadcastChannel(channelName('e1'))
+  try {
+    presenter.postMessage({ type: 'status', online: true, showing: null, more: false, past: [] } satisfies PresenterMessage)
+    await screen.findByText('The presenter window is open')
+    presenter.postMessage({ type: 'closed' } satisfies PresenterMessage)
+    await screen.findByText('The presenter window isn’t open yet')
+  } finally {
+    presenter.close()
+  }
+})
+
+test('at the plan’s round limit, Add round explains, for owner and operator alike, and offers no form or checkout', async () => {
+  for (const role of ['owner', 'operator']) {
+    const free = { ...EVENT, role, plan: 'FREE', limits: { ...EVENT.limits, rounds: 1 } }
+    consoleApi(() => ROUND, { 'GET /events/e1': ok(free) })
+    open()
+    await screen.findByText('Free covers up to 1 rounds.')
+    await press('Add round')
+    const dialog = screen.getByRole('dialog', { name: 'Add a round' })
+    expect(
+      within(dialog).getByText('Free covers up to 1 rounds, and an event’s plan can’t change once its list is locked in.'),
+    ).toBeDefined()
+    expect(within(dialog).queryByRole('button', { name: /Buy|Save/ })).toBeNull()
+    cleanup()
+  }
+})
+
+test('a batch locked in elsewhere brings its round up, and a batch the projector has gone past says it was shown', async () => {
+  const round2: RoundState = { ...ROUND, number: 2, prize: 'Grand prize', winners: 1, batch_size: 1 }
+  let second = round2
+  consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }), {
+    'GET /events/e1/rounds': () => ok([{ ...ROUND, drawn: 3, batches: [REVEALED] }, second]),
+    'GET /events/e1/rounds/2': () => ok(second),
+  })
+  const presenter = new BroadcastChannel(channelName('e1'))
+  presenter.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
+    if (data.type === 'ping') presenter.postMessage({ type: 'status', online: true, showing: null, more: false, past: ['1/1'] } satisfies PresenterMessage)
+  }
+  try {
+    open()
+    // Round 2 is next, so it's up; the operator looks back at round 1.
+    await screen.findByRole('heading', { name: 'Round 2 · Grand prize', level: 1 })
+    await press(/^Round 1 · Door prizes/)
+    await screen.findByText('Shown on the projector.')
+    expect(screen.getByRole('button', { name: 'Finish round 1' })).toBeDefined()
+
+    // The presenter's bar starts round 2: the console follows.
+    second = { ...round2, batches: [batch({ round: 2, batch: 1, batch_size: 1 })] }
+    await streamOpened()
+    await act(async () => stream().send(8, 'draw.commit', { event: { type: 'commit', round: 2, batch: 1 } }))
+    await screen.findByRole('heading', { name: 'Round 2 · Grand prize', level: 1 })
+    await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  } finally {
+    presenter.close()
+  }
+})
+
+test('with live view off, the console says the projector holds the winners until the round is complete', async () => {
+  consoleApi(() => ({ ...ROUND, live_view: false, winners: 6, drawn: 3, batches: [REVEALED] }))
+  const presenter = new BroadcastChannel(channelName('e1'))
+  presenter.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
+    if (data.type === 'ping') presenter.postMessage({ type: 'status', online: true, showing: null, more: false, past: [] } satisfies PresenterMessage)
+  }
+  try {
+    open()
+    await screen.findByText('Live view is off for this round: the projector holds the winners until round 1 is complete.')
+  } finally {
+    presenter.close()
+  }
 })

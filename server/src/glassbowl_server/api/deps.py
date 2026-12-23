@@ -68,14 +68,15 @@ async def get_current_account(auth: AuthServiceDep, session_token: SessionCookie
 CurrentAccount = Annotated[Account, Depends(get_current_account)]
 
 
-def get_event_service(
+def get_event_service(  # noqa: PLR0913, PLR0917 - FastAPI binds the dependencies
     session: SessionDep,
     account: CurrentAccount,
     email: EmailDep,
     settings: SettingsDep,
     clock: ClockDep,
+    limits: RateLimitsDep,
 ) -> EventService:
-    return EventService(session, account, email, settings.app.url, clock)
+    return EventService(session, account, email, settings.app.url, clock, limits)
 
 
 EventServiceDep = Annotated[EventService, Depends(get_event_service)]

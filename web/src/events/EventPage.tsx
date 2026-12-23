@@ -1,16 +1,25 @@
 import { useCallback, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 
-import { entriesExportUrl, type EventSummary, getEvent, listEntries, listRounds, type Round } from '../api'
+import {
+  entriesExportUrl,
+  type EventSummary,
+  getEvent,
+  getRoundState,
+  listEntries,
+  listRounds,
+  type Round,
+} from '../api'
 import { DownloadIcon } from '../components/icons'
 import { EventLoadFailed, PageLoading } from '../components/PageStatus'
 import { Badge } from '../components/ui/Badge'
+import { StatCard } from '../components/ui/controls'
 import { buttonClass } from '../components/ui/buttonClass'
 import { FingerprintChip } from '../components/ui/FingerprintChip'
 import { useCrumb } from '../layouts/crumb'
 import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
-import { consolePath } from '../paths'
+import { auditPath, consolePath } from '../paths'
 import { PlanBadge } from '../setup/PlanBadge'
 import { roundSummary } from '../setup/rounds'
 import { setupPath } from '../setup/steps'
@@ -48,11 +57,9 @@ export function EventPage() {
   const [version, setVersion] = useState(0)
   const load = useCallback(async (): Promise<Loaded> => {
     void version
-    const [event, rounds, page] = await Promise.all([
-      getEvent(eventId),
-      listRounds(eventId),
-      listEntries(eventId, { limit: 1 }),
-    ])
+    // The event first, so an event that can't be opened is one 404, not three.
+    const event = await getEvent(eventId)
+    const [rounds, page] = await Promise.all([listRounds(eventId), listEntries(eventId, { limit: 1 })])
     return { event, rounds, entries: page.total }
   }, [eventId, version])
   const { value: loaded, failed, error } = useLoaded(load)
@@ -97,7 +104,7 @@ export function EventPage() {
         ))}
       </nav>
 
-      {tab === 'overview' && <Overview event={event} />}
+      {tab === 'overview' && <Overview event={event} rounds={rounds} entries={entries} />}
       {tab === 'entries' && (
         <section className="event-page__section" aria-labelledby="entries-heading">
           <h2 id="entries-heading" className="heading-3">
@@ -123,9 +130,15 @@ export function EventPage() {
   )
 }
 
-/** Where the event stands, and the way to its console. */
-function Overview({ event }: { event: EventSummary }) {
+/** Where the event stands: the list, how far the draw has got, the console and the public record. */
+function Overview({ event, rounds, entries }: { event: EventSummary; rounds: Round[]; entries: number }) {
   const frozen = event.frozen_at !== null
+  const load = useCallback(
+    () => Promise.all(rounds.map((round) => getRoundState(event.id, round.number))),
+    [event.id, rounds],
+  )
+  const { value: states, failed } = useLoaded(load)
+  const drawn = states?.filter((state) => state.drawn >= state.winners).length
   return (
     <section className="event-page__section" aria-label="Overview">
       <div className="event-page__status">
@@ -138,10 +151,21 @@ function Overview({ event }: { event: EventSummary }) {
         )}
         {event.pool_root && <FingerprintChip value={event.pool_root} label="list fingerprint" />}
       </div>
+      <div className="setup__stats">
+        <StatCard label="Entries" value={entries.toLocaleString('en-US')} />
+        <StatCard
+          label="Rounds drawn"
+          value={drawn === undefined ? (failed ? '–' : '…') : `${drawn} of ${rounds.length}`}
+          note={failed ? 'Didn’t load. Reload the page to try again.' : drawn === rounds.length && rounds.length > 0 ? 'All drawn' : undefined}
+        />
+      </div>
       {frozen ? (
-        <div>
+        <div className="event-page__actions">
           <Link to={consolePath(event.id)} className={buttonClass()}>
             Open console
+          </Link>
+          <Link to={auditPath(event.id)} className={buttonClass('secondary')}>
+            View the public record
           </Link>
         </div>
       ) : (

@@ -86,7 +86,7 @@ export function AppLayout() {
                   Your events
                 </Link>
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="small"
                   onClick={() => {
                     setSignOutFailed(false)

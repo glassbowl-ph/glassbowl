@@ -5,12 +5,11 @@ import { type FocusEvent, useCallback, useEffect, useRef, useState } from 'react
 /** How long the bar stays after the mouse stops. */
 const BAR_MS = 3000
 
-/** Whether the bar is up: for ``BAR_MS`` after the mouse moves, while focus is inside it, and
- * while ``pinned`` (the confirm card is open). Never while ``hidden`` (a countdown). Tab brings
+/** Whether the bar is up: for ``BAR_MS`` after the mouse moves, and while focus is inside it.
+ * Never while ``hidden`` (a countdown, or the confirm card in its place). Tab brings
  * it up for keyboard users and moves focus to its first control. */
 export function useControlBar(
   hidden: boolean,
-  pinned: boolean,
 ): { visible: boolean; poke: () => void; onFocus: () => void; onBlur: (event: FocusEvent) => void } {
   const [shown, setShown] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -20,7 +19,7 @@ export function useControlBar(
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setShown(false), BAR_MS)
   }, [])
-  const visible = !hidden && (shown || focused || pinned)
+  const visible = !hidden && (shown || focused)
   const up = useRef(visible)
   useEffect(() => {
     up.current = visible

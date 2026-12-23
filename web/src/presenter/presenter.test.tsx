@@ -180,7 +180,7 @@ const ROUND: RoundState = {
 
 type Public = { version: number; index: PublicIndex; results: PublicResult[] } | 'down'
 
-const EVENT = { id: 'e1', name: 'Spring Fair Raffle 2027', role: 'owner', entry_count: 12 }
+const EVENT = { id: 'e1', name: 'Spring Fair Raffle 2027', role: 'owner', entry_count: 12, frozen_at: '2027-04-01T10:00:00Z' }
 
 /** The public views, from a state the test changes, for someone signed in on the event. The
  * operator's own reads default to the event and ``ROUND`` (no batches, so no labels). */
@@ -265,7 +265,10 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   await key('PageDown')
   expect(screen.getByRole('heading', { name: 'That’s the draw.' })).toBeDefined()
   expect(screen.getByText('12 winners in 1 round. Thank you for coming.')).toBeDefined()
-  expect(screen.getByText(`Check every draw: ${window.location.host}/v/e1`)).toBeDefined()
+  // The moment people want to check: the QR code, the address once, and no Live badge.
+  expect(screen.getByRole('img', { name: 'QR code for the audit page' })).toBeDefined()
+  expect(screen.getAllByText(`${window.location.host}/v/e1`)).toHaveLength(1)
+  expect(screen.queryByText('Live')).toBeNull()
 })
 
 test('before a round starts: what’s next, and the QR code for the audit page', async () => {
@@ -311,7 +314,7 @@ test('signed in: the event name and display labels, and the console can switch t
   expect(screen.getAllByText('GB-0002')).toHaveLength(1) // a label that's just the ID isn't repeated
 
   // The window told the console it opened, and answers when asked.
-  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: { round: 1, batch: 1, shown: 10, total: 12 }, more: true }))
+  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: { round: 1, batch: 1, shown: 10, total: 12 }, more: true, past: [] }))
   heard = []
   listener.postMessage({ type: 'ping' } satisfies PresenterMessage)
   await vi.waitFor(() => expect(heard.some((m) => m.type === 'status')).toBe(true))
@@ -320,7 +323,7 @@ test('signed in: the event name and display labels, and the console can switch t
   await screen.findByText('Round 1 · Door prizes · Batch 1 · Winner 1 of 12')
   listener.postMessage({ type: 'next' } satisfies PresenterMessage)
   await screen.findByText('Round 1 · Door prizes · Batch 1 · Winner 2 of 12')
-  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: { round: 1, batch: 1, shown: 2, total: 12 }, more: true }))
+  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: { round: 1, batch: 1, shown: 2, total: 12 }, more: true, past: [] }))
 
   // A console that reloads sends what it has (nothing picked): back to the round's saved mode,
   // on the screen the step falls on.
@@ -369,7 +372,7 @@ test('during a countdown the console is told nothing is on screen to step throug
   publicApi(() => ({ version: 7, index: index(7, [counting]), results: [counting] }))
   open()
   await screen.findByText(/^Drawing in/)
-  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: null, more: false }))
+  await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: null, more: false, past: [] }))
   // Nothing to press during a countdown: the bar stays away.
   await act(async () => fireEvent.mouseMove(window))
   expect(screen.getByRole('toolbar', { hidden: true }).classList.contains('present-bar--off')).toBe(true)
@@ -423,6 +426,7 @@ test('the Free plan shows “Powered by Glassbowl”; a paid plan shows the orga
   open()
   await waitFor(() => expect(document.querySelector('img.present__logo')).not.toBeNull())
   expect(document.querySelector('img.present__logo')?.getAttribute('src')).toBe(`${API_URL}/public/events/e1/logo/ab12`)
+  await screen.findByRole('img', { name: 'Spring Fair Raffle 2027 logo' })
   expect(screen.queryByText('Powered by Glassbowl')).toBeNull()
 })
 
@@ -577,10 +581,45 @@ describe('the next step and its confirm card', () => {
     expect(confirm.title).toBe('Start round 2 · Grand prize?')
     expect(confirm.lines).toEqual([
       '1 winner, revealed one at a time',
-      'From 1,260 entries: the 24 winners so far are left out',
+      'From 1,260 entries: 24 winners of earlier rounds are left out',
       'Locks in when you press Draw now, then a countdown',
     ])
+    // Round 1's second batch after 3 winners and 2 redrawn no-shows: 5 left out, said as such.
+    const redrawn = { ...revealedBatch(1, ids(3)), replacements: [{}, {}] } as unknown as RoundState['batches'][number]
+    const second = confirmOf({ kind: 'draw', round: state({ winners: 6, drawn: 3, eligible: 50, batches: [redrawn] }), batch: 2 }, 'batch', 55)
+    expect(second.lines[1]).toBe('From 50 entries: this round’s 3 winners and 2 redrawn no-shows are left out')
+    const later = state({ number: 2, winners: 2, batch_size: 1, drawn: 1, eligible: 40, batches: [{ ...redrawn, round: 2 }] })
+    expect(confirmOf({ kind: 'draw', round: later, batch: 2 }, 'batch', 55).lines[1]).toBe(
+      'From 40 entries: this round’s 3 winners, 2 redrawn no-shows and 10 winners of earlier rounds are left out',
+    )
     const again = confirmOf({ kind: 'draw', round: state({ number: 2, winners: 24, batch_size: 24, prior_winners: 'INCLUDE', eligible: 1284 }), batch: 2 }, 'batch', 1284)
     expect(again.lines.slice(0, 2)).toEqual(['24 winners, shown 10 at a time', 'From all 1,284 entries: earlier winners can win again, as set for this round'])
   })
+})
+
+test('before the list is locked in, the projector says so, links to Lock in, and offers no draw', async () => {
+  const empty = { version: 1, index: index(1, []), results: [] }
+  publicApi(() => empty, {
+    'GET /events/e1': ok({ ...EVENT, frozen_at: null }),
+    'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 0 }),
+  })
+  open()
+  await screen.findByRole('heading', { name: 'The list isn’t locked in yet.' })
+  expect(screen.getByRole('link', { name: 'Go to Lock in' }).getAttribute('href')).toBe(`${window.location.origin}/events/e1/setup/lock`)
+  expect(screen.queryByText('Live')).toBeNull()
+  expect(screen.queryByText('Starts in a moment')).toBeNull()
+  await act(async () => fireEvent.mouseMove(window))
+  expect(screen.queryByRole('button', { name: /Start round/ })).toBeNull()
+})
+
+test('the presenter tells the console which batches it has gone past', async () => {
+  const one = result(3)
+  const two = result(4, { batch: 2, winners: ids(3, 4) })
+  const rounds = [{ round: 1, prize: 'Door prizes', winners: 6, batchSize: 3, priorWinners: 'EXCLUDE' as const, liveView: true }]
+  publicApi(() => ({ version: 4, index: index(4, [one, two], rounds), results: [one, two] }))
+  open()
+  await screen.findByText('GB-0004')
+  await vi.waitFor(() =>
+    expect(heard).toContainEqual(expect.objectContaining({ type: 'status', showing: expect.objectContaining({ batch: 2 }), past: ['1/1'] })),
+  )
 })

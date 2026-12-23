@@ -44,7 +44,8 @@ async def remove_logo(event_id: uuid.UUID, service: LogoServiceDep) -> None:
     await service.remove(event_id)
 
 
-@router.get(f"{PUBLIC_PREFIX}/{{event_id}}/logo/{{digest}}")
+# HEAD too, with the same headers: link checkers and caches ask before they fetch.
+@router.api_route(f"{PUBLIC_PREFIX}/{{event_id}}/logo/{{digest}}", methods=["GET", "HEAD"])
 async def logo(event_id: uuid.UUID, digest: str, session: SessionDep) -> Response:
     found = await public_logo(session, event_id, digest)
     svg = found.content_type == logos.SVG

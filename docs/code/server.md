@@ -35,7 +35,7 @@ flowchart TD
 | `api/` | Routes by area, `deps.py` (dependencies), and the HTTP guards: `csrf.py` (the client header on unsafe requests), `cors.py` (the app's exact origin), `body_limit.py` (a size cap checked before anything reads the body), `cache_control.py` (`no-store` on every response that sets no `Cache-Control` of its own), `memory_log.py` (a memory line in the log after every request that changes something, from `memory.py`), and `health.py` (`GET /health`). |
 | `services/` | One service per area: auth, events, entries, draws, live, bundle, plans, payments, logos, retention; and `permissions.py`. |
 | `repositories/` | Queries, by table or area; `event_rows.py` for the event-row lock. |
-| `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `logos.py` (the PNG checks and the SVG allowlist). |
+| `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `event_dates.py` (no event dated in the past), `logos.py` (the PNG checks and the SVG allowlist). |
 | `integrations/` | Adapters for outside services: `email.py` (Resend, or the log locally) and `payments.py` (Polar's SDK: checkout, order lookups and webhook signatures). |
 | `audit/` | `chain.py`: the audit record format, its hash and `verify_chain`. |
 | `draws/` | `log.py` (the draw log over the audit chain), `replays.py` (kept replays), `cold.py` (replaying a log, run in a CPU thread), `beacons.py` (drand, or made-up beacons locally), `resolver.py` (reveals due batches). |
@@ -62,7 +62,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | Route | Who | Does |
 |---|---|---|
 | `POST /events`, `GET /events` | signed in | Create an event; list yours. Each event carries its `entry_count` and `round_count`, here and in `GET /events/{id}`, which also work out `finished` (every round has all its winners revealed) |
-| `GET /events/{id}`, `PATCH /events/{id}` | member; owner | Read; update details. For the owner of a free event not yet locked, these and `POST /events` carry `live_events` (Free's live events: the cap, the owner's other live ones, and until when this one would be live; see [Plans and payments](../product/plans-and-payments.md)) |
+| `GET /events/{id}`, `PATCH /events/{id}` | member; owner | Read; update details. An event can't be dated before today in its time zone (UTC without one): setting such a date, here or in `POST /events`, is 422 `event_date_past`, with the message in `details.fields.date`. An event whose stored date has since passed keeps it and can still change its other details (`rules/event_dates.py`). For the owner of a free event not yet locked, these and `POST /events` carry `live_events` (Free's live events: the cap, the owner's other live ones, and until when this one would be live; see [Plans and payments](../product/plans-and-payments.md)) |
 | `GET /events/{id}/members` | member | Owner and operators |
 | `POST /events/{id}/operators` | owner | Invite an operator (paid plans, up to 3) |
 | `POST /events/{id}/operators/{account_id}/invite` | owner | Send an operator's invite email again, only after it failed (409 otherwise) |
@@ -103,7 +103,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | `GET /public/events/{id}/results/{seq}` | A batch as of audit record `seq` (immutable) |
 | `GET /public/events/{id}/bundle` | Redirect to the newest audit bundle |
 | `GET /public/events/{id}/bundles/{upto}` | The audit bundle up to `upto` (immutable) |
-| `GET /public/events/{id}/logo/{sha256}` | The organiser's logo (immutable) |
+| `GET`, `HEAD /public/events/{id}/logo/{sha256}` | The organiser's logo (immutable); HEAD answers with the same headers |
 | `GET`, `HEAD /health` | Whether the API is up; never touches Postgres |
 | `GET /health/database` | Whether the API can query Postgres (wakes Neon) |
 

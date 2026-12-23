@@ -200,7 +200,7 @@ def test_a_new_import_is_deleted_in_its_turn(
     sign_in: SignIn, database_url: str, clock: FakeClock
 ) -> None:
     ada = sign_in("ada@example.com")
-    body = {"name": "Spring fair", "date": "2027-03-01", "retention_days": 0}
+    body = {"name": "Spring fair", "date": "2027-04-01", "retention_days": 0}
     event_id = ada.post("/events", json=body).json()["id"]
     _import(ada, event_id)
     clock.advance(timedelta(days=2))
@@ -245,7 +245,7 @@ def test_a_change_made_while_sweeping_is_seen_before_deleting(
     sign_in: SignIn, database_url: str, clock: FakeClock
 ) -> None:
     ada = sign_in("ada@example.com")
-    body = {"name": "Spring fair", "date": "2027-03-01", "retention_days": 0}
+    body = {"name": "Spring fair", "date": "2027-04-01", "retention_days": 0}
     event_id = ada.post("/events", json=body).json()["id"]
     _import(ada, event_id)
     clock.advance(timedelta(days=2))
@@ -262,7 +262,7 @@ def test_a_list_whose_names_are_gone_cant_be_frozen_until_imported_again(
     sign_in: SignIn, clock: FakeClock
 ) -> None:
     ada = sign_in("ada@example.com")
-    body = {"name": "Spring fair", "date": "2027-03-01", "retention_days": 0}
+    body = {"name": "Spring fair", "date": "2027-04-01", "retention_days": 0}
     event_id = ada.post("/events", json=body).json()["id"]
     _import(ada, event_id)
     add_round(ada, event_id)

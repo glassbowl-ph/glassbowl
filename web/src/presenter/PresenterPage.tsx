@@ -9,13 +9,14 @@ import { useLoaded } from '../lib/useLoaded'
 import { auditPath } from '../paths'
 import { type PublicIndex, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
+import { setupPath } from '../setup/steps'
 
 import { projectorClass, savedProjectorTheme } from './channel'
 import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
-import { BetweenScreen, CountdownScreen, DoneScreen, Message, Stage, VoidScreen, WinnersScreen } from './Screens'
-import { type BatchKey, initialShow, showReducer } from './show'
+import { BetweenScreen, CountdownScreen, DoneScreen, Message, Stage, UnlockedScreen, VoidScreen, WinnersScreen } from './Screens'
+import { type BatchKey, initialShow, pastOf, showReducer } from './show'
 import { useConsoleLink } from './useConsoleLink'
 import { useOperatorView } from './useOperatorView'
 import { usePresenterControls } from './usePresenterControls'
@@ -108,22 +109,30 @@ function Presenter({ eventId }: { eventId: string }) {
     else dispatch({ type: 'previous', ...pressing.current })
   }, [finished])
 
+  const past = useMemo(() => pastOf(show), [show])
   useConsoleLink(
     eventId,
-    { online: live.online, showing: shown.showing, more: shown.more },
+    { online: live.online, showing: shown.showing, more: shown.more, past },
     { onModes: setOverrides, onTheme: setTheme, onNext: next, onNudge: poke },
   )
   const onClick = usePresenterControls(next, previous)
 
-  // Drawing from the projector: the bar offers the next step once everything drawn is shown.
-  const action = shown.last ? nextAction(operator.rounds) : null
+  // Drawing from the projector: the bar offers the next step once everything drawn is shown, and
+  // nothing before the list is locked in (the server would refuse).
+  const unlocked = operator.locked === false
+  const action = shown.last && !unlocked ? nextAction(operator.rounds) : null
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
+  // The confirm card takes the bar's place at the foot of the stage, clear of the winners; as it
+  // closes the bar comes back, so focus can return to it.
+  const bar = useControlBar(counting || asking !== null)
+  const { poke: showBar } = bar
   const close = useCallback(() => {
     setAsking(null)
     setFailure(null)
-  }, [])
+    showBar()
+  }, [showBar])
   // The card asks about one step. If it no longer applies (the console drew meanwhile, so a
   // countdown is on, or the next step changed), it closes rather than offer a stale batch.
   if (asking !== null && !busy && (counting || !sameAction(asking, action))) {
@@ -158,19 +167,26 @@ function Presenter({ eventId }: { eventId: string }) {
     }
   }
 
-  const bar = useControlBar(counting, asking !== null)
   const { full, toggle } = useFullscreen()
   const hint = useHint(bar.visible)
   const checkUrl = `${window.location.origin}${auditPath(eventId)}`
   const brand = useBrand(eventId)
-  const stage = { name: operator.name, online: live.online, checkUrl, theme, ...brand }
+  const isLive = !unlocked && shown.view.kind !== 'done'
+  const stage = { name: operator.name, online: live.online, checkUrl, theme, live: isLive, ...brand }
   const step = shown.view.kind === 'winners' ? Math.min(show.step, shown.screens - 1) : 0
 
   return (
     // The keyboard does the same (usePresenterControls).
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div className={bar.visible ? 'present-root' : 'present-root present-root--idle'} onClick={onClick}>
-      <Screen missing={live.missing} view={shown.view} stage={stage} now={now} lockedAt={lockedAt} />
+      <Screen
+        missing={live.missing}
+        unlocked={unlocked ? `${window.location.origin}${setupPath(eventId, 'lock')}` : null}
+        view={shown.view}
+        stage={stage}
+        now={now}
+        lockedAt={lockedAt}
+      />
       <Hint visible={hint} theme={theme} />
       <div className={projectorClass(theme)}>
         {asking && (
@@ -204,12 +220,27 @@ function Presenter({ eventId }: { eventId: string }) {
 type StageProps = Omit<ComponentProps<typeof Stage>, 'pool' | 'resting' | 'jiggle' | 'strip' | 'children'>
 
 /** The screen for what the window has to show, on its stage. */
-function Screen(props: { missing: boolean; view: View; stage: StageProps; now: number; lockedAt: Record<string, number> }) {
+function Screen(props: {
+  missing: boolean
+  /** Setup's Lock in step, while the entry list isn't locked in; otherwise ``null``. */
+  unlocked: string | null
+  view: View
+  stage: StageProps
+  now: number
+  lockedAt: Record<string, number>
+}) {
   const { missing, view, stage, now } = props
   if (missing) {
     return (
       <Stage {...stage} pool="void">
         <Message>This presenter link doesn’t match an event. Open it from the event’s console.</Message>
+      </Stage>
+    )
+  }
+  if (props.unlocked) {
+    return (
+      <Stage {...stage} pool="between" resting>
+        <UnlockedScreen lockUrl={props.unlocked} />
       </Stage>
     )
   }
@@ -228,7 +259,7 @@ function Screen(props: { missing: boolean; view: View; stage: StageProps; now: n
       )
     case 'done':
       return (
-        <Stage {...stage} pool="between" resting strip={{ kind: 'verified' }}>
+        <Stage {...stage} pool="between" resting>
           <DoneScreen winners={view.winners} rounds={view.rounds} checkUrl={stage.checkUrl} />
         </Stage>
       )

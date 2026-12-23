@@ -99,7 +99,8 @@ export function EntryList({ eventId, entries, timeZone, record }: {
             setQuery(event.target.value)
             setAnswer(null)
           }}
-          placeholder="GB-0412"
+          // Not an example ID: events use their own (T001, GB-0001…), shown in the tables above.
+          placeholder="The ID on your ticket"
           autoComplete="off"
           enterKeyHint="search"
         />

@@ -7,6 +7,8 @@ import { clock } from '../lib/time'
 import type { PresenterStatus } from '../presenter/channel'
 import { formatRound } from '../public/drand'
 
+import { replacedBefore } from './progress'
+
 const timeOfDay = (at: number) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(at)
 
@@ -43,9 +45,13 @@ export function CountdownCard({ batch, lockedAt, now, again = false }: {
 
 /** Screen 4.3's result: the batch's winners in the locked-in order. While the presenter window has
  * more to show (more screens of winners, or batches waiting their turn), Next there moves it on. */
-export function ResultCard({ eventId, batch, presenter, onPresenterNext }: {
+export function ResultCard({ eventId, batch, held, alternatesLeft, presenter, onPresenterNext }: {
   eventId: string
   batch: Batch
+  /** How many more redraws the batch can take; ``null`` once it can't be redrawn at all. */
+  alternatesLeft: number | null
+  /** Live view is off and the round isn't complete: the projector holds the winners. */
+  held: boolean
   presenter: PresenterStatus | null
   onPresenterNext: () => void
 }) {
@@ -58,6 +64,9 @@ export function ResultCard({ eventId, batch, presenter, onPresenterNext }: {
         </h2>
         <Badge kind="verified">Checked</Badge>
         <code className="batch-result__beacon">random number {formatRound(batch.beacon_round)}</code>
+        {alternatesLeft !== null && <span className="batch-result__alternates">
+          {alternatesLeft === 0 ? 'No alternates left' : `${alternatesLeft} ${alternatesLeft === 1 ? 'alternate' : 'alternates'} left for redraws`}
+        </span>}
       </div>
       <ol className="batch-result__winners">
         {batch.winners.map((winner) => (
@@ -74,7 +83,7 @@ export function ResultCard({ eventId, batch, presenter, onPresenterNext }: {
       </p>
       <p className="batch-result__presenter">
         <ProjectorIcon />
-        {presenterNote(batch, presenter)}
+        {presenterNote(batch, held, presenter)}
         {more && (
           <Button variant="secondary" size="small" onClick={onPresenterNext}>
             Next on projector
@@ -85,11 +94,16 @@ export function ResultCard({ eventId, batch, presenter, onPresenterNext }: {
   )
 }
 
-function presenterNote(batch: Batch, presenter: PresenterStatus | null): string {
+function presenterNote(batch: Batch, held: boolean, presenter: PresenterStatus | null): string {
   if (!presenter) return 'The presenter window isn’t open.'
   if (!presenter.online) return 'The presenter window has lost its connection.'
+  if (held) {
+    return `Live view is off for this round: the projector holds the winners until round ${batch.round} is complete.`
+  }
   const showing = presenter.showing
   if (!showing || showing.round !== batch.round || showing.batch !== batch.batch) {
+    // ``past`` is missing from a presenter window still on an older version of the app.
+    if (presenter.past?.includes(`${batch.round}/${batch.batch}`)) return 'Shown on the projector.'
     return 'The presenter window is open; this batch isn’t on screen yet.'
   }
   if (showing.shown >= showing.total) {
@@ -117,9 +131,14 @@ export function BatchTable({ eventId, batches, now }: { eventId: string; batches
             </tr>
           </thead>
           <tbody>
-            {batches.map((batch) => (
-              <tr key={batch.batch} className={batch.status === 'VOIDED' ? 'batches__void' : undefined}>
-                <td>Batch {batch.batch}</td>
+            {batches.map((batch, i) => (
+              // A voided batch and the one locked in again share a number. The list only ever grows
+              // at the end (commit order), so its position is a stable key.
+              <tr key={i} className={batch.status === 'VOIDED' ? 'batches__void' : undefined}>
+                <td>
+                  Batch {batch.batch}
+                  {lockedInAgain(batches, i) && <span className="batches__again"> · locked in again</span>}
+                </td>
                 <td className="table__text">{winnersText(batch)}</td>
                 <td>
                   <BatchBadge batch={batch} />
@@ -127,10 +146,12 @@ export function BatchTable({ eventId, batches, now }: { eventId: string; batches
                 <td>
                   {batch.status === 'COMMITTED' ? (
                     `arrives in ${clock((Date.parse(batch.reveal_at) - now) / 1000)}`
-                  ) : batch.status === 'REVEALED' ? (
-                    <code className="batches__beacon">{formatRound(batch.beacon_round)}</code>
                   ) : (
-                    '–'
+                    // A voided batch keeps the round it was locked in to; its number was never used.
+                    <>
+                      <code className="batches__beacon">{formatRound(batch.beacon_round)}</code>
+                      {batch.status === 'VOIDED' && <span className="muted"> · not used</span>}
+                    </>
                   )}
                 </td>
                 <td>
@@ -161,14 +182,25 @@ function WinnersDownload({ eventId, batch }: { eventId: string; batch: Batch }) 
   )
 }
 
-/** "GB-0015 · GB-0128 · GB-0402 (for GB-0266)" */
+/** Whether ``batches[i]`` reuses the number of a voided batch before it (as the audit page says,
+ * "locked in again"). */
+function lockedInAgain(batches: Batch[], i: number): boolean {
+  const batch = batches[i]
+  return batches.slice(0, i).some((before) => before.batch === batch.batch && before.status === 'VOIDED')
+}
+
+/** "GB-0015 · GB-0128 · GB-0402 (for GB-0266)"; a redraw of a redraw keeps the whole chain, first
+ * winner first: "T025 (for T006 → T049)". */
 function winnersText(batch: Batch): string {
   if (batch.status === 'COMMITTED' || batch.winners.length === 0) return '–'
-  const replaced = new Map(batch.replacements.map((r) => [r.replaced_by.id, r.entry.id]))
   return batch.winners
-    .map((winner) => (replaced.has(winner.id) ? `${winner.id} (for ${replaced.get(winner.id)})` : winner.id))
+    .map((winner) => {
+      const earlier = replacedBefore(batch, winner.id)
+      return earlier.length > 0 ? `${winner.id} (for ${earlier.join(' → ')})` : winner.id
+    })
     .join(' · ')
 }
+
 
 function BatchBadge({ batch }: { batch: Batch }) {
   if (batch.status === 'VOIDED') return <Badge kind="void" size="small" />

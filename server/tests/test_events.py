@@ -1,7 +1,9 @@
 """Tenant isolation and roles, through the API and directly against the repository."""
 
 import asyncio
+import datetime as dt
 import uuid
+from datetime import timedelta
 
 import pytest
 from drawing import audit_records
@@ -9,12 +11,13 @@ from fakes import FakeClock, Outbox, SignIn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from paid import change_plan, paid_event
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from glassbowl_server.api.deps import EventServiceDep
 from glassbowl_server.db import create_engine, create_sessionmaker
 from glassbowl_server.errors import ConflictError
-from glassbowl_server.models import Account, Role
+from glassbowl_server.models import Account, Event, Role
 from glassbowl_server.repositories.accounts import AccountRepository
 from glassbowl_server.repositories.events import EventRepository
 from glassbowl_server.services.events import EventService
@@ -115,16 +118,74 @@ def test_an_event_has_a_date_time_zone_and_public_organiser(sign_in: SignIn) -> 
     ada = sign_in("ada@example.com")
     body = {
         "name": "Office party",
-        "date": "2026-12-18",
+        "date": "2027-04-18",
         "time_zone": "Asia/Manila",
         "organiser": " Finance & Admin team ",
     }
     created = ada.post("/events", json=body).json()
     assert (created["date"], created["time_zone"], created["organiser"]) == (
-        "2026-12-18",
+        "2027-04-18",
         "Asia/Manila",
         "Finance & Admin team",
     )
+
+
+def test_an_event_cant_be_dated_before_today_in_its_time_zone(
+    sign_in: SignIn, clock: FakeClock
+) -> None:
+    ada = sign_in("ada@example.com")
+    clock.advance(timedelta(hours=11))  # 1 April, 20:00 UTC: already 2 April in Manila
+    past = ada.post("/events", json={"name": "Fair", "date": "2027-03-31"})
+    assert past.status_code == 422
+    error = past.json()["error"]
+    assert error["code"] == "event_date_past"
+    assert error["message"] == "The date can't be in the past. Pick today or a later date."
+    assert error["details"]["fields"]["date"] == error["message"]
+    in_manila = {"name": "Fair", "date": "2027-04-01", "time_zone": "Asia/Manila"}
+    assert ada.post("/events", json=in_manila).status_code == 422
+    for zone in (None, "America/Los_Angeles"):  # still 1 April there
+        today = {"name": "Fair", "date": "2027-04-01", "time_zone": zone}
+        assert ada.post("/events", json=today).status_code == 201
+
+
+def test_a_new_date_cant_be_in_the_past(sign_in: SignIn, clock: FakeClock) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = _create_event(ada)
+    refused = ada.patch(f"/events/{event_id}", json={"date": "2027-03-31"})
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "event_date_past"
+    assert ada.get(f"/events/{event_id}").json()["date"] is None  # unchanged
+    clock.advance(timedelta(hours=11))  # 1 April, 20:00 UTC: already 2 April in Manila
+    assert ada.patch(f"/events/{event_id}", json={"date": "2027-04-01"}).status_code == 200
+    # A new date counts in the time zone sent with it, or else the event's own.
+    ada.patch(f"/events/{event_id}", json={"date": None})
+    in_manila = {"date": "2027-04-01", "time_zone": "Asia/Manila"}
+    assert ada.patch(f"/events/{event_id}", json=in_manila).status_code == 422
+    assert ada.patch(f"/events/{event_id}", json={"time_zone": "Asia/Manila"}).status_code == 200
+    assert ada.patch(f"/events/{event_id}", json={"date": "2027-04-01"}).status_code == 422
+    assert ada.patch(f"/events/{event_id}", json={"date": "2027-04-02"}).status_code == 200
+
+
+def test_an_event_whose_date_has_passed_can_still_change_its_other_details(
+    sign_in: SignIn, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = _create_event(ada)
+
+    async def date_it_last_year() -> None:
+        engine = create_engine(database_url)
+        async with create_sessionmaker(engine)() as session:
+            stored = update(Event).where(Event.id == uuid.UUID(event_id))
+            await session.execute(stored.values(date=dt.date(2026, 12, 19)))
+            await session.commit()
+        await engine.dispose()
+
+    asyncio.run(date_it_last_year())
+    changes = {"name": "Winter fair", "organiser": "PTA", "time_zone": "Asia/Manila"}
+    assert ada.patch(f"/events/{event_id}", json=changes).status_code == 200
+    same_date = ada.patch(f"/events/{event_id}", json={"date": "2026-12-19", "retention_days": 7})
+    assert same_date.status_code == 200, same_date.text
+    assert ada.patch(f"/events/{event_id}", json={"date": "2026-12-20"}).status_code == 422
 
 
 def test_an_unknown_time_zone_is_refused(sign_in: SignIn) -> None:

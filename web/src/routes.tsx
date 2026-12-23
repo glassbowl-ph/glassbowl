@@ -6,7 +6,7 @@ import { EventPage } from './events/EventPage'
 
 import { AppLayout } from './layouts/AppLayout'
 import { RequireAccount } from './layouts/RequireAccount'
-import { Root } from './layouts/Root'
+import { Root, WithAccount } from './layouts/Root'
 import { Events } from './pages/Events'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -47,32 +47,38 @@ export const routes: RouteObject[] = [
   {
     element: <Root />,
     children: [
-      { path: '/sign-in', element: <SignIn /> },
       // The public record, for anyone: the presenter's QR code and proof strip link here (#22).
       { path: '/v/:eventId', element: <AuditPage /> },
+      // Everything else asks who's signed in.
       {
-        element: <RequireAccount />,
+        element: <WithAccount />,
         children: [
-          // The projector, for an owner or operator: full screen, outside the app's frame (#21).
-          { path: '/events/:eventId/present', element: <PresenterPage /> },
+          { path: '/sign-in', element: <SignIn /> },
           {
-            element: <AppLayout />,
+            element: <RequireAccount />,
             children: [
-              { path: '/events', element: <Events /> },
-              { path: '/events/new', element: <NewEvent /> },
-              { path: '/events/:eventId', element: <EventPage /> },
-              { path: '/events/:eventId/console', element: <ConsolePage /> },
+              // The projector, for an owner or operator: full screen, outside the app's frame (#21).
+              { path: '/events/:eventId/present', element: <PresenterPage /> },
               {
-                path: '/events/:eventId/setup',
-                element: <SetupLayout />,
+                element: <AppLayout />,
                 children: [
-                  { index: true, element: <Navigate to="details" replace /> },
-                  { path: 'details', element: <DetailsStep /> },
-                  { path: 'entries', element: <EntriesStep /> },
-                  { path: 'columns', element: <ColumnsStep /> },
-                  { path: 'check', element: <CheckStep /> },
-                  { path: 'rounds', element: <RoundsStep /> },
-                  { path: 'lock', element: <LockStep /> },
+                  { path: '/events', element: <Events /> },
+                  { path: '/events/new', element: <NewEvent /> },
+                  { path: '/events/:eventId', element: <EventPage /> },
+                  { path: '/events/:eventId/console', element: <ConsolePage /> },
+                  {
+                    path: '/events/:eventId/setup',
+                    element: <SetupLayout />,
+                    children: [
+                      { index: true, element: <Navigate to="details" replace /> },
+                      { path: 'details', element: <DetailsStep /> },
+                      { path: 'entries', element: <EntriesStep /> },
+                      { path: 'columns', element: <ColumnsStep /> },
+                      { path: 'check', element: <CheckStep /> },
+                      { path: 'rounds', element: <RoundsStep /> },
+                      { path: 'lock', element: <LockStep /> },
+                    ],
+                  },
                 ],
               },
             ],

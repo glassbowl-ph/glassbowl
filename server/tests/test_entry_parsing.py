@@ -20,7 +20,7 @@ from glassbowl_server.entries.parsing import (
     read_txt,
     read_xlsx,
 )
-from glassbowl_server.errors import DuplicateIdsError, InvalidInputError
+from glassbowl_server.errors import DuplicateIdsError, InvalidInputError, MissingIdsError
 
 CSV = b"Ticket,Name,Email\nT-1,Ada,ada@example.com\n\nT-2,Bob,bob@example.com\n"
 
@@ -64,10 +64,20 @@ def test_duplicate_ids_are_rejected_with_their_rows() -> None:
     assert "A (rows 2, 4, 7)" in caught.value.message
 
 
-def test_rows_without_an_id_are_rejected() -> None:
-    with pytest.raises(InvalidInputError) as caught:
+def test_rows_without_an_id_are_rejected_by_their_row_in_the_file() -> None:
+    with pytest.raises(MissingIdsError) as caught:
         entries_from_table(read_csv(b"id,name\nA,1\n ,2\n"), id_column="id", label_column=None)
     assert caught.value.details == {"rows": [3]}
+    assert caught.value.message == "row 3 has no ID (counting the header as row 1)"
+
+
+def test_blank_and_repeated_ids_are_reported_together() -> None:
+    data = b"id,name\nA,1\n,2\nA,3\n,4\n"
+    with pytest.raises(MissingIdsError) as caught:
+        entries_from_table(read_csv(data), id_column="id", label_column=None)
+    assert caught.value.details == {"rows": [3, 5], "duplicates": [{"id": "A", "rows": [2, 4]}]}
+    assert caught.value.message.startswith("rows 3, 5 have no ID")
+    assert caught.value.message.endswith("and 1 ID repeats")
 
 
 @pytest.mark.parametrize(

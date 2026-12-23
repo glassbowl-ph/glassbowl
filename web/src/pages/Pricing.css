@@ -2,6 +2,8 @@
 .pricing {
   display: grid;
   grid-template-rows: auto 1fr auto auto;
+  /* One column no wider than the viewport, so wide content (the plan cards) wraps instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);

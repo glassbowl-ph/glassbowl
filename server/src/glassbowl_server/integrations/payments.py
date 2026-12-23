@@ -19,7 +19,8 @@ from typing import Protocol
 import httpx2
 from polar import PolarError
 from polar.v2026_10 import PolarAsync
-from polar.v2026_10.errors import ResourceNotFound
+from polar.v2026_10.errors import HTTPValidationError, ResourceNotFound
+from polar.v2026_10.inputs import CheckoutCreate
 from polar.v2026_10.outputs import MetadataOutputType
 from polar.v2026_10.webhooks import (
     PolarWebhookError,
@@ -52,6 +53,8 @@ class CheckoutRequest:
     """Where Polar sends the organiser once they've paid."""
     return_url: str
     """Where the checkout page's back link goes: the organiser didn't pay."""
+    customer_email: str | None = None
+    """The signed-in owner's email, prefilled on the payment page (they can change it)."""
 
 
 @dataclass(frozen=True)
@@ -109,13 +112,25 @@ class PolarGateway:
 
     async def create_checkout(self, request: CheckoutRequest) -> Checkout:
         polar = await self._client()
+        fields: CheckoutCreate = {
+            "products": [self.product],
+            "metadata": pass_metadata(request.event_id),
+            "success_url": request.success_url,
+            "return_url": request.return_url,
+        }
+        if request.customer_email:
+            fields["customer_email"] = request.customer_email
         try:
-            created = await polar.checkouts.create(
-                products=[self.product],
-                metadata=pass_metadata(request.event_id),
-                success_url=request.success_url,
-                return_url=request.return_url,
-            )
+            try:
+                created = await polar.checkouts.create(**fields)
+            except HTTPValidationError as refused:
+                if "customer_email" not in fields or not _names_field(refused, "customer_email"):
+                    raise
+                # Polar refuses some addresses we accept (example.com, say): the buyer types
+                # theirs on the page instead.
+                logger.warning("Polar refused the customer email; checking out without it")
+                del fields["customer_email"]
+                created = await polar.checkouts.create(**fields)
         except PolarError as error:
             raise _unavailable("create a checkout", error) from error
         return Checkout(created.id, created.url, datetime.fromisoformat(created.expires_at))
@@ -155,6 +170,11 @@ class PolarGateway:
                 )
                 self._polar = await polar.__aenter__()
             return self._polar
+
+
+def _names_field(error: HTTPValidationError, field: str) -> bool:
+    """Whether Polar's 422 is about ``field`` (its ``loc`` names it), not some other input."""
+    return any(field in detail.loc for detail in error.error.detail or [])
 
 
 def _unavailable(doing: str, error: PolarError) -> PaymentsUnavailableError:

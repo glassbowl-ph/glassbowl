@@ -59,7 +59,9 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
   }
 }
 
-/** Who the batch draws from, by the round's ``eligible`` count (the server's pool rule). */
+/** Who the batch draws from, by the round's ``eligible`` count (the server's pool rule): the
+ * round's winners so far, the no-shows redrawn in it, and earlier rounds' winners when the round
+ * leaves them out. */
 function poolLine(round: RoundState, entries: number): string {
   const all = entries.toLocaleString('en')
   const left = entries - round.eligible
@@ -68,10 +70,15 @@ function poolLine(round: RoundState, entries: number): string {
       ? `From all ${all} entries: earlier winners can win again, as set for this round`
       : `From all ${all} entries`
   }
-  const are = left === 1 ? 'is' : 'are'
-  const who =
-    round.prior_winners === 'INCLUDE' || round.number === 1
-      ? `this round’s ${plural(left, 'winner')} ${are}`
-      : `the ${plural(left, 'winner')} so far ${are}`
-  return `From ${round.eligible.toLocaleString('en')} entries: ${who} left out`
+  const batches = counting(round)
+  const winners = batches.reduce((sum, batch) => sum + batch.winners.length, 0)
+  const noShows = batches.reduce((sum, batch) => sum + batch.replacements.length, 0)
+  const earlier = round.number > 1 && round.prior_winners === 'EXCLUDE' ? Math.max(0, left - winners - noShows) : 0
+  const parts = [
+    winners > 0 && `this round’s ${plural(winners, 'winner')}`,
+    noShows > 0 && `${plural(noShows, 'redrawn no-show')}`,
+    earlier > 0 && `${plural(earlier, 'winner')} of earlier rounds`,
+  ].filter((part): part is string => typeof part === 'string')
+  const who = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? `${left.toLocaleString('en')} ${left === 1 ? 'entry' : 'entries'}`)
+  return `From ${round.eligible.toLocaleString('en')} entries: ${who} ${left === 1 ? 'is' : 'are'} left out`
 }

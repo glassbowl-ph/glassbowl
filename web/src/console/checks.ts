@@ -62,24 +62,39 @@ async function checkBeacon(eventId: string): Promise<Check> {
   try {
     const check = await drawCheck(eventId)
     if (!check.beacon_reachable || !check.latest_at) return unreachable
-    const ago = Math.max(0, Math.round((Date.now() - Date.parse(check.latest_at)) / 1000))
+    // A time of day, not "2 seconds ago": the row stays up for minutes and mustn't go stale.
     return {
       outcome: 'ok',
       title: 'Glassbowl can reach the random number',
-      detail: ago <= 1 ? 'The public random number service answered just now.' : `The public random number service answered ${ago} seconds ago.`,
+      detail: `The public random number service answered at ${timeOfDay(Date.now())}.`,
     }
   } catch {
     return unreachable
   }
 }
 
+const timeOfDay = (at: number) =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(at)
+
+const PRESENTER_CLOSED: Check = {
+  outcome: 'warning',
+  title: 'The presenter window isn’t open yet',
+  detail: 'Open it on the projector screen so the room sees each batch as it’s drawn.',
+}
+
+/** The presenter row for a window that said whether it can reach the server. */
+const presenterCheck = (online: boolean): Check =>
+  online
+    ? { outcome: 'ok', title: 'The presenter window is open', detail: 'It’s connected and ready to show each batch.' }
+    : {
+        outcome: 'warning',
+        title: 'The presenter window can’t reach Glassbowl',
+        detail: 'Check the projector computer’s connection, then run the checks again.',
+      }
+
 /** Asks the presenter window to answer; it says whether it's open and can reach the server. */
 function checkPresenter(eventId: string): Promise<Check> {
-  const closed: Check = {
-    outcome: 'warning',
-    title: 'The presenter window isn’t open yet',
-    detail: 'Open it on the projector screen so the room sees each batch as it’s drawn.',
-  }
+  const closed = PRESENTER_CLOSED
   const channel = presenterChannel(eventId)
   if (!channel) return Promise.resolve(closed)
   return new Promise((resolve) => {
@@ -91,21 +106,14 @@ function checkPresenter(eventId: string): Promise<Check> {
     const timer = setTimeout(() => finish(closed), PRESENTER_WAIT_MS)
     channel.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
       if (data.type !== 'status') return
-      finish(
-        data.online
-          ? { outcome: 'ok', title: 'The presenter window is open', detail: 'It’s connected and ready to show each batch.' }
-          : {
-              outcome: 'warning',
-              title: 'The presenter window can’t reach Glassbowl',
-              detail: 'Check the projector computer’s connection, then run the checks again.',
-            },
-      )
+      finish(presenterCheck(data.online))
     }
     channel.postMessage({ type: 'ping' } satisfies PresenterMessage)
   })
 }
 
-/** Runs the three checks; ``run`` runs them again. */
+/** Runs the three checks; ``run`` runs them again. Between runs, the presenter row follows the
+ * window as it opens, loses its connection or closes (as after "Open presenter window"). */
 export function usePreDrawCheck(eventId: string): { results: CheckResults; running: boolean; run: () => void } {
   const [results, setResults] = useState<CheckResults>(CHECKING)
   const [running, setRunning] = useState(true)
@@ -124,6 +132,20 @@ export function usePreDrawCheck(eventId: string): { results: CheckResults; runni
       current = false
     }
   }, [eventId, round])
+
+  useEffect(() => {
+    const channel = presenterChannel(eventId)
+    if (!channel) return
+    const follow = (presenter: Check) =>
+      setResults((all) =>
+        all.presenter.outcome === 'checking' || all.presenter.title === presenter.title ? all : { ...all, presenter },
+      )
+    channel.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
+      if (data.type === 'status') follow(presenterCheck(data.online))
+      else if (data.type === 'closed') follow(PRESENTER_CLOSED)
+    }
+    return () => channel.close()
+  }, [eventId])
 
   const run = useCallback(() => {
     setResults(CHECKING)

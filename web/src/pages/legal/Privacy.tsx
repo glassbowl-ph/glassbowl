@@ -39,7 +39,8 @@ export function Privacy() {
           </li>
           <li>
             <strong>Buyers of an Event Pass:</strong> Polar (polar.sh), our reseller and merchant of record, collects
-            your billing and payment details and is their controller under its own privacy policy. When an order is paid,
+            your billing and payment details and is their controller under its own privacy policy. To fill in its payment
+            page for you, we send Polar the email address you signed in with, which you can change there. When an order is paid,
             Polar sends us its record; we keep only the order’s ID, amount and currency, and whether it was refunded or
             disputed, and discard the rest.
           </li>

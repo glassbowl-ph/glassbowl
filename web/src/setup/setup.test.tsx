@@ -121,6 +121,32 @@ test('a field the API refuses shows its message on that field', async () => {
   expect(screen.getByText('unknown time zone')).toBeDefined()
 })
 
+test('a new date can’t be in the past, but an event already dated in the past can still be edited', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-23T08:00:00Z') })
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, date: '2020-01-01' }),
+    'PATCH /events/e1': ({ body }) => ok({ ...EVENT, date: '2020-01-01', ...(body as object) }),
+    'GET /events/e1/rounds': ok([]),
+  })
+  open('/events/e1/setup/details')
+  await heading('Name your event')
+  const date = screen.getByLabelText('Date')
+  expect(date.getAttribute('min')).toBeNull() // the saved date stands
+  type('Date', '2026-12-22')
+  // Today in Manila is 23 December.
+  expect(date.getAttribute('min')).toBe('2026-12-23')
+  expect(screen.getByText('The date can’t be in the past. Pick today or a later date.')).toBeDefined()
+  await press('Continue')
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+
+  type('Date', '2020-01-01')
+  type('Organiser shown publicly', 'Parish')
+  await press('Continue')
+  await heading('Set up the rounds')
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ organiser: 'Parish' })
+})
+
 test('cancelling a new event goes back to your events', async () => {
   fakeApi({ ...SIGNED_IN })
   open('/events/new')
@@ -188,7 +214,7 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   )
 })
 
-test('an uploaded file has its columns chosen, and duplicate IDs are listed with their rows', async () => {
+test('an uploaded file has its columns chosen, and blank and duplicate IDs are listed with their rows', async () => {
   let attempt = 0
   const calls = fakeApi({
     ...SIGNED_IN,
@@ -208,6 +234,17 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
     }),
     'POST /events/e1/entries/import': () =>
       ++attempt === 1
+        ? {
+            status: 422,
+            body: {
+              error: {
+                code: 'missing_ids',
+                message: 'row 63 has no ID (counting the header as row 1), and 1 ID repeats',
+                details: { rows: [63], duplicates: [{ id: 'T1', rows: [2, 4] }] },
+              },
+            },
+          }
+        : attempt === 2
         ? {
             status: 422,
             body: {
@@ -236,7 +273,13 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
   expect(headers).toEqual(['TicketPublic ID', 'Full nameShown', 'EmailPrivate'])
 
   await press('Continue')
-  const problem = await screen.findByText(/appear more than once/)
+  const missing = await screen.findByText(/Row 63 has no ID \(counting the header as row 1\)/)
+  expect(missing.textContent).toContain('choose “None: give IDs GB-0001 to GB-0003” to number the rows')
+  expect(missing.closest('[role=alert]')?.textContent).toContain('also appear more than once')
+  expect(missing.closest('[role=alert]')?.textContent).toContain('T1 on rows 2, 4')
+
+  await press('Continue')
+  const problem = await screen.findByText(/Some IDs appear more than once/)
   expect(problem.closest('[role=alert]')?.textContent).toContain('T1 on rows 2, 4')
 
   type('Public ID column', '')
@@ -246,6 +289,33 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
   await heading('Check the IDs')
   expect(calls.filter((c) => c.path.endsWith('/import')).at(-1)?.body).toMatchObject({ label_column: 'Full name' })
   expect(calls.filter((c) => c.path.endsWith('/import')).at(-1)?.body).not.toHaveProperty('id_column')
+})
+
+test('the upload box names the event’s plan, and a file over it is flagged at the columns step', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(PASS),
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+    'POST /events/e1/entries/inspect': ok({
+      format: 'csv',
+      rows: 3001,
+      headers: ['Ticket'],
+      preview: [['T1']],
+      sheets: [],
+      sheet: null,
+    }),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(screen.getByText(/Event Pass: up to 3,000 entries/)).toBeDefined()
+
+  const file = new File(['Ticket\n'], 'entries-3001.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  await heading('Choose what people see')
+  expect(screen.getByText(/entries-3001\.csv · 3,001 rows/)).toBeDefined()
+  expect(
+    screen.getByText('This file has 3,001 rows, more than the 3,000 entries Event Pass covers. Use a smaller file to continue.'),
+  ).toBeDefined()
 })
 
 test('a public ID column that looks like it holds people’s details is warned about', async () => {
@@ -289,40 +359,57 @@ test('the columns step without a file goes back to the entries step', async () =
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
 })
 
-test('rounds are added and edited, with the API’s field errors shown', async () => {
+test('rounds are added and edited, checked in the browser, with the API’s field errors shown', async () => {
+  let refuse = true
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': ok(EVENT),
     'GET /events/e1/rounds': ok([]),
-    'POST /events/e1/rounds': ({ body }) =>
-      (body as { batch_size: number }).batch_size > (body as { winners: number }).winners
-        ? {
-            status: 422,
-            body: { detail: [{ loc: ['body', 'batch_size'], msg: "Value error, can't be more than the winners" }] },
-          }
-        : ok({ ...ROUND, ...(body as object), alternates: 2 }),
+    'POST /events/e1/rounds': ({ body }) => {
+      if (refuse) {
+        refuse = false
+        return { status: 422, body: { detail: [{ loc: ['body', 'alternates'], msg: 'Value error, Alternates can be at most 20,000.' }] } }
+      }
+      return ok({ ...ROUND, ...(body as object), alternates: 2 })
+    },
     'PUT /events/e1/rounds/1': ({ body }) => ok({ ...ROUND, ...(body as object), alternates: 2 }),
     'GET /events/e1/entries': ok(ENTRIES),
   })
   const router = open('/events/e1/setup/rounds')
   await heading('Set up the rounds')
   await screen.findByRole('group', { name: 'Round 1' })
+  // A first round has no earlier winners to leave out, and nothing to cancel back to.
+  expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
   await press('Continue')
-  expect(screen.getByText('Save or cancel the round you’re editing first.')).toBeDefined()
+  expect(screen.getByText('Save round 1 first.')).toBeDefined()
 
-  type('Prize', 'Raffle prizes')
+  // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
+  type('Alternates per batch', '-1')
   await press('Save round')
+  expect(screen.getByText('Name the prize.')).toBeDefined()
   expect(screen.getByLabelText('Per batch').getAttribute('aria-invalid')).toBe('true')
-  expect(screen.getByText("can't be more than the winners")).toBeDefined()
+  expect(screen.getByText('Per batch can’t be more than the winners.')).toBeDefined()
+  expect(screen.getByText('Alternates must be a whole number, 0 or more.')).toBeDefined()
+  type('Winners', '')
+  expect(screen.getByText('Winners must be a whole number, at least 1.')).toBeDefined()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+
+  // What the server still refuses shows under its field too.
+  type('Prize', 'Raffle prizes')
+  type('Winners', '10')
+  type('Per batch', '5')
+  type('Alternates per batch', '2')
+  await press('Save round')
+  expect(screen.getByLabelText('Alternates per batch').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByText('Alternates can be at most 20,000.')).toBeDefined()
 
   // Enter in a field saves the round rather than continuing the step.
-  type('Per batch', '5')
-  type('Alternates', '2')
   fireEvent.click(screen.getByLabelText('One at a time'))
-  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates'), { key: 'Enter' }))
-  expect(screen.queryByText('Save or cancel the round you’re editing first.')).toBeNull()
+  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates per batch'), { key: 'Enter' }))
+  expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
     winners: 10,
@@ -335,10 +422,11 @@ test('rounds are added and edited, with the API’s field errors shown', async (
   await screen.findByText('10 winners · batches of 5 · 2 alternates per batch · one at a time on screen')
 
   await press('Edit round 1')
-  fireEvent.click(screen.getByRole('switch', { name: 'Leave out winners of earlier rounds' }))
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
+  fireEvent.click(screen.getByRole('switch', { name: 'Publish each batch as it’s drawn' }))
   await press('Save round')
-  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ prior_winners: 'INCLUDE' })
-  await screen.findByText(/earlier winners can win again/)
+  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ live_view: false })
+  await screen.findByText(/results held until the round is drawn/)
 
   await press('Continue')
   await heading('Add your entries')
@@ -687,12 +775,16 @@ test('back from Polar, the step waits for the payment to land, then carries on',
   })
   const router = open('/events/e1/setup/check?checkout=done')
   expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
-  expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
+  // The limit stays in view while the pass is on its way, with nothing to buy twice.
+  const pending = await screen.findByRole('region', { name: /This list has 1,500 entries/ })
+  expect(pending.textContent).toContain('Your Event Pass is on its way')
+  expect(within(pending).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   await waitFor(() => expect(router.state.location.search).toBe('')) // cleared by an effect
 
   for (const _ of [1, 2]) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
   expect(await screen.findByText('Event Pass added. Thank you!')).toBeDefined()
   expect(screen.getByText('Event Pass plan: up to 3,000')).toBeDefined()
+  expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
 })
 
@@ -706,6 +798,20 @@ test('a reload while the payment is on its way keeps waiting, with no second Buy
   await screen.findByText('Over the Free limit of 1,000')
   expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   expect(screen.getByText('Your payment is on its way to us.')).toBeDefined()
+})
+
+test('while a payment is on its way, the rounds step keeps the Free limit and no Add a round', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  sessionStorage.setItem('glassbowl:checkout:e1', '1')
+  const three = [1, 2, 3].map((number) => ({ ...ROUND, number }))
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/rounds': ok(three) })
+  open('/events/e1/setup/rounds')
+
+  expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
+  const pending = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
+  expect(pending.textContent).toContain('Your Event Pass is on its way')
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Add a round' })).toBeNull()
 })
 
 test('back from Polar without paying says nothing was charged', async () => {
@@ -783,6 +889,23 @@ test('on Free with slots left, the lock step says what locking uses and until wh
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', false)
+})
+
+test('for an event whose date has passed, the lock step says why it stays live past it', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, date: '2020-01-01', live_events: LIVE }),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
+    'GET /events/e1/rounds': ok([ROUND]),
+  })
+  open('/events/e1/setup/lock')
+  expect(await screen.findByText('Spring Fair · Wed 1 Jan 2020 (passed)')).toBeDefined()
+  expect(
+    screen.getByText(
+      'It counts as live from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event stays live at least that long. Then the slot is free again.',
+    ),
+  ).toBeDefined()
 })
 
 test('on Free with the last slot, the lock step warns and names the other live event', async () => {

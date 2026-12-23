@@ -122,11 +122,51 @@ test('the list counts people, marks the owner as you and an invite not yet used'
   expect(within(list).getByText('JO')).toBeTruthy()
 })
 
-test('with only the owner, it says there are no operators yet', async () => {
+test('with only the owner, it says there are no operators yet, and what operators can do', async () => {
   openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) })
   await people()
   expect(screen.getByText('1 person')).toBeTruthy()
   expect(screen.getByText('No operators yet')).toBeTruthy()
+  expect(screen.getByText(/they can add and edit rounds that haven’t started, upload and lock in the list, draw, redraw/)).toBeTruthy()
+})
+
+test('people whose addresses start alike get avatars of different tones', async () => {
+  const alike = ['qa-owner', 'qa-operator', 'qa-op2'].map((name, n) => ({
+    ...CY,
+    account_id: `q${n}`,
+    email: `${name}@example.com`,
+    role: n === 0 ? 'owner' : 'operator',
+  }))
+  openEvent(EVENT, { 'GET /events/e1/members': ok(alike) })
+  const list = await people()
+  const avatars = within(list).getAllByText('QO')
+  expect(new Set(avatars.map((avatar) => avatar.className)).size).toBe(3)
+})
+
+test('an invite not used yet can be resent', async () => {
+  const calls = openEvent(EVENT, {
+    'GET /events/e1/members': ok([JO, CY, INVITED]),
+    'POST /events/e1/operators/a3/invite': ok(INVITED),
+  })
+  const list = await people()
+  expect(within(list).queryByRole('button', { name: 'Resend invite to cy@example.org' })).toBeNull() // signed in
+  await press('Resend invite to mo@example.org', list)
+  expect(calls.some((c) => c.method === 'POST' && c.path === '/events/e1/operators/a3/invite')).toBe(true)
+  expect(screen.getByRole('status').textContent).toContain('Invite sent to mo@example.org')
+})
+
+test('an invite for someone already on the event keeps their address as typed', async () => {
+  openEvent(EVENT, {
+    'GET /events/e1/members': ok([JO, CY]),
+    'POST /events/e1/operators': {
+      status: 409,
+      body: { error: { code: 'conflict', message: 'cy@example.org is already on this event' } },
+    },
+  })
+  await people()
+  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'cy@example.org' } })
+  await press('Send invite')
+  expect(screen.getByText('cy@example.org is already on this event.')).toBeTruthy()
 })
 
 test('an address that is not one is refused before anything is sent', async () => {
@@ -146,8 +186,8 @@ test('an invite whose email failed says so and can be sent again', async () => {
   })
   const list = await people()
   expect(within(list).getByText('Email didn’t send')).toBeTruthy()
-  expect(within(list).getByText('Operator · added, but we couldn’t email the sign-in link')).toBeTruthy()
-  await press('Send again', list)
+  expect(within(list).getByText('Operator · added, but we couldn’t email the invite')).toBeTruthy()
+  await press('Send again to mo@example.org', list)
   expect(calls.some((c) => c.method === 'POST' && c.path === '/events/e1/operators/a3/invite')).toBe(true)
   expect(within(list).queryByText('Email didn’t send')).toBeNull()
   expect(screen.getByRole('status').textContent).toContain('Invite sent to mo@example.org')
@@ -160,7 +200,7 @@ test('send again for an operator removed meanwhile drops the row instead of blam
     'POST /events/e1/operators/a3/invite': { status: 404, body: { error: { code: 'not_found', message: 'gone' } } },
   })
   const list = await people()
-  await press('Send again', list)
+  await press('Send again to mo@example.org', list)
   expect(within(list).queryByText('mo@example.org')).toBeNull()
 })
 
@@ -171,7 +211,7 @@ test('send again that never reaches the server says so and changes nothing', asy
     'POST /events/e1/operators/a3/invite': { status: 500, body: { error: { code: 'internal_error', message: 'oops' } } },
   })
   const list = await people()
-  await press('Send again', list)
+  await press('Send again to mo@example.org', list)
   expect(screen.getByRole('status').textContent).toContain('That didn’t go through')
   expect(within(list).getByText('Email didn’t send')).toBeTruthy()
 })
@@ -215,4 +255,25 @@ test('the owner can open People while still setting the event up', async () => {
   openEvent({ ...EVENT, frozen_at: null, pool_root: null }, { 'GET /events/e1/members': ok([JO]) })
   expect(await people()).toBeTruthy()
   expect(screen.getByLabelText('Email address')).toBeTruthy()
+})
+
+test('the overview shows how far the draw has got and links to the public record', async () => {
+  const round = { prize: 'Hamper', winners: 2, batch_size: 2, alternates: 2, prior_winners: 'EXCLUDE', live_view: true, reveal_mode: 'batch' }
+  openEvent(
+    EVENT,
+    {
+      'GET /events/e1/rounds': ok([
+        { ...round, number: 1 },
+        { ...round, number: 2 },
+      ]),
+      'GET /events/e1/entries': ok({ total: 1500, frozen: true, entries: [] }),
+      'GET /events/e1/rounds/1': ok({ ...round, number: 1, drawn: 2, eligible: 10, batches: [] }),
+      'GET /events/e1/rounds/2': ok({ ...round, number: 2, drawn: 0, eligible: 8, batches: [] }),
+    },
+    '/events/e1',
+  )
+  expect(await screen.findByText('1 of 2')).toBeTruthy()
+  expect(screen.getByText('1,500')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'View the public record' }).getAttribute('href')).toBe('/v/e1')
+  expect(screen.getByRole('link', { name: 'Open console' })).toBeTruthy()
 })

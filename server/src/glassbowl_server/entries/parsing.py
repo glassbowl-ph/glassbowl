@@ -15,11 +15,12 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from enum import StrEnum
+from typing import Any
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
-from glassbowl_server.errors import DuplicateIdsError, InvalidInputError
+from glassbowl_server.errors import DuplicateIdsError, InvalidInputError, MissingIdsError
 
 MAX_ENTRIES = 20_000
 """The largest list any plan allows; plan limits below this are enforced at freeze."""
@@ -326,9 +327,14 @@ def entries_from_table(
         blank = [
             number for (number, _), public_id in zip(records, ids, strict=True) if not public_id
         ]
+        repeated = _repeated(ids, [number for number, _ in records])
         if blank:
-            raise InvalidInputError(f"rows without an ID: {_rows(blank)}", {"rows": blank})
-        _reject_duplicates(ids, [number for number, _ in records])
+            _reject_blank(blank, repeated)
+        if repeated:
+            summary = "; ".join(f"{i} (rows {_rows(n)})" for i, n in repeated[:SHOWN_IN_MESSAGES])
+            raise DuplicateIdsError(
+                f"IDs must be unique: {summary}{_more(len(repeated))}", _duplicates(repeated)
+            )
 
     entries = [
         ParsedEntry(
@@ -347,15 +353,29 @@ SHOWN_IN_MESSAGES = 10
 """How many duplicates or rows an error message spells out; ``details`` always has them all."""
 
 
-def _reject_duplicates(ids: Sequence[str], rows: Sequence[int]) -> None:
+def _repeated(ids: Sequence[str], rows: Sequence[int]) -> list[tuple[str, list[int]]]:
+    """Each non-blank ID that appears more than once, with its rows."""
     seen: defaultdict[str, list[int]] = defaultdict(list)
     for public_id, row in zip(ids, rows, strict=True):
-        seen[public_id].append(row)
-    repeated = [(public_id, numbers) for public_id, numbers in seen.items() if len(numbers) > 1]
+        if public_id:
+            seen[public_id].append(row)
+    return [(public_id, numbers) for public_id, numbers in seen.items() if len(numbers) > 1]
+
+
+def _duplicates(repeated: Sequence[tuple[str, list[int]]]) -> dict[str, Any]:
+    return {"duplicates": [{"id": i, "rows": n} for i, n in repeated]}
+
+
+def _reject_blank(blank: Sequence[int], repeated: Sequence[tuple[str, list[int]]]) -> None:
+    """Names the rows with no ID by their row in the file, as "Row in file" does, and reports
+    repeated IDs in the same answer, so one upload shows everything to fix."""
+    which = f"row {blank[0]} has" if len(blank) == 1 else f"rows {_rows(blank)} have"
+    message = f"{which} no ID (counting the header as row 1)"
+    details: dict[str, Any] = {"rows": list(blank)}
     if repeated:
-        summary = "; ".join(f"{i} (rows {_rows(n)})" for i, n in repeated[:SHOWN_IN_MESSAGES])
-        details = {"duplicates": [{"id": i, "rows": n} for i, n in repeated]}
-        raise DuplicateIdsError(f"IDs must be unique: {summary}{_more(len(repeated))}", details)
+        message += f", and {len(repeated)} {'ID repeats' if len(repeated) == 1 else 'IDs repeat'}"
+        details |= _duplicates(repeated)
+    raise MissingIdsError(message, details)
 
 
 def _rows(numbers: Sequence[int]) -> str:

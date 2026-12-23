@@ -185,7 +185,7 @@ test('a start page with no events says so, with the way to make one', async () =
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': { status: 200, body: [] } })
   open('/events')
   await screen.findByText('No events yet')
-  expect(screen.getAllByRole('link', { name: 'New event' })).toHaveLength(2) // the header and the empty state
+  expect(screen.getAllByRole('link', { name: 'New event' })).toHaveLength(1) // the empty state's, not the header's too
 })
 
 test('a finished event says so and links to its record', async () => {
@@ -200,6 +200,7 @@ test('a finished event says so and links to its record', async () => {
   expect(card?.textContent).toContain('Finished · all checked')
   expect(card?.querySelector('a')?.textContent).toBe('View record')
   expect(card?.querySelector('a')?.getAttribute('href')).toBe(`/v/${spring.id}`)
+  expect(within(card!).getByRole('link', { name: 'Event page' }).getAttribute('href')).toBe(`/events/${spring.id}`)
 })
 
 test('an address that matches no page says so, without waking the API', async () => {
@@ -263,6 +264,14 @@ test('an event the server fails to load shows its support reference', async () =
   await screen.findByRole('heading', { name: 'Something went wrong on our side' })
   expect(screen.getByText('Error 500')).toBeDefined()
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
+})
+
+test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
+  const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+  open('/events/e9')
+  await screen.findByRole('heading', { name: 'Event unavailable' })
+  // Once per StrictMode run of the effect; never the rounds or the entries.
+  expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })
 
 const HINT = 'glassbowl-signed-in'

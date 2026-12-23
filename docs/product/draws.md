@@ -6,7 +6,7 @@ Related: [Overview](overview.md) · [Verification](verification.md) · [Live upd
 
 ## Rounds
 
-The owner sets up each round (`POST /events/{id}/rounds`): prize, total winners, batch size, alternates (default: the batch size), `prior_winners` (`EXCLUDE` by default, or `INCLUDE`) and live view. Settings can change until the round's first batch is committed and stay fixed after that, even if that batch is voided. Round n+1 can't start until round n has all its winners.
+The owner sets up each round (`POST /events/{id}/rounds`): prize, total winners, batch size, alternates (default: the batch size), `prior_winners` (`EXCLUDE` by default, or `INCLUDE`) and live view. Winners and batch size are whole numbers from 1 to 20,000, alternates from 0, and a batch can't be bigger than the round; the round editor checks these before saving, and the API's 422 names the field with a sentence the form shows under it ("Per batch can't be more than the winners."). Round 1 has no earlier winners, so its editor doesn't offer `prior_winners`. Settings can change until the round's first batch is committed and stay fixed after that, even if that batch is voided. Round n+1 can't start until round n has all its winners.
 
 ## One batch, start to finish
 
@@ -58,7 +58,7 @@ If the venue loses its connection mid-batch, nothing is voided: the server fetch
 `POST /events/{id}/rounds/{n}/batches/{b}/redraws` (owner or operator, with `entry_id` and a mandatory `reason`). The winner is replaced by the batch's next unused alternate in the committed sequence; nobody picks it. The redrawn entry stays out of the pool for the rest of the round.
 
 - Only the latest batch can be redrawn: committing the next batch closes it (409 `round_closed`).
-- When the alternates run out (409 `alternates_exhausted`), voiding is the only way forward.
+- When the alternates run out (409 `alternates_exhausted`), voiding is the only way forward. The console shows how many the newest batch has left (from its commitment: `min(poolSize, batchSize + alternates)` positions, less the batch size and the redraws so far) and turns Redraw off at none.
 
 ## Downloading winners
 

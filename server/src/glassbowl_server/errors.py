@@ -72,6 +72,19 @@ class DuplicateIdsError(InvalidInputError):
     code = "duplicate_ids"
 
 
+class MissingIdsError(InvalidInputError):
+    """An entry list has rows with a blank public ID; ``details["rows"]`` lists them (rows of the
+    file, the header being row 1), and ``details["duplicates"]`` any IDs that repeat as well."""
+
+    code = "missing_ids"
+
+
+class PastEventDateError(InvalidInputError):
+    """An event dated before today in its time zone; ``details["fields"]["date"]`` says so."""
+
+    code = "event_date_past"
+
+
 class PlanLimitExceededError(DomainError):
     """The event's plan doesn't allow this. ``details`` names the limit, the plan and what lifts
     it: ``"event_pass"``, or ``null`` when no plan does (over the Event Pass)."""

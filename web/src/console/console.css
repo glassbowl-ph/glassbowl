@@ -282,6 +282,26 @@
   line-height: 1;
 }
 
+/* The confirm before a batch is locked in */
+.draw-confirm {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draw-confirm li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.draw-confirm svg {
+  flex: none;
+  color: var(--verified);
+}
+
 /* A drawn batch */
 .batch-result {
   display: grid;
@@ -303,6 +323,11 @@
 .batch-result__title {
   font-size: 20px;
   font-weight: 600;
+}
+
+.batch-result__alternates {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 /* Random numbers and fingerprints: muted mono, so they don't read as links. */
@@ -368,8 +393,13 @@
   text-decoration: line-through;
 }
 
-.batches__void td:nth-child(3) {
+.batches__void td:nth-child(3),
+.batches__void td:nth-child(4) {
   text-decoration: none;
+}
+
+.batches__again {
+  color: var(--muted);
 }
 
 /* Screen 4.9: a landscape tablet keeps the sidebar; the panel tightens its margins and each

@@ -81,6 +81,40 @@ def test_a_checkout_is_created_for_the_pass_with_the_events_metadata(polar: Fake
     }
 
 
+def test_the_buyers_email_is_prefilled_unless_polar_refuses_it(
+    polar: FakePolar, caplog: pytest.LogCaptureFixture
+) -> None:
+    created = checkout(expires_at="2027-04-01T10:00:00Z")
+    refused = {"detail": [{"loc": ["body", "customer_email"], "msg": "not valid", "type": "x"}]}
+    polar.answer = lambda _: httpx2.Response(201, json=created)
+    request = CheckoutRequest(
+        uuid.uuid4(), "https://app/done", "https://app/back", customer_email="ada@glassbowl.app"
+    )
+
+    _run(lambda g: g.create_checkout(request))
+    assert json.loads(polar.sent[0].content)["customer_email"] == "ada@glassbowl.app"
+
+    # Polar turns some addresses away (example.com): the checkout opens without one.
+    answers = iter([httpx2.Response(422, json=refused), httpx2.Response(201, json=created)])
+    polar.answer = lambda _: next(answers)
+    polar.sent.clear()
+    with caplog.at_level(logging.WARNING):
+        found = _run(lambda g: g.create_checkout(request))
+    assert found.checkout_id == "checkout-1"
+    first, second = (json.loads(sent.content) for sent in polar.sent)
+    assert first["customer_email"] == "ada@glassbowl.app"
+    assert "customer_email" not in second
+    assert "ada@glassbowl.app" not in caplog.text
+
+    # A 422 about anything else isn't retried: it's a real error.
+    other = {"detail": [{"loc": ["body", "success_url"], "msg": "not valid", "type": "x"}]}
+    polar.answer = lambda _: httpx2.Response(422, json=other)
+    polar.sent.clear()
+    with pytest.raises(PaymentsUnavailableError):
+        _run(lambda g: g.create_checkout(request))
+    assert len(polar.sent) == 1
+
+
 @pytest.mark.parametrize(
     ("status", "live"),
     [

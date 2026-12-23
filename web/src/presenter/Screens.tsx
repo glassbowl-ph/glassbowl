@@ -34,14 +34,22 @@ export function Stage(props: {
   badge?: boolean
   /** The projector's colours, apart from the operator's own theme. */
   theme: Theme
+  /** Whether the draw is on: not before the list is locked in, nor once every round is done.
+   * Off, the Live badge goes (Reconnecting… still shows). */
+  live?: boolean
   children: ReactNode
 }) {
+  const badge = props.online ? props.live !== false : true
   return (
     <div className={`present ${projectorClass(props.theme)}`}>
       <div className="present__stage">
         <header className="present__head">
           <span className="present__event">
-            {props.logo ? <img className="present__logo" src={props.logo} alt="" /> : <Symbol size={56} simple />}
+            {props.logo ? (
+              <img className="present__logo" src={props.logo} alt={props.name ? `${props.name} logo` : 'Organiser’s logo'} />
+            ) : (
+              <Symbol size={56} simple />
+            )}
             {props.name && <span className="present__name">{props.name}</span>}
           </span>
           <span className="present__side">
@@ -51,10 +59,12 @@ export function Stage(props: {
                 Powered by Glassbowl
               </span>
             )}
-            <span className={props.online ? 'present__live' : 'present__live present__live--lost'} role="status">
-              <span className="present__dot" />
-              {props.online ? 'Live' : 'Reconnecting…'}
-            </span>
+            {badge && (
+              <span className={props.online ? 'present__live' : 'present__live present__live--lost'} role="status">
+                <span className="present__dot" />
+                {props.online ? 'Live' : 'Reconnecting…'}
+              </span>
+            )}
           </span>
         </header>
         <main className="present__main">{props.children}</main>
@@ -85,15 +95,39 @@ export function BetweenScreen({ eyebrow, headline, checkUrl }: { eyebrow: string
   )
 }
 
-/** The thank-you screen, once every round has its winners (or the operator finishes). */
+/** The thank-you screen, once every round has its winners (or the operator finishes): the moment
+ * people want to check, so the QR code is back, with the address once. */
 export function DoneScreen({ winners, rounds, checkUrl }: { winners: number; rounds: number; checkUrl: string }) {
   return (
-    <div className="present-done">
-      <h1 className="present-headline">That’s the draw.</h1>
-      <p className="present-done__line">
-        {plural(winners, 'winner')} in {plural(rounds, 'round')}. Thank you for coming.
+    <div className="present-between present-done">
+      <div>
+        <h1 className="present-headline">That’s the draw.</h1>
+        <p className="present-done__line">
+          {plural(winners, 'winner')} in {plural(rounds, 'round')}. Thank you for coming.
+        </p>
+        <p className="present-between__scan">Scan to check every draw on your phone</p>
+        <p className="present-between__url">{checkUrl.replace(/^https?:\/\//, '')}</p>
+      </div>
+      <div className="present-qr">
+        <QrCode value={checkUrl} label="QR code for the audit page" />
+      </div>
+    </div>
+  )
+}
+
+/** Before the entry list is locked in: nothing can be drawn yet, so the projector says so and
+ * points the operator back to setup's last step. */
+export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
+  return (
+    <div className="present-unlocked">
+      <p className="present-eyebrow">Not ready to draw</p>
+      <h1 className="present-headline">The list isn’t locked in yet.</h1>
+      <p className="present-sub">
+        Lock it in at the last step of setup, then the draw can start here.{' '}
+        <a href={lockUrl} target="_blank" rel="noreferrer" className="present-unlocked__link">
+          Go to Lock in
+        </a>
       </p>
-      <p className="present-done__check">Check every draw: {checkUrl.replace(/^https?:\/\//, '')}</p>
     </div>
   )
 }

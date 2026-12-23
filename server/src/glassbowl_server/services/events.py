@@ -19,7 +19,7 @@ from glassbowl_server.errors import (
 from glassbowl_server.integrations import email_templates
 from glassbowl_server.integrations.email import EmailSender
 from glassbowl_server.models import Account, Plan, Role
-from glassbowl_server.rate_limits import Rate
+from glassbowl_server.rate_limits import Rate, RateLimits, email_key
 from glassbowl_server.repositories.accounts import AccountRepository
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.repositories.event_rows import lock_event
@@ -30,6 +30,7 @@ from glassbowl_server.repositories.events import (
     Member,
 )
 from glassbowl_server.rules import plans, retention
+from glassbowl_server.rules.event_dates import check_event_date
 from glassbowl_server.services.auth import normalise_email
 from glassbowl_server.services.permissions import Action, require
 
@@ -53,15 +54,19 @@ class LiveEvents:
 class EventService:
     """Everything here acts as ``account``; other tenants' events are simply not found."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913, PLR0917 - its collaborators, all injected
         self,
         session: AsyncSession,
         account: Account,
         email: EmailSender,
         app_url: str,
         clock: Clock,
+        limits: RateLimits | None = None,
     ) -> None:
         self.session = session
+        self.limits = limits
+        """The email limits a resent invite counts against; without them, only a failed invite
+        can be sent again."""
         self.clock = clock
         self.account = account
         self.email = email
@@ -113,6 +118,7 @@ class EventService:
         """A new event on the free plan, if the account hasn't reached ``free_events``."""
         details = details or EventDetails()
         now = self.clock()
+        check_event_date(details.date, details.time_zone, now)
         started = await self.events.free_events_started_since(now - free_events.per)
         plans.check_free_event_cap(started, now, free_events)
         view = await self.events.create(name, details, retention_days, now)
@@ -138,11 +144,15 @@ class EventService:
     ) -> EventView:
         """Rename the event and/or change the details named in ``changed`` (``date``,
         ``time_zone``, ``organiser``). Each change is logged: the audit page shows them. A new
-        ``retention_days`` isn't: it's about the organiser's data, not the draws."""
+        ``retention_days`` isn't: it's about the organiser's data, not the draws. A new date
+        can't be in the past; a stored one that has passed stays (``rules/event_dates.py``)."""
         view = await self.authorize_locked(event_id, Action.EDIT_EVENT)
         if retention_days is not None and view.event.private_deleted_at is not None:
             raise ConflictError("the private columns are already deleted")
         details = details or EventDetails()
+        if "date" in changed and details.date != view.event.date:
+            zone = details.time_zone if "time_zone" in changed else view.event.time_zone
+            check_event_date(details.date, zone, self.clock())
         values: dict[str, object] = {field: getattr(details, field) for field in changed}
         if name is not None:
             values["name"] = name
@@ -184,14 +194,24 @@ class EventService:
         return await self._member(event_id, invitee.id)
 
     async def resend_invite(self, event_id: uuid.UUID, account_id: uuid.UUID) -> Member:
-        """Send an operator's invite email again, only after it failed: one resend per failure,
-        so the button can't be used to flood an inbox or spend the shared email quota."""
+        """Send an operator's invite email again: after it failed (one resend per failure), or
+        while they haven't signed in, the email lost, say. Resending a delivered invite counts
+        against the per-inbox email limit under its own key (``invite:``), so resends can't use
+        up the inbox's sign-in emails, which would leave the operator unable to get a code; and
+        against everyone's limit, so the button can't flood an inbox or spend the shared quota."""
         view = await self.authorize(event_id, Action.INVITE_OPERATORS)
         member = await self.events.member(event_id, account_id)
         if member is None or member.role is not Role.OPERATOR:
             raise NotFoundError("that account isn't an operator of this event")
         if not member.invite_email_failed:
-            raise ConflictError("that invite was sent; it can be sent again only if it fails")
+            if member.signed_in or self.limits is None:
+                raise ConflictError(
+                    "they've signed in already; they can sign in again with their address"
+                    if member.signed_in
+                    else "that invite was sent; it can be sent again only if it fails"
+                )
+            self.limits.sign_in_per_email.hit("invite:" + email_key(member.email))
+            self.limits.sign_in_overall.hit("all")
         await self._send_invite(view, account_id, member.email)
         return await self._member(event_id, account_id)
 

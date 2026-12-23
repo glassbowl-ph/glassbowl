@@ -17,16 +17,17 @@ type FieldText = {
 }
 
 function Messages({ id, error, helper }: { id: string; error?: string; helper?: string }) {
+  // The error sits right under the field, above any helper, so side-by-side fields line up.
   return (
     <>
-      {helper && (
-        <p id={`${id}-helper`} className="field__helper">
-          {helper}
-        </p>
-      )}
       {error && (
         <p id={`${id}-error`} className="field__error" role="alert">
           {error}
+        </p>
+      )}
+      {helper && (
+        <p id={`${id}-helper`} className="field__helper">
+          {helper}
         </p>
       )}
     </>

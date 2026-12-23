@@ -267,7 +267,7 @@ def test_the_event_details_are_public_and_briefly_cached(
 ) -> None:
     ada = sign_in("ada@example.com")
     event_id = ada.post("/events", json={"name": "Spring fair"}).json()["id"]
-    details = {"date": "2027-03-14", "time_zone": "Europe/London", "organiser": "PTA"}
+    details = {"date": "2027-04-14", "time_zone": "Europe/London", "organiser": "PTA"}
     assert ada.patch(f"/events/{event_id}", json=details).status_code == 200
 
     before = client.get(f"/public/events/{event_id}")  # no account needed
@@ -276,7 +276,7 @@ def test_the_event_details_are_public_and_briefly_cached(
     assert before.json() == {
         "event": event_id,
         "name": "Spring fair",
-        "date": "2027-03-14",
+        "date": "2027-04-14",
         "timeZone": "Europe/London",
         "organiser": "PTA",
         "entries": None,

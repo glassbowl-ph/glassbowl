@@ -1,14 +1,15 @@
 import { type FormEvent, useState } from 'react'
 
-import { type Batch, type RoundState, redrawWinner, voidBatch } from '../api'
-import { RedrawIcon, VoidIcon } from '../components/icons'
+import { type Batch, type RevealMode, type RoundState, redrawWinner, voidBatch } from '../api'
+import { CheckIcon, LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { Callout } from '../components/ui/controls'
 import { Dialog } from '../components/ui/Dialog'
 import { SelectField, TextField } from '../components/ui/TextField'
 import { fieldError, messageOf } from '../lib/errorMessages'
+import { confirmOf } from '../presenter/nextAction'
 
-import { ordinal } from './progress'
+import { counting, ordinal } from './progress'
 
 type Props = {
   eventId: string
@@ -140,6 +141,43 @@ export function VoidDialog({ eventId, batch, voids, onDone, onClose }: Props & {
           </Button>
         </div>
       </form>
+    </Dialog>
+  )
+}
+
+/** Before a batch is locked in: what pressing Draw now does, as the presenter's confirm card says
+ * it (how many winners and how they're shown, who can win, then the countdown). */
+export function DrawDialog({ round, mode, entries, onDraw, onClose }: {
+  round: RoundState
+  mode: RevealMode
+  /** The size of the locked-in list. */
+  entries: number
+  onDraw: () => void
+  onClose: () => void
+}) {
+  const batch = counting(round).length + 1
+  const confirm = confirmOf({ kind: batch === 1 ? 'start' : 'draw', round, batch }, mode, entries)
+  return (
+    <Dialog title={confirm.title} icon={<LockIcon size={24} />} onClose={onClose}>
+      <div className="dialog__form">
+        <ul className="draw-confirm">
+          {confirm.lines.map((line) => (
+            <li key={line}>
+              <CheckIcon />
+              {line}
+            </li>
+          ))}
+        </ul>
+        <div className="dialog__actions">
+          <Button onClick={onDraw}>
+            <LockIcon size={20} />
+            {confirm.button}
+          </Button>
+          <Button variant="ghost" onClick={onClose}>
+            Not yet
+          </Button>
+        </div>
+      </div>
     </Dialog>
   )
 }
