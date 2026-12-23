@@ -57,11 +57,9 @@ export function EventPage() {
   const [version, setVersion] = useState(0)
   const load = useCallback(async (): Promise<Loaded> => {
     void version
-    const [event, rounds, page] = await Promise.all([
-      getEvent(eventId),
-      listRounds(eventId),
-      listEntries(eventId, { limit: 1 }),
-    ])
+    // The event first, so an event that can't be opened is one 404, not three.
+    const event = await getEvent(eventId)
+    const [rounds, page] = await Promise.all([listRounds(eventId), listEntries(eventId, { limit: 1 })])
     return { event, rounds, entries: page.total }
   }, [eventId, version])
   const { value: loaded, failed, error } = useLoaded(load)

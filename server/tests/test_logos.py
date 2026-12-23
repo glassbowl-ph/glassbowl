@@ -167,6 +167,11 @@ def test_a_paid_event_shows_its_logo_instead_of_the_badge(
         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox"
     )
     assert served.headers["content-disposition"] == 'attachment; filename="logo.png"'
+    head = client.head(url)  # what link checkers and caches ask first
+    assert head.status_code == 200
+    assert {k: v for k, v in head.headers.items() if k != "date"} == {
+        k: v for k, v in served.headers.items() if k != "date"
+    }
 
     # A new logo is a new URL; the old one is gone.
     replaced = ada.put(f"/events/{event_id}/logo", files={"file": ("logo.svg", SVG.encode())})
@@ -181,6 +186,7 @@ def test_a_paid_event_shows_its_logo_instead_of_the_badge(
     assert ada.get(f"/events/{event_id}").json()["logo"] is None
     assert client.get(f"/public/events/{event_id}").json()["logo"] is None
     assert client.get(new_url).status_code == 404
+    assert client.head(new_url).status_code == 404
 
 
 @pytest.mark.db

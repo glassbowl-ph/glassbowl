@@ -30,6 +30,7 @@ Through Polar's hosted checkout, one-time. **Polar is the reseller and the merch
 - **Checkout:** `POST /events/{id}/checkout` (owner only) answers `{"url"}`, Polar's payment page, for a free event whose list isn't frozen.
   - While the event's last checkout is still live, the same URL comes back, so a second tab or a reload doesn't lead to paying twice. Live means Polar hasn't marked it expired or failed, and it has more than 5 minutes left; a confirmed or succeeded one counts as live, so a payment going through isn't followed by a second. Once its order is recorded, though, it's spent: an event refunded back to Free gets a new checkout.
   - The checkout carries `event_id` and `plan: PASS` in its metadata, which Polar copies onto the order.
+  - It also carries the owner's email (`customer_email`), so Polar's page opens with it filled in; the buyer can change it. If Polar refuses the address (it turns away some, `example.com` among them), the checkout is created again without it.
   - Polar sends the organiser back to the setup step named in the optional body `{"step": "details" | "check" | "rounds" | "lock"}` (default `check`), with `?checkout=done`; the checkout page's back link adds `?checkout=cancelled`. Back on the step, the app polls the event until the pass lands ("Payment received, updating your event…", and a slower note after 30 answers). Meanwhile the limit the organiser hit stays on screen with "Your Event Pass is on its way" in place of the Buy button, so the page keeps its plan and nothing past the Free limit (a 4th round, say) is offered before the pass arrives.
   - A list over the pass's 3,000 entries gets 402 `plan_limit_exceeded` with `lift: null` instead: the Event Pass is the largest plan for now.
   - Without `GB_POLAR_ACCESS_TOKEN` and `GB_POLAR_EVENT_PASS_PRODUCT` it answers 503 `payments_unavailable`.
@@ -60,7 +61,7 @@ An Event Pass event can replace the presenter window's "Powered by Glassbowl" ba
 
 - `PUT /events/{id}/logo` (owner, multipart `file`) takes a PNG or SVG of up to 256 KB and 4,096 pixels a side, and answers `{"url"}`. A Free event gets 402 `plan_limit_exceeded` with `limit: "logo"`. `DELETE /events/{id}/logo` removes it.
 - **SVGs are allowlisted, not cleaned:** only a fixed set of elements (shapes, text, gradients, clipping, masks and filters; no scripts, links, images, foreign content or animation), every reference pointing inside the file (`#id`, `url(#id)`), and no document type, processing instructions, encodings other than UTF-8, editor attributes, CSS escapes or at-rules. Anything else is refused with 422.
-- **Serving:** `GET /public/events/{id}/logo/{sha256}`, immutable and cached for a year (a new upload gets a new URL), with a `sandbox` Content-Security-Policy, `nosniff` and `Content-Disposition: attachment`. A replaced or removed logo answers 404 at the origin, though caches may keep old copies; the projector stops asking for it within a minute.
+- **Serving:** `GET /public/events/{id}/logo/{sha256}` (and `HEAD`, with the same headers), immutable and cached for a year (a new upload gets a new URL), with a `sandbox` Content-Security-Policy, `nosniff` and `Content-Disposition: attachment`. A replaced or removed logo answers 404 at the origin, though caches may keep old copies; the projector stops asking for it within a minute.
 
 ## Testing payments locally
 

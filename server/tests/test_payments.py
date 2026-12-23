@@ -204,7 +204,10 @@ def test_the_owner_gets_polars_payment_page_for_the_event(
     [request] = payment_gateway.requests
     back = f"http://localhost:5173/events/{event_id}/setup/check"
     assert request == CheckoutRequest(
-        uuid.UUID(event_id), f"{back}?checkout=done", f"{back}?checkout=cancelled"
+        uuid.UUID(event_id),
+        f"{back}?checkout=done",
+        f"{back}?checkout=cancelled",
+        customer_email="ada@example.com",  # prefilled on Polar's page
     )
     assert _plan(ada, event_id) == "FREE"  # nothing changes until Polar says it's paid
 

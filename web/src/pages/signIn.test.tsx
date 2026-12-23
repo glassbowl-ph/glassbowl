@@ -85,20 +85,25 @@ test('autofill puts the whole code in the first box, and it spreads across them'
   expect(codeCalls(calls)[0]?.body).toEqual({ email: 'org@example.com', code: '481203' })
 })
 
-test('a wrong code marks every box and counts the tries left; fixing it waits for Sign in', async () => {
+test('a wrong code is cleared with the tries left; typing it again clears the error and signs in when full', async () => {
   let left = 4
   const { calls } = await toCodeScreen({
     'POST /auth/sign-in/code': () => codeError('wrong_sign_in_code', { attempts_left: left-- }),
   })
   await type('000000')
   expect((await screen.findByRole('alert')).textContent).toBe('That code isn’t right. 4 tries left.')
-  for (const b of boxes()) expect(b.getAttribute('aria-invalid')).toBe('true')
+  for (const b of boxes()) {
+    expect(b.getAttribute('aria-invalid')).toBe('true')
+    expect(b.value).toBe('')
+  }
+  expect(document.activeElement).toBe(box(1))
 
-  await act(async () => fireEvent.change(box(6), { target: { value: '1' } }))
-  expect(codeCalls(calls)).toHaveLength(1) // editing a full code doesn't send it
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
+  await type('4')
+  expect(screen.queryByRole('alert')).toBeNull() // correcting it, the error goes
+  expect(codeCalls(calls)).toHaveLength(1)
+  await type('481203')
   expect((await screen.findByRole('alert')).textContent).toBe('That code isn’t right. 3 tries left.')
-  expect(codeCalls(calls)).toHaveLength(2)
+  expect(codeCalls(calls).map((c) => (c.body as { code: string }).code)).toEqual(['000000', '481203'])
 })
 
 test('too many tries clears the boxes and offers a new code at once', async () => {

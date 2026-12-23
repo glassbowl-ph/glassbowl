@@ -151,6 +151,14 @@
   text-align: center;
 }
 
+/* The address the code went to, with its full stop: kept on one line (never split at its hyphen or dot), and broken
+ * only when it's wider than the column. */
+.auth__email {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 860px) {
   .field.code-field input {
     width: 48px;

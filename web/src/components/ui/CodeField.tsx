@@ -1,4 +1,4 @@
-import { type ClipboardEvent, type KeyboardEvent, useId, useRef } from 'react'
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useId, useRef } from 'react'
 
 import { CODE_LENGTH, codeDigits } from './code'
 
@@ -8,7 +8,8 @@ type CodeFieldProps = {
   value: readonly string[]
   onChange: (value: string[]) => void
   /** Called with the code when a paste or autofill brings the whole code, or the last empty box
-   * is filled: the moments to submit without waiting for a click. Editing a full code doesn't. */
+   * is filled: the moments to submit without waiting for a click. Editing a full code doesn't.
+   * Emptying ``value`` (a refused code) moves the focus back to the first box. */
   onComplete?: (code: string) => void
   /** Shown under the boxes and announced; marks every box invalid. */
   error?: string
@@ -23,6 +24,13 @@ export function CodeField({ label, value, onChange, onComplete, error, disabled,
   const boxes = useRef<(HTMLInputElement | null)[]>([])
 
   const focus = (index: number) => boxes.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))]?.focus()
+
+  const empty = value.every((digit) => digit === '')
+  const wasEmpty = useRef(empty)
+  useEffect(() => {
+    if (empty && !wasEmpty.current && !disabled) focus(0)
+    wasEmpty.current = empty
+  })
 
   const fill = (from: number, digits: string) => {
     const next = [...value]

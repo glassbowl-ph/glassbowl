@@ -175,7 +175,8 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
     } catch (error) {
       const found = problemOf(error)
       setProblem(found)
-      if (found.kind === 'spent' || found.kind === 'expired') setCode(emptyCode())
+      // A refused code is cleared, so typing it again signs in once the last box is filled.
+      if (found.kind !== 'other') setCode(emptyCode())
     }
     setSubmitting(false)
     if (account) {
@@ -212,7 +213,7 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
       <div className="auth__heading">
         <h1 className="display">Check your email</h1>
         <p className="lead">
-          We sent a code and a sign-in link to <strong>{email}</strong>. Enter the code here, or open the link.
+          We sent a code and a sign-in link to <span className="auth__email"><strong>{email}</strong>.</span> Enter the code here, or open the link.
           Either works once, for 15 minutes.
         </p>
       </div>
@@ -222,7 +223,7 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
           value={code}
           onChange={(next) => {
             setCode(next)
-            if (problem?.kind === 'other') setProblem(null)
+            if (!dead) setProblem(null)
           }}
           onComplete={(entered) => void signIn(entered)}
           error={problem ? messageOf(problem) : undefined}

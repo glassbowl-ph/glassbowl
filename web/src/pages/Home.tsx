@@ -122,7 +122,7 @@ export function Home() {
             <h2 id="how-title" className="home__heading">
               Fair by design, not by promise.
             </h2>
-            <p className="home__sub">Nobody, not even you or us, can know or pick the winners before they’re drawn.</p>
+            <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
             <ol className="home-steps">
               {STEPS.map((step, i) => (
                 <li key={step.title} className="home-step home-reveal">

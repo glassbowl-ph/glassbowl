@@ -81,6 +81,7 @@ class CheckoutService:
             event_id=event_id,
             success_url=f"{back}?checkout=done",
             return_url=f"{back}?checkout=cancelled",
+            customer_email=self.events.account.email,
         )
         checkout = await self.gateway.create_checkout(request)
         await payments.keep_open_checkout(event_id, checkout)
