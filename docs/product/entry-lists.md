@@ -8,7 +8,7 @@ Related: [Overview](overview.md) · [Plans and payments](plans-and-payments.md) 
 
 The owner imports the list as CSV, Excel (.xlsx, choosing the sheet), TXT, or a paste of up to 10 lines. `POST /events/{id}/entries/inspect` shows an upload's sheets, columns and first rows before choosing.
 
-- **CSV and Excel:** the owner picks the public ID column (none: `GB-0001`… in row order, zero-padded to the list size) and an optional label column (none: the ID is shown). Every column except the ID is private, the label included, so the pool root binds it too. Duplicate or blank IDs are refused, with their rows listed in `details`.
+- **CSV and Excel:** the owner picks the public ID column (none: `GB-0001`… in row order, zero-padded to the list size) and an optional label column (none: the ID is shown). Every column except the ID is private, the label included, so the pool root binds it too. Duplicate or blank IDs are refused, with their rows in the file (the header is row 1, as in the Entries tab's "Row in file") listed in `details`: `duplicate_ids` for repeats, `missing_ids` for blanks, which lists any repeats in the same answer so one upload shows everything to fix. The Columns step names the rows and points to "None: give IDs GB-0001…" as the other way out.
 - **TXT and paste:** one entry per line, blank lines dropped. The line is the label and IDs are assigned.
 - **Values:** Excel numbers are written as Excel shows them (15 significant digits) and midnight dates as dates; a formula without a saved result is refused. CSV and TXT may be UTF-8, UTF-16 (with a BOM) or Windows-1252. Row numbers are the rows a spreadsheet shows.
 
@@ -23,7 +23,7 @@ The owner imports the list as CSV, Excel (.xlsx, choosing the sheet), TXT, or a 
 | Unpacked workbook | 200 MB |
 | Uploads per account | `GB_LIMITS_IMPORTS_PER_ACCOUNT` (60 an hour) |
 
-Plan limits (Free 1,000 entries, Event Pass 3,000) are checked at the freeze: see [Plans and payments](plans-and-payments.md).
+Plan limits (Free 1,000 entries, Event Pass 3,000) are checked at the freeze: see [Plans and payments](plans-and-payments.md). The setup steps say them early: the upload box names the event's plan and its limit, the Columns step flags a file with more rows than the plan covers as soon as it's read, and Check IDs blocks Continue over the limit, with the Event Pass offer where it would cover the list.
 
 ## Freezing (locking in)
 

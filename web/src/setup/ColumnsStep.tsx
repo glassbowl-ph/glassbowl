@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 
-import { ApiError, type Duplicate, importUpload, inspectUpload } from '../api'
-import { FileIcon, InfoIcon } from '../components/icons'
+import { ApiError, type Duplicate, type EventSummary, importUpload, inspectUpload } from '../api'
+import { FileIcon, InfoIcon, WarningIcon } from '../components/icons'
 import { SelectField } from '../components/ui/TextField'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
 import { autoId, autoIdRange, looksPersonal } from './ids'
+import { overPlan, passCovers, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 
@@ -66,7 +67,7 @@ export function ColumnsStep() {
   }
 
   const options = headers.map((header) => ({ value: header, label: header }))
-  const duplicates = failure instanceof ApiError && failure.code === 'duplicate_ids' ? duplicatesOf(failure) : null
+  const idProblem = failure instanceof ApiError && ID_PROBLEMS.includes(failure.code) ? failure : null
   const rows = inspection.rows
   const idValues = inspection.preview.map((cells) => cells[headers.indexOf(idColumn)] ?? '')
   const personalId = idColumn !== NONE && looksPersonal(idColumn, idValues)
@@ -77,7 +78,7 @@ export function ColumnsStep() {
       eventId={event.id}
       title="Choose what people see"
       intro="Pick the column that names each entry. Everything else stays private: stored and fingerprinted, never shown."
-      error={failure && !duplicates ? messageOf(failure) : null}
+      error={failure && !idProblem ? messageOf(failure) : null}
       busy={busy}
       back={setupPath(event.id, 'entries')}
       onContinue={() => void importFile()}
@@ -86,7 +87,7 @@ export function ColumnsStep() {
         <FileIcon />
         <span className="file-chip__name">
           {file.name}
-          {inspection.sheet && ` · sheet “${inspection.sheet}”`} · {rows} {rows === 1 ? 'row' : 'rows'}
+          {inspection.sheet && ` · sheet “${inspection.sheet}”`} · {rows.toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}
         </span>
         <Link to={setupPath(event.id, 'entries')}>Change file</Link>
       </div>
@@ -124,6 +125,12 @@ export function ColumnsStep() {
           />
         )}
       </div>
+      {overPlan(event, rows) && (
+        <p className="callout" role="status">
+          <WarningIcon />
+          <span>{overWords(event, rows)}</span>
+        </p>
+      )}
       {personalId && (
         <p className="callout" role="status">
           <InfoIcon />
@@ -133,7 +140,7 @@ export function ColumnsStep() {
           </span>
         </p>
       )}
-      {duplicates && <DuplicateList duplicates={duplicates} />}
+      {idProblem && <IdProblems problem={idProblem} numbering={`None: give IDs ${autoIdRange(rows)}`} />}
       <div className="table">
         <table>
           <caption className="visually-hidden">The first rows of your file, and what each column is for</caption>
@@ -170,7 +177,7 @@ export function ColumnsStep() {
           </tbody>
         </table>
         <p className="table__footer">
-          Showing {Math.min(PREVIEW_ROWS, inspection.preview.length)} of {rows}
+          Showing {Math.min(PREVIEW_ROWS, inspection.preview.length)} of {rows.toLocaleString('en-US')}
         </p>
       </div>
     </StepPage>
@@ -192,31 +199,69 @@ function RoleBadge({ role }: { role: keyof typeof ROLES }) {
   )
 }
 
+/** Said as soon as the file's size is known, so nobody maps 3,001 rows to learn it at Check IDs. */
+function overWords(event: EventSummary, rows: number): string {
+  const n = (count: number) => count.toLocaleString('en-US')
+  const over = `This file has ${n(rows)} rows, more than the ${n(event.limits.entries)} entries ${planName(event)} covers.`
+  if (!passCovers(event, rows)) return `${over} Use a smaller file to continue.`
+  return event.role === 'owner'
+    ? `${over} Use a smaller file, or import this one and buy an Event Pass on the next step.`
+    : `${over} Use a smaller file, or import this one and ask the owner for an Event Pass.`
+}
+
+/** The import's answers about the ID column itself: blank IDs (with any repeats), or repeats. */
+const ID_PROBLEMS = ['missing_ids', 'duplicate_ids']
+
 function duplicatesOf(error: ApiError): Duplicate[] {
   const found = (error.details as { duplicates?: Duplicate[] } | undefined)?.duplicates
   return Array.isArray(found) ? found : []
 }
 
-const SHOWN_DUPLICATES = 5
+function missingRowsOf(error: ApiError): number[] {
+  const found = (error.details as { rows?: number[] } | undefined)?.rows
+  return Array.isArray(found) ? found : []
+}
 
-/** The IDs that appear more than once, with the rows to fix in the file. */
-function DuplicateList({ duplicates }: { duplicates: Duplicate[] }) {
-  const shown = duplicates.slice(0, SHOWN_DUPLICATES)
+const SHOWN_PROBLEMS = 5
+
+/** "Row 63 has no ID" or "Rows 12, 63 and 4 more have no ID", by row in the file. */
+function missingWords(rows: number[]): string {
+  if (rows.length === 1) return `Row ${rows[0]} has no ID`
+  const shown = rows.slice(0, SHOWN_PROBLEMS).join(', ')
+  const more = rows.length - SHOWN_PROBLEMS
+  return `Rows ${shown}${more > 0 ? ` and ${more} more` : ''} have no ID`
+}
+
+/** What's wrong with the chosen ID column, with the rows to fix in the file: blank IDs, IDs that
+ * appear more than once, or both. ``numbering`` is the ID column's "None" choice. */
+function IdProblems({ problem, numbering }: { problem: ApiError; numbering: string }) {
+  const missing = problem.code === 'missing_ids' ? missingRowsOf(problem) : []
+  const duplicates = duplicatesOf(problem)
+  const shown = duplicates.slice(0, SHOWN_PROBLEMS)
   const more = duplicates.length - shown.length
+  const fix = `fix your file and upload it again, or choose “${numbering}” to number the rows instead.`
   return (
     <div role="alert" className="setup__problem">
-      <p className="alert">
-        Some IDs appear more than once. Each entry needs its own ID: fix these rows in
-        your file and upload it again, or let us number the rows instead.
-      </p>
-      <ul>
-        {shown.map((duplicate) => (
-          <li key={duplicate.id}>
-            <strong>{duplicate.id}</strong> on rows {duplicate.rows.join(', ')}
-          </li>
-        ))}
-        {more > 0 && <li>and {more} more</li>}
-      </ul>
+      {missing.length > 0 ? (
+        <p className="alert">
+          {missingWords(missing)} (counting the header as row 1). Each entry needs its own ID: {fix}
+        </p>
+      ) : (
+        <p className="alert">Some IDs appear more than once. Each entry needs its own ID: {fix}</p>
+      )}
+      {shown.length > 0 && (
+        <>
+          {missing.length > 0 && <p>These IDs also appear more than once:</p>}
+          <ul>
+            {shown.map((duplicate) => (
+              <li key={duplicate.id}>
+                <strong>{duplicate.id}</strong> on rows {duplicate.rows.join(', ')}
+              </li>
+            ))}
+            {more > 0 && <li>and {more} more</li>}
+          </ul>
+        </>
+      )}
     </div>
   )
 }

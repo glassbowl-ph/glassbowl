@@ -188,7 +188,7 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   )
 })
 
-test('an uploaded file has its columns chosen, and duplicate IDs are listed with their rows', async () => {
+test('an uploaded file has its columns chosen, and blank and duplicate IDs are listed with their rows', async () => {
   let attempt = 0
   const calls = fakeApi({
     ...SIGNED_IN,
@@ -208,6 +208,17 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
     }),
     'POST /events/e1/entries/import': () =>
       ++attempt === 1
+        ? {
+            status: 422,
+            body: {
+              error: {
+                code: 'missing_ids',
+                message: 'row 63 has no ID (counting the header as row 1), and 1 ID repeats',
+                details: { rows: [63], duplicates: [{ id: 'T1', rows: [2, 4] }] },
+              },
+            },
+          }
+        : attempt === 2
         ? {
             status: 422,
             body: {
@@ -236,7 +247,13 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
   expect(headers).toEqual(['TicketPublic ID', 'Full nameShown', 'EmailPrivate'])
 
   await press('Continue')
-  const problem = await screen.findByText(/appear more than once/)
+  const missing = await screen.findByText(/Row 63 has no ID \(counting the header as row 1\)/)
+  expect(missing.textContent).toContain('choose “None: give IDs GB-0001 to GB-0003” to number the rows')
+  expect(missing.closest('[role=alert]')?.textContent).toContain('also appear more than once')
+  expect(missing.closest('[role=alert]')?.textContent).toContain('T1 on rows 2, 4')
+
+  await press('Continue')
+  const problem = await screen.findByText(/Some IDs appear more than once/)
   expect(problem.closest('[role=alert]')?.textContent).toContain('T1 on rows 2, 4')
 
   type('Public ID column', '')
@@ -246,6 +263,33 @@ test('an uploaded file has its columns chosen, and duplicate IDs are listed with
   await heading('Check the IDs')
   expect(calls.filter((c) => c.path.endsWith('/import')).at(-1)?.body).toMatchObject({ label_column: 'Full name' })
   expect(calls.filter((c) => c.path.endsWith('/import')).at(-1)?.body).not.toHaveProperty('id_column')
+})
+
+test('the upload box names the event’s plan, and a file over it is flagged at the columns step', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(PASS),
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+    'POST /events/e1/entries/inspect': ok({
+      format: 'csv',
+      rows: 3001,
+      headers: ['Ticket'],
+      preview: [['T1']],
+      sheets: [],
+      sheet: null,
+    }),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(screen.getByText(/Event Pass: up to 3,000 entries/)).toBeDefined()
+
+  const file = new File(['Ticket\n'], 'entries-3001.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  await heading('Choose what people see')
+  expect(screen.getByText(/entries-3001\.csv · 3,001 rows/)).toBeDefined()
+  expect(
+    screen.getByText('This file has 3,001 rows, more than the 3,000 entries Event Pass covers. Use a smaller file to continue.'),
+  ).toBeDefined()
 })
 
 test('a public ID column that looks like it holds people’s details is warned about', async () => {
