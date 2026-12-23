@@ -41,7 +41,7 @@ Plan limits (Free 1,000 entries, Event Pass 3,000) are checked at the freeze: se
 
 Every column but the ID (the label included) is private. It's kept for the event's retention period after the event (30 days by default, at most 365), then the retention sweep clears it. Public IDs, private hashes and the audit log stay, so the pool root, the draws and the audit bundle still verify.
 
-"After the event" counts from the end of the later of the event's date and the day of its last audit record, in the event's time zone (UTC without one). So a wrongly set date, or draws that run past it, can't get the list deleted while the event is still going. An event with neither a date nor a frozen list isn't over, so nothing is due for it.
+"After the event" counts from the end of the later of the event's date and the day of its last audit record, in the event's time zone (UTC without one). So a wrongly set date, or draws that run past it, can't get the list deleted while the event is still going. An event with neither a date nor a frozen list isn't over, so nothing is due for it. The Entries tab says which it counted from: "30 days after the event", or, when the last record is later than the date, "after the latest change to the event", which another change moves.
 
 The sweep runs at most every `GB_RETENTION_SWEEP_EVERY` (1 hour), and only when a request uses the database, never on a timer, so it never wakes the database on its own.
 

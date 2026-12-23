@@ -121,6 +121,32 @@ test('a field the API refuses shows its message on that field', async () => {
   expect(screen.getByText('unknown time zone')).toBeDefined()
 })
 
+test('a new date can’t be in the past, but an event already dated in the past can still be edited', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-23T08:00:00Z') })
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, date: '2020-01-01' }),
+    'PATCH /events/e1': ({ body }) => ok({ ...EVENT, date: '2020-01-01', ...(body as object) }),
+    'GET /events/e1/rounds': ok([]),
+  })
+  open('/events/e1/setup/details')
+  await heading('Name your event')
+  const date = screen.getByLabelText('Date')
+  expect(date.getAttribute('min')).toBeNull() // the saved date stands
+  type('Date', '2026-12-22')
+  // Today in Manila is 23 December.
+  expect(date.getAttribute('min')).toBe('2026-12-23')
+  expect(screen.getByText('The date can’t be in the past. Pick today or a later date.')).toBeDefined()
+  await press('Continue')
+  expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+
+  type('Date', '2020-01-01')
+  type('Organiser shown publicly', 'Parish')
+  await press('Continue')
+  await heading('Set up the rounds')
+  expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ organiser: 'Parish' })
+})
+
 test('cancelling a new event goes back to your events', async () => {
   fakeApi({ ...SIGNED_IN })
   open('/events/new')
@@ -863,6 +889,23 @@ test('on Free with slots left, the lock step says what locking uses and until wh
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', false)
+})
+
+test('for an event whose date has passed, the lock step says why it stays live past it', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, date: '2020-01-01', live_events: LIVE }),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
+    'GET /events/e1/rounds': ok([ROUND]),
+  })
+  open('/events/e1/setup/lock')
+  expect(await screen.findByText('Spring Fair · Wed 1 Jan 2020 (passed)')).toBeDefined()
+  expect(
+    screen.getByText(
+      'It counts as live from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event stays live at least that long. Then the slot is free again.',
+    ),
+  ).toBeDefined()
 })
 
 test('on Free with the last slot, the lock step warns and names the other live event', async () => {
