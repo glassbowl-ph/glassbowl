@@ -129,7 +129,7 @@ export function LockStep() {
           <dd>
             {summary
               ? [
-                  summary.total,
+                  summary.total.toLocaleString('en-US'),
                   summary.first && summary.last && `IDs ${idRange(summary.first, summary.last)}`,
                   'no duplicates',
                 ]
