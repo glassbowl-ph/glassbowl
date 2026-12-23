@@ -106,6 +106,14 @@ def test_the_buyers_email_is_prefilled_unless_polar_refuses_it(
     assert "customer_email" not in second
     assert "ada@glassbowl.app" not in caplog.text
 
+    # A 422 about anything else isn't retried: it's a real error.
+    other = {"detail": [{"loc": ["body", "success_url"], "msg": "not valid", "type": "x"}]}
+    polar.answer = lambda _: httpx2.Response(422, json=other)
+    polar.sent.clear()
+    with pytest.raises(PaymentsUnavailableError):
+        _run(lambda g: g.create_checkout(request))
+    assert len(polar.sent) == 1
+
 
 @pytest.mark.parametrize(
     ("status", "live"),

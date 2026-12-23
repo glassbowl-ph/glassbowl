@@ -196,8 +196,9 @@ class EventService:
     async def resend_invite(self, event_id: uuid.UUID, account_id: uuid.UUID) -> Member:
         """Send an operator's invite email again: after it failed (one resend per failure), or
         while they haven't signed in, the email lost, say. Resending a delivered invite counts
-        against the inbox's and everyone's sign-in email limits, as a sign-in link does, so the
-        button can't be used to flood an inbox or spend the shared email quota."""
+        against the per-inbox email limit under its own key (``invite:``), so resends can't use
+        up the inbox's sign-in emails, which would leave the operator unable to get a code; and
+        against everyone's limit, so the button can't flood an inbox or spend the shared quota."""
         view = await self.authorize(event_id, Action.INVITE_OPERATORS)
         member = await self.events.member(event_id, account_id)
         if member is None or member.role is not Role.OPERATOR:
@@ -209,7 +210,7 @@ class EventService:
                     if member.signed_in
                     else "that invite was sent; it can be sent again only if it fails"
                 )
-            self.limits.sign_in_per_email.hit(email_key(member.email))
+            self.limits.sign_in_per_email.hit("invite:" + email_key(member.email))
             self.limits.sign_in_overall.hit("all")
         await self._send_invite(view, account_id, member.email)
         return await self._member(event_id, account_id)

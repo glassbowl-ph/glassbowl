@@ -29,6 +29,8 @@ export function retentionNote(event: EventSummary): string {
   const fromDate = event.date !== null && dayOf(event.private_deletion_due, zone) === addDays(event.date, event.retention_days + 1)
   const after = fromDate
     ? 'after the event'
-    : 'after the latest change to the event, which is later than its date; another change moves it'
+    : event.date === null
+      ? 'after the latest change to the event; another change moves it'
+      : 'after the latest change to the event, which is later than its date; another change moves it'
   return `Names and other private columns are deleted on ${day(event.private_deletion_due)}, ${days} ${after}. IDs, fingerprints and the record stay.`
 }

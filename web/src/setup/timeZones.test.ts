@@ -24,3 +24,19 @@ test('today is the date in the event’s time zone', () => {
   expect(todayIn('America/New_York', at)).toBe('2026-12-23')
   expect(todayIn(null, at)).toBe('2026-12-23')
 })
+
+test('a browser whose time zone data predates a current name keeps the old one', () => {
+  const real = Intl.DateTimeFormat
+  // An old browser: it throws on Europe/Kyiv, as one with pre-2022 data does.
+  const old = function (locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+    if (options?.timeZone === 'Europe/Kyiv') throw new RangeError('Invalid time zone specified: Europe/Kyiv')
+    return new real(locales, options)
+  } as unknown as typeof Intl.DateTimeFormat
+  Intl.DateTimeFormat = old
+  try {
+    expect(canonicalZone('Europe/Kiev')).toBe('Europe/Kiev')
+  } finally {
+    Intl.DateTimeFormat = real
+  }
+  expect(canonicalZone('Europe/Kiev')).toBe('Europe/Kyiv')
+})

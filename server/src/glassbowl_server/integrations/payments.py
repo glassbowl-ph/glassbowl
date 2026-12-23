@@ -123,8 +123,8 @@ class PolarGateway:
         try:
             try:
                 created = await polar.checkouts.create(**fields)
-            except HTTPValidationError:
-                if "customer_email" not in fields:
+            except HTTPValidationError as refused:
+                if "customer_email" not in fields or not _names_field(refused, "customer_email"):
                     raise
                 # Polar refuses some addresses we accept (example.com, say): the buyer types
                 # theirs on the page instead.
@@ -170,6 +170,11 @@ class PolarGateway:
                 )
                 self._polar = await polar.__aenter__()
             return self._polar
+
+
+def _names_field(error: HTTPValidationError, field: str) -> bool:
+    """Whether Polar's 422 is about ``field`` (its ``loc`` names it), not some other input."""
+    return any(field in detail.loc for detail in error.error.detail or [])
 
 
 def _unavailable(doing: str, error: PolarError) -> PaymentsUnavailableError:

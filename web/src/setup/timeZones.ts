@@ -23,8 +23,23 @@ const CANONICAL: Record<string, string> = {
   'Pacific/Truk': 'Pacific/Chuuk',
 }
 
-/** The current IANA name for ``zone`` (``Asia/Calcutta`` is ``Asia/Kolkata``). */
-export const canonicalZone = (zone: string) => CANONICAL[zone] ?? zone
+/** Whether this browser's time zone data knows ``zone`` (one older than 2022 lacks
+ * ``Europe/Kyiv``, say, and formatting with it would throw). */
+function knows(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The current IANA name for ``zone`` (``Asia/Calcutta`` is ``Asia/Kolkata``), if this browser
+ * knows it; otherwise the old one, which the server accepts too. */
+export const canonicalZone = (zone: string) => {
+  const current = CANONICAL[zone]
+  return current && knows(current) ? current : zone
+}
 
 export const browserZone = () => canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
 

@@ -27,3 +27,10 @@ test('a past date, or changes after it, push the deletion later, and the note sa
     'Names and other private columns are deleted on 23 January 2027, 30 days after the latest change to the event, which is later than its date; another change moves it. IDs, fingerprints and the record stay.',
   )
 })
+
+test('an event with no date counts from its latest change, and the note doesn’t mention a date', () => {
+  const note = retentionNote(event({ date: null, private_deletion_due: '2027-01-22T16:00:00Z' }))
+  expect(note).toBe(
+    'Names and other private columns are deleted on 23 January 2027, 30 days after the latest change to the event; another change moves it. IDs, fingerprints and the record stay.',
+  )
+})

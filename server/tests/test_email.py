@@ -256,6 +256,12 @@ def test_a_delivered_invite_is_resent_within_the_inbox_limit_and_not_after_sign_
     answers = [ada.post(url).status_code for _ in range(6)]
     assert answers == [200] * 5 + [429]
     assert sum(1 for m in outbox.messages if m.to == "cy@example.com") == 6  # the invite + 5
+    # Resends have their own share of the inbox's limit: Cy still gets a sign-in code (asked of
+    # the same app, whose limits the resends used).
+    sent = len(outbox.messages)
+    assert ada.post("/auth/sign-in", json={"email": "cy@example.com"}).status_code == 202
+    assert len(outbox.messages) == sent + 1
+    assert outbox.sign_in_token("cy@example.com")
 
     dee = ada.post(f"/events/{event_id}/operators", json={"email": "dee@example.com"}).json()
     sign_in("dee@example.com")
