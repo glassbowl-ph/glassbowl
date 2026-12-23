@@ -749,12 +749,16 @@ test('back from Polar, the step waits for the payment to land, then carries on',
   })
   const router = open('/events/e1/setup/check?checkout=done')
   expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
-  expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
+  // The limit stays in view while the pass is on its way, with nothing to buy twice.
+  const pending = await screen.findByRole('region', { name: /This list has 1,500 entries/ })
+  expect(pending.textContent).toContain('Your Event Pass is on its way')
+  expect(within(pending).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   await waitFor(() => expect(router.state.location.search).toBe('')) // cleared by an effect
 
   for (const _ of [1, 2]) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
   expect(await screen.findByText('Event Pass added. Thank you!')).toBeDefined()
   expect(screen.getByText('Event Pass plan: up to 3,000')).toBeDefined()
+  expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
 })
 
@@ -768,6 +772,20 @@ test('a reload while the payment is on its way keeps waiting, with no second Buy
   await screen.findByText('Over the Free limit of 1,000')
   expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   expect(screen.getByText('Your payment is on its way to us.')).toBeDefined()
+})
+
+test('while a payment is on its way, the rounds step keeps the Free limit and no Add a round', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  sessionStorage.setItem('glassbowl:checkout:e1', '1')
+  const three = [1, 2, 3].map((number) => ({ ...ROUND, number }))
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/rounds': ok(three) })
+  open('/events/e1/setup/rounds')
+
+  expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
+  const pending = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
+  expect(pending.textContent).toContain('Your Event Pass is on its way')
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Add a round' })).toBeNull()
 })
 
 test('back from Polar without paying says nothing was charged', async () => {

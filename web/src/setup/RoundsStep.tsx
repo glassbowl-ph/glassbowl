@@ -111,8 +111,8 @@ export function RoundsStep() {
             onCancel={() => setEditing(null)}
           />
         )}
-        {atLimit && editing === null && !paying(checkout) && (
-          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" />
+        {atLimit && editing === null && (
+          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" pending={paying(checkout)} />
         )}
         {rounds !== null && editing === null && !atLimit && (
           <div>

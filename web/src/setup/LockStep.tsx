@@ -111,8 +111,8 @@ export function LockStep() {
       onContinue={() => void lock()}
     >
       <CheckoutNote status={checkout} />
-      {limit && limit.kind !== 'free_events' && !paying(checkout) && (
-        <UpgradeCallout event={event} limit={limit} step="lock" />
+      {limit && limit.kind !== 'free_events' && (
+        <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}
       <dl className="summary">
         <div className="summary__row">
@@ -153,7 +153,7 @@ export function LockStep() {
         </div>
       </dl>
       {liveLimit
-        ? !paying(checkout) && <UpgradeCallout event={event} limit={liveLimit} step="lock" />
+        ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} />}
       <div className="lock-points">
         <p className="label muted">When you lock in</p>

@@ -57,8 +57,21 @@ function offer(event: EventSummary, limit: Limit): string {
 /** Screen 3.7 and its kin: the event has reached a limit of its plan. Offers the Event Pass when
  * it would lift it (paid on Polar's page, which sends the organiser back to ``step``); otherwise
  * says the Event Pass is the largest plan for now. Only the owner can buy one: an operator is told
- * so instead of offered the button. */
-export function UpgradeCallout({ event, limit, step }: { event: EventSummary; limit: Limit; step: CheckoutStep }) {
+ * so instead of offered the button. While a payment is ``pending``, it says the pass is on its way
+ * instead. */
+export function UpgradeCallout({
+  event,
+  limit,
+  step,
+  pending = false,
+}: {
+  event: EventSummary
+  limit: Limit
+  step: CheckoutStep
+  /** A payment is on its way: the limit still shows, so the page keeps its plan, but nothing
+   * offers to buy again. */
+  pending?: boolean
+}) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const buyable = limit.kind === 'entries' ? passCovers(event, limit.total) : event.plan === 'FREE'
@@ -90,7 +103,9 @@ export function UpgradeCallout({ event, limit, step }: { event: EventSummary; li
         <p id={`upgrade-${limit.kind}`} className="upgrade__title">
           {title(event, limit)}
         </p>
-        {buyable && limit.kind === 'free_events' ? (
+        {pending ? (
+          <p>Your Event Pass is on its way. This lifts as soon as it reaches the event.</p>
+        ) : buyable && limit.kind === 'free_events' ? (
           <p>{offer(event, limit)}</p>
         ) : buyable ? (
           <p>
@@ -107,9 +122,9 @@ export function UpgradeCallout({ event, limit, step }: { event: EventSummary; li
             {failure}
           </p>
         )}
-        {buyable && !owner && <p className="small muted">Only the event’s owner can buy an Event Pass.</p>}
+        {buyable && !owner && !pending && <p className="small muted">Only the event’s owner can buy an Event Pass.</p>}
         <div className="upgrade__actions">
-          {buyable && owner ? (
+          {buyable && owner && !pending ? (
             <button type="button" className={buttonClass()} disabled={busy} onClick={() => void buy()}>
               <TicketIcon />
               {busy ? 'Opening the payment page…' : `Buy Event Pass · ${EVENT_PASS_PRICE}`}

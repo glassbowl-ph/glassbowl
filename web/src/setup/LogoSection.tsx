@@ -36,7 +36,7 @@ export function LogoSection({ event, onChange }: { event: EventSummary; onChange
       </h2>
       <CheckoutNote status={checkout} />
       {!event.limits.logo ? (
-        !paying(checkout) && <UpgradeCallout event={event} limit={{ kind: 'logo' }} step="details" />
+        <UpgradeCallout event={event} limit={{ kind: 'logo' }} step="details" pending={paying(checkout)} />
       ) : (
         <>
           {event.logo && (
