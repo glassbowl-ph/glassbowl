@@ -16,6 +16,12 @@
   gap: var(--space-16);
 }
 
+.event-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
 .people {
   display: grid;
   margin: 0;

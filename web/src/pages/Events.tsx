@@ -39,10 +39,13 @@ export function Events() {
             Events you own or help run. Owners and operators set up and run the draw; only owners change the event’s details, people and plan.
           </p>
         </div>
-        <Link to="/events/new" className={buttonClass()}>
-          <PlusIcon />
-          New event
-        </Link>
+        {/* With no events yet, the empty state below has the one New event. */}
+        {events?.length !== 0 && (
+          <Link to="/events/new" className={buttonClass()}>
+            <PlusIcon />
+            New event
+          </Link>
+        )}
       </div>
       {failed ? (
         <p role="alert" className="alert">
@@ -124,6 +127,12 @@ function EventCard({ event }: { event: EventSummary }) {
         <Link to={step.to} className={buttonClass(step.primary ? 'primary' : 'secondary', 'small')}>
           {step.label}
         </Link>
+        {/* A finished event's page still has its entries, private data and winners. */}
+        {event.finished && (
+          <Link to={eventPath(event.id)} className={buttonClass('ghost', 'small')}>
+            Event page
+          </Link>
+        )}
       </div>
     </li>
   )

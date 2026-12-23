@@ -256,3 +256,24 @@ test('the owner can open People while still setting the event up', async () => {
   expect(await people()).toBeTruthy()
   expect(screen.getByLabelText('Email address')).toBeTruthy()
 })
+
+test('the overview shows how far the draw has got and links to the public record', async () => {
+  const round = { prize: 'Hamper', winners: 2, batch_size: 2, alternates: 2, prior_winners: 'EXCLUDE', live_view: true, reveal_mode: 'batch' }
+  openEvent(
+    EVENT,
+    {
+      'GET /events/e1/rounds': ok([
+        { ...round, number: 1 },
+        { ...round, number: 2 },
+      ]),
+      'GET /events/e1/entries': ok({ total: 1500, frozen: true, entries: [] }),
+      'GET /events/e1/rounds/1': ok({ ...round, number: 1, drawn: 2, eligible: 10, batches: [] }),
+      'GET /events/e1/rounds/2': ok({ ...round, number: 2, drawn: 0, eligible: 8, batches: [] }),
+    },
+    '/events/e1',
+  )
+  expect(await screen.findByText('1 of 2')).toBeTruthy()
+  expect(screen.getByText('1,500')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'View the public record' }).getAttribute('href')).toBe('/v/e1')
+  expect(screen.getByRole('link', { name: 'Open console' })).toBeTruthy()
+})
