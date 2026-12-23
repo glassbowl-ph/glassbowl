@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use glassbowl_core::drand::CHAIN_HASH;
 
-/// drand's relays for quicknet, asked in this order (`drand.py` `RELAYS`).
+/// drand's relays for quicknet, asked in turn: round i of a check starts at `RELAYS[i % 4]`
+/// (`crate::beacons`).
 pub const RELAYS: [&str; 4] = [
     "api.drand.sh",
     "api2.drand.sh",

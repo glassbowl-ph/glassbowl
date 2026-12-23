@@ -72,9 +72,9 @@ fn relay_answer(
     Some(beacon.to_string().into_bytes())
 }
 
-/// A host's fetching, as both current verifiers do it: each round from the first relay that serves
-/// a genuine copy, four rounds at a time, stopping after a group in which a round failed on every
-/// relay.
+/// A host's fetching, simplified: each round from the first relay that serves a genuine copy, four
+/// rounds at a time, stopping after a group in which a round failed on every relay. The verdicts
+/// don't depend on the order (`web/src/audit/beacons.ts` has the verifiers' own rule).
 fn fetch(rounds: &[u64], mode: &str) -> GenuineBeacons {
     let genuine = genuine();
     let mut beacons = GenuineBeacons::new();

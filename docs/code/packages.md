@@ -68,7 +68,7 @@ glassbowl-verify bundle.json --json          # the verdict as JSON
 |---|---|
 | `args.rs` | The command line, read as the retired Python CLI's argparse read it |
 | `words.rs`, `report.rs`, `safe.rs` | Each verdict code in the retired Python CLI's words, the text and `--json` verdicts, and terminal-safe text |
-| `relays.rs`, `beacons.rs` | Fetching beacons from drand's relays (rustls with ring, 5 s and 64 KiB per answer), four rounds at a time |
+| `relays.rs`, `beacons.rs` | Fetching beacons from drand's relays (rustls with ring, 5 s and 64 KiB per answer), by the audit page's rule: 8 rounds at a time, one relay each in turn |
 
 `tests/python-cli.json` records what the retired Python CLI printed for a set of runs, frozen, and `tests/parity.rs` holds the native one to it byte for byte (part of `check-rust`). Releases are built by [dist](https://github.com/axodotdev/cargo-dist) (`dist-workspace.toml`, `.github/workflows/glassbowl-verify-release.yml`) when a `glassbowl-verify-v*` tag is pushed: archives for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows (x86_64), with SHA-256 checksums.
 
