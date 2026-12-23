@@ -9,7 +9,7 @@ Related: [Architecture](architecture.md) · [Live updates](../product/live-updat
 | Path | Screen | Who |
 |---|---|---|
 | `/` | Home: what Glassbowl does, how a draw works, checking a draw | anyone |
-| `/sign-in` | Sign in: the email address, then the code from the sign-in email in six boxes (paste and the browser's one-time-code autofill fill them all and sign in; typing into the last empty box does too), with "Send a new code" after a 60 s countdown, at once when the code is spent or expired. The email's link (`/sign-in?token=…`) signs in directly | anyone |
+| `/sign-in` | Sign in: the email address, then the code from the sign-in email in six boxes (paste and the browser's one-time-code autofill fill them all and sign in; typing into the last empty box does too; a wrong code empties the boxes, keeping its error until the next digit, so typing it again signs in when the last box is filled), with "Send a new code" after a 60 s countdown, at once when the code is spent or expired. The email's link (`/sign-in?token=…`) signs in directly | anyone |
 | `/events` | Your events, with each event's date, entry and round counts, and Continue setup on one not locked in yet, owned or operated; a finished event (every round drawn) shows "Finished · all checked" and links to its record | signed in |
 | `/events/new` | New event | signed in |
 | `/events/:id` | The event, in tabs: Overview (status, the console), Entries, Rounds and People (`?tab=entries`, `rounds`, `people`). People shows only on a plan with operators, and it's the one tab the owner or an operator can open while still setting the event up; otherwise the page sends them to the setup step to do next | member |
