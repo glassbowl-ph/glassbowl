@@ -14,9 +14,11 @@ import { useLoaded } from '../lib/useLoaded'
 import { eventPath } from '../paths'
 import { openPresenter } from '../presenter/channel'
 import { PlanBadge } from '../setup/PlanBadge'
+import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
+import { UpgradeCallout } from '../setup/UpgradeCallout'
 
-import { RedrawDialog, VoidDialog } from './dialogs'
+import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
 import { counting, currentRound, latestBatch, progressOf } from './progress'
 import { RoundPanel } from './RoundPanel'
 import { type StreamRecord, useEventStream } from './useEventStream'
@@ -60,7 +62,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     () => (currentRound(initial.rounds) ?? initial.rounds.at(-1))?.number ?? null,
   )
   const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'redraw' | 'void' | 'add' | null>(null)
+  const [dialog, setDialog] = useState<'draw' | 'redraw' | 'void' | 'add' | null>(null)
   // The round whose settings are being changed; only a round with no batch yet (#90).
   const [editing, setEditing] = useState<RoundState | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -78,6 +80,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
       if (record.type === 'draw.commit' && typeof changed === 'number') {
         const batch = (record.payload.event as { batch?: number }).batch
         setLockedAt((all) => ({ ...all, [`${changed}/${batch}`]: Date.parse(record.at) }))
+        // A batch locked in elsewhere (the presenter's bar, another console) brings its round up
+        // here, so this screen follows the draw rather than offer a round that's behind it.
+        setSelected(changed)
       }
       if (record.type.startsWith('draw.') && typeof changed === 'number') void reloadRound(changed)
       else void reloadAll()
@@ -124,6 +129,8 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
 
   const voids = rounds.reduce((sum, round) => sum + round.batches.filter((b) => b.status === 'VOIDED').length, 0)
   const nextNumber = (rounds.at(-1)?.number ?? 0) + 1
+  // At the plan's round limit, Add round says so up front rather than fail on Save.
+  const atRoundLimit = event.limits.rounds !== null && rounds.length >= event.limits.rounds
 
   return (
     <div className="console">
@@ -173,6 +180,11 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           <PlusIcon />
           Add round
         </Button>
+        {atRoundLimit && (
+          <p className="small muted">
+            {planName(event)} covers up to {event.limits.rounds} rounds.
+          </p>
+        )}
       </nav>
 
       <main className="console__main">
@@ -195,7 +207,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             onPresenterNext={presenterLink.next}
             drawing={drawing}
             failure={failure}
-            onDraw={() => void draw(shown)}
+            onDraw={() => setDialog('draw')}
             onRedraw={() => setDialog('redraw')}
             onVoid={() => setDialog('void')}
             onNext={(number) => setSelected(number)}
@@ -212,6 +224,18 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
         )}
       </main>
 
+      {dialog === 'draw' && shown && (
+        <DrawDialog
+          round={shown}
+          mode={presenterLink.modes[shown.number] ?? shown.reveal_mode}
+          entries={event.entry_count}
+          onDraw={() => {
+            setDialog(null)
+            void draw(shown)
+          }}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'redraw' && latest && (
         <RedrawDialog
           eventId={eventId}
@@ -251,7 +275,13 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           />
         </Dialog>
       )}
-      {dialog === 'add' && (
+      {dialog === 'add' && atRoundLimit && (
+        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
+          {/* The owner can buy the Event Pass here; an operator is told only the owner can. */}
+          <UpgradeCallout event={event} limit={{ kind: 'rounds' }} step="rounds" />
+        </Dialog>
+      )}
+      {dialog === 'add' && !atRoundLimit && (
         <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
           <RoundEditor
             eventId={eventId}

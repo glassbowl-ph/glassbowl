@@ -341,6 +341,8 @@ export type Batch = {
   /** When that drand round comes out; the batch is revealed just after. */
   reveal_at: string
   commitment_hash: string
+  /** The batch's commitment (spec §5); the console reads its sizes for the alternates left. */
+  commitment?: { poolSize: number; batchSize: number; alternates: number }
   /** The winners as they stand, after any redraws. */
   winners: Winner[]
   /** Single-winner redraws, in order. */

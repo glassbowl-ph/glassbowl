@@ -32,6 +32,23 @@ export function progressOf(round: RoundState, current: RoundState | undefined): 
   return round.number === current?.number ? { kind: 'ready', of } : { kind: 'waiting' }
 }
 
+/** The entries redrawn before ``id`` in its place, the first winner first. */
+export function replacedBefore(batch: Batch, id: string): string[] {
+  const by = new Map(batch.replacements.map((r) => [r.replaced_by.id, r.entry.id]))
+  const chain: string[] = []
+  for (let at = by.get(id); at !== undefined && !chain.includes(at); at = by.get(at)) chain.unshift(at)
+  return chain
+}
+
+/** How many redraws the batch has left: its sequence is the first ``min(poolSize, batchSize +
+ * alternates)`` positions (spec §8), and each redraw takes the next one. ``fallback`` is the
+ * round's alternates, for a batch without its commitment. */
+export function alternatesLeft(batch: Batch, fallback: number): number {
+  const c = batch.commitment
+  const positions = c ? Math.min(c.poolSize, c.batchSize + c.alternates) : batch.batch_size + fallback
+  return Math.max(0, positions - batch.batch_size - batch.replacements.length)
+}
+
 /** "first", "second"…, for "This would be the second void in this event." */
 export function ordinal(n: number): string {
   const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']

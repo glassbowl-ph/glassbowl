@@ -15,7 +15,7 @@ import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
 import { BetweenScreen, CountdownScreen, DoneScreen, Message, Stage, VoidScreen, WinnersScreen } from './Screens'
-import { type BatchKey, initialShow, showReducer } from './show'
+import { type BatchKey, initialShow, pastOf, showReducer } from './show'
 import { useConsoleLink } from './useConsoleLink'
 import { useOperatorView } from './useOperatorView'
 import { usePresenterControls } from './usePresenterControls'
@@ -108,9 +108,10 @@ function Presenter({ eventId }: { eventId: string }) {
     else dispatch({ type: 'previous', ...pressing.current })
   }, [finished])
 
+  const past = useMemo(() => pastOf(show), [show])
   useConsoleLink(
     eventId,
-    { online: live.online, showing: shown.showing, more: shown.more },
+    { online: live.online, showing: shown.showing, more: shown.more, past },
     { onModes: setOverrides, onTheme: setTheme, onNext: next, onNudge: poke },
   )
   const onClick = usePresenterControls(next, previous)

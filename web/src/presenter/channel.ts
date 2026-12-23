@@ -34,6 +34,9 @@ export type PresenterMessage =
       showing: { round: number; batch: number; shown: number; total: number } | null
       /** Whether Next does anything: more winners, a batch waiting, or the QR code screen. */
       more: boolean
+      /** Revealed batches ("round/batch") the window has already gone past, so the console can
+       * tell a batch that was shown from one that isn't up yet. */
+      past: string[]
     }
 
 export type PresenterStatus = Extract<PresenterMessage, { type: 'status' }>

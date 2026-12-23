@@ -9,7 +9,7 @@ import type { Theme } from '../theme/theme'
 import { BatchTable, CountdownCard, ResultCard } from './BatchViews'
 import { canDraw, usePreDrawCheck } from './checks'
 import { PreDrawCheck } from './PreDrawCheck'
-import { batchesIn, counting, isComplete, latestBatch } from './progress'
+import { alternatesLeft, batchesIn, counting, isComplete, latestBatch } from './progress'
 
 const PROJECTOR_THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
@@ -156,6 +156,7 @@ function Drawing(props: PanelProps) {
   const nextBatch = counting(round).length + 1
   const blocked = !complete && current && round.number !== current.number
   const next = props.nextRound
+  const left = revealed ? alternatesLeft(revealed, round.alternates) : 0
 
   return (
     <>
@@ -164,7 +165,16 @@ function Drawing(props: PanelProps) {
           {failure}
         </p>
       )}
-      {revealed && <ResultCard eventId={props.eventId} batch={revealed} presenter={presenter} onPresenterNext={props.onPresenterNext} />}
+      {revealed && (
+        <ResultCard
+          eventId={props.eventId}
+          batch={revealed}
+          held={!round.live_view && !complete}
+          alternatesLeft={props.amendable ? left : null}
+          presenter={presenter}
+          onPresenterNext={props.onPresenterNext}
+        />
+      )}
       {latest?.status === 'VOIDED' && <VoidedNote batch={latest} />}
       <div className="console__actions">
         {blocked ? (
@@ -193,7 +203,7 @@ function Drawing(props: PanelProps) {
           </Button>
         )}
         {revealed && props.amendable && (
-          <Button variant="ghost" onClick={props.onRedraw}>
+          <Button variant="ghost" disabled={left === 0} aria-describedby={left === 0 ? 'no-alternates' : undefined} onClick={props.onRedraw}>
             <RedrawIcon />
             Redraw a no-show
           </Button>
@@ -205,6 +215,11 @@ function Drawing(props: PanelProps) {
           </Button>
         )}
       </div>
+      {revealed && props.amendable && left === 0 && (
+        <p id="no-alternates" className="small muted">
+          Batch {revealed.batch} has no alternates left, so no one can be redrawn. Void it to draw it again.
+        </p>
+      )}
       {props.relocked && waiting && latest && (
         <p className="callout">
           The random number didn’t arrive in time. That lock-in was set aside with nothing revealed, and Batch {latest.batch} is
