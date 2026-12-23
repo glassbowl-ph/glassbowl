@@ -2,13 +2,29 @@
    the name with the public ID below in mono. Sizes are stage pixels (1920 × 1080), scaled by
    --px. Dark: gold name on the stage. Light: ink on a gold tile (--winner-tile). */
 
+/* Rows of --columns equal tiles; a row that isn't full (4 winners, or the last 2 of 7) is centred
+   rather than left with a gap on the right. Each row's tiles stretch to the tallest, so their IDs
+   line up (see .projector-tile__card). */
 .projector-tiles {
-  display: grid;
-  grid-template-columns: repeat(var(--columns, 5), minmax(0, 1fr));
-  gap: calc(40 * var(--px)) calc(24 * var(--px));
+  --gap-x: calc(24 * var(--px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(40 * var(--px)) var(--gap-x);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.projector-tiles > li {
+  display: flex;
+  flex: none;
+  width: calc((100% - (var(--columns, 5) - 1) * var(--gap-x)) / var(--columns, 5));
+}
+
+.projector-tiles > li > .projector-tile,
+.projector-tiles--one > .projector-tile {
+  flex: 1;
 }
 
 .projector-tiles--few {
@@ -46,6 +62,13 @@
   gap: calc(12 * var(--px));
 }
 
+/* In a row, a name that wraps to two lines mustn't push its ID below its neighbours': the names
+   sit at the foot of the card, just above the IDs, which share one baseline across the row. */
+.projector-tile--few .projector-tile__card,
+.projector-tile--grid .projector-tile__card {
+  justify-content: flex-end;
+}
+
 /* Ten to a screen: a long name keeps to two lines so the rows never run into the proof strip. */
 .projector-tile--grid .projector-tile__name {
   display: -webkit-box;
@@ -67,6 +90,7 @@
 
 .projector-tile__card {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;

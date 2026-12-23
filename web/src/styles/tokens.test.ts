@@ -112,6 +112,14 @@ const PROJECTOR_PAIRS: [mode: Mode, fg: string, bg: string, min: number, where: 
     [mode, 'verified', 'surface', BODY, 'proof strip claim'],
     [mode, 'primary', 'surface', BODY, 'proof strip link'],
     [mode, 'primary', 'primary-tint', BODY, 'live badge'],
+    [mode, 'muted', 'surface', BODY, 'proof strip label'],
+    [mode, 'text', 'surface-raised', BODY, 'control bar and confirm card'],
+    [mode, 'muted', 'surface-raised', BODY, 'control bar position, confirm card lines'],
+    [mode, 'on-primary', 'primary', BODY, 'control bar’s next step, Draw now'],
+    // The bar's and card's edge, against the stage and the pool's rings and fill behind them.
+    [mode, 'muted', 'bg', LARGE, 'control bar edge on the stage'],
+    [mode, 'muted', 'pool-ring', LARGE, 'control bar edge over the pool’s rings'],
+    [mode, 'muted', 'pool-fill', LARGE, 'control bar edge over the pool'],
   ]),
 ]
 
