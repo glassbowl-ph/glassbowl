@@ -289,40 +289,57 @@ test('the columns step without a file goes back to the entries step', async () =
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
 })
 
-test('rounds are added and edited, with the API’s field errors shown', async () => {
+test('rounds are added and edited, checked in the browser, with the API’s field errors shown', async () => {
+  let refuse = true
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': ok(EVENT),
     'GET /events/e1/rounds': ok([]),
-    'POST /events/e1/rounds': ({ body }) =>
-      (body as { batch_size: number }).batch_size > (body as { winners: number }).winners
-        ? {
-            status: 422,
-            body: { detail: [{ loc: ['body', 'batch_size'], msg: "Value error, can't be more than the winners" }] },
-          }
-        : ok({ ...ROUND, ...(body as object), alternates: 2 }),
+    'POST /events/e1/rounds': ({ body }) => {
+      if (refuse) {
+        refuse = false
+        return { status: 422, body: { detail: [{ loc: ['body', 'alternates'], msg: 'Value error, Alternates can be at most 20,000.' }] } }
+      }
+      return ok({ ...ROUND, ...(body as object), alternates: 2 })
+    },
     'PUT /events/e1/rounds/1': ({ body }) => ok({ ...ROUND, ...(body as object), alternates: 2 }),
     'GET /events/e1/entries': ok(ENTRIES),
   })
   const router = open('/events/e1/setup/rounds')
   await heading('Set up the rounds')
   await screen.findByRole('group', { name: 'Round 1' })
+  // A first round has no earlier winners to leave out, and nothing to cancel back to.
+  expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
   await press('Continue')
-  expect(screen.getByText('Save or cancel the round you’re editing first.')).toBeDefined()
+  expect(screen.getByText('Save round 1 first.')).toBeDefined()
 
-  type('Prize', 'Raffle prizes')
+  // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
+  type('Alternates per batch', '-1')
   await press('Save round')
+  expect(screen.getByText('Name the prize.')).toBeDefined()
   expect(screen.getByLabelText('Per batch').getAttribute('aria-invalid')).toBe('true')
-  expect(screen.getByText("can't be more than the winners")).toBeDefined()
+  expect(screen.getByText('Per batch can’t be more than the winners.')).toBeDefined()
+  expect(screen.getByText('Alternates must be a whole number, 0 or more.')).toBeDefined()
+  type('Winners', '')
+  expect(screen.getByText('Winners must be a whole number, at least 1.')).toBeDefined()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+
+  // What the server still refuses shows under its field too.
+  type('Prize', 'Raffle prizes')
+  type('Winners', '10')
+  type('Per batch', '5')
+  type('Alternates per batch', '2')
+  await press('Save round')
+  expect(screen.getByLabelText('Alternates per batch').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByText('Alternates can be at most 20,000.')).toBeDefined()
 
   // Enter in a field saves the round rather than continuing the step.
-  type('Per batch', '5')
-  type('Alternates', '2')
   fireEvent.click(screen.getByLabelText('One at a time'))
-  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates'), { key: 'Enter' }))
-  expect(screen.queryByText('Save or cancel the round you’re editing first.')).toBeNull()
+  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates per batch'), { key: 'Enter' }))
+  expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
     winners: 10,
@@ -335,10 +352,11 @@ test('rounds are added and edited, with the API’s field errors shown', async (
   await screen.findByText('10 winners · batches of 5 · 2 alternates per batch · one at a time on screen')
 
   await press('Edit round 1')
-  fireEvent.click(screen.getByRole('switch', { name: 'Leave out winners of earlier rounds' }))
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
+  fireEvent.click(screen.getByRole('switch', { name: 'Publish each batch as it’s drawn' }))
   await press('Save round')
-  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ prior_winners: 'INCLUDE' })
-  await screen.findByText(/earlier winners can win again/)
+  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ live_view: false })
+  await screen.findByText(/results held until the round is drawn/)
 
   await press('Continue')
   await heading('Add your entries')

@@ -9,6 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, status
 from fastapi.responses import Response
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -33,15 +34,27 @@ from glassbowl_server.services.draws import (
 router = APIRouter(tags=["rounds"])
 
 
-Count = Annotated[int, Field(ge=1, le=MAX_ENTRIES)]
+def _within(name: str, low: int) -> AfterValidator:
+    """A whole-number range check that says what's wrong in a sentence the form can show, rather
+    than Pydantic's "Input should be greater than or equal to 1". The web app checks the same."""
+    lowest = "0 or more" if low == 0 else f"at least {low}"
+
+    def check(value: int) -> int:
+        if value < low:
+            raise ValueError(f"{name} must be a whole number, {lowest}.")
+        if value > MAX_ENTRIES:
+            raise ValueError(f"{name} can be at most {MAX_ENTRIES:,}.")
+        return value
+
+    return AfterValidator(check)
 
 
 class RoundIn(BaseModel):
     prize: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-    winners: Count
+    winners: Annotated[int, _within("Winners", 1)]
     """Winners in the whole round, drawn over as many batches as it takes."""
-    batch_size: Count
-    alternates: Annotated[int, Field(ge=0, le=MAX_ENTRIES)] | None = None
+    batch_size: Annotated[int, _within("Per batch", 1)]
+    alternates: Annotated[int, _within("Alternates", 0)] | None = None
     """Fallbacks for single-winner redraws in each batch; defaults to the batch size."""
     prior_winners: PriorWinners = PriorWinners.EXCLUDE
     live_view: bool = True
@@ -54,7 +67,7 @@ class RoundIn(BaseModel):
         # A field validator, so the 422 names batch_size and the form can mark that field.
         winners = info.data.get("winners")
         if winners is not None and batch_size > winners:
-            raise ValueError("can't be more than the winners")
+            raise ValueError("Per batch can't be more than the winners.")
         return batch_size
 
     def settings(self) -> RoundSettings:
