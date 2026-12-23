@@ -10,6 +10,8 @@ export type OperatorView = {
   name: string | null
   /** The size of the locked-in list. */
   entries: number
+  /** Whether the entry list is locked in (drawing needs it); ``null`` until known. */
+  locked: boolean | null
   rounds: RoundState[]
   /** Display labels by entry ID. */
   labels: Record<string, string>
@@ -20,7 +22,7 @@ export type OperatorView = {
   denied: boolean
 }
 
-const EMPTY: OperatorView = { name: null, entries: 0, rounds: [], labels: {}, modes: {}, version: null, denied: false }
+const EMPTY: OperatorView = { name: null, entries: 0, locked: null, rounds: [], labels: {}, modes: {}, version: null, denied: false }
 
 /** Refetched whenever the public ``version`` moves, for the ``rounds`` it has. */
 export function useOperatorView(
@@ -52,7 +54,7 @@ export function useOperatorView(
             }
           }
         }
-        setView({ name: event.name, entries: event.entry_count, rounds: states, labels, modes, version, denied: false })
+        setView({ name: event.name, entries: event.entry_count, locked: event.frozen_at !== null, rounds: states, labels, modes, version, denied: false })
       })
       .catch((error: unknown) => {
         // Not signed in, or not on this event: public IDs it is. Anything else, try next time.

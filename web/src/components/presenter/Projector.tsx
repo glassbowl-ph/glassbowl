@@ -78,9 +78,10 @@ export function ProofStrip({ checkUrl, kind = 'verified', fingerprint }: {
           </>
         )}
       </span>
+      {/* Two lines, so an event's full address (a UUID) fits beside the claim, never cut off. */}
       <a className="proof-strip__link" href={checkUrl} target="_blank" rel="noreferrer">
-        Check it yourself:{' '}
-        {shown}
+        <span className="proof-strip__label">Check it yourself: </span>
+        <span className="proof-strip__url">{shown}</span>
       </a>
     </footer>
   )
