@@ -52,6 +52,7 @@ pub fn check_batch(
         problem: None,
     };
     let outcome = check_commitment(published, &about, replayed, &at)
+        .and_then(|()| check_numbers(published, &at))
         .and_then(|()| check_outcome(published, replayed, &at))
         .and_then(|()| {
             let Some((used, revealed_at)) = reveal else {
@@ -91,6 +92,19 @@ fn check_commitment(
     };
     if i128::from(commit.at_ms) >= round_ms(at.beacon_round) {
         return Err(Problem::CommittedLate { batch: at.clone() });
+    }
+    Ok(())
+}
+
+/// The batch's own labels, which the audit page shows, must be the replayed batch's: the
+/// commitment covers its own copy of the numbers, not these.
+fn check_numbers(published: &Published, at: &BatchRef) -> Result<(), Problem> {
+    if published.round != at.round || published.batch != at.batch {
+        return Err(Problem::BatchNumberMismatch {
+            batch: at.clone(),
+            published_round: published.round,
+            published_batch: published.batch,
+        });
     }
     Ok(())
 }

@@ -42,6 +42,8 @@ impl Record<'_> {
 
 /// A batch as the bundle publishes it.
 pub struct Published<'a> {
+    pub round: i64,
+    pub batch: i64,
     pub status: &'a str,
     pub commitment: &'a Value,
     pub commitment_hash: &'a str,
@@ -160,11 +162,10 @@ fn published(value: &Value) -> Option<Published<'_>> {
     if !all_text || !all_objects {
         return None;
     }
-    // Checked for their shape; the checks use the replayed round and batch numbers.
-    int(b.get("round"))?;
-    int(b.get("batch"))?;
     object(b.get("commitment"))?;
     Some(Published {
+        round: int(b.get("round"))?,
+        batch: int(b.get("batch"))?,
         status: text(b.get("status"))?,
         commitment: b.get("commitment")?,
         commitment_hash: text(b.get("commitmentHash"))?,

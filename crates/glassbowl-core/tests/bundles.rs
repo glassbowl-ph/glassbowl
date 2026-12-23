@@ -260,6 +260,23 @@ fn a_verdict_says_its_problem_as_a_code_with_data() {
     assert_eq!(problem["position"], 1);
 }
 
+#[test]
+fn a_relabelled_batch_names_both_numbers() {
+    let verdict = check(&bundle_bytes("batch-relabelled.json"), None, "up");
+    let problem = verdict.to_json()["problem"].clone();
+    assert_eq!(problem["code"], "BATCH_NUMBER_MISMATCH");
+    assert_eq!(
+        (
+            &problem["at"],
+            &problem["round"],
+            &problem["batch"],
+            &problem["publishedRound"],
+            &problem["publishedBatch"]
+        ),
+        (&1.into(), &2.into(), &1.into(), &999.into(), &1.into())
+    );
+}
+
 /// The verdict codes are listed by hand in three places: kept in step here.
 #[test]
 fn the_codes_are_the_same_in_the_crate_the_schema_and_the_docs() {
@@ -290,7 +307,7 @@ fn the_codes_are_the_same_in_the_crate_the_schema_and_the_docs() {
             .map(|c| common::str_of(c).to_owned())
             .collect();
     let docs_codes = quoted(&read("docs/product/verification.md"), "\n| `", "` |");
-    assert_eq!(crate_codes.len(), 33);
+    assert_eq!(crate_codes.len(), 34);
     assert_eq!(schema_codes, crate_codes);
     assert_eq!(docs_codes, crate_codes);
 }

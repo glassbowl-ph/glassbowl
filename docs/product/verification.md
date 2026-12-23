@@ -11,7 +11,7 @@ Both verifiers run the same checks and give the same verdict:
 1. **The audit log:** its hash chain is intact, up to the record the bundle claims.
 2. **The entry list:** it's the one locked in before the first draw (each entry's fingerprint, and the list's root).
 3. **The draw events:** they're the ones in the audit log.
-4. **The replay:** running them again with the draw engine gives every published commitment, status, winner and redraw, and each batch was committed before its random number existed.
+4. **The replay:** running them again with the draw engine gives every published commitment, batch number, status, winner and redraw, and each batch was committed before its random number existed.
 5. **The random numbers:** each is drand's own, fetched from drand's relays and checked against drand's public key. The bundle's signed copies are checked too, and used instead of the relays when none answers.
 
 A bundle alone can't show that the log wasn't rewritten as a whole, or cut short, after the event: both would still check out. So the verdict shows the last record's fingerprint, to compare with one shown at the event: on the presenter window, the audit page or an earlier bundle.
@@ -88,6 +88,7 @@ The Rust core's verifier returns each finding as a code with the data needed to 
 | `COMMITMENT_MISMATCH` | *batch:* the published commitment isn't the replayed one | |
 | `COMMIT_NOT_LOGGED` | *batch:* the audit log locked in something else | |
 | `COMMITTED_LATE` | *batch:* locked in after its drand round was out | |
+| `BATCH_NUMBER_MISMATCH` | *batch:* the batch's own `round` or `batch` isn't the replayed batch's at its position (the commitment holds its own copy, so relabelling a batch leaves it intact) | `publishedRound`, `publishedBatch` |
 | `STATUS_MISMATCH` | *batch:* the published status isn't the replayed one | `published`, `replayed` |
 | `WINNERS_MISMATCH` | *batch:* the published winners aren't the replayed ones; `position` (from 1) is the first that differs | `position`, `published`, `replayed` |
 | `REDRAWS_MISMATCH` | *batch:* its redraws or void aren't the ones in the audit log | |

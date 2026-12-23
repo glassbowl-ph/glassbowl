@@ -112,6 +112,12 @@ pub enum Problem {
     CommittedLate {
         batch: BatchRef,
     },
+    /// The batch's own `round` and `batch` aren't the replayed batch's at its position.
+    BatchNumberMismatch {
+        batch: BatchRef,
+        published_round: i64,
+        published_batch: i64,
+    },
     StatusMismatch {
         batch: BatchRef,
         published: String,
@@ -176,6 +182,7 @@ impl Problem {
             Self::CommitmentMismatch { .. } => "COMMITMENT_MISMATCH",
             Self::CommitNotLogged { .. } => "COMMIT_NOT_LOGGED",
             Self::CommittedLate { .. } => "COMMITTED_LATE",
+            Self::BatchNumberMismatch { .. } => "BATCH_NUMBER_MISMATCH",
             Self::StatusMismatch { .. } => "STATUS_MISMATCH",
             Self::WinnersMismatch { .. } => "WINNERS_MISMATCH",
             Self::RedrawsMismatch { .. } => "REDRAWS_MISMATCH",
@@ -193,6 +200,7 @@ impl Problem {
             Self::CommitmentMismatch { batch }
             | Self::CommitNotLogged { batch }
             | Self::CommittedLate { batch }
+            | Self::BatchNumberMismatch { batch, .. }
             | Self::StatusMismatch { batch, .. }
             | Self::WinnersMismatch { batch, .. }
             | Self::RedrawsMismatch { batch }
@@ -265,6 +273,13 @@ impl Problem {
                 replayed,
             } => {
                 json!({ "published": published, "replayed": replayed })
+            }
+            Self::BatchNumberMismatch {
+                published_round,
+                published_batch,
+                ..
+            } => {
+                json!({ "publishedRound": published_round, "publishedBatch": published_batch })
             }
             Self::StatusMismatch {
                 published,

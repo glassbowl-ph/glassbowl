@@ -197,7 +197,7 @@ An event that passes validation but breaks a rule is rejected with the error cod
 Given the frozen list (public IDs and the hash of each entry's private columns, or the columns themselves), the event log and the published commitments:
 
 1. Replay the event log ([§9](#9-replaying-a-raffle)). Every event must be accepted.
-2. Check that each computed commitment and commitment hash equals the published one, in order.
+2. Check that each computed commitment, commitment hash, round and batch number equals the published one, in order.
 3. For every `reveal`, fetch or obtain the beacon for the commitment's `beaconRound` and check it is genuine ([§6](#6-the-beacon)), with `randomness` equal to the event's `beaconRandomness`.
 4. Check that the published winners of every counting batch equal the replayed ones.
 

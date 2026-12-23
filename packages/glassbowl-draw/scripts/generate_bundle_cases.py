@@ -157,6 +157,20 @@ def missing_batch() -> Bundle:
     return bundle
 
 
+def batch_relabelled() -> Bundle:
+    bundle = real()
+    bundle["batches"][1]["round"] = 999
+    return bundle
+
+
+def batch_numbers_swapped() -> Bundle:
+    bundle = real()
+    first, second = bundle["batches"][0], bundle["batches"][1]
+    for key in ("round", "batch"):
+        first[key], second[key] = second[key], first[key]
+    return bundle
+
+
 def audit_cut_short() -> Bundle:
     bundle = real()
     bundle["audit"].pop()
@@ -311,6 +325,8 @@ def main() -> None:
         "time-impossible": time_impossible,
         "beacon-copy-missing": beacon_copy_missing,
         "number-too-large": number_too_large,
+        "batch-relabelled": batch_relabelled,
+        "batch-numbers-swapped": batch_numbers_swapped,
     }
     for name, make in tampered.items():
         text = json.dumps(make(), ensure_ascii=False, separators=(",", ":"))  # as served
@@ -562,6 +578,22 @@ def main() -> None:
             ok=False,
             code="MALFORMED",
             describe="A batch's round past 2^53 - 1, which no verifier reads exactly: malformed.",
+        ),
+        case(
+            "batch relabelled",
+            "batch-relabelled.json",
+            ok=False,
+            code="BATCH_NUMBER_MISMATCH",
+            at=1,
+            describe="A batch's own round number changed to 999, its commitment left alone.",
+        ),
+        case(
+            "batch numbers swapped",
+            "batch-numbers-swapped.json",
+            ok=False,
+            code="BATCH_NUMBER_MISMATCH",
+            at=0,
+            describe="Two batches' round and batch numbers swapped, their commitments left alone.",
         ),
     ]
     document = {

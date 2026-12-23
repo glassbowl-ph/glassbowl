@@ -107,6 +107,15 @@ pub fn problem_words(problem: &Problem) -> String {
             batch_name(batch),
             batch.beacon_round
         ),
+        Problem::BatchNumberMismatch {
+            batch,
+            published_round,
+            published_batch,
+        } => format!(
+            "{}: the record lists it as {}.",
+            batch_name(batch),
+            batch_name_of(*published_round, *published_batch)
+        ),
         Problem::StatusMismatch {
             batch,
             published,
