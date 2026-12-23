@@ -139,7 +139,7 @@ def test_an_event_cant_be_dated_before_today_in_its_time_zone(
     assert past.status_code == 422
     error = past.json()["error"]
     assert error["code"] == "event_date_past"
-    assert error["message"] == "The date can’t be in the past. Pick today or a later date."
+    assert error["message"] == "The date can't be in the past. Pick today or a later date."
     assert error["details"]["fields"]["date"] == error["message"]
     in_manila = {"name": "Fair", "date": "2027-04-01", "time_zone": "Asia/Manila"}
     assert ada.post("/events", json=in_manila).status_code == 422

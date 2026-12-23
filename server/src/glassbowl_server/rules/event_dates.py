@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from glassbowl_server.errors import PastEventDateError
 
-PAST_DATE_MESSAGE = "The date can’t be in the past. Pick today or a later date."
+PAST_DATE_MESSAGE = "The date can't be in the past. Pick today or a later date."
 
 
 def check_event_date(day: date | None, time_zone: str | None, now: datetime) -> None:
