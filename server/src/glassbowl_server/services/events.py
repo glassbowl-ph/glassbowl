@@ -30,6 +30,7 @@ from glassbowl_server.repositories.events import (
     Member,
 )
 from glassbowl_server.rules import plans, retention
+from glassbowl_server.rules.event_dates import check_event_date
 from glassbowl_server.services.auth import normalise_email
 from glassbowl_server.services.permissions import Action, require
 
@@ -113,6 +114,7 @@ class EventService:
         """A new event on the free plan, if the account hasn't reached ``free_events``."""
         details = details or EventDetails()
         now = self.clock()
+        check_event_date(details.date, details.time_zone, now)
         started = await self.events.free_events_started_since(now - free_events.per)
         plans.check_free_event_cap(started, now, free_events)
         view = await self.events.create(name, details, retention_days, now)
@@ -138,11 +140,15 @@ class EventService:
     ) -> EventView:
         """Rename the event and/or change the details named in ``changed`` (``date``,
         ``time_zone``, ``organiser``). Each change is logged: the audit page shows them. A new
-        ``retention_days`` isn't: it's about the organiser's data, not the draws."""
+        ``retention_days`` isn't: it's about the organiser's data, not the draws. A new date
+        can't be in the past; a stored one that has passed stays (``rules/event_dates.py``)."""
         view = await self.authorize_locked(event_id, Action.EDIT_EVENT)
         if retention_days is not None and view.event.private_deleted_at is not None:
             raise ConflictError("the private columns are already deleted")
         details = details or EventDetails()
+        if "date" in changed and details.date != view.event.date:
+            zone = details.time_zone if "time_zone" in changed else view.event.time_zone
+            check_event_date(details.date, zone, self.clock())
         values: dict[str, object] = {field: getattr(details, field) for field in changed}
         if name is not None:
             values["name"] = name
