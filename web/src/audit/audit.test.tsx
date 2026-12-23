@@ -123,7 +123,6 @@ describe('the record', () => {
 function publicApi(more: Replies = {}) {
   return fakeApi({
     'GET /health': ok({ status: 'ok' }),
-    'GET /me': { status: 401, body: { error: { code: 'unauthenticated', message: 'Sign in' } } },
     'GET /public/events/e1': ok(ABOUT),
     'GET /public/events/e1/version': ok({ version: 16, index: '/public/events/e1/versions/16' }),
     'GET /public/events/e1/versions/16': ok(INDEX),
@@ -146,9 +145,10 @@ afterEach(() => {
 })
 
 test('anyone sees the rounds, batches, proofs, redraws and voids, with the void count up top', async () => {
-  publicApi()
+  const calls = publicApi()
   open()
   await screen.findByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
+  expect(calls.some((call) => call.path === '/me')).toBe(false) // nobody's account is asked for
   expect(screen.getByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds · updated after every batch')).toBeDefined()
 
   await screen.findByText('voided batch')
