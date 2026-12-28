@@ -1,0 +1,39 @@
+/* The bowl (Bowl.tsx). Its box holds FISHBOWL.box exactly (680 × 614.18 world units, checked by
+   Bowl.test.tsx), so there's no layout shift and no inline size. The canvas bleeds 10% past the
+   box on every side, so a shaken bowl isn't cut off; it never takes clicks. */
+.bowl {
+  position: relative;
+  aspect-ratio: 680 / 614.18;
+}
+
+.bowl__canvas {
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 120%;
+  pointer-events: none;
+}
+
+.bowl--stage {
+  width: 100%;
+}
+
+.bowl--panel {
+  width: 100%;
+  max-width: 22rem;
+}
+
+.bowl--mark {
+  width: 7.5rem;
+}
+
+/* Winners on their way to their targets: over the whole page, only while they fly. */
+.bowl-flights {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

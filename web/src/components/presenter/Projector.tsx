@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 
+import { WinnerBall, type WinnerBallSize } from '../bowl/WinnerBall'
 import { InfoIcon, LockIcon, VerifiedIcon } from '../icons'
 import type { Winner } from '../ui/cards'
 import './projector.css'
@@ -11,13 +12,30 @@ import './projector.css'
 /** How big a winner stands: alone (one at a time), up to three in a row, or the 5 × 2 grid. */
 export type TileSize = 'one' | 'few' | 'grid'
 
+const BALL_SIZE: Record<TileSize, WinnerBallSize> = { one: 'large', few: 'medium', grid: 'small' }
+
 /** One winner: its gold ball, then the name, with the public ID below in mono. Without a name
- * (signed out, or no label column) the ID stands in its place. ``order`` staggers the reveal. */
-export function ProjectorWinner({ winner, size = 'one', order = 0 }: { winner: Winner; size?: TileSize; order?: number }) {
+ * (signed out, or no label column) the ID stands in its place. ``order`` staggers the reveal.
+ * Until the bowl's lift has ``landed`` here, the tile keeps its place but is hidden, from screen
+ * readers too; ``ballRef`` is where the lift lands. */
+export function ProjectorWinner({
+  winner,
+  size = 'one',
+  order = 0,
+  landed = true,
+  ballRef,
+}: {
+  winner: Winner
+  size?: TileSize
+  order?: number
+  landed?: boolean
+  ballRef?: Ref<HTMLSpanElement>
+}) {
   const name = winner.label && winner.label !== winner.id ? winner.label : null
+  const classes = `projector-tile projector-tile--${size}${landed ? '' : ' projector-tile--waiting'}`
   return (
-    <div className={`projector-tile projector-tile--${size}`} style={{ '--order': order } as CSSProperties}>
-      <span className="projector-tile__ball" aria-hidden="true" />
+    <div className={classes} style={{ '--order': order } as CSSProperties}>
+      <WinnerBall landed={landed} size={BALL_SIZE[size]} ref={ballRef} className="projector-tile__ball" />
       <div className="projector-tile__card">
         <p className="projector-tile__name">{name ?? winner.id}</p>
         {name && <p className="projector-tile__id">{winner.id}</p>}
@@ -29,8 +47,17 @@ export function ProjectorWinner({ winner, size = 'one', order = 0 }: { winner: W
 export const WINNERS_PER_SCREEN = 10
 
 /** One screen of a whole-batch reveal, in committed order: up to three large in a row, more in
- * the 5 × 2 grid (at most 10). */
-export function ProjectorWinnerGrid({ winners }: { winners: readonly Winner[] }) {
+ * the 5 × 2 grid (at most 10). The first ``landed`` tiles show; ``ballRef(i)`` is where winner
+ * ``i``'s lift lands. */
+export function ProjectorWinnerGrid({
+  winners,
+  landed = winners.length,
+  ballRef,
+}: {
+  winners: readonly Winner[]
+  landed?: number
+  ballRef?: (index: number) => Ref<HTMLSpanElement>
+}) {
   if (winners.length > WINNERS_PER_SCREEN) {
     throw new Error(`a screen shows at most ${WINNERS_PER_SCREEN} winners`)
   }
@@ -39,7 +66,7 @@ export function ProjectorWinnerGrid({ winners }: { winners: readonly Winner[] })
     <ol className={`projector-tiles projector-tiles--${size}`}>
       {winners.map((winner, i) => (
         <li key={winner.id}>
-          <ProjectorWinner winner={winner} size={size} order={i} />
+          <ProjectorWinner winner={winner} size={size} order={i} landed={i < landed} ballRef={ballRef?.(i)} />
         </li>
       ))}
     </ol>

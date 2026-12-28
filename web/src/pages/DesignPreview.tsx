@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { Lockup } from '../components/Logo'
+import { BowlProjectors, BowlSection } from './design/BowlSection'
 import { DrawSection } from './design/DrawSection'
 import { Foundations } from './design/Foundations'
 import { PiecesSection } from './design/PiecesSection'
@@ -13,6 +14,7 @@ import './DesignPreview.css'
  * and names that must differ between the two copies. */
 const SECTIONS: ComponentType<{ theme: string }>[] = [
   Foundations,
+  BowlSection,
   PiecesSection,
   DrawSection,
   PublicSection,
@@ -41,6 +43,7 @@ export function DesignPreview() {
         </section>
       </div>
       <ProjectorStrip />
+      <BowlProjectors />
     </main>
   )
 }

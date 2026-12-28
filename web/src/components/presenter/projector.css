@@ -1,4 +1,4 @@
-/* Winner tiles on the projector (the presenter prototype's tiles, 5.3–5.5): a gold ball, then
+/* Winner tiles on the projector (the presenter prototype's tiles, 5.3–5.5): a gold ball (WinnerBall), then
    the name with the public ID below in mono. Sizes are stage pixels (1920 × 1080), scaled by
    --px. Dark: gold name on the stage. Light: ink on a gold tile (--winner-tile). */
 
@@ -78,14 +78,33 @@
   overflow-wrap: break-word;
 }
 
-.projector-tile__ball {
+.projector-tile .projector-tile__ball {
   display: block;
-  flex: none;
   width: calc(var(--ball) * var(--px));
   height: calc(var(--ball) * var(--px));
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: inset 0 0 0 calc(1.2 * var(--px)) var(--pool-ball-edge);
+}
+
+/* Not landed yet: the tile keeps its place (the lift's target) but isn't seen or read. */
+.projector-tile--waiting {
+  visibility: hidden;
+}
+
+/* With reduced motion the winners fade in where they land, a beat apart (see winner-ball.css). */
+@media (prefers-reduced-motion: reduce) {
+  .projector-tile {
+    animation: projector-tile-in var(--duration-reveal-still) ease-out both;
+    animation-delay: calc(var(--order, 0) * 80ms);
+  }
+
+  .projector-tile--waiting {
+    animation: none;
+  }
+}
+
+@keyframes projector-tile-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .projector-tile__card {
