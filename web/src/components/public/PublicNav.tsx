@@ -21,8 +21,6 @@ const SECTIONS = [
 /** The footer's links, as SPEC's public footer lists them: home, the sections, then the legal pages. */
 const FOOTER_LINKS = [{ label: 'Home', to: '/' }, ...SECTIONS, { label: 'Terms', to: '/terms' }, { label: 'Privacy', to: '/privacy' }] as const
 
-const YEAR = new Date().getFullYear()
-
 function SectionLinks({ onFollow }: { onFollow?: () => void }) {
   return SECTIONS.map(({ label, to }) => (
     <li key={to}>
@@ -116,8 +114,7 @@ export function PublicFooter() {
     <footer className="public-footer">
       <FooterMotif />
       <div className="public-footer__inner">
-        {/* Pre-rendered at build time: the year is the build's, and the browser's may differ. */}
-        <span suppressHydrationWarning>© {YEAR} Glassbowl</span>
+        <span>© {__BUILD_YEAR__} Glassbowl</span>
         <nav aria-label="Footer">
           <ul className="public-footer__links">
             {FOOTER_LINKS.map(({ label, to }) => (

@@ -1,10 +1,10 @@
 /* check.html's scan card: a ticket whose stub holds the QR glyph. */
-.scan-qr .ticket__body {
+.scan-qr {
   display: grid;
   gap: 6px;
 }
 
-.scan-qr .ticket__body p {
+.scan-qr p {
   margin: 0;
 }
 
@@ -12,10 +12,11 @@
   font: var(--type-heading-3);
 }
 
-.scan-qr .muted {
+.scan-qr__text {
   font: var(--type-body-compact);
 }
 
-.scan-qr .ticket__stub {
+.scan-qr__glyph {
+  display: grid;
   color: var(--primary);
 }

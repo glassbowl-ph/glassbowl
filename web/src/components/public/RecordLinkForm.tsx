@@ -24,7 +24,7 @@ export function RecordLinkForm({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const link = recordIdFrom(field.current?.value ?? '')
+    const link = recordIdFrom(field.current?.value ?? '', window.location.host)
     if (link.kind === 'id') {
       setProblem(null)
       open(link.id)

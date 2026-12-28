@@ -69,7 +69,7 @@ function Tickets() {
         <p className="small muted">Stub at the foot · primary</p>
       </TicketStub>
       <div className="preview__band">
-        <TicketStub stubAt="foot" stub={<span className="small muted">Notches cut in the band’s colour</span>} className="ticket--on-band">
+        <TicketStub stubAt="foot" stub={<span className="small muted">Notches cut in the band’s colour</span>} onBand>
           <p className="heading-3">On a band</p>
         </TicketStub>
       </div>

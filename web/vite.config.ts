@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  // The footer's © year, fixed at build time so the pre-rendered pages and the browser agree.
+  define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
   build: {
     // Browsers with native light-dark(). Below these, the minifier rewrites it into
     // --lightningcss-light/dark toggles, which resolve where a token is declared (:root), not

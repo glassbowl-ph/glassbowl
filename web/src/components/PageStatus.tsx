@@ -6,7 +6,6 @@ import { messageOf } from '../lib/errorMessages'
 import { eventsPath } from '../paths'
 import { Button } from './ui/Button'
 import { buttonClass } from './ui/buttonClass'
-import './PageStatus.css'
 
 /** A placeholder block in the shape of what will load (Penpot's skeletons): no spinner, and
  * nothing jumps when the content arrives. */
