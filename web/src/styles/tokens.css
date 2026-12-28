@@ -101,6 +101,8 @@
   --type-caption: 500 12px/1.4 var(--font-sans);
   --type-label: 600 12px/1.4 var(--font-sans);
   --type-label-tracking: 0.6px;
+  --type-eyebrow: 600 13px/1 var(--font-sans); /* the teal kicker above a page title */
+  --type-eyebrow-tracking: 0.14em;
   --type-mono: 500 14px/1.5 var(--font-mono);
   --type-projector-label: 600 48px/1.1 var(--font-sans);
   --type-projector-countdown: 700 72px/1.1 var(--font-display);

@@ -1318,8 +1318,8 @@
 .page-eyebrow {
   margin: 0 0 var(--space-8);
   color: var(--primary);
-  font: var(--type-label);
-  letter-spacing: var(--type-label-tracking);
+  font: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
   text-transform: uppercase;
 }
 
