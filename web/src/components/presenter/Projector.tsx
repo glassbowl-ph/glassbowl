@@ -1,6 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 
-import { WinnerBall, type WinnerBallSize } from '../bowl/WinnerBall'
+import { WinnerBall } from '../bowl/WinnerBall'
 import { InfoIcon, LockIcon, VerifiedIcon } from '../icons'
 import type { Winner } from '../ui/cards'
 import './projector.css'
@@ -10,9 +10,7 @@ import './projector.css'
  * a light one it sits in ink on a gold tile, as gold text on white is unreadable. */
 
 /** How big a winner stands: alone (one at a time), up to three in a row, or the 5 × 2 grid. */
-export type TileSize = 'one' | 'few' | 'grid'
-
-const BALL_SIZE: Record<TileSize, WinnerBallSize> = { one: 'large', few: 'medium', grid: 'small' }
+type TileSize = 'one' | 'few' | 'grid'
 
 /** One winner: its gold ball, then the name, with the public ID below in mono. Without a name
  * (signed out, or no label column) the ID stands in its place. ``order`` staggers the reveal.
@@ -35,7 +33,7 @@ export function ProjectorWinner({
   const classes = `projector-tile projector-tile--${size}${landed ? '' : ' projector-tile--waiting'}`
   return (
     <div className={classes} style={{ '--order': order } as CSSProperties}>
-      <WinnerBall landed={landed} size={BALL_SIZE[size]} ref={ballRef} className="projector-tile__ball" />
+      <WinnerBall landed={landed} ref={ballRef} className="projector-tile__ball" />
       <div className="projector-tile__card">
         <p className="projector-tile__name">{name ?? winner.id}</p>
         {name && <p className="projector-tile__id">{winner.id}</p>}

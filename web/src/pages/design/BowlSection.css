@@ -1,33 +1,13 @@
 /* /design: the bowl's demos (BowlSection.tsx). */
 
-/* A projector screen at the width of its column: --px follows the frame, not the viewport. */
+/* A projector (its scheme and colours) holding a stage (.projector__stage, projector.css) at the
+   width of its column: the frame is the stage's container, so --px follows the column, not the
+   viewport. */
 .preview__bowl-frame {
-  container-type: inline-size;
-}
-
-.preview__bowl-stage.projector {
-  --px: calc(100cqw / 1920);
-  position: relative;
-  aspect-ratio: 16 / 9;
-  padding: calc(64 * var(--px)) calc(96 * var(--px)) calc(54 * var(--px));
   overflow: hidden;
   border: var(--border-default) solid var(--border);
   border-radius: var(--radius-md);
-}
-
-/* The bowl stands on the stage's foot, as on the projector; the tiles it lifts into sit above. */
-.preview__bowl-stage > .bowl {
-  position: absolute;
-  bottom: calc(54 * var(--px));
-  left: 50%;
-  width: auto;
-  height: calc(540 * var(--px));
-  translate: -50% 0;
-}
-
-.preview__bowl-stage > .projector-tiles {
-  position: relative;
-  z-index: 1;
+  container-type: inline-size;
 }
 
 .preview__bowl-panel {

@@ -81,8 +81,8 @@
   --duration-slow: 400ms;
   --duration-lift: 1150ms; /* the gold ball rising to a winner */
   --duration-lift-stagger: 450ms; /* between one winner's lift and the next */
-  --duration-settle-max: 2200ms; /* the longest the bowl tumbles before it settles */
   --duration-reveal-still: 300ms; /* a winner's fade in place of the lift, with reduced motion */
+  --duration-reveal-stagger: 80ms; /* between one winner's fade and the next, with reduced motion */
   --duration-hold: 2600ms; /* a revealed winner held before the next beat */
 
   /* Type: Penpot's type.* composites, as font shorthands plus letter spacing. */
@@ -165,7 +165,6 @@
   --preview-bg: var(--slate-900);
   --preview-border: light-dark(transparent, var(--slate-700));
   --pool-fill: light-dark(var(--slate-0), var(--slate-800));
-  --pool-ball-edge: light-dark(var(--gold-hairline), transparent);
   --winner-fg: light-dark(var(--slate-900), var(--gold-300));
   --qr-bg: var(--slate-0);
   --qr-border: light-dark(var(--slate-200), transparent);

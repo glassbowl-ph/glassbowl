@@ -2,6 +2,31 @@
    the name with the public ID below in mono. Sizes are stage pixels (1920 × 1080), scaled by
    --px. Dark: gold name on the stage. Light: ink on a gold tile (--winner-tile). */
 
+/* The projector's 16:9 stage: --px follows the width of its container (give an ancestor
+   container-type: inline-size), so it fits a window or a preview column alike. The bowl stands
+   on the stage's foot; the tiles it lifts winners into sit above it. */
+.projector__stage {
+  --px: calc(100cqw / 1920);
+  position: relative;
+  aspect-ratio: 16 / 9;
+  padding: calc(64 * var(--px)) calc(96 * var(--px)) calc(54 * var(--px));
+  overflow: hidden;
+}
+
+.projector__stage > .bowl--stage {
+  position: absolute;
+  bottom: calc(54 * var(--px));
+  left: 50%;
+  width: auto;
+  height: calc(540 * var(--px));
+  translate: -50% 0;
+}
+
+.projector__stage > .projector-tiles {
+  position: relative;
+  z-index: 1;
+}
+
 /* Rows of --columns equal tiles; a row that isn't full (4 winners, or the last 2 of 7) is centred
    rather than left with a gap on the right. Each row's tiles stretch to the tallest, so their IDs
    line up (see .projector-tile__card). */
@@ -40,6 +65,7 @@
   --name: 120;
   --id: 48;
   --min: 300;
+  --winner-ball-size: calc(var(--ball) * var(--px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -78,22 +104,17 @@
   overflow-wrap: break-word;
 }
 
-.projector-tile .projector-tile__ball {
-  display: block;
-  width: calc(var(--ball) * var(--px));
-  height: calc(var(--ball) * var(--px));
-}
-
 /* Not landed yet: the tile keeps its place (the lift's target) but isn't seen or read. */
 .projector-tile--waiting {
   visibility: hidden;
 }
 
-/* With reduced motion the winners fade in where they land, a beat apart (see winner-ball.css). */
+/* With reduced motion nothing flies: each winner's tile, gold ball and all, fades in where it
+   lands, a beat after the one before. */
 @media (prefers-reduced-motion: reduce) {
   .projector-tile {
     animation: projector-tile-in var(--duration-reveal-still) ease-out both;
-    animation-delay: calc(var(--order, 0) * 80ms);
+    animation-delay: calc(var(--order, 0) * var(--duration-reveal-stagger));
   }
 
   .projector-tile--waiting {

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { Lockup } from '../components/Logo'
+import type { Theme } from '../theme/theme'
 import { BowlProjectors, BowlSection } from './design/BowlSection'
 import { DrawSection } from './design/DrawSection'
 import { Foundations } from './design/Foundations'
@@ -12,7 +13,7 @@ import './DesignPreview.css'
 
 /** The sections shown in both theme columns, in order. Each takes the column's theme, for ids
  * and names that must differ between the two copies. */
-const SECTIONS: ComponentType<{ theme: string }>[] = [
+const SECTIONS: ComponentType<{ theme: Theme }>[] = [
   Foundations,
   BowlSection,
   PiecesSection,
@@ -48,6 +49,6 @@ export function DesignPreview() {
   )
 }
 
-function Sections({ theme }: { theme: string }) {
+function Sections({ theme }: { theme: Theme }) {
   return SECTIONS.map((Section, index) => <Section key={index} theme={theme} />)
 }

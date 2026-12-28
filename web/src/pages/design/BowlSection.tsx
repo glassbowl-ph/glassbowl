@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 import { Bowl } from '../../components/bowl/Bowl'
 import type { BowlPhase } from '../../components/bowl/engine'
@@ -55,17 +55,12 @@ function DrawButtons({ draw, arrives }: { draw: DemoDraw; arrives: string }) {
   )
 }
 
-function asTheme(theme: string): Theme {
-  return theme === 'dark' ? 'dark' : 'light'
-}
-
-/** The projector's stage, with its bowl shrinking to make room for the tiles it lifts into. */
-function StageDemo({ theme }: { theme: Theme }) {
-  const draw = useDemoDraw(WINNERS)
+/** A projector stage (dark, or light with gold tiles) whose bowl shrinks to make room for the
+ * tiles it lifts the demo draw's winners into. */
+function StageBowl({ draw, theme, label }: { draw: DemoDraw; theme: Theme; label?: string }) {
   return (
-    <Group title="Stage · lifts 3 winners into projector tiles">
-      <DrawButtons draw={draw} arrives="Number arrives · 3 winners" />
-      <ProjectorFrame theme={theme}>
+    <div className={theme === 'light' ? 'projector projector--light preview__bowl-frame' : 'projector preview__bowl-frame'}>
+      <div className="projector__stage">
         <ProjectorWinnerGrid winners={WINNERS} landed={draw.reveal.landed} ballRef={draw.reveal.refFor} />
         <Bowl
           size="stage"
@@ -76,9 +71,20 @@ function StageDemo({ theme }: { theme: Theme }) {
           targetOf={draw.reveal.targetOf}
           onLanded={draw.reveal.onLanded}
           scheme={theme}
-          label={`${ENTRIES} entries in the bowl`}
+          label={label}
         />
-      </ProjectorFrame>
+      </div>
+    </div>
+  )
+}
+
+/** The projector's stage, in the column's theme. */
+function StageDemo({ theme }: { theme: Theme }) {
+  const draw = useDemoDraw(WINNERS)
+  return (
+    <Group title="Stage · lifts 3 winners into projector tiles">
+      <DrawButtons draw={draw} arrives="Number arrives · 3 winners" />
+      <StageBowl draw={draw} theme={theme} label={`${ENTRIES} entries in the bowl`} />
     </Group>
   )
 }
@@ -112,27 +118,16 @@ function PanelDemo({ theme }: { theme: Theme }) {
   )
 }
 
-function ProjectorFrame({ theme, children }: { theme: Theme; children: ReactNode }) {
-  return (
-    <div className="preview__bowl-frame">
-      <div className={theme === 'light' ? 'projector projector--light preview__bowl-stage' : 'projector preview__bowl-stage'}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 /** The bowl in each size and phase, driven by real buttons, in the column's theme. */
-export function BowlSection({ theme }: { theme: string }) {
-  const scheme = asTheme(theme)
+export function BowlSection({ theme }: { theme: Theme }) {
   return (
     <>
-      <StageDemo theme={scheme} />
-      <PanelDemo theme={scheme} />
+      <StageDemo theme={theme} />
+      <PanelDemo theme={theme} />
       <Group title="Mark · still">
         <div className="preview__row">
-          <Bowl size="mark" entries={ENTRIES} phase="idle" scheme={scheme} />
-          <Bowl size="mark" entries={12} phase="idle" scheme={scheme} seed={5} />
+          <Bowl size="mark" entries={ENTRIES} phase="idle" scheme={theme} />
+          <Bowl size="mark" entries={12} phase="idle" scheme={theme} seed={5} />
         </div>
         <p className="muted">
           With reduced motion the bowl doesn’t shake, and winners fade in at their tiles instead of
@@ -147,9 +142,8 @@ export function BowlSection({ theme }: { theme: string }) {
 function ProjectorReveal({ theme }: { theme: Theme }) {
   const draw = useDemoDraw(WINNERS, 'done')
   return (
-    <div className="preview__group">
+    <Group title={`Projector · ${theme}`}>
       <div className="preview__row">
-        <h3 className="label muted">Projector · {theme}</h3>
         <Button size="small" variant="secondary" onClick={() => (draw.phase === 'idle' ? draw.lockIn() : draw.reset())}>
           {draw.phase === 'idle' ? 'Lock in' : 'Reset'}
         </Button>
@@ -157,20 +151,8 @@ function ProjectorReveal({ theme }: { theme: Theme }) {
           Number arrives
         </Button>
       </div>
-      <ProjectorFrame theme={theme}>
-        <ProjectorWinnerGrid winners={WINNERS} landed={draw.reveal.landed} ballRef={draw.reveal.refFor} />
-        <Bowl
-          size="stage"
-          entries={ENTRIES}
-          phase={draw.phase}
-          winners={draw.revealed}
-          drawKey={draw.drawKey}
-          targetOf={draw.reveal.targetOf}
-          onLanded={draw.reveal.onLanded}
-          scheme={theme}
-        />
-      </ProjectorFrame>
-    </div>
+      <StageBowl draw={draw} theme={theme} />
+    </Group>
   )
 }
 
