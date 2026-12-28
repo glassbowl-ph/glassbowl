@@ -113,8 +113,9 @@ describe('lifting winners', () => {
   test('lifts exactly the count, in the given order, each one stagger after the last', () => {
     const state = createBowl(100, { size: 'stage', seed: 4 })
     steps(state, 30)
-    liftWinners(state, plan)
+    const returned = liftWinners(state, plan)
     const lifts = lifted(state).map((ball) => ball.lift!)
+    expect(returned).toEqual(lifts)
     expect(lifts.map((lift) => lift.order)).toEqual([0, 1, 2, 3, 4])
     lifts.forEach((lift, i) => expect(lift.startsAt - state.time).toBeCloseTo(i * plan.stagger, 9))
   })

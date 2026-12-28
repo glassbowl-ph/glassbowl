@@ -12,14 +12,14 @@ export const MAX_BALLS = 160
 export type Vec = { x: number; y: number }
 export type BowlSize = 'stage' | 'panel' | 'mark'
 export type BowlPhase = 'idle' | 'waiting' | 'settling' | 'revealing' | 'done'
-export type BowlMotion = 'rest' | 'shake' | 'settle'
+type BowlMotion = 'rest' | 'shake' | 'settle'
 
 /** A ball on its way out: the `order`th winner, leaving from `from` at `startsAt` (engine seconds). */
 export type Lift = { order: number; startsAt: number; duration: number; from: Vec }
 export type Ball = { x: number; y: number; px: number; py: number; depth: number; lift: Lift | null }
 
 /** How far the shaken bowl is displaced and turned (about `FISHBOWL.pivot`), for drawing. */
-export type Tilt = { x: number; y: number; angle: number }
+type Tilt = { x: number; y: number; angle: number }
 
 export type BowlState = {
   balls: Ball[]
@@ -33,14 +33,14 @@ export type BowlState = {
   random: () => number
 }
 
-export type LiftPlan = { count: number; stagger: number; duration: number; seed: number }
+type LiftPlan = { count: number; stagger: number; duration: number; seed: number }
 
 /** World → CSS px: `css = world × scale + offset`. */
 export type View = { scale: number; offsetX: number; offsetY: number }
 
-export type Box = { x0: number; y0: number; x1: number; y1: number }
+type Box = { x0: number; y0: number; x1: number; y1: number }
 
-export type BowlShape = {
+type BowlShape = {
   /** The glass, from the left of the opening down round the foot and up to its right. */
   outline: readonly Vec[]
   /** The normal at each outline point, pointing into the bowl. */
@@ -89,13 +89,16 @@ const DAMPING: Record<BowlMotion, number> = { shake: 0.995, settle: 0.94, rest: 
 const GLASS_FRICTION_SHAKING = 0.97
 const GLASS_FRICTION = 0.85
 const MAX_SPEED_PER_RADIUS = 0.9
+/** Below this speed (world units a second) the pile reads as still. */
 const STILLNESS = 25
 const SETTLE_MIN = 0.5
-const SETTLE_MAX = 2.2
+/** The longest a pile takes to settle after a shake, in seconds; the animator waits no longer. */
+export const SETTLE_MAX = 2.2
 const FILL = 0.34
 const RADIUS_MIN = 9
 const RADIUS_MAX = 26
 const PRE_SETTLE_STEPS = 400
+const SETTLED_PILES_KEPT = 32
 const SPAWN_WIDTH = 0.6
 const SPAWN_MARGIN = 30
 const NEAR_ZERO = 1e-6
@@ -106,11 +109,13 @@ const STAGE_REVEAL_SCALE = 0.75
 const STAGE_GRID_SCALE = 0.57
 const FEW_WINNERS = 3
 
-/** mulberry32: a small seeded generator, uniform on [0, 1). */
-export function seededRandom(seed: number): () => number {
-  let a = seed | 0
+const MULBERRY_INCREMENT = 0x6d2b79f5
+
+/** mulberry32: a small seeded generator, uniform on [0, 1), starting `skip` draws in. */
+function seededRandom(seed: number, skip = 0): () => number {
+  let a = (seed + Math.imul(skip, MULBERRY_INCREMENT)) | 0
   return () => {
-    a = (a + 0x6d2b79f5) | 0
+    a = (a + MULBERRY_INCREMENT) | 0
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
@@ -216,15 +221,55 @@ export const FISHBOWL: BowlShape = buildFishbowl()
 
 type Segment = { ax: number; ay: number; dx: number; dy: number; length: number; nx: number; ny: number; box: Box }
 
-const SEGMENTS: readonly Segment[] = FISHBOWL.outline.slice(0, -1).flatMap((a, i) => {
-  const b = FISHBOWL.outline[i + 1]
-  const length = Math.hypot(b.x - a.x, b.y - a.y)
-  if (length < NEAR_ZERO) return []
-  const dx = (b.x - a.x) / length
-  const dy = (b.y - a.y) / length
-  const box = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
-  return [{ ax: a.x, ay: a.y, dx, dy, length, nx: dy, ny: -dx, box }]
-})
+function segmentsAlong(points: readonly Vec[]): Segment[] {
+  return points.slice(0, -1).flatMap((a, i) => {
+    const b = points[i + 1]
+    const length = Math.hypot(b.x - a.x, b.y - a.y)
+    if (length < NEAR_ZERO) return []
+    const dx = (b.x - a.x) / length
+    const dy = (b.y - a.y) / length
+    const box = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) }
+    return [{ ax: a.x, ay: a.y, dx, dy, length, nx: dy, ny: -dx, box }]
+  })
+}
+
+/** The left side of the glass, top to bottom. It only ever goes down, so a height has one width. */
+const LEFT_SIDE: readonly Vec[] = FISHBOWL.outline.slice(0, Math.ceil(FISHBOWL.outline.length / 2))
+
+/**
+ * One side of the glass's segments, top to bottom, so the ones level with a ball are a binary
+ * search away. Both sides only ever go down, so each segment's top and bottom do too.
+ * `reversed`: the outline runs bottom to top on this side, so outline order is back to front.
+ */
+type Side = { segments: readonly Segment[]; reversed: boolean; x0: number; x1: number }
+
+function sideOf(segments: Segment[], reversed: boolean): Side {
+  return {
+    segments: reversed ? [...segments].reverse() : segments,
+    reversed,
+    x0: Math.min(...segments.map((s) => s.box.x0)),
+    x1: Math.max(...segments.map((s) => s.box.x1)),
+  }
+}
+
+const LEFT_SEGMENTS = segmentsAlong(LEFT_SIDE)
+const RIGHT_SEGMENTS = segmentsAlong(FISHBOWL.outline.slice(LEFT_SIDE.length - 1))
+/** Every segment of the glass, in outline order. */
+const SEGMENTS: readonly Segment[] = [...LEFT_SEGMENTS, ...RIGHT_SEGMENTS]
+const LEFT_WALL = sideOf(LEFT_SEGMENTS, false)
+const RIGHT_WALL = sideOf(RIGHT_SEGMENTS, true)
+
+/** The first index in `side` whose segment passes `isPast`, which is false then true down the side. */
+function firstPast(side: Side, isPast: (s: Segment) => boolean): number {
+  let lo = 0
+  let hi = side.segments.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (isPast(side.segments[mid])) hi = mid
+    else lo = mid + 1
+  }
+  return lo
+}
 
 function polygonArea(points: readonly Vec[]): number {
   let twice = 0
@@ -255,9 +300,6 @@ const GLASS_AREA = polygonArea(FISHBOWL.outline)
 
 /** The largest distance from the pivot that touches no glass: within it, a ball needs no wall check. */
 const CLEAR_RADIUS = Math.min(...SEGMENTS.map((s) => distanceToSegment(s, FISHBOWL.pivot.x, FISHBOWL.pivot.y)))
-
-/** The left side of the glass, top to bottom. It only ever goes down, so a height has one width. */
-const LEFT_SIDE: readonly Vec[] = FISHBOWL.outline.slice(0, Math.ceil(FISHBOWL.outline.length / 2))
 
 /** The glass's half-width at height `y` (between the rim and the bottom). */
 function halfWidthAt(y: number): number {
@@ -312,24 +354,49 @@ function spawnBall(random: () => number): Ball {
   return { x, y, px: x, py: y, depth: random(), lift: null }
 }
 
-/** A bowl holding `ballCount(entries, size)` balls, dropped in and already at rest, at time 0. */
-export function createBowl(entries: number, options: { size: BowlSize; seed: number }): BowlState {
-  const count = ballCount(entries, options.size)
-  const random = seededRandom(options.seed)
-  const state: BowlState = {
-    balls: Array.from({ length: count }, () => spawnBall(random)),
-    radius: radiusFor(count),
+/** Draws each spawned ball takes from the generator (x, y, depth). */
+const DRAWS_PER_BALL = 3
+
+const REST_TILT: Tilt = Object.freeze({ x: 0, y: 0, angle: 0 })
+
+function restingState(balls: Ball[], random: () => number): BowlState {
+  return {
+    balls,
+    radius: radiusFor(balls.length),
     motion: 'rest',
     time: 0,
     shakeTime: 0,
     shakeEndsAt: 0,
     settleSince: 0,
-    tilt: { x: 0, y: 0, angle: 0 },
+    tilt: REST_TILT,
     random,
   }
-  for (let i = 0; i < PRE_SETTLE_STEPS; i++) step(state)
-  state.time = 0
-  return state
+}
+
+/** Settled piles by `count|seed` (the size only caps the count), so a refill doesn't step again. */
+const settledPiles = new Map<string, readonly Ball[]>()
+
+/** The balls of `count` spawned from `seed`, after `PRE_SETTLE_STEPS` steps at rest. */
+function settledPile(count: number, seed: number): readonly Ball[] {
+  const key = `${count}|${seed}`
+  let pile = settledPiles.get(key)
+  if (!pile) {
+    const random = seededRandom(seed)
+    const state = restingState(Array.from({ length: count }, () => spawnBall(random)), random)
+    for (let i = 0; i < PRE_SETTLE_STEPS; i++) step(state)
+    pile = state.balls
+    if (settledPiles.size >= SETTLED_PILES_KEPT) settledPiles.delete(settledPiles.keys().next().value as string)
+    settledPiles.set(key, pile)
+  }
+  return pile
+}
+
+/** A bowl holding `ballCount(entries, size)` balls, dropped in and already at rest, at time 0. */
+export function createBowl(entries: number, options: { size: BowlSize; seed: number }): BowlState {
+  const count = ballCount(entries, options.size)
+  const balls = settledPile(count, options.seed).map((ball) => ({ ...ball }))
+  // At rest nothing draws from the generator, so after the settle it is just past the spawns.
+  return restingState(balls, seededRandom(options.seed, count * DRAWS_PER_BALL))
 }
 
 // ---- Shaking
@@ -345,15 +412,15 @@ function shakeEnvelope(t: number, endsAt: number): number {
   return rampUp * fade
 }
 
-function shakeAt(t: number, endsAt: number): Tilt {
+/** Writes the shaken bowl's displacement and turn at shake time `t` into `out`. */
+function shakeAt(t: number, endsAt: number, out: Tilt): Tilt {
   const envelope = shakeEnvelope(t, endsAt)
   const w = 2 * Math.PI
   const p = SHAKE_PHASES
-  return {
-    x: envelope * (SHAKE.x1 * Math.sin(w * 2.6 * t + p[0]) + SHAKE.x2 * Math.sin(w * 4.1 * t + p[1])),
-    y: envelope * (SHAKE.y1 * Math.sin(w * 3.3 * t + p[2]) + SHAKE.y2 * Math.sin(w * 5.7 * t + p[3])),
-    angle: envelope * SHAKE.tilt * (Math.sin(w * 1.7 * t + p[4]) * 0.7 + Math.sin(w * 2.9 * t + p[5]) * 0.3),
-  }
+  out.x = envelope * (SHAKE.x1 * Math.sin(w * 2.6 * t + p[0]) + SHAKE.x2 * Math.sin(w * 4.1 * t + p[1]))
+  out.y = envelope * (SHAKE.y1 * Math.sin(w * 3.3 * t + p[2]) + SHAKE.y2 * Math.sin(w * 5.7 * t + p[3]))
+  out.angle = envelope * SHAKE.tilt * (Math.sin(w * 1.7 * t + p[4]) * 0.7 + Math.sin(w * 2.9 * t + p[5]) * 0.3)
+  return out
 }
 
 /** Starts the shuffle: the bowl shakes until `stopShake`. */
@@ -375,24 +442,32 @@ function isShaking(state: BowlState): boolean {
   return state.motion !== 'rest' && state.shakeTime < state.shakeEndsAt
 }
 
+const REST_GRAVITY: Vec = Object.freeze({ x: 0, y: GRAVITY })
+/** Scratch for `apparentGravity`: stepping is synchronous, so one set serves every bowl. */
+const shakenGravity: Vec = { x: 0, y: 0 }
+const tiltBefore: Tilt = { x: 0, y: 0, angle: 0 }
+const tiltAfter: Tilt = { x: 0, y: 0, angle: 0 }
+
 /** Gravity in the bowl's own frame: the shake shows up as an inertial force and a turned gravity. */
 function apparentGravity(state: BowlState): Vec {
   if (!isShaking(state)) {
-    state.tilt = { x: 0, y: 0, angle: 0 }
-    return { x: 0, y: GRAVITY }
+    state.tilt = REST_TILT
+    return REST_GRAVITY
   }
+  if (state.tilt === REST_TILT) state.tilt = { x: 0, y: 0, angle: 0 }
   state.shakeTime += STEP_SECONDS
   const t = state.shakeTime
   const h = STEP_SECONDS
-  const now = shakeAt(t, state.shakeEndsAt)
-  const before = shakeAt(t - h, state.shakeEndsAt)
-  const after = shakeAt(t + h, state.shakeEndsAt)
+  const now = shakeAt(t, state.shakeEndsAt, state.tilt)
+  const before = shakeAt(t - h, state.shakeEndsAt, tiltBefore)
+  const after = shakeAt(t + h, state.shakeEndsAt, tiltAfter)
   const forceX = -(after.x - 2 * now.x + before.x) / (h * h)
   const forceY = GRAVITY - (after.y - 2 * now.y + before.y) / (h * h)
   const cos = Math.cos(-now.angle)
   const sin = Math.sin(-now.angle)
-  state.tilt = now
-  return { x: forceX * cos - forceY * sin, y: forceX * sin + forceY * cos }
+  shakenGravity.x = forceX * cos - forceY * sin
+  shakenGravity.y = forceX * sin + forceY * cos
+  return shakenGravity
 }
 
 // ---- Stepping
@@ -416,12 +491,30 @@ function integrate(state: BowlState, gravity: Vec): void {
 /** A uniform grid with cells one ball wide (2r), holding linked lists of ball indices. */
 type Grid = { columns: number; rows: number; cell: number; head: Int32Array; next: Int32Array }
 
-function createGrid(state: BowlState): Grid {
-  const cell = 2 * state.radius
+/** What `relax` reuses from step to step: built for one radius and ball count. */
+type Scratch = { radius: number; count: number; grid: Grid; touched: Uint8Array }
+
+const scratches = new WeakMap<BowlState, Scratch>()
+
+function createGrid(radius: number, count: number): Grid {
+  const cell = 2 * radius
   const { box } = FISHBOWL
   const columns = Math.ceil((box.x1 - box.x0) / cell) + 1
   const rows = Math.ceil((box.y1 - box.y0) / cell) + 1
-  return { columns, rows, cell, head: new Int32Array(columns * rows), next: new Int32Array(state.balls.length) }
+  return { columns, rows, cell, head: new Int32Array(columns * rows), next: new Int32Array(count) }
+}
+
+/** The state's scratch, rebuilt when its radius or ball count changed, its touch marks cleared. */
+function scratchFor(state: BowlState): Scratch {
+  const count = state.balls.length
+  let scratch = scratches.get(state)
+  if (scratch?.radius !== state.radius || scratch.count !== count) {
+    scratch = { radius: state.radius, count, grid: createGrid(state.radius, count), touched: new Uint8Array(count) }
+    scratches.set(state, scratch)
+  } else {
+    scratch.touched.fill(0)
+  }
+  return scratch
 }
 
 function columnOf(grid: Grid, x: number): number {
@@ -498,20 +591,43 @@ function returnToNearestWall(ball: Ball, radius: number): void {
   ball.y = nearest.ay + nearest.dy * along + nearest.ny * radius
 }
 
-function pushOffWalls(ball: Ball, radius: number): boolean {
+/** Pushes a ball out of one segment of glass; true when it was touching it. */
+function pushOffSegment(ball: Ball, segment: Segment, radius: number): boolean {
+  if (!isNearSegment(segment, ball.x, ball.y, radius)) return false
+  const along = alongSegment(segment, ball.x, ball.y)
+  const ox = ball.x - (segment.ax + segment.dx * along)
+  const oy = ball.y - (segment.ay + segment.dy * along)
+  const distance = Math.sqrt(ox * ox + oy * oy)
+  if (distance >= radius || distance <= NEAR_ZERO) return false
+  ball.x += (ox / distance) * (radius - distance)
+  ball.y += (oy / distance) * (radius - distance)
+  return true
+}
+
+/**
+ * Pushes a ball off the segments of one side within `reach` of its height, in outline order. Each
+ * push moves the ball less than its radius, so a reach of two radii finds every segment it can
+ * touch while being pushed.
+ */
+function pushOffSide(ball: Ball, side: Side, radius: number, reach: number): boolean {
+  const first = firstPast(side, (s) => s.box.y1 > ball.y - reach)
+  const end = firstPast(side, (s) => s.box.y0 >= ball.y + reach)
   let touched = false
-  for (const segment of SEGMENTS) {
-    if (!isNearSegment(segment, ball.x, ball.y, radius)) continue
-    const along = alongSegment(segment, ball.x, ball.y)
-    const ox = ball.x - (segment.ax + segment.dx * along)
-    const oy = ball.y - (segment.ay + segment.dy * along)
-    const distance = Math.sqrt(ox * ox + oy * oy)
-    if (distance >= radius || distance <= NEAR_ZERO) continue
-    ball.x += (ox / distance) * (radius - distance)
-    ball.y += (oy / distance) * (radius - distance)
-    touched = true
+  if (side.reversed) {
+    for (let i = end - 1; i >= first; i--) touched = pushOffSegment(ball, side.segments[i], radius) || touched
+  } else {
+    for (let i = first; i < end; i++) touched = pushOffSegment(ball, side.segments[i], radius) || touched
   }
   return touched
+}
+
+function pushOffWalls(ball: Ball, radius: number): boolean {
+  const reach = 2 * radius
+  const nearLeft = ball.x - reach < LEFT_WALL.x1
+  const nearRight = ball.x + reach > RIGHT_WALL.x0
+  const left = nearLeft && pushOffSide(ball, LEFT_WALL, radius, reach)
+  const right = nearRight && pushOffSide(ball, RIGHT_WALL, radius, reach)
+  return left || right
 }
 
 /** Keeps a ball in the glass and under the lid; true when it touched either. */
@@ -531,8 +647,7 @@ function contain(ball: Ball, radius: number): boolean {
 
 /** Separates overlapping balls and keeps them in the glass; returns which balls touched the glass. */
 function relax(state: BowlState): Uint8Array {
-  const touched = new Uint8Array(state.balls.length)
-  const grid = createGrid(state)
+  const { grid, touched } = scratchFor(state)
   for (let pass = 0; pass < RELAXATION_PASSES; pass++) {
     separateOverlaps(state, grid)
     for (let i = 0; i < state.balls.length; i++) {
@@ -565,7 +680,7 @@ function limitVelocities(state: BowlState, touched: Uint8Array): void {
 }
 
 /** The speed of the fastest ball in the pool, in world units per second. */
-export function stillness(state: BowlState): number {
+function stillness(state: BowlState): number {
   let fastest = 0
   for (const ball of state.balls) {
     if (ball.lift) continue
@@ -576,15 +691,20 @@ export function stillness(state: BowlState): number {
   return Math.sqrt(fastest) / STEP_SECONDS
 }
 
+/** Whether no ball in the pool is moving faster than reads as still. */
+export function isStill(state: BowlState): boolean {
+  return stillness(state) < STILLNESS
+}
+
 function hasSettled(state: BowlState): boolean {
   const settling = state.time - state.settleSince
-  return settling >= SETTLE_MAX || (settling >= SETTLE_MIN && stillness(state) < STILLNESS)
+  return settling >= SETTLE_MAX || (settling >= SETTLE_MIN && isStill(state))
 }
 
 function comeToRestWhenSettled(state: BowlState): void {
   if (state.motion !== 'settle' || !hasSettled(state)) return
   state.motion = 'rest'
-  state.tilt = { x: 0, y: 0, angle: 0 }
+  state.tilt = REST_TILT
 }
 
 /** Advances the pile one fixed step of `STEP_SECONDS`. */
@@ -625,14 +745,16 @@ function pickBalls(pool: readonly Ball[], count: number, seed: number): Ball[] {
 
 /**
  * Lifts `count` balls (or as many as are left), picked with the plan's own seed. Lift `i` starts at
- * `time + i × stagger`. Lifted balls leave the physics at once.
+ * `time + i × stagger`. Lifted balls leave the physics at once. Returns the new lifts in order.
  */
-export function liftWinners(state: BowlState, plan: LiftPlan): void {
+export function liftWinners(state: BowlState, plan: LiftPlan): Lift[] {
   assertLiftPlan(plan)
   const pool = state.balls.filter((ball) => !ball.lift)
-  pickBalls(pool, plan.count, plan.seed).forEach((ball, order) => {
+  return pickBalls(pool, plan.count, plan.seed).map((ball, order) => {
     const startsAt = state.time + order * plan.stagger
-    ball.lift = { order, startsAt, duration: plan.duration, from: { x: ball.x, y: ball.y } }
+    const lift = { order, startsAt, duration: plan.duration, from: { x: ball.x, y: ball.y } }
+    ball.lift = lift
+    return lift
   })
 }
 

@@ -19,25 +19,27 @@ import {
   fitView,
   flightPoint,
   isAtRest,
+  isStill,
   type Lift,
   liftProgress,
   liftWinners,
   mouthFor,
   removeLanded,
+  SETTLE_MAX,
   startShake,
   step,
   STEP_SECONDS,
-  stillness,
   stopShake,
+  toView,
   type Vec,
   type View,
 } from './engine'
 import { FlightLayer } from './flightLayer'
-import { type BowlPalette, BowlPainter, cappedDpr, type Flight, readPalette } from './render'
+import { type BowlPalette, BowlPainter, cappedDpr, type Flight, paletteKey, readPalette } from './render'
 import { type BowlTimings, readTimings } from './timings'
 
 /** What the bowl should show, from its props. */
-export type BowlInput = {
+type BowlInput = {
   entries: number
   size: BowlSize
   seed: number
@@ -64,6 +66,9 @@ type PendingLift = {
 
 type Layout = { width: number; height: number; offsetX: number; offsetY: number }
 type Target = Vec & { radius: number }
+/** Where the canvas and the winners' targets are on the page, measured once and reused until
+ * something may have moved them (a resize, a scroll, a landing). */
+type PageRects = { canvas: DOMRect; ratio: number; targets: Map<number, DOMRect | null> }
 
 const MAX_STEPS_PER_FRAME = 4
 const MAX_FRAME_SECONDS = 0.1
@@ -71,7 +76,7 @@ const SHRINK_SECONDS = 0.15
 const SHRINK_DONE = 0.002
 const BURST_MS = 450
 const BURST_GROWTH = 2.2
-const STILL = 25
+const SETTLE_MAX_MS = SETTLE_MAX * 1000
 /** Without a target, a winner rises to here (world units above the opening) and grows. */
 const NO_TARGET_RISE = 160
 const NO_TARGET_GROWTH = 1.6
@@ -89,9 +94,11 @@ export class BowlAnimator {
   private readonly painter: BowlPainter | null
   private readonly flightLayer = new FlightLayer()
   private readonly timings: BowlTimings
-  private palette: BowlPalette | null
+  private palette: BowlPalette | null = null
   private paletteKey = ''
   private layout: Layout = { width: 0, height: 0, offsetX: 0, offsetY: 0 }
+  private rects: PageRects | null = null
+  private watchingLayout = false
 
   private input: BowlInput | null = null
   private state: BowlState | null = null
@@ -116,8 +123,6 @@ export class BowlAnimator {
     this.callbacks = callbacks
     this.painter = BowlPainter.for(canvas)
     this.timings = readTimings(host)
-    this.palette = this.painter ? readPalette(host) : null
-    this.paletteKey = this.palette ? Object.values(this.palette).join('|') : ''
     this.measure()
   }
 
@@ -148,14 +153,16 @@ export class BowlAnimator {
   /** The bowl's box changed size: a new backing store, then a repaint. */
   resize(): void {
     this.measure()
+    this.forgetRects()
     this.refresh()
   }
 
-  /** The theme may have changed: read the colours again and repaint if they did. */
+  /** Reads the colours (nothing is painted until the first call, on mount) and repaints if they
+   * changed: call again whenever the theme may have. */
   restyle(): void {
     if (!this.painter) return
     const palette = readPalette(this.host)
-    const key = Object.values(palette).join('|')
+    const key = paletteKey(palette)
     if (key === this.paletteKey) return
     this.palette = palette
     this.paletteKey = key
@@ -233,7 +240,7 @@ export class BowlAnimator {
     this.settleTimer = setTimeout(() => {
       this.settleTimer = null
       this.liftPending(true)
-    }, this.timings.settleMax)
+    }, SETTLE_MAX_MS)
   }
 
   private stopAwaitingRest(): void {
@@ -255,15 +262,10 @@ export class BowlAnimator {
       this.keepSettling()
       return
     }
-    const before = new Set(state.balls.filter((ball) => ball.lift))
     const liftedAt = state.time
     const wallAt = performance.now()
     const { stagger, lift } = this.timings
-    liftWinners(state, { count, stagger: stagger / 1000, duration: lift / 1000, seed })
-    const fresh = state.balls
-      .filter((ball) => ball.lift && !before.has(ball))
-      .map((ball) => ball.lift as Lift)
-      .sort((a, b) => a.order - b.order)
+    const fresh = liftWinners(state, { count, stagger: stagger / 1000, duration: lift / 1000, seed })
     for (let k = 0; k < count; k++) {
       const index = first + k
       this.pending.push({
@@ -276,6 +278,8 @@ export class BowlAnimator {
       })
     }
     if (this.painter) this.flightLayer.show()
+    this.forgetRects()
+    this.watchLayout(true)
   }
 
   /** Lands every pending winner up to `index`, in order. */
@@ -286,8 +290,10 @@ export class BowlAnimator {
       if (landing.lift && this.state) removeLanded(this.state, landing.lift.startsAt + landing.lift.duration)
       this.land(landing.index)
     }
+    this.forgetRects()
     if (this.pending.length === 0) {
       this.flightLayer.hide()
+      this.watchLayout(false)
       this.keepSettling()
     }
     this.refresh()
@@ -309,11 +315,12 @@ export class BowlAnimator {
     this.lifted = 0
     this.stopAwaitingRest()
     this.flightLayer.hide()
+    this.watchLayout(false)
   }
 
   /** The pile closes the gaps winners left: keep stepping until it's still, for at most the settle cap. */
   private keepSettling(): void {
-    if (this.canMove) this.settleUntil = performance.now() + this.timings.settleMax
+    if (this.canMove) this.settleUntil = performance.now() + SETTLE_MAX_MS
   }
 
   // ---- Size and placement
@@ -356,7 +363,7 @@ export class BowlAnimator {
       this.pending.length > 0 ||
       this.awaitingRest ||
       this.scale !== this.scaleTarget ||
-      (now < this.settleUntil && stillness(state) > STILL)
+      (now < this.settleUntil && !isStill(state))
     )
   }
 
@@ -413,27 +420,53 @@ export class BowlAnimator {
 
   // ---- Flights, in viewport px
 
+  /** While winners fly, a scroll or a window resize may move their targets: measure again. */
+  private watchLayout(watch: boolean): void {
+    if (watch === this.watchingLayout) return
+    this.watchingLayout = watch
+    const listen = watch ? window.addEventListener.bind(window) : window.removeEventListener.bind(window)
+    listen('scroll', this.forgetRects, { capture: true, passive: true })
+    listen('resize', this.forgetRects)
+  }
+
+  private readonly forgetRects = (): void => {
+    this.rects = null
+  }
+
+  private pageRects(): PageRects {
+    if (!this.rects) {
+      const canvas = this.canvas.getBoundingClientRect()
+      const ratio = this.canvas.offsetWidth > 0 ? canvas.width / this.canvas.offsetWidth : 1
+      this.rects = { canvas, ratio, targets: new Map() }
+    }
+    return this.rects
+  }
+
+  private targetRect(rects: PageRects, index: number): DOMRect | null {
+    if (!rects.targets.has(index)) rects.targets.set(index, this.callbacks().targetOf(index)?.getBoundingClientRect() ?? null)
+    return rects.targets.get(index) ?? null
+  }
+
   private flights(state: BowlState, view: View, now: number): Flight[] {
-    const rect = this.canvas.getBoundingClientRect()
-    const ratio = this.canvas.offsetWidth > 0 ? rect.width / this.canvas.offsetWidth : 1
-    const toPage = (p: Vec): Vec => ({
-      x: rect.left + (view.offsetX + p.x * view.scale) * ratio,
-      y: rect.top + (view.offsetY + p.y * view.scale) * ratio,
-    })
+    const rects = this.pageRects()
+    const { canvas, ratio } = rects
+    const toPage = (p: Vec): Vec => {
+      const local = toView(view, p)
+      return { x: canvas.left + local.x * ratio, y: canvas.top + local.y * ratio }
+    }
     const ballRadius = state.radius * view.scale * ratio
     const flights: Flight[] = []
     for (const pending of this.pending) {
       if (!pending.lift || now < pending.startsAt) continue
       const progress = liftProgress(pending.lift, pending.liftedAt + (now - pending.wallAt) / 1000)
       const from = toPage(pending.lift.from)
-      const target = this.targetOf(pending.index, toPage, ballRadius)
+      const target = this.targetOf(this.targetRect(rects, pending.index), toPage, ballRadius)
       const at = flightPoint(from, toPage(mouthFor(pending.lift.from)), target, progress)
       const burstAge = (now - pending.startsAt) / BURST_MS
       flights.push({
         x: at.x,
         y: at.y,
         radius: ballRadius + (target.radius - ballRadius) * progress,
-        opacity: 1,
         burst:
           burstAge < 1
             ? { x: from.x, y: from.y, radius: ballRadius * (1 + BURST_GROWTH * easeLift(burstAge)), progress: burstAge }
@@ -443,9 +476,8 @@ export class BowlAnimator {
     return flights
   }
 
-  /** Where winner `index` lands: the centre of its target, or above the bowl when it has none. */
-  private targetOf(index: number, toPage: (p: Vec) => Vec, ballRadius: number): Target {
-    const box = this.callbacks().targetOf(index)?.getBoundingClientRect()
+  /** Where a winner lands: the centre of its target's box, or above the bowl when it has none. */
+  private targetOf(box: DOMRect | null, toPage: (p: Vec) => Vec, ballRadius: number): Target {
     if (box && box.width > 0) return { x: box.left + box.width / 2, y: box.top + box.height / 2, radius: box.width / 2 }
     const above = toPage({ x: FISHBOWL.mouth.x, y: FISHBOWL.rim - NO_TARGET_RISE })
     return { ...above, radius: ballRadius * NO_TARGET_GROWTH }

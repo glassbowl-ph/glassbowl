@@ -4,8 +4,9 @@
  * (plans/prototypes/bowl-kit.js). Colours come from the `--bowl-*` and `--gold-ball-*` tokens,
  * resolved in the bowl's own subtree, so this file holds token names, never colours.
  *
- * Cost: the glass (back and front), the floor and the balls are drawn once into cached sprites per
- * palette, pixel scale and ball radius. A frame is then one `drawImage` per ball and a few more.
+ * Cost: the glass (back and front), the floor, the balls and the winners' gold ball are drawn once
+ * into cached sprites per palette, pixel scale and ball radius. A frame is then one `drawImage` per
+ * ball and a few more.
  */
 import { type Ball, type BowlState, FISHBOWL, type View } from './engine'
 
@@ -45,29 +46,39 @@ export const PALETTE_TOKENS = {
   goldBurst: '--gold-ball-burst',
 } as const satisfies Record<string, `--${string}`>
 
-export type PaletteKey = keyof typeof PALETTE_TOKENS
+type PaletteKey = keyof typeof PALETTE_TOKENS
 /** Resolved colour strings, one per token. */
 export type BowlPalette = Record<PaletteKey, string>
 
 const CLEAR = 'transparent'
 
+const PALETTE_KEYS = Object.keys(PALETTE_TOKENS) as PaletteKey[]
+
 /**
- * The palette as the bowl's own subtree resolves it: a hidden probe inside `host` takes each token
- * as its colour, so `light-dark()` follows the scheme there (`.theme-dark`, `.projector--light`),
- * not the document's.
+ * The palette as the bowl's own subtree resolves it: hidden probes inside `host`, one per token
+ * taking it as its colour, so `light-dark()` follows the scheme there (`.theme-dark`,
+ * `.projector--light`), not the document's. All probes go in before any is read: one style recalc.
  */
 export function readPalette(host: HTMLElement): BowlPalette {
-  const probe = document.createElement('span')
-  probe.hidden = true
-  host.append(probe)
-  const computed = getComputedStyle(probe)
-  const palette = {} as BowlPalette
-  for (const key of Object.keys(PALETTE_TOKENS) as PaletteKey[]) {
+  const probes = document.createElement('span')
+  probes.hidden = true
+  for (const key of PALETTE_KEYS) {
+    const probe = document.createElement('span')
     probe.style.color = `var(${PALETTE_TOKENS[key]})`
-    palette[key] = computed.color
+    probes.append(probe)
   }
-  probe.remove()
+  host.append(probes)
+  const palette = {} as BowlPalette
+  PALETTE_KEYS.forEach((key, i) => {
+    palette[key] = getComputedStyle(probes.children[i]).color
+  })
+  probes.remove()
   return palette
+}
+
+/** A string that differs whenever any of the palette's colours does. */
+export function paletteKey(palette: BowlPalette): string {
+  return PALETTE_KEYS.map((key) => palette[key]).join('|')
 }
 
 const MAX_DPR = 2
@@ -78,6 +89,34 @@ export function cappedDpr(devicePixelRatio: number, width: number, height: numbe
   const ratio = Math.min(devicePixelRatio > 0 ? devicePixelRatio : 1, MAX_DPR)
   const area = width * height
   return area > 0 ? Math.min(ratio, Math.sqrt(MAX_BACKING_PIXELS / area)) : ratio
+}
+
+// ---- Canvas plumbing, shared with the flight layer
+
+/** `canvas`'s 2D context, or null when it has none (jsdom, a blocked canvas). */
+export function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  try {
+    return canvas.getContext('2d')
+  } catch {
+    return null
+  }
+}
+
+type CanvasSize = { width: number; height: number; dpr: number }
+
+/** Sizes `canvas`'s backing store to `width × height` CSS px at `dpr`, touching it only when that changes. */
+export function fitBackingStore(canvas: HTMLCanvasElement, size: CanvasSize): void {
+  const width = Math.max(1, Math.round(size.width * size.dpr))
+  const height = Math.max(1, Math.round(size.height * size.dpr))
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+}
+
+/** Clears the whole canvas and leaves the context drawing in CSS px. */
+export function beginFrame(ctx: CanvasRenderingContext2D, dpr: number): void {
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 
 // ---- The shape, as the drawing needs it
@@ -100,6 +139,8 @@ const SHADOW = { x: CX, y: FISHBOWL.floor + 6, radius: (FISHBOWL.right - FISHBOW
 const FLOOR_LIGHT = { x: CX + 30, y: FISHBOWL.floor + 4, radius: R * 0.4, squash: 0.1 }
 const DEPTH_LEVELS = 4
 const GLOW_BLUR = 20
+/** How far a blurred glow spreads past its ball, in CSS px. */
+const GLOW_SPREAD = GLOW_BLUR * 1.5
 
 type Pool = typeof SHADOW
 type Arc = { x: number; y: number; rx: number; ry: number; from: number; to: number }
@@ -305,12 +346,15 @@ function poolArea(pool: Pool): Area {
   return { x: pool.x - pool.radius, y: pool.y - height, width: 2 * pool.radius, height: 2 * height }
 }
 
-type GlassSprites = { key: string; shadow: Sprite | null; light: Sprite | null; back: Sprite | null; front: Sprite | null }
-type BallSprites = { key: string; diameter: number; levels: (Sprite | null)[] }
+/** What a set of sprites was drawn for: rebuilt when any of it changes. */
+type SpriteFor = { palette: BowlPalette; pixelScale: number }
+type GlassSprites = SpriteFor & { shadow: Sprite | null; light: Sprite | null; back: Sprite | null; front: Sprite | null }
+type BallSprites = SpriteFor & { radius: number; diameter: number; levels: (Sprite | null)[] }
 
-function glassSprites(key: string, palette: BowlPalette, pixelScale: number): GlassSprites {
+function glassSprites(palette: BowlPalette, pixelScale: number): GlassSprites {
   return {
-    key,
+    palette,
+    pixelScale,
     shadow: createSprite(poolArea(SHADOW), pixelScale, (ctx) => drawFloorPool(ctx, SHADOW, palette.floorShadow, CLEAR)),
     light: createSprite(poolArea(FLOOR_LIGHT), pixelScale, (ctx) =>
       drawFloorPool(ctx, FLOOR_LIGHT, palette.floorLight, palette.glassFade),
@@ -320,24 +364,26 @@ function glassSprites(key: string, palette: BowlPalette, pixelScale: number): Gl
   }
 }
 
-function ballSprites(key: string, palette: BowlPalette, pixelScale: number, radius: number): BallSprites {
+function ballSprites(palette: BowlPalette, pixelScale: number, radius: number): BallSprites {
   const diameter = Math.ceil(radius * 2 + 4)
   const area = { x: 0, y: 0, width: diameter, height: diameter }
   const levels = Array.from({ length: DEPTH_LEVELS }, (_, level) =>
     createSprite(area, pixelScale, (ctx) => drawBall(ctx, diameter / 2, radius, level, palette)),
   )
-  return { key, diameter, levels }
+  return { palette, pixelScale, radius, diameter, levels }
 }
 
-/** Device pixels per world unit, rounded up to quarter-octave steps, so a shrinking bowl
- * rebuilds its sprites a few times rather than every frame. */
-function spriteScale(view: View, dpr: number): number {
-  const exact = Math.max(view.scale * dpr, 0.05)
-  return 2 ** (Math.ceil(Math.log2(exact) * 4) / 4)
-}
+const MIN_PIXEL_SCALE = 0.05
 
-function paletteKey(palette: BowlPalette): string {
-  return Object.values(palette).join('|')
+/**
+ * Device pixels per world unit to draw sprites at. `cached` stands while it is enough and no more
+ * than twice what's needed (drawImage scales it down), so a shrinking bowl rebuilds its sprites
+ * once or twice; a new scale is rounded up to a quarter octave.
+ */
+function spriteScale(view: View, dpr: number, cached: number): number {
+  const needed = Math.max(view.scale * dpr, MIN_PIXEL_SCALE)
+  if (needed <= cached && needed >= cached / 2) return cached
+  return 2 ** (Math.ceil(Math.log2(needed) * 4) / 4)
 }
 
 function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite | null, offsetX = 0): void {
@@ -355,11 +401,10 @@ function innerGlassPath(): Path2D {
   return innerGlass
 }
 
-export type CanvasSize = { width: number; height: number; dpr: number }
-
 /** Draws one bowl on one canvas, caching what doesn't change between frames. */
 export class BowlPainter {
-  private size: CanvasSize = { width: 0, height: 0, dpr: 1 }
+  private dpr = 1
+  private pixelScale = 0
   private glass: GlassSprites | null = null
   private balls: BallSprites | null = null
   private sortedFrom: readonly Ball[] | null = null
@@ -375,32 +420,23 @@ export class BowlPainter {
 
   /** A painter for `canvas`, or null when it has no 2D context (jsdom, a blocked canvas). */
   static for(canvas: HTMLCanvasElement): BowlPainter | null {
-    try {
-      const ctx = canvas.getContext('2d')
-      return ctx ? new BowlPainter(canvas, ctx) : null
-    } catch {
-      return null
-    }
+    const ctx = context2d(canvas)
+    return ctx ? new BowlPainter(canvas, ctx) : null
   }
 
   /** Sizes the backing store to `width × height` CSS px at `dpr`. */
   resize(size: CanvasSize): void {
-    this.size = size
-    const width = Math.max(1, Math.round(size.width * size.dpr))
-    const height = Math.max(1, Math.round(size.height * size.dpr))
-    if (this.canvas.width !== width) this.canvas.width = width
-    if (this.canvas.height !== height) this.canvas.height = height
+    this.dpr = size.dpr
+    fitBackingStore(this.canvas, size)
   }
 
   paint(state: BowlState, view: View, palette: BowlPalette): void {
     const { ctx } = this
-    const { dpr } = this.size
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
-    const pixelScale = spriteScale(view, dpr)
-    const glass = this.glassFor(palette, pixelScale)
-    const balls = this.ballsFor(palette, pixelScale, state.radius)
-    ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.offsetX, dpr * view.offsetY)
+    beginFrame(ctx, this.dpr)
+    this.pixelScale = spriteScale(view, this.dpr, this.pixelScale)
+    const glass = this.glassFor(palette, this.pixelScale)
+    const balls = this.ballsFor(palette, this.pixelScale, state.radius)
+    ctx.transform(view.scale, 0, 0, view.scale, view.offsetX, view.offsetY)
 
     drawSprite(ctx, glass.shadow)
     drawSprite(ctx, glass.light, state.tilt.x)
@@ -437,14 +473,16 @@ export class BowlPainter {
   }
 
   private glassFor(palette: BowlPalette, pixelScale: number): GlassSprites {
-    const key = `${paletteKey(palette)}@${pixelScale}`
-    if (this.glass?.key !== key) this.glass = glassSprites(key, palette, pixelScale)
+    const { glass } = this
+    if (glass?.palette === palette && glass.pixelScale === pixelScale) return glass
+    this.glass = glassSprites(palette, pixelScale)
     return this.glass
   }
 
   private ballsFor(palette: BowlPalette, pixelScale: number, radius: number): BallSprites {
-    const key = `${paletteKey(palette)}@${pixelScale}/${radius}`
-    if (this.balls?.key !== key) this.balls = ballSprites(key, palette, pixelScale, radius)
+    const { balls } = this
+    if (balls?.palette === palette && balls.pixelScale === pixelScale && balls.radius === radius) return balls
+    this.balls = ballSprites(palette, pixelScale, radius)
     return this.balls
   }
 }
@@ -452,9 +490,9 @@ export class BowlPainter {
 // ---- Flights
 
 /** The ring that pops where a winner leaves the pile, at its `radius` now, `progress` 0..1 through its life. */
-export type Burst = { x: number; y: number; radius: number; progress: number }
+type Burst = { x: number; y: number; radius: number; progress: number }
 /** A winner's gold ball on its way to its target, in CSS px, with the ring it left behind. */
-export type Flight = { x: number; y: number; radius: number; opacity: number; burst: Burst | null }
+export type Flight = { x: number; y: number; radius: number; burst: Burst | null }
 
 function drawBurst(ctx: CanvasRenderingContext2D, burst: Burst, palette: BowlPalette): void {
   const fade = 1 - burst.progress
@@ -467,25 +505,40 @@ function drawBurst(ctx: CanvasRenderingContext2D, burst: Burst, palette: BowlPal
   ctx.globalAlpha = 1
 }
 
-function drawWinnerBall(ctx: CanvasRenderingContext2D, flight: Flight, palette: BowlPalette, dpr: number): void {
-  const { x, y, radius } = flight
-  const body = ctx.createRadialGradient(x - radius * 0.35, y - radius * 0.4, radius * 0.1, x, y, radius)
+/** A gold ball with its glow, centred on the origin, in CSS px. */
+function drawWinnerBall(ctx: CanvasRenderingContext2D, radius: number, palette: BowlPalette, dpr: number): void {
+  const body = ctx.createRadialGradient(-radius * 0.35, -radius * 0.4, radius * 0.1, 0, 0, radius)
   body.addColorStop(0, palette.goldLight)
   body.addColorStop(0.45, palette.goldMid)
   body.addColorStop(1, palette.goldDeep)
-  ctx.globalAlpha = flight.opacity
   ctx.save()
   ctx.shadowColor = palette.goldGlow
   ctx.shadowBlur = GLOW_BLUR * dpr
   ctx.beginPath()
-  ctx.arc(x, y, radius, 0, Math.PI * 2)
+  ctx.arc(0, 0, radius, 0, Math.PI * 2)
   ctx.fillStyle = body
   ctx.fill()
   ctx.restore()
   ctx.lineWidth = 1.5
   ctx.strokeStyle = palette.goldEdge
   ctx.stroke()
-  ctx.globalAlpha = 1
+}
+
+/** The gold ball drawn once at `radius` CSS px (glow included), scaled down for smaller flights. */
+type WinnerSprite = { radius: number; dpr: number; sprite: Sprite | null }
+
+const winnerSprites = new WeakMap<BowlPalette, WinnerSprite>()
+
+/** The palette's winner sprite, redrawn at the next power of two when a flight outgrows it. */
+function winnerSpriteFor(palette: BowlPalette, radius: number, dpr: number): WinnerSprite {
+  const cached = winnerSprites.get(palette)
+  if (cached && cached.dpr === dpr && cached.radius >= radius) return cached
+  const size = 2 ** Math.ceil(Math.log2(Math.max(radius, 1)))
+  const extent = size + GLOW_SPREAD
+  const area = { x: -extent, y: -extent, width: 2 * extent, height: 2 * extent }
+  const sprite = { radius: size, dpr, sprite: createSprite(area, dpr, (ctx) => drawWinnerBall(ctx, size, palette, dpr)) }
+  winnerSprites.set(palette, sprite)
+  return sprite
 }
 
 /** The winners in flight and their bursts, on a context already scaled to CSS px. */
@@ -495,8 +548,11 @@ export function paintFlights(
   palette: BowlPalette,
   dpr = 1,
 ): void {
+  const largest = Math.max(0, ...flights.map((flight) => flight.radius))
+  const { radius, sprite } = winnerSpriteFor(palette, largest, dpr)
   for (const flight of flights) {
     if (flight.burst) drawBurst(ctx, flight.burst, palette)
-    drawWinnerBall(ctx, flight, palette, dpr)
+    const k = flight.radius / radius
+    if (sprite) ctx.drawImage(sprite.image, flight.x + sprite.x * k, flight.y + sprite.y * k, sprite.width * k, sprite.height * k)
   }
 }
