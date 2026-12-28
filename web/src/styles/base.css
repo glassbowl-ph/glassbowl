@@ -26,6 +26,13 @@ p {
   margin: 0;
 }
 
+/* Headings take the display face; their size comes from a type class or their component. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
 a {
   color: var(--primary);
 }
@@ -52,7 +59,16 @@ a {
   color: var(--muted);
 }
 
+.faint {
+  color: var(--faint);
+}
+
 /* Type */
+.hero {
+  font: var(--type-hero);
+  letter-spacing: var(--type-hero-tracking);
+}
+
 .display {
   font: var(--type-display);
   letter-spacing: var(--type-display-tracking);

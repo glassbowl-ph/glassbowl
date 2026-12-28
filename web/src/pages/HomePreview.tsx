@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ProjectorPool } from '../components/presenter/ProjectorPool'
+import { usePageVisible } from '../lib/usePageVisible'
+import { useReducedMotion } from '../lib/useReducedMotion'
 
 /** Three batches the preview cycles through: each winner's name, then its public ID. */
 const BATCHES = [
@@ -29,43 +31,20 @@ const LAST_TICK = CYCLE * BATCHES.length + COUNTDOWN
 /** Where it rests, and starts: the first batch's winners on screen. */
 const RESTING_TICK = COUNTDOWN
 
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
-const prefersReducedMotion = () => window.matchMedia?.(REDUCED_MOTION).matches ?? false
-
-function subscribeToMotion(onChange: () => void): () => void {
-  const media = window.matchMedia?.(REDUCED_MOTION)
-  media?.addEventListener('change', onChange)
-  return () => media?.removeEventListener('change', onChange)
-}
-
-/** Whether the person prefers reduced motion. On the server (the build's pre-render) and while
- * hydrating, no: the page is rendered in motion, as most see it, and the browser renders again
- * with the real setting straight after, so hydration matches either way. */
-function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => false)
-}
-
 /** The ticking clock behind the preview: one tick a second while playing, paused while the tab
  * is hidden, and never running when the person prefers reduced motion. */
 function usePreviewClock() {
   const still = useReducedMotion()
   const [tick, setTick] = useState(RESTING_TICK)
   const [paused, setPaused] = useState(false)
-  const [hidden, setHidden] = useState(false)
+  const visible = usePageVisible()
   const current = useRef(tick)
   useEffect(() => {
     current.current = tick
   }, [tick])
 
   useEffect(() => {
-    const onVisibility = () => setHidden(document.hidden)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => document.removeEventListener('visibilitychange', onVisibility)
-  }, [])
-
-  useEffect(() => {
-    if (paused || hidden || still) return
+    if (paused || !visible || still) return
     const timer = setInterval(() => {
       const next = current.current + 1
       if (next < LAST_TICK) {
@@ -76,7 +55,7 @@ function usePreviewClock() {
       }
     }, 1000)
     return () => clearInterval(timer)
-  }, [paused, hidden, still])
+  }, [paused, visible, still])
 
   const toggle = () => {
     if (paused) setTick(0)

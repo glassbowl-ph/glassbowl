@@ -98,6 +98,14 @@ const PAIRS: [fg: string, bg: string, min: number, where: string][] = [
   ['text', 'primary-tint', BODY, 'the proof band on the home page'],
   ['text', 'track', BODY, 'segmented control options'],
   ['text', 'well', BODY, 'the presenter note in the batch result'],
+  ['faint', 'bg', BODY, 'tertiary text'],
+  ['faint', 'card', BODY, 'tertiary text in a card'],
+  ['faint', 'band', BODY, 'tertiary text on a marketing band'],
+  ['faint', 'surface', BODY, 'tertiary text on a surface'],
+  ['aside', 'aside-tint', BODY, 'a batch set aside'],
+  ['text', 'band', BODY, 'text on a marketing band'],
+  ['muted', 'band', BODY, 'secondary text on a marketing band'],
+  ['primary', 'band', BODY, 'links and buttons on a marketing band'],
 ]
 
 /** The presenter is dark by default, with a light option for a bright room (gold text on white

@@ -14,9 +14,11 @@
   --teal-800: #064643;
   --teal-900: #123b42;
   --gold-50: #fff3d6;
+  --gold-75: #ffe3a3; /* the gold ball's highlight */
   --gold-100: #fce3a8;
   --gold-200: #f7c35c;
   --gold-300: #f5be4f;
+  --gold-350: #e0a12e; /* the gold ball's shaded side */
   --gold-400: #f2b33d;
   --gold-500: #cc8a12;
   --gold-600: #9a6200;
@@ -28,12 +30,19 @@
   --slate-100: #eef3f6;
   --slate-200: #d5dee5;
   --slate-300: #9db0bd;
+  --slate-350: #8fa3b1;
   --slate-400: #7d8f9c;
   --slate-500: #607a8a;
+  --slate-550: #526a79;
   --slate-600: #4a5d6b;
   --slate-700: #2a4253;
+  --slate-750: #17303f;
   --slate-800: #132a3a;
+  --slate-850: #0f2433;
   --slate-900: #0b1d2a;
+  --warm-50: #faf7f2; /* the page background */
+  --warm-100: #f3eee5; /* marketing bands */
+  --warm-200: #e4ddd1; /* borders on the warm page */
 
   /* Space, radius, border */
   --space-4: 4px;
@@ -49,6 +58,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 24px;
+  --radius-xl: 28px; /* big standalone cards */
   --radius-full: 999px;
   --border-default: 1px;
   --border-focus: 2px;
@@ -58,24 +68,32 @@
 
   /* Type */
   --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
 
   /* Elevation and motion */
   --elevation-1: 0 1px 2px rgb(11 29 42 / 0.08);
   --elevation-2: 0 8px 24px rgb(11 29 42 / 0.12);
+  --elevation-3: 0 24px 60px var(--shadow-3); /* floating cards */
+  --ease-lift: cubic-bezier(0.2, 0.8, 0.2, 1); /* the brand's lift curve */
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 400ms;
-  --duration-lift: 800ms; /* the gold ball rising to a winner */
+  --duration-lift: 1150ms; /* the gold ball rising to a winner */
+  --duration-lift-stagger: 450ms; /* between one winner's lift and the next */
+  --duration-settle-max: 2200ms; /* the longest the bowl tumbles before it settles */
+  --duration-reveal-still: 300ms; /* a winner's fade in place of the lift, with reduced motion */
   --duration-hold: 2600ms; /* a revealed winner held before the next beat */
 
   /* Type: Penpot's type.* composites, as font shorthands plus letter spacing. */
-  --type-display: 700 40px/1.1 var(--font-sans);
+  --type-hero: 800 clamp(40px, 6vw, 64px)/1.02 var(--font-display); /* page titles */
+  --type-hero-tracking: -0.035em;
+  --type-display: 800 40px/1.1 var(--font-display);
   --type-display-tracking: -0.4px;
-  --type-heading-1: 700 32px/1.2 var(--font-sans);
+  --type-heading-1: 800 32px/1.2 var(--font-display);
   --type-heading-1-tracking: -0.32px;
-  --type-heading-2: 600 24px/1.25 var(--font-sans);
-  --type-heading-3: 600 20px/1.3 var(--font-sans);
+  --type-heading-2: 700 24px/1.25 var(--font-display);
+  --type-heading-3: 700 20px/1.3 var(--font-display);
   --type-lead: 400 18px/1.5 var(--font-sans);
   --type-body: 400 16px/1.5 var(--font-sans);
   --type-body-compact: 400 15px/1.5 var(--font-sans);
@@ -85,9 +103,9 @@
   --type-label-tracking: 0.6px;
   --type-mono: 500 14px/1.5 var(--font-mono);
   --type-projector-label: 600 48px/1.1 var(--font-sans);
-  --type-projector-countdown: 700 72px/1.1 var(--font-sans);
-  --type-projector-winner: 700 120px/1 var(--font-sans);
-  --type-projector-hero: 700 160px/1 var(--font-sans);
+  --type-projector-countdown: 700 72px/1.1 var(--font-display);
+  --type-projector-winner: 700 120px/1 var(--font-display);
+  --type-projector-hero: 700 160px/1 var(--font-display);
 
   /* Themes: each semantic colour is light-dark(light, dark). It follows the system setting, live,
      because :root's color-scheme is "light dark", until the person picks one with the theme toggle:
@@ -95,12 +113,13 @@
      .theme-light force a theme for a subtree (the sign-in brand panel, the home page's projector preview,
      the design preview). The projector sets its own scheme (.projector, .projector--light). */
   color-scheme: light dark;
-  --bg: light-dark(var(--slate-0), var(--slate-900));
+  --bg: light-dark(var(--warm-50), var(--slate-900));
   --surface: light-dark(var(--slate-50), var(--slate-800));
-  --border: light-dark(var(--slate-200), var(--slate-700));
+  --border: light-dark(var(--warm-200), var(--slate-700));
   --border-strong: light-dark(var(--slate-400), var(--slate-500));
   --text: light-dark(var(--slate-900), var(--slate-100));
   --muted: light-dark(var(--slate-600), var(--slate-300));
+  --faint: light-dark(var(--slate-550), var(--slate-350)); /* tertiary text, still AA on every background */
   --primary: light-dark(var(--teal-600), var(--teal-300));
   --primary-hover: light-dark(var(--teal-700), var(--teal-200));
   --primary-pressed: light-dark(var(--teal-800), var(--teal-100));
@@ -123,7 +142,14 @@
   --info-tint: light-dark(#e3edfb, #15294a);
   --on-void: light-dark(var(--slate-0), var(--slate-900));
   --danger-hover: light-dark(#a0221a, #fd978e); /* void, 12% toward text */
-  --card: light-dark(var(--bg), var(--surface));
+  --card: light-dark(var(--slate-0), var(--slate-800)); /* white on the warm page */
+  /* Marketing bands: a second warm step under a full-width section. */
+  --band: light-dark(var(--warm-100), var(--slate-850));
+  /* A batch set aside: neutral and dashed, never an error colour. */
+  --aside: light-dark(var(--slate-600), var(--slate-300));
+  --aside-tint: light-dark(var(--slate-50), var(--slate-850));
+  --aside-line: light-dark(var(--slate-300), var(--slate-500));
+  --shadow-3: light-dark(rgb(11 29 42 / 0.08), rgb(0 0 0 / 0.3));
   /* Dialogs, and cards that sit on a surface band, with a --border-strong edge. */
   --surface-raised: light-dark(var(--slate-0), #1b3446);
   /* The pool motif's rings: light teal on light, the border colour on dark. */
@@ -132,8 +158,8 @@
   --winner-tile: var(--gold-400);
 
   /* Role tokens from Penpot: where a semantic colour plays a specific part. */
-  --well: light-dark(var(--slate-50), var(--slate-900)); /* a sunken area inside a card */
-  --track: light-dark(var(--slate-50), var(--slate-700)); /* a segmented control's track */
+  --well: light-dark(var(--slate-50), var(--slate-750)); /* a sunken area: chips, winner rows */
+  --track: var(--well); /* a segmented control's track */
   --stage: light-dark(var(--slate-900), var(--slate-800)); /* the dark projector preview */
   --on-stage: light-dark(var(--slate-0), var(--slate-100));
   --badge-pass-bg: light-dark(var(--slate-900), transparent);
@@ -148,6 +174,43 @@
   --qr-border: light-dark(var(--slate-200), transparent);
   --qr-module: var(--slate-900);
   --skeleton: light-dark(var(--slate-200), var(--slate-700));
+
+  /* The bowl's canvas (components/bowl/), from the prototype's renderer. The canvas reads them
+     through a probe element, so they follow the theme of the bowl's own subtree. Alpha is part of
+     the colour here: the glass is drawn in layers of translucent teal. */
+  --bowl-glass: light-dark(var(--teal-600), var(--teal-300)); /* the wall, rim and foot strokes */
+  --bowl-glass-side: light-dark(rgb(10 111 106 / 0.16), rgb(63 209 196 / 0.2));
+  --bowl-glass-clear: light-dark(rgb(10 111 106 / 0.05), rgb(63 209 196 / 0.05));
+  --bowl-glass-fade: light-dark(rgb(10 111 106 / 0), rgb(63 209 196 / 0));
+  --bowl-glass-depth: light-dark(rgb(10 111 106 / 0.1), rgb(0 0 0 / 0.25)); /* darker toward the bottom */
+  --bowl-glass-edge: light-dark(rgb(10 111 106 / 0.2), rgb(63 209 196 / 0.24)); /* thicker glass at the curve's edge */
+  --bowl-wall-inner: light-dark(rgb(10 111 106 / 0.5), rgb(63 209 196 / 0.5));
+  --bowl-rim: light-dark(rgb(10 111 106 / 0.55), rgb(63 209 196 / 0.55));
+  --bowl-rim-back: light-dark(rgb(10 111 106 / 0.7), rgb(63 209 196 / 0.7));
+  --bowl-rim-outer: light-dark(rgb(10 111 106 / 0.4), rgb(63 209 196 / 0.45));
+  --bowl-base-line: light-dark(rgb(10 111 106 / 0.45), rgb(63 209 196 / 0.45));
+  --bowl-shade: light-dark(rgb(10 60 70 / 0.16), rgb(4 14 22 / 0.36)); /* over the balls, toward the edge */
+  --bowl-shade-fade: rgb(0 0 0 / 0);
+  --bowl-front: light-dark(rgb(255 255 255 / 0.1), rgb(63 209 196 / 0.03)); /* the front of the glass, over the balls */
+  --bowl-shine: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.22));
+  --bowl-glint: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.22));
+  --bowl-glint-fade: rgb(255 255 255 / 0);
+  --bowl-floor-shadow: light-dark(rgb(11 29 42 / 0.16), rgb(0 0 0 / 0.45));
+  --bowl-floor-light: light-dark(rgb(10 111 106 / 0.22), rgb(63 209 196 / 0.3)); /* teal light cast through the glass */
+  --bowl-foot: light-dark(rgb(10 111 106 / 0.3), rgb(63 209 196 / 0.34));
+  --bowl-ball-light: var(--slate-0);
+  --bowl-ball-mid: var(--slate-100);
+  --bowl-ball-shade: light-dark(#b9c7d1, #a9bac6);
+  --bowl-ball-edge: light-dark(var(--slate-300), #8597a4);
+  --bowl-ball-outline: light-dark(rgb(42 66 83 / 0.45), rgb(0 0 0 / 0.35));
+  --bowl-ball-depth: light-dark(rgb(11 29 42 / 0.03), rgb(11 29 42 / 0.045)); /* added once per step back */
+  --bowl-ball-glint: rgb(255 255 255 / 0.9);
+  --gold-ball-light: var(--gold-75);
+  --gold-ball-mid: var(--gold-300);
+  --gold-ball-deep: var(--gold-350);
+  --gold-ball-glow: light-dark(rgb(204 138 18 / 0.45), rgb(245 190 79 / 0.55));
+  --gold-ball-edge: light-dark(var(--gold-hairline), transparent); /* light only, as in the mark */
+  --gold-ball-burst: rgb(245 190 79 / 0.9); /* the ring that pops as a winner leaves */
 }
 
 /* Set color as well: the inherited text colour was resolved for the parent's theme. */
