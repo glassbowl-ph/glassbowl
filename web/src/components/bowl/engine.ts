@@ -653,8 +653,8 @@ function bezierAxis(a: number, b: number, t: number): number {
   return 3 * a * m * m * t + 3 * b * m * t * t + t * t * t
 }
 
-/** cubic-bezier(.2, .8, .2, 1), the brand's lift curve. */
-function easeLift(k: number): number {
+/** cubic-bezier(.2, .8, .2, 1), the brand's lift curve: `k` and the result on 0..1. */
+export function easeLift(k: number): number {
   let lo = 0
   let hi = 1
   for (let i = 0; i < EASE_ITERATIONS; i++) {
