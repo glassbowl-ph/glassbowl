@@ -1,5 +1,5 @@
 import { AUDIT_PREFIX } from '../../paths'
-import { SITE_URL } from '../../seo/site'
+import { SITE_URL } from '../../seo/siteUrl'
 
 /** What a pasted public record link holds: the event's ID, or why it isn't one. */
 export type RecordLinkInput = { kind: 'id'; id: string } | { kind: InvalidRecordLink }

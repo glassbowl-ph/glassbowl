@@ -8,12 +8,14 @@ import {
   FREE_LIVE_EVENTS,
   FREE_ROUNDS,
 } from '../setup/plan'
+import { SITE_URL } from './siteUrl'
+
+export { SITE_URL }
 
 /** What search engines, link previews and agents read about the public pages (#88): each page's
  * title, description and structured data, the sitemap and ``/llms.txt``. The build pre-renders
  * these pages (``src/prerender.tsx``); every other route is served the app's shell, which says
  * ``noindex``. Copy here comes from the pages and ``setup/plan.ts``, so it can't drift from them. */
-export const SITE_URL = 'https://glassbowl.app'
 export const SITE_NAME = 'Glassbowl'
 
 /** The link preview image (1200 × 630), generated from the logo by ``pnpm icons``. */
