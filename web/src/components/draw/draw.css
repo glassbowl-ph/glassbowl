@@ -1,0 +1,65 @@
+/* The shared draw pieces: countdown, batch status and winners, bowl count. */
+
+.countdown {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown--panel {
+  font: 500 72px/1 var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+.countdown--stage {
+  font: var(--type-projector-hero);
+  letter-spacing: -0.02em;
+}
+
+.countdown--panel.countdown--due {
+  color: var(--primary);
+  font: 700 44px/1.1 var(--font-display);
+}
+
+.countdown--stage.countdown--due {
+  color: var(--primary);
+  font: var(--type-projector-countdown);
+}
+
+.batch-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.batch-winners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-mono);
+}
+
+.batch-winners__place {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.batch-winners__redrawn,
+.batch-winners__arrow {
+  color: var(--faint);
+}
+
+.bowl-count {
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.bowl-count__in {
+  color: var(--text);
+  font-weight: 600;
+}

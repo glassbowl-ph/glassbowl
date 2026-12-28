@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { Lockup } from '../components/Logo'
+import { DrawSection } from './design/DrawSection'
 import { Foundations } from './design/Foundations'
 import { PiecesSection } from './design/PiecesSection'
 import { ProjectorStrip } from './design/ProjectorStrip'
@@ -10,7 +11,13 @@ import './DesignPreview.css'
 
 /** The sections shown in both theme columns, in order. Each takes the column's theme, for ids
  * and names that must differ between the two copies. */
-const SECTIONS: ComponentType<{ theme: string }>[] = [Foundations, PiecesSection, PublicSection, StatesSection]
+const SECTIONS: ComponentType<{ theme: string }>[] = [
+  Foundations,
+  PiecesSection,
+  DrawSection,
+  PublicSection,
+  StatesSection,
+]
 
 /** ``/design``: every base component in both themes, for checking against the Penpot board.
  * Internal: nothing links here, and it needs no account or server. */
