@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { batchStatusLabel } from '../draw/words'
+
 export type BadgeKind =
   | 'verified'
   | 'drawn'
@@ -15,9 +17,9 @@ export type BadgeKind =
 
 const LABELS: Record<BadgeKind, string> = {
   verified: 'Verified',
-  drawn: 'Drawn',
+  drawn: batchStatusLabel('drawn'),
   void: 'Void',
-  aside: 'Set aside',
+  aside: batchStatusLabel('aside'),
   pending: 'Pending',
   redraw: 'Redraw',
   live: 'Live',

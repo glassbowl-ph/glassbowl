@@ -15,13 +15,15 @@
   letter-spacing: -0.02em;
 }
 
-.countdown--panel.countdown--due {
+.countdown--due {
   color: var(--primary);
+}
+
+.countdown--panel.countdown--due {
   font: 700 44px/1.1 var(--font-display);
 }
 
 .countdown--stage.countdown--due {
-  color: var(--primary);
   font: var(--type-projector-countdown);
 }
 

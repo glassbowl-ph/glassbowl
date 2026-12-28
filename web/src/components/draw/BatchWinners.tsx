@@ -3,7 +3,7 @@ import { Fragment } from 'react'
 import './draw.css'
 
 /** A winning place: who holds it, after the entries redrawn from it, first one first. */
-export type WinnerChain = { id: string; replaced: readonly string[] }
+type WinnerChain = { id: string; replaced: readonly string[] }
 
 /** A batch's winners in committed order, each after the entries it replaced:
  * "~~GB-0017~~ → GB-0122". Screen readers hear "GB-0017 redrawn, replaced by GB-0122". */

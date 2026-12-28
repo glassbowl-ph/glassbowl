@@ -1,6 +1,6 @@
 import type { ElementType, ReactNode } from 'react'
 
-export type StubPlacement = 'start' | 'end' | 'foot'
+type StubPlacement = 'start' | 'end' | 'foot'
 
 /** A card shaped as a ticket: the body, a dashed perforation with a notch at each end, and a
  * tear-off stub. The notches are cut in ``--ticket-notch`` (the page background by default; set it

@@ -1,7 +1,10 @@
-export type PipState = 'done' | 'now' | 'locked' | 'aside' | 'mismatch' | 'next'
+import type { BatchDisplayStatus } from '../draw/words'
+
+/** A batch's ball: its display status, or ``now`` for the batch being drawn. */
+export type PipState = BatchDisplayStatus | 'now'
 
 /** The most pips a row shows; the label carries the whole count. */
-export const MAX_PIPS = 12
+const MAX_PIPS = 12
 
 /** A round's batches as a row of small balls, one per batch, with the words beside them ("4
  * batches drawn · 1 set aside"). The balls only echo the label, so screen readers read the label. */

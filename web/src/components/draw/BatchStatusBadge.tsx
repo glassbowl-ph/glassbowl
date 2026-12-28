@@ -1,9 +1,9 @@
 import { Badge, type BadgeKind } from '../ui/Badge'
-import { type BatchStatus, batchStatusLabel, redrawsLabel } from './words'
+import { type BatchDisplayStatus, batchStatusLabel, redrawsLabel } from './words'
 
 import './draw.css'
 
-const KINDS: Record<BatchStatus, BadgeKind> = {
+const KINDS: Record<BatchDisplayStatus, BadgeKind> = {
   drawn: 'drawn',
   locked: 'locked',
   aside: 'aside',
@@ -18,7 +18,7 @@ export function BatchStatusBadge({
   redraws = 0,
   detail,
 }: {
-  status: BatchStatus
+  status: BatchDisplayStatus
   redraws?: number
   detail?: string
 }) {

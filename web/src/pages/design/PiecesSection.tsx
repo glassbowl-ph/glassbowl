@@ -7,7 +7,7 @@ import { Group } from './Group'
 
 const BADGE_KINDS: BadgeKind[] = ['verified', 'drawn', 'void', 'aside', 'pending', 'redraw', 'live', 'free', 'pass', 'locked']
 
-const PIP_STATES: PipState[] = ['done', 'now', 'locked', 'aside', 'mismatch', 'next']
+const PIP_STATES: PipState[] = ['drawn', 'now', 'locked', 'aside', 'mismatch', 'next']
 
 /** The small shared pieces: badges, progress pips, ticket stubs and the setup stepper. */
 export function PiecesSection() {
@@ -42,8 +42,8 @@ function Badges() {
 function Pips() {
   return (
     <Group title="Progress pips">
-      <ProgressPips pips={PIP_STATES} label="Every state: done, now, locked in, set aside, doesn’t match, next" />
-      <ProgressPips pips={['done', 'done', 'aside', 'done', 'locked']} label="3 batches drawn · 1 set aside · 1 locked in" />
+      <ProgressPips pips={PIP_STATES} label="Every state: drawn, now, locked in, set aside, doesn’t match, next" />
+      <ProgressPips pips={['drawn', 'drawn', 'aside', 'drawn', 'locked']} label="3 batches drawn · 1 set aside · 1 locked in" />
       <ProgressPips pips={Array.from({ length: 16 }, () => 'next')} label="16 batches · not started (12 pips shown)" />
     </Group>
   )

@@ -1,12 +1,15 @@
 /** The draw's fixed wording, in one place, so the console, the projector and the public record say
  * the same thing. Before a batch is locked in, nothing names its random number. */
+import { counted, formatCount } from '../../lib/counts'
+import { formatRound } from '../../public/drand'
 
-export type BatchStatus = 'drawn' | 'locked' | 'aside' | 'next' | 'mismatch'
+/** A batch's status as the draw pieces show it (not the API's ``BatchStatus``). */
+export type BatchDisplayStatus = 'drawn' | 'locked' | 'aside' | 'next' | 'mismatch'
 
 /** Who's in the bowl for the next batch, and who's left out of it this round. */
 export type BowlCountData = { inBowl: number; winners: number; redrawn: number }
 
-const BATCH_STATUS_LABELS: Record<BatchStatus, string> = {
+const BATCH_STATUS_LABELS: Record<BatchDisplayStatus, string> = {
   drawn: 'Drawn',
   locked: 'Locked in',
   aside: 'Set aside',
@@ -14,22 +17,21 @@ const BATCH_STATUS_LABELS: Record<BatchStatus, string> = {
   mismatch: 'Doesn’t match',
 }
 
-const formatCount = (n: number) => n.toLocaleString('en-US')
-
-const counted = (n: number, one: string, many: string) => `${formatCount(n)} ${n === 1 ? one : many}`
+/** "#24,815,903": a drand round as every line here names it. */
+const roundNumber = (beaconRound: number) => `#${formatRound(beaconRound)}`
 
 /** "drand round #24,815,903", for tight spots. */
-export const drandRound = (beaconRound: number) => `drand round #${formatCount(beaconRound)}`
+export const drandRound = (beaconRound: number) => `drand round ${roundNumber(beaconRound)}`
 
 /** "public random number (drand round #24,815,903)". */
 export const publicRandomNumber = (beaconRound: number) => `public random number (${drandRound(beaconRound)})`
 
+/** "public random number #24,815,903", the short form the bowl's lines use. */
+const shortPublicRandomNumber = (beaconRound: number) => `public random number ${roundNumber(beaconRound)}`
+
 /** The honesty caption under the bowl: it names the number only once the batch is locked in. */
 export function bowlCaption(beaconRound: number | null): string {
-  const source =
-    beaconRound === null
-      ? 'a public random number drawn after lock-in'
-      : `public random number #${formatCount(beaconRound)}`
+  const source = beaconRound === null ? 'a public random number drawn after lock-in' : shortPublicRandomNumber(beaconRound)
   return `The bowl only shows the winners. They come from ${source}.`
 }
 
@@ -38,11 +40,10 @@ export const nextBatchLine = ({ batch, winners }: { batch: number; winners: numb
   `Next: Batch ${batch} · ${counted(winners, 'winner', 'winners')} · not locked in yet`
 
 /** "Locked in · waiting for public random number #24,816,120". */
-export const waitingLine = (beaconRound: number) =>
-  `Locked in · waiting for public random number #${formatCount(beaconRound)}`
+export const waitingLine = (beaconRound: number) => `Locked in · waiting for ${shortPublicRandomNumber(beaconRound)}`
 
 /** "Drawn", "Locked in", "Set aside", "Not drawn yet" or "Doesn’t match". */
-export const batchStatusLabel = (status: BatchStatus) => BATCH_STATUS_LABELS[status]
+export const batchStatusLabel = (status: BatchDisplayStatus) => BATCH_STATUS_LABELS[status]
 
 /** "1 redraw", "2 redraws". */
 export const redrawsLabel = (redraws: number) => counted(redraws, 'redraw', 'redraws')

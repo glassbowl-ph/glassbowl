@@ -5,6 +5,7 @@ import { PlusIcon } from '../components/icons'
 import { Skeleton } from '../components/PageStatus'
 import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
+import { counted } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
@@ -12,8 +13,6 @@ import { PlanBadge } from '../setup/PlanBadge'
 import './Events.css'
 
 const ROLE_LABEL = { owner: 'Owner', operator: 'Operator' } as const
-
-const counted = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
 /** "Sat 17 Apr 2027 · 412 entries · 3 rounds", leaving out what isn't set up yet. */
 function about(event: EventSummary): string {
