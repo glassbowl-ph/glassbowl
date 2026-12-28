@@ -1,0 +1,97 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, expect, test, vi } from 'vitest'
+
+import { SIGNED_IN_KEY } from '../../auth/signedInHint'
+import { PublicFooter, PublicNav } from './PublicNav'
+
+afterEach(() => {
+  cleanup()
+  localStorage.removeItem(SIGNED_IN_KEY)
+})
+
+function renderAt(path: string) {
+  const page = (
+    <>
+      <PublicNav />
+      <PublicFooter />
+    </>
+  )
+  const router = createMemoryRouter(
+    ['/', '/how-it-works', '/pricing', '/faq', '/terms', '/privacy', '/sign-in', '/events'].map((p) => ({ path: p, element: page })),
+    { initialEntries: [path] },
+  )
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+const menuButton = () => screen.getByLabelText('Menu')
+// The menu folds open only when the nav is narrow; jsdom applies no container query, so its parts
+// count as hidden to role queries.
+const menu = () => within(document.getElementById(menuButton().getAttribute('aria-controls') ?? '') as HTMLElement)
+
+test('the nav links the sections in order and marks the current page', () => {
+  renderAt('/pricing')
+  const bar = within(screen.getByRole('navigation', { name: 'Glassbowl' }).querySelector('.public-nav__links') as HTMLElement)
+  expect(bar.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
+    ['How it works', '/how-it-works', null],
+    ['Pricing', '/pricing', 'page'],
+    ['Check a draw', '/#check-a-draw', null],
+    ['FAQ', '/faq', null],
+  ])
+})
+
+test('Esc closes the menu and puts focus back on its button', () => {
+  renderAt('/faq')
+  fireEvent.click(menuButton())
+  expect(menuButton().getAttribute('aria-expanded')).toBe('true')
+  expect(menu().getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual([
+    'How it works',
+    'Pricing',
+    'Check a draw',
+    'FAQ',
+    'Start free',
+    'Sign in',
+  ])
+
+  const focus = vi.spyOn(menuButton(), 'focus')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(menuButton().getAttribute('aria-expanded')).toBe('false')
+  expect(focus).toHaveBeenCalled()
+})
+
+test('following a link from the menu closes it', async () => {
+  const router = renderAt('/faq')
+  fireEvent.click(menuButton())
+  fireEvent.click(menu().getByRole('link', { name: 'Pricing', hidden: true }))
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe('/pricing'))
+  expect(menuButton().getAttribute('aria-expanded')).toBe('false')
+})
+
+test('a browser that has signed in sees Your events instead of Sign in, in the bar and the menu', () => {
+  localStorage.setItem(SIGNED_IN_KEY, '1')
+  renderAt('/')
+  const links = screen.getAllByRole('link', { name: 'Your events', hidden: true })
+  expect(links.map((a) => a.getAttribute('href'))).toEqual(['/events', '/events'])
+  expect(screen.queryByRole('link', { name: 'Sign in', hidden: true })).toBeNull()
+})
+
+test('the footer links home, the sections, the legal pages and contact, under the year', () => {
+  renderAt('/')
+  const footer = within(screen.getByRole('contentinfo'))
+  expect(footer.getByText(`© ${new Date().getFullYear()} Glassbowl`)).toBeDefined()
+  expect(
+    within(footer.getByRole('navigation', { name: 'Footer' }))
+      .getAllByRole('link')
+      .map((a) => [a.textContent, a.getAttribute('href')]),
+  ).toEqual([
+    ['Home', '/'],
+    ['How it works', '/how-it-works'],
+    ['Pricing', '/pricing'],
+    ['Check a draw', '/#check-a-draw'],
+    ['FAQ', '/faq'],
+    ['Terms', '/terms'],
+    ['Privacy', '/privacy'],
+    ['Contact', 'mailto:hello@glassbowl.app'],
+  ])
+})

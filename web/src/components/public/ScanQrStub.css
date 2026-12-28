@@ -1,0 +1,55 @@
+/* A ticket with a torn-off stub at its end (check.html's scan card): a dashed tear with a notch
+   at each end, cut out of the card in the page's colour. */
+.scan-qr {
+  display: grid;
+  grid-template-columns: 1fr 76px;
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.scan-qr__body {
+  display: grid;
+  gap: 6px;
+  padding: 20px var(--space-24);
+}
+
+.scan-qr__body p {
+  margin: 0;
+}
+
+.scan-qr__title {
+  font: var(--type-heading-3);
+}
+
+.scan-qr__body .muted {
+  font: var(--type-body-compact);
+}
+
+.scan-qr__stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-left: var(--border-focus) dashed var(--border);
+  color: var(--primary);
+}
+
+.scan-qr__stub::before,
+.scan-qr__stub::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  width: var(--space-16);
+  height: var(--space-16);
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+}
+
+.scan-qr__stub::before {
+  top: -9px;
+}
+
+.scan-qr__stub::after {
+  bottom: -9px;
+}

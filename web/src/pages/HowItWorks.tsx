@@ -2,11 +2,10 @@ import { Link } from 'react-router'
 
 import { ChevronDownIcon } from '../components/icons'
 import { PoolBand } from '../components/PoolMotif'
+import { PublicFooter, PublicNav } from '../components/public/PublicNav'
 import { ExternalLink } from './ExternalLink'
-import { PublicFooter, PublicNav } from './PublicNav'
 import { SOURCES } from './sources'
 import './Explainer.css'
-import './PublicNav.css'
 
 type Step = { title: string; body: string; link?: { label: string; href: string } }
 

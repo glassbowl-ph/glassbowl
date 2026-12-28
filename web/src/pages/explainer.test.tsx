@@ -83,13 +83,14 @@ test('the public nav links to the pages in order and marks the current one', asy
 
 // The menu shows only on narrow screens, and jsdom's window is wider, so its parts count as hidden
 // to role queries: they are found by label or with ``hidden: true``.
-const phoneMenu = () => within(document.getElementById('public-menu') as HTMLElement)
+const phoneMenu = () =>
+  within(document.getElementById(screen.getAllByLabelText('Menu')[0].getAttribute('aria-controls') ?? '') as HTMLElement)
 
 test('on phones the sections fold behind a menu that Esc closes, returning focus to its button', async () => {
   open('/faq')
 
   const menu = (await screen.findAllByLabelText('Menu'))[0]
-  expect(menu.getAttribute('aria-controls')).toBe('public-menu')
+  expect(document.getElementById(menu.getAttribute('aria-controls') ?? '')?.className).toBe('public-menu')
   expect(menu.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(menu)
   expect(menu.getAttribute('aria-expanded')).toBe('true')

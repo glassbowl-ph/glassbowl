@@ -1,0 +1,23 @@
+/* Above the page's top edge until it has focus, then a pill in the top corner (proto.css .skip). */
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: var(--space-12);
+  z-index: 100;
+  padding: 10px var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--type-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-12);
+}
+
+.skip-link:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}

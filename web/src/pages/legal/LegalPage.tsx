@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { PoolBand } from '../../components/PoolMotif'
-import { PublicFooter, PublicNav } from '../PublicNav'
-import '../PublicNav.css'
+import { PublicFooter, PublicNav } from '../../components/public/PublicNav'
 import './Legal.css'
 
 /** The frame of a legal page (privacy, terms, data processing terms): public and static, so it

@@ -2,11 +2,10 @@ import { Link } from 'react-router'
 
 import { ChevronDownIcon } from '../components/icons'
 import { PoolBand } from '../components/PoolMotif'
+import { PublicFooter, PublicNav } from '../components/public/PublicNav'
 import { ExternalLink } from './ExternalLink'
-import { PublicFooter, PublicNav } from './PublicNav'
 import { FAQ_GROUPS } from './faqQuestions'
 import './Explainer.css'
-import './PublicNav.css'
 
 /** Screens 12.1 and 12.2: short answers about the draw, as two groups of questions that open in
  * place, the first of each open. Public, and needs no server. */

@@ -1,0 +1,85 @@
+/* The full-page states' added parts (404.html, audit.html's lost record, events.html's empty
+   list). The heading and panel themselves are .error-page* in components.css. */
+.error-page__message {
+  display: grid;
+  align-content: start;
+  gap: var(--space-32);
+}
+
+/* With a figure: the message and the picture side by side, stacked when narrow. */
+.error-page.error-page--figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: var(--space-48);
+}
+
+.error-page__figure {
+  display: grid;
+  place-items: center;
+}
+
+@media (width < 900px) {
+  .error-page.error-page--figure {
+    grid-template-columns: 1fr;
+    gap: var(--space-24);
+  }
+}
+
+.page-eyebrow {
+  margin: 0 0 var(--space-8);
+  color: var(--primary);
+  font: var(--type-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8) 20px;
+  font: var(--type-body-compact);
+}
+
+.page-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-links__lead {
+  color: var(--faint);
+}
+
+.page-links a {
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+/* An empty list: a dashed outline where its items will be, everything centred. */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  padding: 56px var(--space-24) 60px;
+  border: var(--border-focus) dashed var(--border);
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+
+.empty-state > p {
+  max-width: 30em;
+  margin: 0;
+}
+
+.empty-state h2 {
+  margin: 0;
+}
+
+.empty-state__action {
+  margin-top: var(--space-12);
+}

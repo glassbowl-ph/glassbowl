@@ -1,0 +1,21 @@
+/* The record link field (check.html): the label and hint, the field and its button on one row,
+   then what's wrong with the link. The field itself is styled by .field (components.css). */
+.record-link__row {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+.record-link__row input {
+  flex: 1;
+}
+
+.record-link__row .button {
+  flex: none;
+}
+
+@media (width < 480px) {
+  .record-link__row {
+    flex-direction: column;
+  }
+}

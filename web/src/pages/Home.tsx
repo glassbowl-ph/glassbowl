@@ -14,12 +14,11 @@ import {
   VerifiedIcon,
 } from '../components/icons'
 import { PoolBand } from '../components/PoolMotif'
+import { PublicFooter, PublicNav } from '../components/public/PublicNav'
 import { buttonClass } from '../components/ui/buttonClass'
 import { EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES } from '../setup/plan'
 import { HomePreview } from './HomePreview'
-import { PublicFooter, PublicNav } from './PublicNav'
 import './Home.css'
-import './PublicNav.css'
 
 const count = (n: number) => n.toLocaleString('en-US')
 

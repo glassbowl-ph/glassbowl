@@ -6,6 +6,7 @@ import { messageOf } from '../lib/errorMessages'
 import { eventsPath } from '../paths'
 import { Button } from './ui/Button'
 import { buttonClass } from './ui/buttonClass'
+import './PageStatus.css'
 
 /** A placeholder block in the shape of what will load (Penpot's skeletons): no spinner, and
  * nothing jumps when the content arrives. */
@@ -13,20 +14,80 @@ export function Skeleton({ width, height = 16, round = false }: { width: number 
   return <span className={round ? 'skeleton skeleton--round' : 'skeleton'} style={{ width, height }} aria-hidden="true" />
 }
 
+/** A link to somewhere else worth trying, under an error page's panel. */
+export type PageLink = { label: string; to: string }
+
+type ErrorPageProps = {
+  /** A small line above the heading, such as "Error 404" or "Public record". */
+  eyebrow?: string
+  heading: string
+  sub?: string
+  title: string
+  children: ReactNode
+  action: ReactNode
+  /** Shown as "Or try" links under the panel. */
+  links?: readonly PageLink[]
+  /** A decorative picture beside the message (the bowl). */
+  figure?: ReactNode
+}
+
 /** Screens 2.7–2.9 and 6.6: the page's own heading, then one centred message with one way on. */
-export function ErrorPage(props: { heading: string; sub?: string; title: string; children: ReactNode; action: ReactNode }) {
+export function ErrorPage({ eyebrow, heading, sub, title, children, action, links, figure }: ErrorPageProps) {
   return (
-    <main className="page error-page">
-      <div className="error-page__heading">
-        <h1 className="heading-1">{props.heading}</h1>
-        {props.sub && <p className="muted">{props.sub}</p>}
+    <main className={figure ? 'page error-page error-page--figure' : 'page error-page'}>
+      <div className="error-page__message">
+        <div className="error-page__heading">
+          {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
+          <h1 className="heading-1">{heading}</h1>
+          {sub && <p className="muted">{sub}</p>}
+        </div>
+        <section className="error-page__panel" role="alert" aria-label={title}>
+          <h2 className="heading-3">{title}</h2>
+          <p className="muted">{children}</p>
+          <div className="error-page__action">{action}</div>
+        </section>
+        {links && links.length > 0 && <OrTry links={links} />}
       </div>
-      <section className="error-page__panel" role="alert" aria-label={props.title}>
-        <h2 className="heading-3">{props.title}</h2>
-        <p className="muted">{props.children}</p>
-        <div className="error-page__action">{props.action}</div>
-      </section>
+      {figure && <div className="error-page__figure">{figure}</div>}
     </main>
+  )
+}
+
+function OrTry({ links }: { links: readonly PageLink[] }) {
+  return (
+    <nav className="page-links" aria-label="Or try">
+      <span className="page-links__lead">Or try</span>
+      <ul>
+        {links.map(({ label, to }) => (
+          <li key={to}>
+            <Link to={to}>{label}</Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+/** A list with nothing in it yet (your events, before the first): what goes here, and the one
+ * action that fills it. */
+export function EmptyState({
+  heading,
+  children,
+  action,
+  figure,
+}: {
+  heading: string
+  children: ReactNode
+  action: ReactNode
+  figure?: ReactNode
+}) {
+  return (
+    <section className="empty-state" aria-label={heading}>
+      {figure && <div className="empty-state__figure">{figure}</div>}
+      <h2 className="heading-2">{heading}</h2>
+      <p className="muted">{children}</p>
+      <div className="empty-state__action">{action}</div>
+    </section>
   )
 }
 

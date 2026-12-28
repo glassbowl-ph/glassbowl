@@ -88,17 +88,18 @@ test('the data processing terms cover Article 28 and list the sub-processors, an
   expect(fetch).not.toHaveBeenCalled()
 })
 
-test('the public footer links the privacy notice and the terms before contact, after the lockup', async () => {
+test('the public footer links home, the sections, the terms and the privacy notice, then contact', async () => {
   open('/faq')
 
   const footer = within(await screen.findByRole('contentinfo'))
-  expect(footer.getAllByRole('link').slice(1).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+  expect(footer.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['Home', '/'],
     ['How it works', '/how-it-works'],
     ['Pricing', '/pricing'],
     ['Check a draw', '/#check-a-draw'],
     ['FAQ', '/faq'],
-    ['Privacy', '/privacy'],
     ['Terms', '/terms'],
+    ['Privacy', '/privacy'],
     ['Contact', 'mailto:hello@glassbowl.app'],
   ])
 })

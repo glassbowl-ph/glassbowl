@@ -1,0 +1,29 @@
+/* /design's frames: a box at a set width, so a piece that responds to its container shows as it
+   would at that size. */
+.design-frame {
+  position: relative;
+  overflow: hidden;
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.design-frame__scroll {
+  overflow-x: auto;
+}
+
+.design-frame--wide {
+  width: 1200px;
+}
+
+/* Tall enough to show the phone menu open below the bar. */
+.design-frame--phone {
+  width: 390px;
+  max-width: 100%;
+  min-height: 560px;
+}
+
+/* Full-page states sit in a column here, not a window: less of the page's side padding. */
+.design-frame .page {
+  padding: var(--space-32);
+}

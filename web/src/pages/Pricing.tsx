@@ -2,11 +2,10 @@ import { Link } from 'react-router'
 
 import { TickIcon, TicketIcon } from '../components/icons'
 import { PoolBand } from '../components/PoolMotif'
+import { PublicFooter, PublicNav } from '../components/public/PublicNav'
 import { buttonClass } from '../components/ui/buttonClass'
 import { EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES, FREE_LIVE_EVENTS, FREE_ROUNDS } from '../setup/plan'
-import { PublicFooter, PublicNav } from './PublicNav'
 import './Pricing.css'
-import './PublicNav.css'
 
 const count = (n: number) => n.toLocaleString('en-US')
 
