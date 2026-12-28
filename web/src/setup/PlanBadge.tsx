@@ -3,7 +3,7 @@ import { Badge } from '../components/ui/Badge'
 
 import { planName } from './plan'
 
-/** The event's plan as a badge: grey for Free, ink with the ticket for a paid plan. With
+/** The event's plan as a badge: grey for Free, teal for a paid plan. With
  * ``withLimit``, it says how many entries the plan takes ("Event Pass · up to 3,000"). */
 export function PlanBadge({ event, withLimit = false }: { event: EventSummary; withLimit?: boolean }) {
   const name = planName(event)

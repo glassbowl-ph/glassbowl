@@ -36,6 +36,17 @@ test('badges have their default labels, or the one given', () => {
   expect(screen.getByText('Redraw · no-show').className).toBe('badge badge--redraw')
 })
 
+test('a drawn batch and one set aside have their own badges', () => {
+  render(
+    <>
+      <Badge kind="drawn" />
+      <Badge kind="aside" />
+    </>,
+  )
+  expect(screen.getByText('Drawn').className).toBe('badge badge--drawn')
+  expect(screen.getByText('Set aside').className).toBe('badge badge--aside')
+})
+
 test('hashes are shortened, with the whole value in the tooltip', () => {
   expect(shortHash(HASH)).toBe('9f3a71c0…c21e')
   expect(shortHash('abc')).toBe('abc')

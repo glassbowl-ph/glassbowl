@@ -350,26 +350,37 @@
   font-weight: 500;
 }
 
-/* Badges */
+/* Badges: a pill with a dot (the dot is the badge's colour). Gold is for winners only, so a
+   redraw and a batch set aside are neutral. */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  min-height: 28px;
+  padding: 0 12px;
   border-radius: var(--radius-full);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 17px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
 .badge--small {
-  padding: 4px 10px;
-  font-size: 13px;
-  line-height: 16px;
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
-.badge--verified {
+.badge__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--verified,
+.badge--drawn {
   background: var(--verified-tint);
   color: var(--verified);
 }
@@ -384,45 +395,32 @@
   color: var(--pending);
 }
 
-.badge--redraw {
-  background: var(--info-tint);
-  color: var(--info);
-}
-
 .badge--live,
 .badge--locked,
-.badge--shown {
+.badge--shown,
+.badge--pass {
   background: var(--primary-tint);
   color: var(--primary);
 }
 
-.badge__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-/* Outlined badges keep the same outer size: the border takes a pixel of padding. */
+.badge--redraw,
 .badge--free,
 .badge--neutral {
-  padding: 5px 11px;
-  border: var(--border-default) solid var(--border);
   background: var(--surface);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
   color: var(--muted);
 }
 
-.badge--small.badge--free,
-.badge--small.badge--neutral {
-  padding: 3px 9px;
+.badge--aside {
+  outline: 1.5px dashed var(--aside-line);
+  outline-offset: -1.5px;
+  background: var(--aside-tint);
+  color: var(--aside);
 }
 
-/* Ink in light; in dark an outline, so it doesn't outshine the page (gold is for winners only). */
-.badge--pass {
-  border: var(--border-default) solid var(--badge-pass-border);
-  background: var(--badge-pass-bg);
-  color: var(--badge-pass-fg);
-  font-weight: 700;
+.badge--aside .badge__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
 /* The commitment-hash chip */
@@ -731,30 +729,33 @@
   flex: none;
 }
 
-/* Stepper */
+/* Stepper: numbered balls on a line, filled once done. Each step draws the line to the next. */
 .stepper {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-12);
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
-  font-weight: 500;
 }
 
 .stepper__step {
-  display: inline-flex;
-  align-items: center;
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
   gap: var(--space-8);
   color: var(--muted);
+  text-align: center;
 }
 
 .stepper__step a {
-  display: inline-flex;
-  align-items: center;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
   gap: var(--space-8);
+  border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
 }
@@ -764,43 +765,244 @@
 }
 
 .stepper__marker {
+  position: relative;
+  z-index: 1;
   display: grid;
-  place-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-full);
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   background: var(--surface);
-  font-size: 12px;
-  font-weight: 600;
+  box-shadow: inset 0 0 0 2px var(--border);
+  color: var(--faint);
+  font: 700 15px/1 var(--font-display);
+  transition: transform var(--duration-base) var(--ease-lift);
 }
 
 .stepper__step--done .stepper__marker {
-  padding: 0;
-  border-color: var(--primary);
   background: var(--primary);
+  box-shadow: var(--elevation-1);
   color: var(--on-primary);
 }
 
-.stepper__step--current {
-  color: var(--text);
-  font-weight: 600;
-}
-
 .stepper__step--current .stepper__marker {
-  border-color: var(--primary);
-  background: var(--bg);
+  background: var(--card);
+  box-shadow:
+    0 0 0 3px var(--primary),
+    var(--elevation-2);
   color: var(--primary);
 }
 
+.stepper__step a:hover .stepper__marker {
+  transform: translateY(-2px);
+}
+
+.stepper__name {
+  font: 600 13px/1.2 var(--font-sans);
+}
+
+.stepper__step--current .stepper__name {
+  color: var(--text);
+}
+
+/* The line, from this step's ball to the next one's; teal once this step is done. */
 .stepper__line {
-  color: var(--border);
-  font-weight: 400;
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--border);
+  color: transparent;
 }
 
 .stepper__step--done .stepper__line {
-  color: var(--primary);
+  background: var(--primary);
+}
+
+@media (max-width: 640px) {
+  .stepper__marker {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .stepper__line {
+    top: 14px;
+  }
+
+  .stepper__step:not(.stepper__step--current) .stepper__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Ticket stub: the body, a dashed perforation with a notch at each end, and the stub. The notches
+   are half circles in --ticket-notch, the colour behind the ticket. */
+.ticket {
+  --ticket-notch: var(--bg);
+  --ticket-edge: var(--border);
+  --ticket-edge-width: var(--border-default);
+  --ticket-perforation: var(--border);
+  --ticket-stub-size: 88px;
+  position: relative;
+  display: grid;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--ticket-edge-width) var(--ticket-edge);
+}
+
+.ticket--primary {
+  --ticket-edge: var(--primary);
+  --ticket-edge-width: 2px;
+  --ticket-perforation: var(--primary);
+}
+
+.ticket--on-band {
+  --ticket-notch: var(--band);
+}
+
+.ticket--stub-end {
+  grid-template-columns: minmax(0, 1fr) var(--ticket-stub-size);
+}
+
+.ticket--stub-start {
+  grid-template-columns: var(--ticket-stub-size) minmax(0, 1fr);
+}
+
+.ticket__body {
+  min-width: 0;
+  padding: var(--space-16) var(--space-24);
+}
+
+.ticket__stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-4);
+  padding: var(--space-16);
+}
+
+.ticket__stub::before,
+.ticket__stub::after {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ticket-notch);
+  box-shadow: inset 0 0 0 var(--ticket-edge-width) var(--ticket-edge);
+  content: '';
+}
+
+.ticket--stub-end .ticket__stub {
+  border-inline-start: 2px dashed var(--ticket-perforation);
+}
+
+.ticket--stub-start .ticket__stub {
+  border-inline-end: 2px dashed var(--ticket-perforation);
+}
+
+.ticket--stub-end .ticket__stub::before,
+.ticket--stub-end .ticket__stub::after {
+  inset-inline-start: -9px;
+}
+
+.ticket--stub-start .ticket__stub::before,
+.ticket--stub-start .ticket__stub::after {
+  inset-inline-end: -9px;
+}
+
+.ticket--stub-end .ticket__stub::before,
+.ticket--stub-start .ticket__stub::before {
+  top: -8px;
+  clip-path: inset(50% 0 0 0);
+}
+
+.ticket--stub-end .ticket__stub::after,
+.ticket--stub-start .ticket__stub::after {
+  bottom: -8px;
+  clip-path: inset(0 0 50% 0);
+}
+
+.ticket--stub-foot .ticket__stub {
+  border-top: 2px dashed var(--ticket-perforation);
+}
+
+.ticket--stub-foot .ticket__stub::before,
+.ticket--stub-foot .ticket__stub::after {
+  top: -9px;
+}
+
+.ticket--stub-foot .ticket__stub::before {
+  left: -8px;
+  clip-path: inset(0 0 0 50%);
+}
+
+.ticket--stub-foot .ticket__stub::after {
+  right: -8px;
+  clip-path: inset(0 50% 0 0);
+}
+
+/* Progress pips: one ball per batch, with the words beside them. */
+.pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pips__balls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pip {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+.pip--done,
+.pip--locked {
+  background: var(--primary);
+  box-shadow: none;
+}
+
+.pip--now {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.pip--aside {
+  border: 1.5px dashed var(--aside-line);
+  box-shadow: none;
+}
+
+.pip--mismatch {
+  background: var(--void);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pip--locked {
+    animation: pip-pulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes pip-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 /* Stat card */
@@ -893,14 +1095,10 @@
 
 /* Small role badges in table headers */
 .badge--tiny {
+  min-height: 0;
   padding: 2px 8px;
   font-size: 12px;
   line-height: 17px;
-}
-
-.badge--tiny.badge--neutral,
-.badge--tiny.badge--free {
-  padding: 1px 7px;
 }
 
 .badge--outline {

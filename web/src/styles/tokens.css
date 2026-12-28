@@ -162,9 +162,6 @@
   --track: var(--well); /* a segmented control's track */
   --stage: light-dark(var(--slate-900), var(--slate-800)); /* the dark projector preview */
   --on-stage: light-dark(var(--slate-0), var(--slate-100));
-  --badge-pass-bg: light-dark(var(--slate-900), transparent);
-  --badge-pass-border: light-dark(transparent, var(--slate-500));
-  --badge-pass-fg: light-dark(var(--slate-0), var(--slate-100));
   --preview-bg: var(--slate-900);
   --preview-border: light-dark(transparent, var(--slate-700));
   --pool-fill: light-dark(var(--slate-0), var(--slate-800));
