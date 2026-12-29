@@ -1,6 +1,6 @@
-/* The presenter window, from the "5 · Presenter window" boards: a 1920 × 1080 stage, scaled to
+/* The presenter window, from the presenter prototype (bowl.html): a 1920 × 1080 stage, scaled to
    the window by --px (see .projector in components.css), centred, letterboxed when the window
-   isn't 16:9. Positions are the boards' own, in stage pixels. */
+   isn't 16:9. Positions are the prototype's own, in stage pixels. */
 
 .present {
   position: fixed;
@@ -21,11 +21,14 @@
   width: calc(1920 * var(--u));
   height: calc(1080 * var(--u));
   overflow: hidden;
+  background: radial-gradient(ellipse 70% 60% at 50% 100%, var(--projector-glow) 0%, var(--bg) 70%);
 }
 
+/* Everything stays in a 5% safe area for projector overscan: 96 px at the sides, 54 px at the top
+   and bottom. */
 .present__head {
   position: absolute;
-  top: calc(68 * var(--u));
+  top: calc(60 * var(--u));
   right: calc(96 * var(--u));
   left: calc(96 * var(--u));
   z-index: 2;
@@ -33,7 +36,7 @@
   align-items: center;
   justify-content: space-between;
   gap: calc(48 * var(--u));
-  height: calc(61 * var(--u));
+  height: calc(72 * var(--u));
 }
 
 .present__event {
@@ -50,11 +53,11 @@
 }
 
 /* The header band's height, whatever the file's own size: an SVG with only a viewBox takes its
-   width from that, and a wide logo is fitted inside the 320 × 61 box. */
+   width from that, and a wide logo is fitted inside the 320 × 72 box. */
 .present__event img.present__logo {
   width: auto;
   max-width: calc(320 * var(--u));
-  height: calc(61 * var(--u));
+  height: calc(72 * var(--u));
   object-fit: contain;
   object-position: left center;
 }
@@ -63,30 +66,35 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: calc(40 * var(--u));
+  gap: calc(24 * var(--u));
 }
 
 .present__badge {
   display: inline-flex;
   align-items: center;
-  gap: calc(14 * var(--u));
-  color: var(--slate-300);
-  font-size: calc(32 * var(--u));
+  gap: calc(10 * var(--u));
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u));
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--border);
+  color: var(--muted);
+  font-size: calc(20 * var(--u));
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.present__badge img {
-  width: calc(40 * var(--u));
-  height: calc(40 * var(--u));
+.present__badge svg {
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
 }
 
 .present__name {
   overflow: hidden;
-  font-size: calc(48 * var(--u));
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: calc(44 * var(--u));
+  font-weight: 700;
   line-height: 1.1;
+  letter-spacing: calc(-0.5 * var(--u));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -95,142 +103,133 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: calc(13 * var(--u));
-  padding: calc(8 * var(--u)) calc(24 * var(--u));
+  gap: calc(12 * var(--u));
+  padding: calc(10 * var(--u)) calc(22 * var(--u));
   border-radius: var(--radius-full);
-  background: var(--primary-tint);
+  box-shadow: inset 0 0 0 calc(2 * var(--u)) currentColor;
   color: var(--primary);
-  font-size: calc(32 * var(--u));
+  font-size: calc(26 * var(--u));
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.2;
 }
 
 .present__live--lost {
-  background: var(--pending-tint);
   color: var(--pending);
 }
 
 .present__dot {
-  width: calc(18 * var(--u));
-  height: calc(18 * var(--u));
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
   border-radius: 50%;
   background: currentColor;
 }
 
+/* What the screen says, centred above the bowl. */
 .present__main {
   position: absolute;
-  top: calc(216 * var(--u));
+  top: calc(150 * var(--u));
   right: calc(96 * var(--u));
-  bottom: calc(96 * var(--u));
   left: calc(96 * var(--u));
   z-index: 1;
+  text-align: center;
 }
 
-.present-pool {
+/* The bowl stands on the stage's foot, clear of the caption; it shrinks out of the winners' way
+   (bowlScale) and lifts them into their tiles. */
+.present__bowl.bowl--stage {
   position: absolute;
-  left: 0;
+  bottom: calc(132 * var(--u));
+  left: 50%;
   z-index: 0;
-  display: block;
-  width: 100%;
-  height: calc(352 * var(--u));
+  width: auto;
+  height: calc(540 * var(--u));
+  translate: -50% 0;
 }
 
-.present-pool--between {
-  top: calc(760 * var(--u));
-}
-
-.present-pool--countdown {
-  top: calc(740 * var(--u));
-}
-
-.present-pool--void {
-  top: calc(780 * var(--u));
-}
-
-.present-pool--winners {
-  top: calc(868 * var(--u));
-}
-
-.present__stage .proof-strip {
+/* Bottom left: who's in the bowl, then (from lock-in) the promise. */
+.present__facts {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  height: calc(96 * var(--u));
-}
-
-/* Type shared by the screens */
-.present-eyebrow {
-  margin: 0;
+  bottom: calc(54 * var(--u));
+  left: calc(96 * var(--u));
+  z-index: 1;
+  width: calc(500 * var(--u));
   color: var(--muted);
-  font-size: calc(32 * var(--u));
-  font-weight: 600;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-size: calc(24 * var(--u));
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.present-headline {
-  margin: 0;
-  font-size: calc(120 * var(--u));
+.present__facts .bowl-count {
+  font: inherit;
+}
+
+.present__facts .bowl-count__in,
+.present__facts .bowl-count__out {
+  display: block;
+}
+
+.present__facts .bowl-count__in {
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: calc(-2.4 * var(--u));
 }
 
-.present-sub {
-  max-width: calc(1300 * var(--u));
+.present__facts .bowl-count__sep {
+  display: none;
+}
+
+.present__proof {
+  margin: calc(8 * var(--u)) 0 0;
+}
+
+.present__fingerprint {
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: calc(20 * var(--u));
+}
+
+/* The permanent caption under the bowl: it's an illustration; the winners come from drand. */
+.present__caption {
+  position: absolute;
+  right: calc(620 * var(--u));
+  bottom: calc(54 * var(--u));
+  left: calc(620 * var(--u));
+  z-index: 1;
   margin: 0;
-  color: var(--muted);
-  font-size: calc(48 * var(--u));
+  font-size: calc(24 * var(--u));
   font-weight: 500;
   line-height: 1.3;
+  text-align: center;
 }
 
-/* 5.1 · Between draws */
-.present-between {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: calc(64 * var(--u));
-  padding-top: calc(32 * var(--u));
-}
-
-.present-between__round {
-  margin: calc(16 * var(--u)) 0 calc(35 * var(--u));
-  color: var(--muted);
-  font-size: calc(48 * var(--u));
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.present-between__scan {
-  margin: calc(48 * var(--u)) 0 0;
+.present__caption b {
   color: var(--primary);
-  font-size: calc(40 * var(--u));
-  font-weight: 500;
-  line-height: 1.4;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.present-between__url {
-  margin: calc(8 * var(--u)) 0 0;
-  color: var(--muted);
-  font-size: calc(32 * var(--u));
-  font-weight: 500;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-/* The quiet zone round the code is the card's padding: four modules or more. */
-.present-qr {
-  flex: none;
+/* Bottom right, on every screen: the public record's QR code, on white in both themes, its quiet
+   zone the card's padding (four modules or more). */
+.present__qr {
+  position: absolute;
+  right: calc(96 * var(--u));
+  bottom: calc(54 * var(--u));
+  z-index: 1;
   box-sizing: border-box;
-  width: calc(314 * var(--u));
-  height: calc(314 * var(--u));
-  padding: calc(32 * var(--u));
-  border: var(--border-focus) solid var(--qr-border);
-  border-radius: var(--radius-lg);
+  width: calc(300 * var(--u));
+  padding: calc(28 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(22 * var(--u));
   background: var(--qr-bg);
+  box-shadow:
+    0 0 0 calc(2 * var(--u)) var(--qr-ring),
+    var(--elevation-2);
+  color: var(--qr-module);
+  text-align: center;
+}
+
+.present__qr-code {
+  width: calc(220 * var(--u));
+  height: calc(220 * var(--u));
+  margin: 0 auto calc(16 * var(--u));
 }
 
 .qr-code {
@@ -240,120 +239,146 @@
   fill: var(--qr-module);
 }
 
-/* 5.2 · Locked in, counting down; 5.6 · Batch void */
-.present-locked,
-.present-void {
-  display: flex;
-  align-items: center;
-  gap: calc(16 * var(--u));
-  margin: calc(59 * var(--u)) 0 calc(35 * var(--u));
-  color: var(--primary);
-  font-size: calc(48 * var(--u));
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.present-void {
-  color: var(--void);
-}
-
-.present-locked svg,
-.present-void svg {
-  width: calc(48 * var(--u));
-  height: calc(48 * var(--u));
-}
-
-.present-countdown {
-  margin: 0 0 calc(32 * var(--u));
-  font-size: calc(160 * var(--u));
+.present__qr-title {
+  margin: 0;
+  font-size: calc(22 * var(--u));
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: calc(-3.2 * var(--u));
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.present-countdown__clock {
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
+.present__qr-url {
+  margin: calc(4 * var(--u)) 0 0;
+  color: var(--qr-muted);
+  font-size: calc(16 * var(--u));
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
-.present-void + .present-headline {
-  margin-bottom: calc(40 * var(--u));
-}
-
-/* 5.3–5.5 · Winners: the tiles are components/presenter/projector.css; this places them. */
-.present-winners {
-  margin-top: calc(70 * var(--u));
-}
-
-.present-winners--grid {
-  margin-top: calc(40 * var(--u));
-}
-
-.present-meta {
+/* More winners on the next screen: a cue the room can read, between the bowl and the QR code. */
+.present__cue {
   position: absolute;
-  top: calc(576 * var(--u));
-  right: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(32 * var(--u));
+  top: calc(700 * var(--u));
+  left: calc(1150 * var(--u));
+  z-index: 1;
+  display: grid;
+  gap: calc(10 * var(--u));
+  width: calc(350 * var(--u));
+  margin: 0;
+  color: var(--primary);
+  text-align: center;
+}
+
+.present__cue-big {
+  font-family: var(--font-display);
+  font-size: calc(72 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: calc(-1 * var(--u));
+  white-space: nowrap;
+}
+
+.present__cue-sub {
+  color: var(--muted);
+  font-size: calc(24 * var(--u));
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+/* Type shared by the screens */
+.present-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(26 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: calc(3 * var(--u));
+  text-transform: uppercase;
+}
+
+.present-headline {
+  margin: calc(18 * var(--u)) 0 0;
+  font-family: var(--font-display);
+  font-size: calc(120 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: calc(-2 * var(--u));
+}
+
+.present-headline-block > .present-headline:first-child {
+  margin-top: 0;
+}
+
+.present-sub {
+  margin: calc(20 * var(--u)) auto 0;
   color: var(--muted);
   font-size: calc(32 * var(--u));
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.present-pager,
-.present-proof {
-  display: flex;
-  align-items: center;
-  gap: calc(16 * var(--u));
-  margin: 0;
-}
-
-.present-proof {
-  font-family: var(--font-mono);
-}
-
-.present-pager__dot {
-  width: calc(16 * var(--u));
-  height: calc(16 * var(--u));
-  border-radius: 50%;
-  background: var(--border);
-}
-
-.present-pager__dot--on {
-  background: var(--primary);
-}
-
-/* The thank-you screen: laid out as between draws (.present-between), with the QR code. */
-.present-done__line {
-  margin: calc(32 * var(--u)) 0 0;
-  color: var(--muted);
-  font-size: calc(40 * var(--u));
   font-weight: 500;
   line-height: 1.3;
 }
 
-/* Before the list is locked in */
-.present-unlocked {
-  display: grid;
-  gap: calc(32 * var(--u));
-  padding-top: calc(32 * var(--u));
+.present-headline-block > .present-sub:first-child {
+  margin-top: 0;
+}
+
+/* The countdown, in the headline's place: the same height when it reaches "Arriving now…". */
+.present-headline-block .countdown--stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(120 * var(--u));
+  margin-top: calc(18 * var(--u));
+  font-size: calc(120 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+}
+
+.present-headline-block .countdown--stage.countdown--due {
+  font-size: calc(72 * var(--u));
+}
+
+/* Winners: a slim batch heading with the drand round, then the tiles (projector.css). */
+.present-batchhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 calc(18 * var(--u));
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(26 * var(--u));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.present-batchhead__round {
+  color: var(--text);
+  letter-spacing: calc(3 * var(--u));
+  text-transform: uppercase;
+}
+
+.present-batchhead__drand {
+  color: var(--primary);
+}
+
+.present-batchhead__drand::before {
+  margin-right: calc(18 * var(--u));
+  color: var(--muted);
+  content: '·';
+}
+
+.present-winners {
+  margin-top: calc(24 * var(--u));
+}
+
+.present-winners--grid {
+  margin-top: calc(16 * var(--u));
 }
 
 .present-unlocked__link {
   color: var(--primary);
   font-weight: 600;
-}
-
-/* The reveal (the prototype's beats): each winner's gold ball lifts out of the pool, then its
-   tile pops in, in the locked-in order. Cosmetic only: the result was public before this frame. */
-@keyframes present-lift {
-  from {
-    transform: translateY(calc(640 * var(--px)));
-  }
 }
 
 @keyframes present-pop {
@@ -370,45 +395,9 @@
   }
 }
 
-@keyframes present-jiggle {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-
-  25% {
-    transform: translate(calc(-3 * var(--px)), calc(2 * var(--px)));
-  }
-
-  75% {
-    transform: translate(calc(3 * var(--px)), calc(-2 * var(--px)));
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .present-winners .projector-tile__ball {
-    animation: present-lift var(--duration-lift) cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--order, 0) * 70ms);
-  }
-
-  .present-winners .projector-tile__card {
-    animation: present-pop 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--duration-lift) - 250ms + var(--order, 0) * 70ms);
-  }
-
-  .present-between,
-  .present-unlocked {
+  .present-enter {
     animation: present-enter 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-
-  .present-pool--jiggle {
-    animation: present-jiggle 220ms linear infinite;
-  }
-
-  /* Each screen sets where the pool starts; moving between them, it slides there instead of
-     jumping, sinking as the balls lift out of it. */
-  .present-pool {
-    transition: top var(--duration-lift) cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .present-confirm {
@@ -416,7 +405,7 @@
   }
 }
 
-/* The keyboard hint, above the pool, for the first seconds. */
+/* The keyboard hint, over the bowl, for the first seconds. */
 .present-hint {
   position: fixed;
   top: calc(50% + 150 * var(--px));
@@ -454,8 +443,8 @@
 
 /* The control bar (on mouse move) and the confirm card, in stage pixels from the window's centre:
    the bar's top at 860; the card, which replaces the bar while it's open, along the stage's foot,
-   over the pool and the proof strip, so the winners above stay in view. Both are opaque, with an
-   edge in --muted that stands out from the stage and the pool's rings (WCAG 1.4.11). */
+   over the caption and the QR code, so the winners above stay in view. Both are opaque, with an
+   edge in --muted that stands out from the stage and the bowl behind them (WCAG 1.4.11). */
 .present-bar {
   position: fixed;
   top: calc(50% + 320 * var(--px));
@@ -539,8 +528,8 @@
   background: var(--border-strong);
 }
 
-/* A sheet on the stage's bottom edge, as wide as its content, so it covers the proof strip
- * whole (nothing peeks out half hidden) and the winners above stay in view. */
+/* A sheet on the stage's bottom edge, as wide as the safe area, so it covers the facts, caption
+ * and QR code whole (nothing peeks out half hidden) and the winners above stay in view. */
 .present-confirm {
   position: fixed;
   bottom: calc(50% - 540 * var(--px));

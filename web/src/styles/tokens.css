@@ -171,6 +171,9 @@
   --qr-bg: var(--slate-0);
   --qr-border: light-dark(var(--slate-200), transparent);
   --qr-module: var(--slate-900);
+  --qr-muted: var(--slate-700); /* the address under the code, on its white card */
+  --qr-ring: light-dark(var(--slate-200), rgb(63 209 196 / 0.55)); /* the card's edge on the stage */
+  --projector-glow: light-dark(#e6f3ef, #12303f); /* the projector stage's light, rising behind the bowl */
   --skeleton: light-dark(var(--slate-200), var(--slate-700));
 
   /* The bowl's canvas (components/bowl/), from the prototype's renderer. The canvas reads them

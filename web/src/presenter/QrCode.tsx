@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 /** A QR code for ``value``, drawn as one SVG path that scales to its box. Error correction M:
  * a projected code is sharp but may be partly washed out by stage light. The quiet zone is the
- * card around it (see ``.present-qr``). */
+ * card around it (see ``.present__qr``). */
 export function QrCode({ value, label }: { value: string; label: string }) {
   const { size, path } = useMemo(() => {
     const code = qrcode(0, 'M')

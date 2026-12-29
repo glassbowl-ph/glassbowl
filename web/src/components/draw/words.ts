@@ -27,7 +27,7 @@ export const drandRound = (beaconRound: number) => `drand round ${roundNumber(be
 export const publicRandomNumber = (beaconRound: number) => `public random number (${drandRound(beaconRound)})`
 
 /** "public random number #24,815,903", the short form the bowl's lines use. */
-const shortPublicRandomNumber = (beaconRound: number) => `public random number ${roundNumber(beaconRound)}`
+export const shortPublicRandomNumber = (beaconRound: number) => `public random number ${roundNumber(beaconRound)}`
 
 /** The honesty caption under the bowl: it names the number only once the batch is locked in. */
 export function bowlCaption(beaconRound: number | null): string {

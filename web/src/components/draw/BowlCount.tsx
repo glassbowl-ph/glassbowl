@@ -11,7 +11,7 @@ export function BowlCount({ count }: { count: BowlCountData }) {
       <span className="bowl-count__in">{inTheBowl}</span>
       {leftOut && (
         <>
-          {' · '}
+          <span className="bowl-count__sep"> · </span>
           <span className="bowl-count__out">{leftOut}</span>
         </>
       )}

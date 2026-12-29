@@ -15,7 +15,21 @@ import { projectorClass, savedProjectorTheme } from './channel'
 import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
-import { BetweenScreen, CountdownScreen, DoneScreen, Message, Stage, UnlockedScreen, VoidScreen, WinnersScreen } from './Screens'
+import { useBowlReveal } from '../components/bowl/useBowlReveal'
+import { bowlPhaseOf } from '../components/bowl/phase'
+import { type RoundsSeen, stageCountOf } from './bowlCount'
+import {
+  BetweenScreen,
+  CountdownScreen,
+  DoneScreen,
+  Message,
+  Stage,
+  type StageBowl,
+  type StageProof,
+  UnlockedScreen,
+  VoidScreen,
+  WinnersScreen,
+} from './Screens'
 import { type BatchKey, initialShow, pastOf, showReducer } from './show'
 import { useConsoleLink } from './useConsoleLink'
 import { useOperatorView } from './useOperatorView'
@@ -123,7 +137,6 @@ function Presenter({ eventId }: { eventId: string }) {
   const action = shown.last && !unlocked ? nextAction(operator.rounds) : null
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
   // The confirm card takes the bar's place at the foot of the stage, clear of the winners; as it
   // closes the bar comes back, so focus can return to it.
   const bar = useControlBar(counting || asking !== null)
@@ -149,8 +162,7 @@ function Presenter({ eventId }: { eventId: string }) {
     setFailure(null)
     try {
       // Names the batch it means, so a batch drawn meanwhile from another screen isn't drawn twice.
-      const batch = await drawBatch(eventId, chosen.round.number, chosen.batch)
-      setLockedAt((all) => ({ ...all, [`${batch.round}/${batch.batch}`]: Date.now() }))
+      await drawBatch(eventId, chosen.round.number, chosen.batch)
       close()
       poke()
     } catch (error) {
@@ -173,6 +185,7 @@ function Presenter({ eventId }: { eventId: string }) {
   const brand = useBrand(eventId)
   const isLive = !unlocked && shown.view.kind !== 'done'
   const stage = { name: operator.name, online: live.online, checkUrl, theme, live: isLive, ...brand }
+  const seen: RoundsSeen = { rounds: operator.rounds, entries: operator.entries, denied: operator.denied }
   const step = shown.view.kind === 'winners' ? Math.min(show.step, shown.screens - 1) : 0
 
   return (
@@ -184,8 +197,8 @@ function Presenter({ eventId }: { eventId: string }) {
         unlocked={unlocked ? `${window.location.origin}${setupPath(eventId, 'lock')}` : null}
         view={shown.view}
         stage={stage}
+        seen={seen}
         now={now}
-        lockedAt={lockedAt}
       />
       <Hint visible={hint} theme={theme} />
       <div className={projectorClass(theme)}>
@@ -217,29 +230,37 @@ function Presenter({ eventId }: { eventId: string }) {
 }
 
 /** What every screen's stage shows: the event, the connection, the audit link and the brand. */
-type StageProps = Omit<ComponentProps<typeof Stage>, 'pool' | 'resting' | 'jiggle' | 'strip' | 'children'>
+type StageProps = Pick<ComponentProps<typeof Stage>, 'name' | 'online' | 'checkUrl' | 'theme' | 'live' | 'logo' | 'badge'>
 
-/** The screen for what the window has to show, on its stage. */
+/** How many balls the bowl holds when nobody has said how many entries there are. */
+const UNKNOWN_POOL = 120
+
+/** The screen for what the window has to show, on its stage, with its bowl: still between draws,
+ * shaking while a batch waits for its random number, then lifting its winners into their tiles. */
 function Screen(props: {
   missing: boolean
   /** Setup's Lock in step, while the entry list isn't locked in; otherwise ``null``. */
   unlocked: string | null
   view: View
   stage: StageProps
+  seen: RoundsSeen
   now: number
-  lockedAt: Record<string, number>
 }) {
-  const { missing, view, stage, now } = props
+  const { missing, view, stage, seen, now } = props
+  // A wrong link, or a list not locked in yet: the bowl stands still, with no count.
+  const { bowl, count, reveal } = useStageBowl(missing || props.unlocked ? STILL : view, seen, now)
+  const on = { ...stage, bowl, count }
+
   if (missing) {
     return (
-      <Stage {...stage} pool="void">
+      <Stage {...on}>
         <Message>This presenter link doesn’t match an event. Open it from the event’s console.</Message>
       </Stage>
     )
   }
   if (props.unlocked) {
     return (
-      <Stage {...stage} pool="between" resting>
+      <Stage {...on}>
         <UnlockedScreen lockUrl={props.unlocked} />
       </Stage>
     )
@@ -247,43 +268,89 @@ function Screen(props: {
   switch (view.kind) {
     case 'loading':
       return (
-        <Stage {...stage} pool="between">
+        <Stage {...on}>
           <Message>{stage.online ? 'Loading the draw…' : 'Glassbowl can’t be reached yet. Trying again…'}</Message>
         </Stage>
       )
     case 'between':
       return (
-        <Stage {...stage} pool="between" resting>
-          <BetweenScreen eyebrow={view.eyebrow} headline={view.headline} checkUrl={stage.checkUrl} />
+        <Stage {...on}>
+          <BetweenScreen eyebrow={view.eyebrow} headline={view.headline} next={view.next} />
         </Stage>
       )
     case 'done':
       return (
-        <Stage {...stage} pool="between" resting>
-          <DoneScreen winners={view.winners} rounds={view.rounds} checkUrl={stage.checkUrl} />
+        <Stage {...on}>
+          <DoneScreen winners={view.winners} rounds={view.rounds} />
         </Stage>
       )
-    case 'countdown': {
-      const left = (view.revealAt - now) / 1000
+    case 'countdown':
       return (
-        <Stage {...stage} pool="countdown" jiggle={left > 0 && left <= 2} strip={{ kind: 'locked', fingerprint: view.fingerprint }}>
-          <CountdownScreen {...view} left={left} lockedAt={props.lockedAt[`${view.round}/${view.batch}`]} />
+        <Stage {...on} drand={view.drand} proof={lockedProof(view.fingerprint)}>
+          <CountdownScreen {...view} left={(view.revealAt - now) / 1000} />
+        </Stage>
+      )
+    case 'winners': {
+      const later = reveal.landed >= view.from + view.winners.length ? view.later : 0
+      return (
+        <Stage {...on} drand={view.drand} proof={lockedProof(view.fingerprint)} later={later}>
+          <WinnersScreen {...view} landed={reveal.landed} ballRef={reveal.refFor} />
         </Stage>
       )
     }
-    case 'winners':
-      return (
-        <Stage {...stage} pool="winners" strip={{ kind: 'verified' }}>
-          <WinnersScreen {...view} />
-        </Stage>
-      )
     case 'void':
       return (
-        <Stage {...stage} pool="void" strip={{ kind: 'void' }}>
+        <Stage {...on} proof={{ kind: 'aside' }}>
           <VoidScreen {...view} />
         </Stage>
       )
   }
+}
+
+const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fingerprint })
+
+/** The bowl for what's on screen, the count under it, and its winners' landings. While a new
+ * version loads, the bowl keeps what it had, so it doesn't refill for a moment. */
+function useStageBowl(view: View, seen: RoundsSeen, now: number) {
+  const key = drawKeyOf(view)
+  const entries = stageCountOf(view, seen, 0)?.inBowl ?? (seen.entries || UNKNOWN_POOL)
+  const [kept, setKept] = useState({ key: '', entries: UNKNOWN_POOL })
+  const pool = key === null ? kept : { key, entries }
+  if (pool.key !== kept.key || pool.entries !== kept.entries) setKept(pool)
+  const reveal = useBowlReveal(pool.key)
+  const bowl: StageBowl = {
+    entries: pool.entries,
+    phase: phaseOf(view, now),
+    drawKey: pool.key,
+    winners: view.kind === 'winners' ? view.lifted : NO_WINNERS,
+    targetOf: reveal.targetOf,
+    onLanded: reveal.onLanded,
+  }
+  return { bowl, count: stageCountOf(view, seen, reveal.landed), reveal }
+}
+
+const NO_WINNERS: readonly string[] = []
+const STILL: View = { kind: 'between', eyebrow: '', headline: '', next: null }
+
+/** Which pool the bowl holds: the batch on screen's, or the next one's between draws; ``null``
+ * while loading. */
+function drawKeyOf(view: View): string | null {
+  switch (view.kind) {
+    case 'loading':
+      return null
+    case 'between':
+      return view.next ? `next/${view.next.round}/${view.next.batch}` : 'between'
+    case 'done':
+      return 'done'
+    default:
+      return view.drawKey
+  }
+}
+
+function phaseOf(view: View, now: number) {
+  if (view.kind === 'countdown') return bowlPhaseOf({ status: 'COMMITTED', revealAt: view.revealAt, now })
+  if (view.kind === 'winners') return bowlPhaseOf({ status: 'REVEALED', revealAt: 0, now })
+  return 'idle'
 }
 
 /** Whether to show the keyboard hint: for a while after the window opens, until it goes full
