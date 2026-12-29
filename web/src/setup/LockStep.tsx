@@ -123,9 +123,9 @@ export function LockStep() {
       {limit && limit.kind !== 'free_events' && (
         <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}
-      <dl className="summary">
+      <dl className="summary surface-card">
         <div className="summary__row">
-          <dt>Event</dt>
+          <dt className="label label--wide muted">Event</dt>
           <dd>
             {event.date
               ? `${event.name} · ${formatShortDay(event.date)}${event.date < todayIn(event.time_zone) ? ' (passed)' : ''}`
@@ -133,7 +133,7 @@ export function LockStep() {
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Entries</dt>
+          <dt className="label label--wide muted">Entries</dt>
           <dd>
             {summary
               ? [
@@ -147,7 +147,7 @@ export function LockStep() {
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Rounds</dt>
+          <dt className="label label--wide muted">Rounds</dt>
           <dd>
             {rounds === null
               ? '…'
@@ -161,7 +161,7 @@ export function LockStep() {
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Plan</dt>
+          <dt className="label label--wide muted">Plan</dt>
           <dd>{planSummary(event)}</dd>
         </div>
       </dl>
@@ -170,7 +170,7 @@ export function LockStep() {
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}
       <div className="lock-moment">
         <div className="lock-points">
-          <p className="label muted">When you lock in</p>
+          <p className="label label--wide muted">When you lock in</p>
           <ul>
             <li>
               <LockIcon />

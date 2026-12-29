@@ -111,7 +111,7 @@ export function EntriesStep() {
         </p>
       ) : null}
       {loaded && overPlan(event, loaded) ? (
-        <p className="callout overnote" role="status">
+        <p className="callout callout--warning" role="status">
           <WarningIcon />
           <span>{loadedOverWords(event, loaded)}</span>
         </p>

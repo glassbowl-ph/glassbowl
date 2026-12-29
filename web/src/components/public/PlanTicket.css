@@ -35,10 +35,6 @@
 }
 
 .ticket--primary .plan-ticket__name,
-.ticket--primary .plan-ticket__code {
-  color: var(--primary);
-}
-
 .plan-ticket__price {
   display: flex;
   flex-wrap: wrap;
@@ -93,13 +89,6 @@
   color: var(--primary);
 }
 
-.plan-ticket__code {
-  color: var(--muted);
-  font: 700 12px var(--font-mono);
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-}
-
 /* The full ticket's foot: the code, then the button. */
 .plan-ticket--full .ticket__stub {
   display: flex;
@@ -115,10 +104,9 @@
   --ticket-stub-size: 88px;
 }
 
-.plan-ticket--short .plan-ticket__code {
+.plan-ticket--short .ticket-code {
   font-size: 13px;
   letter-spacing: 0.1em;
-  writing-mode: vertical-rl;
 }
 
 @media (width < 560px) {

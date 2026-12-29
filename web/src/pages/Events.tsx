@@ -19,7 +19,6 @@ import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
 import { LiveEventsInUse } from '../setup/LiveEventsNote'
 import { PlanBadge } from '../setup/PlanBadge'
-import '../setup/setup.css'
 import './Events.css'
 
 const ROLE_LABEL = { owner: 'Owner', operator: 'Operator' } as const

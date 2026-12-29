@@ -67,7 +67,7 @@
   flex-basis: 100%;
 }
 
-@media (max-width: 1000px) {
+@media (width < 960px) {
   .setup__layout {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-24);
@@ -78,7 +78,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (width < 560px) {
   .setup__main {
     gap: var(--space-24);
   }
@@ -91,18 +91,11 @@
   display: grid;
   gap: var(--space-16);
   padding: 22px 22px 20px;
-  border-radius: 28px;
-  background: var(--surface);
+  border-radius: var(--radius-xl);
+  /* .surface-card's hairline, with a lift */
   box-shadow:
-    inset 0 0 0 1px var(--border),
+    inset 0 0 0 var(--border-default) var(--border),
     var(--elevation-1);
-}
-
-.your-bowl__title {
-  margin: 0;
-  color: var(--muted);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .your-bowl__stage {
@@ -147,22 +140,6 @@
   margin-top: var(--space-16);
 }
 
-.your-bowl__bar {
-  display: block;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.your-bowl__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-}
-
 .your-bowl__plan {
   display: flex;
   justify-content: space-between;
@@ -176,7 +153,7 @@
   font-weight: 600;
 }
 
-.your-bowl--over .your-bowl__bar > span {
+.your-bowl--over .meter > span {
   background: var(--pending);
 }
 
@@ -184,7 +161,7 @@
   color: var(--pending);
 }
 
-@media (max-width: 1000px) {
+@media (width < 960px) {
   .your-bowl {
     position: relative;
     top: 0;
@@ -208,7 +185,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (width < 560px) {
   .your-bowl {
     grid-template-columns: 110px minmax(0, 1fr);
   }
@@ -254,13 +231,7 @@
   gap: var(--space-12);
 }
 
-/* The IDs stat is a range of IDs: set in mono, as IDs are everywhere. */
-.setup__stats .stat:nth-child(2) .stat__value {
-  font: var(--type-mono);
-  font-size: 15px;
-}
-
-@media (max-width: 640px) {
+@media (width < 560px) {
   .setup__stats {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -316,42 +287,8 @@
   gap: var(--space-16);
 }
 
-.round-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-16);
-  padding: 16px 16px 16px 18px;
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.round-card__text {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-}
-
-.round-card .pips {
+.rounds .round-row .pips {
   margin-top: var(--space-4);
-}
-
-@media (max-width: 640px) {
-  .round-card {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .round-card > .button {
-    grid-column: 2;
-    justify-self: start;
-  }
-}
-
-.round-card__title,
-.round-editor__title {
-  font: 700 19px/1.25 var(--font-display);
-  letter-spacing: -0.015em;
 }
 
 .round-editor {
@@ -420,9 +357,7 @@
   max-width: 720px;
   margin: 0 0 12px;
   padding: 6px var(--space-24) 18px;
-  border-radius: 22px 22px 0 0;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .summary::after {
@@ -448,11 +383,7 @@
 }
 
 .summary dt {
-  color: var(--muted);
-  font: var(--type-label);
   line-height: 1.6;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .summary dd {
@@ -467,11 +398,6 @@
 .lock-points {
   display: grid;
   gap: var(--space-12);
-}
-
-.lock-points .label {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .lock-points ul {
@@ -516,29 +442,19 @@
 /* Screen 3.7: a limit of the plan reached, with the Event Pass offer as a ticket. */
 .upgrade__ticket {
   --ticket-stub-size: 74px;
-  border-radius: 22px;
+  --ticket-body-padding: 20px 22px;
 }
 
+/* The body's words: a grid of muted lines under the title. */
 .upgrade__ticket .ticket__body {
   display: grid;
   gap: var(--space-8);
-  padding: 20px 22px;
   color: var(--muted);
   font-size: 15px;
 }
 
 .upgrade__title {
   color: var(--text);
-  font: 700 19px/1.25 var(--font-display);
-  letter-spacing: -0.015em;
-}
-
-.upgrade__code {
-  color: var(--primary);
-  font: 700 12px var(--font-mono);
-  letter-spacing: 0.12em;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
 }
 
 .upgrade__actions {
@@ -549,7 +465,7 @@
   margin-top: var(--space-8);
 }
 
-@media (max-width: 640px) {
+@media (width < 560px) {
   .upgrade__ticket {
     --ticket-stub-size: 56px;
   }
@@ -561,10 +477,6 @@
   gap: var(--space-16);
   max-width: 640px;
   margin-top: var(--space-48);
-}
-
-.logo-section__title {
-  margin: 0;
 }
 
 .logo-section__preview {
@@ -583,36 +495,10 @@
   object-fit: contain;
 }
 
-/* Free's live events before the lock (screen 3.6): info while slots are left, a warning for the last one. */
-/* The lock step's notices line up with its summary card. */
-.live-note,
+/* The lock step's notices line up with its summary card (LiveEventsNote.css sizes its own). */
 .summary ~ .upgrade,
 .upgrade:has(~ .summary) {
   max-width: 720px;
-}
-
-.live-note__body {
-  display: grid;
-  gap: var(--space-8);
-}
-
-.live-note--warning {
-  background: var(--pending-tint);
-  color: var(--text);
-}
-
-.live-note--warning > svg {
-  color: var(--pending);
-}
-
-/* Over the plan's limit as soon as the list's size is known (entries and columns steps). */
-.overnote {
-  background: var(--pending-tint);
-  color: var(--text);
-}
-
-.overnote > svg {
-  color: var(--pending);
 }
 
 /* The check step's list as ticket stubs (EntryStubs.tsx): two columns, one on phones. */
@@ -632,11 +518,9 @@
 
 .entry-stub {
   --ticket-stub-size: 74px;
+  --ticket-body-padding: 13px var(--space-16);
+  --ticket-stub-padding: var(--space-8);
   min-height: 78px;
-}
-
-.entry-stub .ticket__body {
-  padding: 13px var(--space-16);
 }
 
 .entry-stub__id {
@@ -663,17 +547,13 @@
   font-weight: 400;
 }
 
+/* Row and its number sit together, without the stub's gap. */
 .entry-stub .ticket__stub {
   gap: 0;
-  padding: var(--space-8);
 }
 
 .entry-stub__label {
-  color: var(--faint);
-  font: var(--type-label);
   font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 .entry-stub__row {
@@ -687,7 +567,7 @@
   font-size: 13.5px;
 }
 
-@media (max-width: 640px) {
+@media (width < 560px) {
   .entry-stubs__list {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -779,7 +659,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (width < 560px) {
   .lock-moment {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-16);

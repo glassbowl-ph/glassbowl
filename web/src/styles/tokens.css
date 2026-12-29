@@ -44,6 +44,9 @@
   --warm-100: #f3eee5; /* marketing bands */
   --warm-200: #e4ddd1; /* borders on the warm page */
 
+  /* Breakpoints (media queries can't read custom properties, so they're written out): phone
+     `width < 560px`, tablet `width < 960px`, in that syntax. */
+
   /* Space, radius, border */
   --space-4: 4px;
   --space-8: 8px;

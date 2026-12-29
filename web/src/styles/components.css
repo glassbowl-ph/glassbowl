@@ -347,10 +347,6 @@
   background: var(--void-tint);
 }
 
-.alert--panel > p {
-  margin: 0;
-}
-
 /* Badges: a pill with a dot (the dot is the badge's colour). Gold is for winners only, so a
    redraw and a batch set aside are neutral. */
 .badge {
@@ -723,6 +719,72 @@
   flex: none;
 }
 
+/* A callout that warns: over the plan's limit, the last of Free's live events. */
+.callout--warning {
+  background: var(--pending-tint);
+  color: var(--text);
+}
+
+.callout--warning > svg {
+  color: var(--pending);
+}
+
+/* A meter: a well with a primary fill, its width set inline (Your bowl's plan, the record's check).
+   --animated eases the fill as it grows. */
+.meter {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meter--animated > span {
+    transition: width var(--duration-base) var(--ease-lift);
+  }
+}
+
+/* A round as a row (setup's Rounds step, the event page's Rounds tab): its ball, its words, then
+   what's at the end (Edit, or where the round stands), which goes under the words on a phone. */
+.round-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border-radius: var(--radius-lg);
+}
+
+.round-row__text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.round-row__end {
+  justify-self: end;
+}
+
+@media (width < 560px) {
+  .round-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .round-row__end {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
 /* Stepper: numbered balls on a line, filled once done. Each step draws the line to the next. */
 .stepper {
   display: grid;
@@ -844,13 +906,16 @@
 }
 
 /* Ticket stub: the body, a dashed perforation with a notch at each end, and the stub. The notches
-   are half circles in --ticket-notch, the colour behind the ticket. */
+   are half circles in --ticket-notch, the colour behind the ticket. A page sizes its ticket with the
+   custom properties (the stub's width, the body's and the stub's padding), not by reaching inside. */
 .ticket {
   --ticket-notch: var(--bg);
   --ticket-edge: var(--border);
   --ticket-edge-width: var(--border-default);
   --ticket-perforation: var(--border);
   --ticket-stub-size: 88px;
+  --ticket-body-padding: var(--space-16) var(--space-24);
+  --ticket-stub-padding: var(--space-16);
   position: relative;
   display: grid;
   border-radius: var(--radius-lg);
@@ -878,7 +943,7 @@
 
 .ticket__body {
   min-width: 0;
-  padding: var(--space-16) var(--space-24);
+  padding: var(--ticket-body-padding);
 }
 
 .ticket__stub {
@@ -887,7 +952,23 @@
   place-items: center;
   align-content: center;
   gap: var(--space-4);
-  padding: var(--space-16);
+  padding: var(--ticket-stub-padding);
+}
+
+/* A plan's code on a ticket's stub ("EVENT PASS"); --vertical runs it down a stub beside the body. */
+.ticket-code {
+  color: var(--muted);
+  font: 700 12px var(--font-mono);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.ticket--primary .ticket-code {
+  color: var(--primary);
+}
+
+.ticket-code--vertical {
+  writing-mode: vertical-rl;
 }
 
 .ticket__stub::before,

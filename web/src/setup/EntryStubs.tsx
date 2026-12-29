@@ -39,7 +39,7 @@ export function EntryStubs({ eventId, actions }: { eventId: string; actions?: Re
                 className="entry-stub"
                 stub={
                   <>
-                    <span className="entry-stub__label">Row</span>
+                    <span className="label label--wide faint entry-stub__label">Row</span>
                     <span className="entry-stub__row">{entry.row}</span>
                   </>
                 }

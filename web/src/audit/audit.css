@@ -378,28 +378,6 @@
   font-size: 12.5px;
 }
 
-.audit-verify__bar {
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--well);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
-}
-
-.audit-verify__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-  transition: width var(--duration-base) var(--ease-lift);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .audit-verify__bar span {
-    transition: none;
-  }
-}
-
 .audit-verify__steps {
   display: grid;
   margin: 0;

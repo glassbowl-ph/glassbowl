@@ -833,7 +833,7 @@
 
 /* A phone: the select takes the whole width, so a round's prize isn't cut short, and Add round
    goes under it. */
-@media (max-width: 560px) {
+@media (width < 560px) {
   .console__rounds {
     grid-template-columns: minmax(0, 1fr);
   }

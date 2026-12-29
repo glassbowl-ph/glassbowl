@@ -20,16 +20,8 @@
   max-width: 40em;
 }
 
-.events__title h1 {
-  margin: 0;
-}
-
 .events__title h1:focus {
   outline: none;
-}
-
-.events__title p {
-  margin: 0;
 }
 
 .events__list {
@@ -61,10 +53,6 @@
   min-width: 0;
 }
 
-.event-ticket__title p {
-  margin: 0;
-}
-
 .event-ticket__name {
   display: flex;
   flex-wrap: wrap;
@@ -73,7 +61,6 @@
 }
 
 .event-ticket__name h2 {
-  margin: 0;
   overflow-wrap: anywhere;
 }
 
@@ -117,14 +104,8 @@
 @media (width < 560px) {
   .event-ticket {
     --ticket-stub-size: 76px;
-  }
-
-  .event-ticket .ticket__body {
-    padding: var(--space-16);
-  }
-
-  .event-ticket .ticket__stub {
-    padding-inline: var(--space-4);
+    --ticket-body-padding: var(--space-16);
+    --ticket-stub-padding: var(--space-16) var(--space-4);
   }
 
   .event-ticket__main {

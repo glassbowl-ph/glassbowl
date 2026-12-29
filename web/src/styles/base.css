@@ -124,6 +124,12 @@ a {
   text-transform: uppercase;
 }
 
+/* The wider tracking of the organiser's small headings ("Your bowl", "When you lock in", the lock
+   summary's terms). */
+.label--wide {
+  letter-spacing: 0.12em;
+}
+
 .mono {
   font: var(--type-mono);
 }

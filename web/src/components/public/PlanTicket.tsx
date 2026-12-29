@@ -39,7 +39,7 @@ export function PlanTicket({
       className="plan-ticket plan-ticket--full"
       stub={
         <>
-          <span className="plan-ticket__code" aria-hidden="true">
+          <span className="ticket-code" aria-hidden="true">
             {plan.code}
           </span>
           {action}
@@ -75,7 +75,7 @@ export function PlanTicketShort({ plan, as = 'div' }: { plan: PlanCopy; as?: Ele
       tone={plan.featured ? 'primary' : 'plain'}
       decorativeStub
       className="plan-ticket plan-ticket--short"
-      stub={<span className="plan-ticket__code">{plan.code}</span>}
+      stub={<span className="ticket-code ticket-code--vertical">{plan.code}</span>}
     >
       <p className="plan-ticket__name">{plan.name}</p>
       <PlanPrice price={plan.price} per={plan.perShort} />

@@ -102,7 +102,7 @@ export function RoundEditor({
         }
       }}
     >
-      <legend className="round-editor__title">Round {number}</legend>
+      <legend className="heading-3 round-editor__title">Round {number}</legend>
       <div className="round-editor__numbers">
         <TextField
           label="Prize"

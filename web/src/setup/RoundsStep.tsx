@@ -96,16 +96,17 @@ export function RoundsStep() {
               onCancel={() => setEditing(null)}
             />
           ) : (
-            <div key={round.number} className="round-card">
+            <div key={round.number} className="round-row surface-card">
               <NumberBall n={round.number} size="large" />
-              <div className="round-card__text">
-                <h2 className="round-card__title">
+              <div className="round-row__text">
+                <h2 className="heading-3">
                   Round {round.number} · {round.prize}
                 </h2>
                 <p className="small muted">{roundSummary(round)}</p>
                 <BatchPips round={round} />
               </div>
               <Button
+                className="round-row__end"
                 variant="ghost"
                 size="small"
                 disabled={editing !== null}

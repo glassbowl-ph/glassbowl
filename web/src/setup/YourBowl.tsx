@@ -33,8 +33,8 @@ export function YourBowl({ step }: { step: StepPath }) {
         : null
 
   return (
-    <aside className={over ? 'your-bowl your-bowl--over' : 'your-bowl'} aria-labelledby="your-bowl-title">
-      <h2 id="your-bowl-title" className="label your-bowl__title">
+    <aside className={over ? 'your-bowl surface-card your-bowl--over' : 'your-bowl surface-card'} aria-labelledby="your-bowl-title">
+      <h2 id="your-bowl-title" className="label label--wide muted your-bowl__title">
         Your bowl
       </h2>
       <div className="your-bowl__stage">
@@ -47,7 +47,7 @@ export function YourBowl({ step }: { step: StepPath }) {
         </p>
         {note && <p className="your-bowl__note">{note}</p>}
         <div className="your-bowl__meter">
-          <span className="your-bowl__bar" aria-hidden="true">
+          <span className="meter" aria-hidden="true">
             <span style={{ width: `${Math.min(100, (total / limit) * 100)}%` }} />
           </span>
           <p className="your-bowl__plan">

@@ -205,7 +205,7 @@ function CheckHead({ title, focus = false, done, total, known = true }: {
         Nothing is sent anywhere. Your {deviceWord()} fetches the record and the random numbers, and re-runs every draw itself.
       </p>
       <div className="audit-verify__progress">
-        <div className="audit-verify__bar" role="progressbar" aria-label="Batches checked" {...(known ? { 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done } : {})}>
+        <div className="meter meter--animated" role="progressbar" aria-label="Batches checked" {...(known ? { 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done } : {})}>
           <span style={{ width: total ? `${(done / total) * 100}%` : known ? '100%' : '0%' }} />
         </div>
         <span className="muted">

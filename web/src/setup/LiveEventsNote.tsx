@@ -3,6 +3,7 @@ import { InfoIcon } from '../components/icons'
 import { formatDayEnding, formatUntil } from '../lib/dates'
 
 import { browserZone, todayIn } from './timeZones'
+import './LiveEventsNote.css'
 
 /** Screen 3.6 on Free, before the checkbox: what locking this event uses of Free's live events, while one is
  * left. With none left, the lock step offers the Event Pass instead (``UpgradeCallout``). Every time comes from the
@@ -43,7 +44,7 @@ export function LiveEventsNote({
   }
   const [other] = live.others
   return (
-    <div className="callout live-note live-note--warning">
+    <div className="callout callout--warning live-note live-note--warning">
       <InfoIcon />
       <div className="live-note__body">
         <p className="callout__strong">This will use your last live event on Free.</p>
@@ -67,7 +68,7 @@ export function LiveEventsInUse({ live }: { live: LiveEvents }) {
   const full = used >= live.cap
   const zone = browserZone()
   return (
-    <div className={`callout live-note${full ? ' live-note--warning' : ''}`}>
+    <div className={`callout live-note${full ? ' callout--warning live-note--warning' : ''}`}>
       <InfoIcon />
       <div className="live-note__body">
         <p className="callout__strong">

@@ -104,9 +104,9 @@ export function UpgradeCallout({
         tone="primary"
         decorativeStub
         className="upgrade__ticket"
-        stub={<span className="upgrade__code">{EVENT_PASS_PLAN.code}</span>}
+        stub={<span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>}
       >
-        <p id={`upgrade-${limit.kind}`} className="upgrade__title">
+        <p id={`upgrade-${limit.kind}`} className="heading-3 upgrade__title">
           {title(event, limit)}
         </p>
         {pending ? (

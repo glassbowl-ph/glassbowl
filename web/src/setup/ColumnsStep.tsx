@@ -127,7 +127,7 @@ export function ColumnsStep() {
         )}
       </div>
       {overPlan(event, rows) && (
-        <p className="callout overnote" role="status">
+        <p className="callout callout--warning" role="status">
           <WarningIcon />
           <span>{overWords(event, rows)}</span>
         </p>

@@ -269,16 +269,16 @@ function Rounds({ rounds, states }: { rounds: Round[]; states: States }) {
           {rounds.map((round) => {
             const state = states.value?.find((each) => each.number === round.number)
             return (
-              <li key={round.number} className="event-round surface-card">
+              <li key={round.number} className="round-row event-round surface-card">
                 <NumberBall n={round.number} />
-                <div className="event-round__text">
+                <div className="round-row__text">
                   <h3 className="heading-3">
                     Round {round.number} · {round.prize}
                   </h3>
                   <p className="small muted">{roundSummary(round)}</p>
                 </div>
                 {state && (
-                  <div className="event-round__state">
+                  <div className="round-row__end event-round__state">
                     <RoundProgress round={state} current={current} />
                   </div>
                 )}

@@ -7,23 +7,20 @@
 
 .event-hero {
   --ticket-stub-size: 148px;
+  --ticket-body-padding: var(--space-32);
   border-radius: var(--radius-xl);
 }
 
+/* The body centres its words beside the taller stub. */
 .event-hero .ticket__body {
   display: grid;
   align-content: center;
-  padding: var(--space-32) var(--space-32);
 }
 
 .event-hero__body {
   display: grid;
   gap: var(--space-12);
   min-width: 0;
-}
-
-.event-hero__body p {
-  margin: 0;
 }
 
 .event-hero__title {
@@ -34,7 +31,6 @@
 }
 
 .event-hero__title h1 {
-  margin: 0;
   overflow-wrap: anywhere;
 }
 
@@ -46,25 +42,20 @@
 }
 
 @media (width < 560px) {
-  .event-hero .ticket__stub {
-    justify-items: start;
-    padding: var(--space-16) var(--space-24);
+  .event-hero {
+    --ticket-body-padding: var(--space-24);
+    --ticket-stub-padding: var(--space-16) var(--space-24);
   }
 
-  .event-hero .ticket__body {
-    padding: var(--space-24);
+  /* The stub on top: its count starts at the left, like the words under it. */
+  .event-hero .ticket__stub {
+    justify-items: start;
   }
 }
 
 .event-page__section {
   display: grid;
   gap: var(--space-16);
-}
-
-.event-page__section h2,
-.event-page__section h3,
-.event-page__section p {
-  margin: 0;
 }
 
 .event-page__section-head {
@@ -152,33 +143,17 @@
 }
 
 .event-round {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-16) var(--space-24);
+  column-gap: var(--space-24);
   padding: var(--space-24);
-  border-radius: var(--radius-lg);
-}
-
-.event-round__text {
-  display: grid;
-  gap: var(--space-4);
 }
 
 .event-round__state {
-  justify-self: end;
   max-width: 18rem;
 }
 
 @media (width < 560px) {
   .event-round {
-    grid-template-columns: auto minmax(0, 1fr);
     padding: var(--space-16);
-  }
-
-  .event-round__state {
-    grid-column: 2;
-    justify-self: start;
   }
 }
 
@@ -260,14 +235,13 @@
   }
 }
 
+/* The list's card and, beside it, the invite card or the operator's note: .surface-card. */
 .people-card,
-.people-side > .people-invite,
-.people-side > .people-note {
+.people-invite,
+.people-note {
   display: grid;
   padding: var(--space-24);
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
 }
 
 .people-card {
@@ -345,7 +319,6 @@
 }
 
 .people-note__title {
-  margin: 0;
   font-weight: 600;
 }
 
@@ -364,10 +337,6 @@
   border-radius: var(--radius-md);
   background: var(--text);
   color: var(--bg);
-}
-
-.toast p {
-  margin: 0;
 }
 
 .toast__title {
