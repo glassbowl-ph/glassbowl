@@ -1305,9 +1305,9 @@
   justify-content: start;
 }
 
-/* With a figure: the message and the picture side by side, stacked when narrow (doubled class:
-   it wins over the app frame's flex .page, whichever loads last). */
-.error-page.error-page--figure {
+/* With a figure: the message and the picture side by side, stacked when narrow, the picture
+   first. */
+.error-page--figure {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   align-items: center;
@@ -1319,10 +1319,41 @@
   place-items: center;
 }
 
-@media (width < 900px) {
-  .error-page.error-page--figure {
+@media (width < 960px) {
+  .error-page--figure {
     grid-template-columns: 1fr;
     gap: var(--space-24);
+  }
+
+  .error-page--figure .error-page__figure {
+    order: -1;
+  }
+}
+
+/* A public page (PublicPage.tsx): header, main and footer in one column at least the window's
+   height, the main taking the room between. One column no wider than the viewport, so wide content
+   (a table) scrolls instead of widening the page. */
+.public-page {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* The public pages' content column: 1200 px with the header's gutters, so content lines up with
+   the header's lockup and its way in (PublicNav.css folds the header at the same width). */
+.public-inner {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--space-32);
+}
+
+@media (width < 1000px) {
+  .public-inner {
+    padding-inline: 20px;
   }
 }
 

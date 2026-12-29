@@ -1,18 +1,5 @@
 /* Screen 8.1, the home page (home.html): layout only; the pieces (bowl, tickets, receipt) style
-   themselves. Content 1200 wide, as the public header. */
-.home {
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.home__inner,
-.home-hero {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--space-32);
-}
-
+   themselves. Content columns are the shared .public-inner. */
 .home__heading {
   max-width: 16em;
   margin: 0;
@@ -190,7 +177,7 @@
   font-size: 13px;
 }
 
-.home-demo__bowl.bowl {
+.home-demo__bowl {
   position: absolute;
   bottom: 0;
   left: -2%;
@@ -353,7 +340,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  padding: 104px var(--space-32);
+  padding-block: 104px;
   text-align: center;
 }
 
@@ -415,12 +402,6 @@
 }
 
 @media (width < 560px) {
-  .home__inner,
-  .home-hero {
-    padding-right: 20px;
-    padding-left: 20px;
-  }
-
   .home-hero {
     min-height: 0;
     padding-bottom: var(--space-48);
@@ -430,11 +411,6 @@
   .home-closing {
     padding-top: 72px;
     padding-bottom: 72px;
-  }
-
-  .home-closing {
-    padding-right: 20px;
-    padding-left: 20px;
   }
 
   .home-demo {
@@ -456,7 +432,7 @@
     translate: -50% 0;
   }
 
-  .home-demo__bowl.bowl {
+  .home-demo__bowl {
     bottom: 44px;
     left: 0;
     width: 100%;

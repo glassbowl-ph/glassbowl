@@ -11,6 +11,7 @@ import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
 import { PlanBadge } from '../setup/PlanBadge'
 import './Events.css'
+import { PageMain } from '../components/PageMain'
 
 const ROLE_LABEL = { owner: 'Owner', operator: 'Operator' } as const
 
@@ -30,7 +31,7 @@ export function Events() {
   const { value: events, failed } = useLoaded(listEvents)
 
   return (
-    <main id="main" className="page">
+    <PageMain className="page">
       <div className="events__header">
         <div className="events__title">
           <h1 className="heading-1">Your events</h1>
@@ -70,7 +71,7 @@ export function Events() {
           ))}
         </ul>
       )}
-    </main>
+    </PageMain>
   )
 }
 

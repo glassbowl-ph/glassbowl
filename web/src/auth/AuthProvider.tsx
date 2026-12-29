@@ -4,6 +4,7 @@ import { type Account, currentAccount, setSessionEndedHandler, signOut as apiSig
 import { Button } from '../components/ui/Button'
 import { AuthContext } from './context'
 import { setSignedInHint } from './signedInHint'
+import { PageMain } from '../components/PageMain'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccountState] = useState<Account | null | undefined>(undefined)
@@ -49,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (failed && account === undefined) {
     return (
-      <main id="main" className="centered">
+      <PageMain className="centered">
         <h1 className="heading-1">Glassbowl didn’t answer</h1>
         <p className="muted">Checking whether you’re signed in failed. It’s usually brief.</p>
         <Button
@@ -60,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         >
           Try again
         </Button>
-      </main>
+      </PageMain>
     )
   }
   return <AuthContext value={{ account, setAccount, signOut }}>{children}</AuthContext>

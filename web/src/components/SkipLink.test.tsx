@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 
+import { PageMain } from './PageMain'
 import { SkipLink } from './SkipLink'
 
 afterEach(cleanup)
@@ -24,9 +25,9 @@ test('following the skip link moves focus to the main content, without adding it
       <nav>
         <a href="/pricing">Pricing</a>
       </nav>
-      <main id="main">
+      <PageMain>
         <h1>Pricing</h1>
-      </main>
+      </PageMain>
     </>,
   )
   const link = screen.getByRole('link', { name: 'Skip to content' })

@@ -1,60 +1,21 @@
-/* The not-found page's layout (404.html): the public pages' 1200 px content width, the message
-   and the figure filling the room between the header and the footer. */
-.page.not-found {
-  box-sizing: border-box;
-  max-width: 1200px;
-  min-height: calc(100vh - 72px - 200px);
-  padding: var(--space-48) var(--space-32) 72px;
-}
-
-.not-found__figure {
+/* The not-found page's layout (404.html): the error page in the shared .public-inner column,
+   centred in the room PublicPage leaves between the header and the footer. */
+.not-found {
   display: grid;
-  justify-items: center;
-  gap: var(--space-12);
-  width: 100%;
-  margin: 0;
+  align-content: center;
+  padding-block: var(--space-48) 72px;
 }
 
-/* The bowl and the ball stand on one dotted floor line. */
-.not-found__scene {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--space-48);
-  width: 100%;
-  padding-bottom: var(--space-8);
-  border-bottom: var(--border-focus) dotted var(--border-strong);
-}
-
-.bowl.not-found__bowl {
-  width: min(60%, 18rem);
-}
-
-.not-found__ball {
-  margin-bottom: var(--space-4);
-}
-
-.not-found__tag {
-  color: var(--faint);
-  font: var(--type-small);
-  font-weight: 400;
-}
-
-@media (width < 900px) {
-  .page.not-found {
-    min-height: 0;
+@media (width < 960px) {
+  .not-found {
+    align-content: start;
     padding-top: var(--space-24);
   }
-
-  /* The figure first, as 404.html stacks it. */
-  .not-found .error-page__figure {
-    order: -1;
-  }
 }
 
-@media (width < 600px) {
-  .page.not-found {
-    padding: var(--space-24) var(--space-16) var(--space-48);
+@media (width < 560px) {
+  .not-found {
+    padding-bottom: var(--space-48);
   }
 
   .not-found .error-page__action .button {

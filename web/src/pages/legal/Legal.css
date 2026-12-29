@@ -1,33 +1,23 @@
 /* The privacy notice, terms and data processing terms (Penpot 13.1–13.3): a reading column on
    the public pages' frame, like the FAQ (screen 12). */
-.legal {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  /* One column no wider than the viewport, so wide content (the plan cards) wraps instead of widening the page. */
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.legal__main {
+/* The reading column, centred in the shared .public-inner; the pool band runs under it, full width. */
+.legal__column {
   display: grid;
   justify-items: center;
-  padding: 0 var(--space-24);
 }
 
-.legal__main > * {
+.legal__column > * {
   width: 100%;
   max-width: 768px;
 }
 
-.legal__main a {
+.legal a {
   color: var(--primary);
   font-weight: 600;
   text-decoration: none;
 }
 
-.legal__main a:hover {
+.legal a:hover {
   text-decoration: underline;
 }
 

@@ -31,6 +31,7 @@ import { CheckPanel } from './CheckPanel'
 import { type CheckState, useCheck } from './useCheck'
 import type { BatchCheck } from './verify'
 import './audit.css'
+import { PageMain } from '../components/PageMain'
 
 /** The public audit page (issue #22, boards 6.1–6.2): every round, batch, commitment, random
  * number, winner, redraw and void of an event, for anyone, phones first. It polls the public
@@ -102,7 +103,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
         </span>
         <ThemeToggle />
       </header>
-      <main id="main" className="audit__content">
+      <PageMain className="audit__content">
         {live.missing || missing ? (
           <p className="lead">There’s no public record at this address. Check the link or scan the code again.</p>
         ) : !live.online && record === null ? (
@@ -119,7 +120,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
             onCheck={() => void check.start()}
           />
         )}
-      </main>
+      </PageMain>
     </div>
   )
 }

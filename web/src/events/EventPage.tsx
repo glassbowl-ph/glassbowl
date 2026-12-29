@@ -29,6 +29,7 @@ import { PrivateColumns } from './PrivateColumns'
 import { PeopleSection } from './PeopleSection'
 import '../setup/setup.css'
 import './EventPage.css'
+import { PageMain } from '../components/PageMain'
 
 type Loaded = { event: EventSummary; rounds: Round[]; entries: number }
 
@@ -81,7 +82,7 @@ export function EventPage() {
 
   const about = [event.date && formatShortDay(event.date), event.organiser && `Run by ${event.organiser}`].filter(Boolean)
   return (
-    <main id="main" className="page event-page">
+    <PageMain className="page event-page">
       <div className="event-page__heading">
         <div className="event-page__title">
           <h1 className="heading-1">{event.name}</h1>
@@ -126,7 +127,7 @@ export function EventPage() {
       )}
       {tab === 'rounds' && <Rounds rounds={rounds} />}
       {tab === 'people' && <PeopleSection key={event.id} event={event} />}
-    </main>
+    </PageMain>
   )
 }
 

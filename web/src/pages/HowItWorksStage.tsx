@@ -110,6 +110,7 @@ export function HowItWorksStage({
       </p>
       <div className="stage__bowl">
         <Bowl
+          className="stage__fishbowl"
           entries={ENTRIES}
           phase={PHASES[step]}
           winners={lifted ? WINNERS : []}

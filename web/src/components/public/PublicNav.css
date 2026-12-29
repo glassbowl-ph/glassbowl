@@ -1,5 +1,5 @@
 /* The public pages' header and footer (plans/prototypes pricing.html and faq.html): a 1200 px
-   content width with 32 px sides. The nav is a size container, so its width, not the window's,
+   content width with 32 px sides, 20 px once folded, as the pages' .public-inner (components.css). The nav is a size container, so its width, not the window's,
    decides when the sections fold behind the menu button (and /design can show it in a phone frame). */
 .public-nav {
   container: public-nav / inline-size;
@@ -182,7 +182,8 @@
   list-style: none;
 }
 
-@media (width < 600px) {
+/* The header's phone gutter, at the width the header folds (and .public-inner narrows). */
+@media (width < 1000px) {
   .public-footer__inner {
     padding-inline: 20px;
   }

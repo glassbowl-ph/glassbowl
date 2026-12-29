@@ -28,6 +28,7 @@ import { type StreamRecord, useEventStream } from './useEventStream'
 import { usePresenterLink } from './usePresenterLink'
 import { useRoundStates } from './useRoundStates'
 import './console.css'
+import { PageMain } from '../components/PageMain'
 
 /** Where the console goes narrow (console.css): the top bar's actions move into the page. */
 const NARROW = '(max-width: 860px)'
@@ -172,7 +173,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
         limitNote={atRoundLimit ? `${planName(event)} covers up to ${event.limits.rounds} rounds.` : null}
       />
 
-      <main id="main" className="console__main">
+      <PageMain className="console__main">
         {/* The round panel has the live region; without a round, only the connection has news. */}
         {!shown && (
           <p className="visually-hidden" role="status">
@@ -209,7 +210,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             <p className="muted">Add a round to start drawing.</p>
           </div>
         )}
-      </main>
+      </PageMain>
 
       {dialog?.kind === 'draw' && shown && (
         <DrawDialog
@@ -351,12 +352,12 @@ function ConsoleLoading() {
           <Skeleton key={row} width="100%" height={73} />
         ))}
       </nav>
-      <main id="main" className="console__main">
+      <PageMain className="console__main">
         <Skeleton width={420} height={36} />
         <Skeleton width={560} height={16} />
         <Skeleton width="100%" height={117} />
         <Skeleton width="100%" height={240} />
-      </main>
+      </PageMain>
     </div>
   )
 }

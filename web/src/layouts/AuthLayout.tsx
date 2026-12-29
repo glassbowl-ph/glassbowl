@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { Bowl } from '../components/bowl/Bowl'
-import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { PublicPage } from '../components/public/PublicPage'
 import './AuthLayout.css'
 
 /** How many balls rest in the sign-in page's bowl, and the pile they settle into (signin.html). */
@@ -13,15 +13,11 @@ const RESTING_SEED = 5
  * narrow screens, where it would push the form down. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      <PublicNav wayIn={false} />
-      <main id="main" className="auth">
-        <div className="auth__card">{children}</div>
-        <div className="auth__stage">
-          <Bowl entries={RESTING_BALLS} phase="idle" seed={RESTING_SEED} className="auth__bowl" />
-        </div>
-      </main>
-      <PublicFooter />
-    </>
+    <PublicPage wayIn={false} className="public-inner auth">
+      <div className="auth__card">{children}</div>
+      <div className="auth__stage">
+        <Bowl entries={RESTING_BALLS} phase="idle" seed={RESTING_SEED} className="auth__bowl" />
+      </div>
+    </PublicPage>
   )
 }

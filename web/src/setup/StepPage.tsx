@@ -8,6 +8,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 import { Stepper } from './Stepper'
 import type { StepPath } from './steps'
 import './setup.css'
+import { PageMain } from '../components/PageMain'
 
 /** One setup screen: the stepper, the heading, the step's content, then Continue and Back. The
  * whole step is a form, so Enter continues. */
@@ -50,7 +51,7 @@ export function StepPage({
     if (!busy && !continueDisabled) onContinue()
   }
   return (
-    <main id="main" className="page setup">
+    <PageMain className="page setup">
       <Stepper current={step} eventId={eventId} />
       <form className="setup__form" onSubmit={submit} noValidate>
         <div className="setup__heading">
@@ -75,6 +76,6 @@ export function StepPage({
           {footnote && <p className="small muted">{footnote}</p>}
         </div>
       </form>
-    </main>
+    </PageMain>
   )
 }

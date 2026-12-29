@@ -23,6 +23,7 @@ import type { Theme } from '../theme/theme'
 import { projectorClass } from './channel'
 import { QrCode } from './QrCode'
 import { plural, type NextBatch } from './view'
+import { PageMain } from '../components/PageMain'
 
 /** The presenter window's screens, on a 1920 × 1080 stage scaled to the window (``.projector``),
  * dark by default or light for a bright room, as the operator picks in the console. The stage is
@@ -88,7 +89,7 @@ export function Stage(props: {
           </span>
         </header>
         <Bowl size="stage" className="present__bowl" scheme={props.theme} {...props.bowl} />
-        <main id="main" className="present__main">{props.children}</main>
+        <PageMain className="present__main">{props.children}</PageMain>
         {props.later ? (
           <p className="present__cue">
             <span className="present__cue-big">{props.later} more →</span>

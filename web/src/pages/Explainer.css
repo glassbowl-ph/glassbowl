@@ -1,25 +1,7 @@
 /* Screens 11 (How it works) and 12 (FAQ), after plans/prototypes how-it-works.html and faq.html:
-   a 1200 px column with 32 px sides (16 px on phones), a left-aligned hero, then each page's own
-   layout. Shared pieces (NumberBall, WinnerBall, the bowl, buttons) bring their own styles. */
-.explainer {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  /* One column no wider than the viewport, so wide content wraps instead of widening the page. */
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.explainer__main {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--space-32);
-  box-sizing: border-box;
-}
-
-.explainer__main a {
+   the shared .public-inner column, a left-aligned hero, then each page's own layout. Shared pieces
+   (NumberBall, WinnerBall, the bowl, buttons) bring their own styles. */
+.explainer a {
   color: var(--primary);
   font-weight: 600;
   text-underline-offset: 3px;
@@ -267,7 +249,7 @@
   min-height: 180px;
 }
 
-.stage__bowl .bowl {
+.stage__fishbowl {
   width: auto;
   max-width: 100%;
   height: 100%;
@@ -613,7 +595,7 @@
   list-style: none;
 }
 
-.explainer__main .faq-index a {
+.explainer .faq-index a {
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -626,12 +608,12 @@
   text-decoration: none;
 }
 
-.explainer__main .faq-index a:hover {
+.explainer .faq-index a:hover {
   background: var(--well);
   color: var(--text);
 }
 
-.explainer__main .faq-index a[aria-current='true'] {
+.explainer .faq-index a[aria-current='true'] {
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text);
@@ -783,7 +765,7 @@
   letter-spacing: -0.015em;
 }
 
-.explainer__main .faq-next a {
+.explainer .faq-next a {
   color: var(--primary);
   text-decoration: none;
 }
@@ -805,7 +787,7 @@
 
 /* Phones and tablets: one column. The stage comes first and isn't sticky (review M2), so it never
    covers the steps; its caption names the step it shows, and its arrows move it. */
-@media (width <= 960px) {
+@media (width < 960px) {
   .story {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
@@ -825,7 +807,7 @@
     display: block;
   }
 
-  .stage__bowl .bowl {
+  .stage__fishbowl {
     height: auto;
     width: min(100%, 260px);
   }
@@ -882,7 +864,7 @@
     gap: var(--space-8);
   }
 
-  .explainer__main .faq-index a {
+  .explainer .faq-index a {
     box-shadow: inset 0 0 0 1px var(--border);
   }
 
@@ -891,11 +873,7 @@
   }
 }
 
-@media (width <= 560px) {
-  .explainer__main {
-    padding: 0 var(--space-16);
-  }
-
+@media (width < 560px) {
   .explainer-hero {
     padding: 40px 0 var(--space-24);
   }

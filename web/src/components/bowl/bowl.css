@@ -15,16 +15,17 @@
   pointer-events: none;
 }
 
-.bowl--stage {
+/* The sizes' defaults, with no specificity (:where), so one plain class on the page sizes a bowl. */
+:where(.bowl--stage) {
   width: 100%;
 }
 
-.bowl--panel {
+:where(.bowl--panel) {
   width: 100%;
   max-width: 22rem;
 }
 
-.bowl--mark {
+:where(.bowl--mark) {
   width: 7.5rem;
 }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { ChevronDownIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
-import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { PublicPage } from '../components/public/PublicPage'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { ExternalLink } from './ExternalLink'
 import { HowItWorksStage, STAGE_STEPS } from './HowItWorksStage'
@@ -86,7 +86,7 @@ const DETAIL_LINKS = [
 /** The story's illustration follows the step crossing the middle of the screen, on screens wide
  * enough to keep the stage beside the steps; on phones the stage sits above them, not sticky, and
  * its arrows alone move it. */
-const SIDE_BY_SIDE = '(width > 960px)'
+const SIDE_BY_SIDE = '(width >= 960px)'
 const READING_LINE = '-45% 0px -50% 0px'
 /** After an arrow scrolls the page, the steps it passes don't take over for this long. */
 const ARROW_SCROLL_MS = 1200
@@ -170,91 +170,87 @@ function useStory() {
 export function HowItWorks() {
   const story = useStory()
   return (
-    <div className="explainer">
-      <PublicNav />
-      <main id="main" className="explainer__main">
-        <header className="explainer-hero">
-          <p className="page-eyebrow">How it works</p>
-          <h1 className="hero explainer-hero__title">
-            How the draw picks its <em>winners</em>
-          </h1>
-          <p className="explainer-hero__lead">
-            The winners come from a public random number that didn’t exist when the draw was locked in. Nobody can
-            know or pick the winners in advance, and every redraw or set-aside batch is on the public record. And
-            anyone can re-run the draw to check.
-          </p>
-        </header>
-        <section className="story" aria-label="The draw, step by step">
-          <ol className="story__steps">
-            {STEPS.map((step, i) => (
-              <li
-                key={step.title}
-                ref={story.stepRef(i)}
-                className="story-step"
-                data-step={i}
-                aria-current={i === story.step ? 'step' : undefined}
-              >
-                <NumberBall n={i + 1} size="large" current={i === story.step} className="story-step__ball" />
-                <div className="story-step__text">
-                  <h2 className="story-step__title">{step.title}</h2>
-                  <p className="story-step__body">{step.body}</p>
-                  {step.link && (
-                    <p className="story-step__link">
-                      <ExternalLink href={step.link.href}>{step.link.label}</ExternalLink>
-                    </p>
-                  )}
-                </div>
+    <PublicPage className="public-inner explainer">
+      <header className="explainer-hero">
+        <p className="page-eyebrow">How it works</p>
+        <h1 className="hero explainer-hero__title">
+          How the draw picks its <em>winners</em>
+        </h1>
+        <p className="explainer-hero__lead">
+          The winners come from a public random number that didn’t exist when the draw was locked in. Nobody can
+          know or pick the winners in advance, and every redraw or set-aside batch is on the public record. And
+          anyone can re-run the draw to check.
+        </p>
+      </header>
+      <section className="story" aria-label="The draw, step by step">
+        <ol className="story__steps">
+          {STEPS.map((step, i) => (
+            <li
+              key={step.title}
+              ref={story.stepRef(i)}
+              className="story-step"
+              data-step={i}
+              aria-current={i === story.step ? 'step' : undefined}
+            >
+              <NumberBall n={i + 1} size="large" current={i === story.step} className="story-step__ball" />
+              <div className="story-step__text">
+                <h2 className="story-step__title">{step.title}</h2>
+                <p className="story-step__body">{step.body}</p>
+                {step.link && (
+                  <p className="story-step__link">
+                    <ExternalLink href={step.link.href}>{step.link.label}</ExternalLink>
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <HowItWorksStage
+          step={story.step}
+          pool={story.pool}
+          stepTitle={STEPS[story.step].title}
+          onStep={story.goTo}
+          onReplay={story.replayStep}
+        />
+      </section>
+      <section className="method" aria-labelledby="method-title">
+        <p className="page-eyebrow">For the curious</p>
+        <h2 id="method-title" className="method__title">
+          Check the method yourself
+        </h2>
+        <details className="method__detail">
+          <summary>
+            <span className="method__icon" aria-hidden="true">
+              <ChevronDownIcon size={16} />
+            </span>
+            <span className="method__detail-title">The full detail</span>
+            <span className="method__hint">for anyone who wants to check the method</span>
+          </summary>
+          <dl className="method__items">
+            {DETAILS.map(({ term, formula, detail }) => (
+              <div key={term} className="method__item">
+                <dt>{term}</dt>
+                {formula && (
+                  <dd>
+                    <code className="method__formula">{formula}</code>
+                  </dd>
+                )}
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <ul className="method__links">
+            {DETAIL_LINKS.map(({ label, href }) => (
+              <li key={label}>
+                <ExternalLink href={href}>{label}</ExternalLink>
               </li>
             ))}
-          </ol>
-          <HowItWorksStage
-            step={story.step}
-            pool={story.pool}
-            stepTitle={STEPS[story.step].title}
-            onStep={story.goTo}
-            onReplay={story.replayStep}
-          />
-        </section>
-        <section className="method" aria-labelledby="method-title">
-          <p className="page-eyebrow">For the curious</p>
-          <h2 id="method-title" className="method__title">
-            Check the method yourself
-          </h2>
-          <details className="method__detail">
-            <summary>
-              <span className="method__icon" aria-hidden="true">
-                <ChevronDownIcon size={16} />
-              </span>
-              <span className="method__detail-title">The full detail</span>
-              <span className="method__hint">for anyone who wants to check the method</span>
-            </summary>
-            <dl className="method__items">
-              {DETAILS.map(({ term, formula, detail }) => (
-                <div key={term} className="method__item">
-                  <dt>{term}</dt>
-                  {formula && (
-                    <dd>
-                      <code className="method__formula">{formula}</code>
-                    </dd>
-                  )}
-                  <dd>{detail}</dd>
-                </div>
-              ))}
-            </dl>
-            <ul className="method__links">
-              {DETAIL_LINKS.map(({ label, href }) => (
-                <li key={label}>
-                  <ExternalLink href={href}>{label}</ExternalLink>
-                </li>
-              ))}
-            </ul>
-          </details>
-          <p className="explainer-next">
-            More questions? <Link to="/faq">Read the FAQ →</Link>
-          </p>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          </ul>
+        </details>
+        <p className="explainer-next">
+          More questions? <Link to="/faq">Read the FAQ →</Link>
+        </p>
+      </section>
+    </PublicPage>
   )
 }

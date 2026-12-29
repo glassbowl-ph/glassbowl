@@ -1,27 +1,9 @@
 /* Screen 7.1, the pricing page (pricing.html): layout only; the plan tickets and the receipt
-   style themselves. Content 1200 wide, as the public header. */
-.pricing {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  /* One column no wider than the viewport, so wide content (the table) scrolls instead of widening the page. */
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.pricing__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--space-32);
-}
-
+   style themselves. Content columns are the shared .public-inner. */
 .pricing__hero {
   display: grid;
   justify-items: center;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: var(--space-64) var(--space-32) var(--space-24);
+  padding-block: var(--space-64) var(--space-24);
   text-align: center;
 }
 
@@ -175,8 +157,8 @@
 }
 
 .pricing__more {
-  margin: 0;
-  padding: var(--space-64) var(--space-32) var(--space-24);
+  margin-block: 0;
+  padding-block: var(--space-64) var(--space-24);
   color: var(--muted);
   text-align: center;
 }
@@ -194,12 +176,6 @@
 }
 
 @media (width < 560px) {
-  .pricing__inner,
-  .pricing__hero {
-    padding-right: 20px;
-    padding-left: 20px;
-  }
-
   .pricing__section {
     padding: var(--space-64) 0;
   }

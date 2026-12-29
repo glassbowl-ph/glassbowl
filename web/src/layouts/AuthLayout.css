@@ -1,15 +1,11 @@
 /* The sign-in page (signin.html): the card on the left, a resting bowl on the right, centred in
-   the room between the header and the footer. */
+   the room PublicPage leaves between the header and the footer. */
 .auth {
   display: grid;
   grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
   align-items: center;
   gap: 72px;
-  box-sizing: border-box;
-  max-width: 1200px;
-  min-height: calc(100vh - 72px - 140px);
-  margin: 0 auto;
-  padding: 40px var(--space-32) 72px;
+  padding-block: 40px 72px;
 }
 
 .auth__card {
@@ -37,7 +33,7 @@
   height: 520px;
 }
 
-.bowl.auth__bowl {
+.auth__bowl {
   width: min(100%, 30rem);
   max-width: none;
 }
@@ -65,8 +61,8 @@
 @media (width < 960px) {
   .auth {
     grid-template-columns: 1fr;
+    align-content: start;
     justify-items: center;
-    min-height: 0;
   }
 
   .auth__card {
@@ -82,7 +78,7 @@
 
 @media (width < 560px) {
   .auth {
-    padding: var(--space-16) var(--space-16) var(--space-48);
+    padding-block: var(--space-16) var(--space-48);
   }
 
   .auth__card {
@@ -132,7 +128,7 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 860px) {
+@media (width < 960px) {
   .field.code-field input {
     height: 56px;
   }

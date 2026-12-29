@@ -11,6 +11,7 @@ import { ProjectorStrip } from './design/ProjectorStrip'
 import { PublicSection } from './design/PublicSection'
 import { StatesSection } from './design/StatesSection'
 import './DesignPreview.css'
+import { PageMain } from '../components/PageMain'
 
 /** The sections shown in both theme columns, in order. Each takes the column's theme, for ids
  * and names that must differ between the two copies. */
@@ -27,7 +28,7 @@ const SECTIONS: ComponentType<{ theme: Theme }>[] = [
  * Internal: nothing links here, and it needs no account or server. */
 export function DesignPreview() {
   return (
-    <main id="main" className="preview">
+    <PageMain className="preview">
       <header className="preview__intro">
         <Lockup />
         <h1 className="heading-1">Design system</h1>
@@ -47,7 +48,7 @@ export function DesignPreview() {
       <ProjectorStrip />
       <BowlProjectors />
       <ConsoleStrip />
-    </main>
+    </PageMain>
   )
 }
 

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { PlusIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
-import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { PublicPage } from '../components/public/PublicPage'
 import { buttonClass } from '../components/ui/buttonClass'
 import { Button } from '../components/ui/Button'
 import { ExternalLink } from './ExternalLink'
@@ -57,93 +57,89 @@ export function Faq() {
     })
 
   return (
-    <div className="explainer">
-      <PublicNav />
-      <main id="main" className="explainer__main">
-        <header className="explainer-hero">
-          <p className="page-eyebrow">FAQ</p>
-          <h1 className="hero explainer-hero__title">Questions about the draw</h1>
-          <p className="explainer-hero__lead">Short answers to what people ask before they trust a raffle.</p>
-          <p className="explainer-hero__link">
-            <Link to="/how-it-works">Read how the draw works →</Link>
-          </p>
-        </header>
-        <div className="faq">
-          <nav className="faq-index" aria-label="Groups of questions">
-            <p className="faq-index__title">Jump to</p>
-            <ol>
-              {FAQ_GROUPS.map((group, i) => (
-                <li key={group.title}>
-                  <a href={`#${slug(group.title)}`} aria-current={i === current ? 'true' : undefined}>
-                    <span className="faq-index__n" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    {group.title}
-                    <span className="faq-index__count" aria-hidden="true">
-                      {group.questions.length}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <div className="faq__questions">
-            <div className="faq__tools">
-              <Button variant="ghost" size="small" onClick={() => setOpen(allOpen ? new Set() : new Set(QUESTIONS))}>
-                {allOpen ? 'Close all' : 'Open all'}
-              </Button>
-            </div>
-            {FAQ_GROUPS.map((group, g) => (
-              <section
-                key={group.title}
-                ref={(element) => {
-                  sections.current[g] = element
-                }}
-                id={slug(group.title)}
-                className="faq-group"
-                aria-labelledby={`${slug(group.title)}-title`}
-              >
-                <h2 id={`${slug(group.title)}-title`} className="faq-group__title">
-                  <NumberBall n={g + 1} />
+    <PublicPage className="public-inner explainer">
+      <header className="explainer-hero">
+        <p className="page-eyebrow">FAQ</p>
+        <h1 className="hero explainer-hero__title">Questions about the draw</h1>
+        <p className="explainer-hero__lead">Short answers to what people ask before they trust a raffle.</p>
+        <p className="explainer-hero__link">
+          <Link to="/how-it-works">Read how the draw works →</Link>
+        </p>
+      </header>
+      <div className="faq">
+        <nav className="faq-index" aria-label="Groups of questions">
+          <p className="faq-index__title">Jump to</p>
+          <ol>
+            {FAQ_GROUPS.map((group, i) => (
+              <li key={group.title}>
+                <a href={`#${slug(group.title)}`} aria-current={i === current ? 'true' : undefined}>
+                  <span className="faq-index__n" aria-hidden="true">
+                    {i + 1}
+                  </span>
                   {group.title}
-                </h2>
-                <div className="faq-group__questions">
-                  {group.questions.map(({ question, answer, link }) => (
-                    <details
-                      key={question}
-                      className="faq-item"
-                      open={open.has(question)}
-                      onToggle={(event) => toggle(question, event.currentTarget.open)}
-                    >
-                      <summary>
-                        <span className="faq-item__icon" aria-hidden="true">
-                          <PlusIcon size={14} />
-                        </span>
-                        <span className="faq-item__question">{question}</span>
-                      </summary>
-                      <div className="faq-item__answer">
-                        <p>{answer}</p>
-                        {link && (
-                          <p>
-                            <ExternalLink href={link.href}>{link.label}</ExternalLink>
-                          </p>
-                        )}
-                      </div>
-                    </details>
-                  ))}
-                </div>
-              </section>
+                  <span className="faq-index__count" aria-hidden="true">
+                    {group.questions.length}
+                  </span>
+                </a>
+              </li>
             ))}
-            <div className="faq-next">
-              <span>Want the whole method?</span>
-              <Link to="/how-it-works" className={buttonClass('secondary')}>
-                Read how it works →
-              </Link>
-            </div>
+          </ol>
+        </nav>
+        <div className="faq__questions">
+          <div className="faq__tools">
+            <Button variant="ghost" size="small" onClick={() => setOpen(allOpen ? new Set() : new Set(QUESTIONS))}>
+              {allOpen ? 'Close all' : 'Open all'}
+            </Button>
+          </div>
+          {FAQ_GROUPS.map((group, g) => (
+            <section
+              key={group.title}
+              ref={(element) => {
+                sections.current[g] = element
+              }}
+              id={slug(group.title)}
+              className="faq-group"
+              aria-labelledby={`${slug(group.title)}-title`}
+            >
+              <h2 id={`${slug(group.title)}-title`} className="faq-group__title">
+                <NumberBall n={g + 1} />
+                {group.title}
+              </h2>
+              <div className="faq-group__questions">
+                {group.questions.map(({ question, answer, link }) => (
+                  <details
+                    key={question}
+                    className="faq-item"
+                    open={open.has(question)}
+                    onToggle={(event) => toggle(question, event.currentTarget.open)}
+                  >
+                    <summary>
+                      <span className="faq-item__icon" aria-hidden="true">
+                        <PlusIcon size={14} />
+                      </span>
+                      <span className="faq-item__question">{question}</span>
+                    </summary>
+                    <div className="faq-item__answer">
+                      <p>{answer}</p>
+                      {link && (
+                        <p>
+                          <ExternalLink href={link.href}>{link.label}</ExternalLink>
+                        </p>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))}
+          <div className="faq-next">
+            <span>Want the whole method?</span>
+            <Link to="/how-it-works" className={buttonClass('secondary')}>
+              Read how it works →
+            </Link>
           </div>
         </div>
-      </main>
-      <PublicFooter />
-    </div>
+      </div>
+    </PublicPage>
   )
 }

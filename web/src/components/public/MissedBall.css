@@ -1,0 +1,32 @@
+/* MissedBall.tsx (404.html's picture): the bowl and the ball stand on one dotted floor line. */
+.missed-ball {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  margin: 0;
+}
+
+.missed-ball__scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-48);
+  width: 100%;
+  padding-bottom: var(--space-8);
+  border-bottom: var(--border-focus) dotted var(--border-strong);
+}
+
+.missed-ball__bowl {
+  width: min(60%, 18rem);
+}
+
+.missed-ball__ball {
+  margin-bottom: var(--space-4);
+}
+
+.missed-ball__tag {
+  color: var(--faint);
+  font: var(--type-small);
+  font-weight: 400;
+}

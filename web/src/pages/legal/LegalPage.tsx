@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { PoolBand } from '../../components/PoolMotif'
-import { PublicFooter, PublicNav } from '../../components/public/PublicNav'
+import { PublicPage } from '../../components/public/PublicPage'
 import './Legal.css'
 
 /** The frame of a legal page (privacy, terms, data processing terms): public and static, so it
@@ -14,9 +14,8 @@ export function LegalPage({ eyebrow, title, lead, updated, children }: {
   children: ReactNode
 }) {
   return (
-    <div className="legal">
-      <PublicNav />
-      <main id="main" className="legal__main">
+    <PublicPage className="legal">
+      <div className="public-inner legal__column">
         <header className="legal__hero">
           <p className="legal__eyebrow">{eyebrow}</p>
           <h1 className="legal__headline">{title}</h1>
@@ -24,10 +23,9 @@ export function LegalPage({ eyebrow, title, lead, updated, children }: {
           <p className="legal__updated">Last updated {updated}</p>
         </header>
         <div className="legal__body">{children}</div>
-      </main>
+      </div>
       <PoolBand className="legal__pool" />
-      <PublicFooter />
-    </div>
+    </PublicPage>
   )
 }
 

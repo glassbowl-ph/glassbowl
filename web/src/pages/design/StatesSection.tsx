@@ -1,9 +1,9 @@
 import { BowlOutline } from '../../components/bowl/BowlOutline'
 import { PlusIcon } from '../../components/icons'
 import { EmptyState, ErrorPage, type PageLink } from '../../components/PageStatus'
+import { MissedBall } from '../../components/public/MissedBall'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { Button } from '../../components/ui/Button'
-import { MissedBall } from '../NotFound'
 import { Group } from './Group'
 import './frames.css'
 
@@ -32,6 +32,7 @@ export function StatesSection() {
       <Group title="Error page · not found">
         <div className="design-frame">
           <ErrorPage
+            sample
             eyebrow="Error 404"
             heading="Page not found"
             title="We can’t find that page"
@@ -50,7 +51,7 @@ export function StatesSection() {
       </Group>
       <Group title="Error page · no record here">
         <div className="design-frame">
-          <ErrorPage eyebrow="Public record" heading="No record at this address" aside={recordLinkCard}>
+          <ErrorPage sample eyebrow="Public record" heading="No record at this address" aside={recordLinkCard}>
             The link may be mistyped, cut short, or from an old QR code. Paste the record link again, or scan the QR code on
             the projector.
           </ErrorPage>
@@ -59,6 +60,7 @@ export function StatesSection() {
       <Group title="Error page · couldn’t load">
         <div className="design-frame">
           <ErrorPage
+            sample
             eyebrow="Public record"
             heading="We couldn’t load this record"
             action={<Button size="large">Try again</Button>}

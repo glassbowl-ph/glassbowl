@@ -15,7 +15,7 @@ import {
 } from '../components/icons'
 import { PlanTicket } from '../components/public/PlanTicket'
 import { LARGER_EVENTS, PLANS } from '../components/public/plans'
-import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { PublicPage } from '../components/public/PublicPage'
 import { Receipt, ReceiptChecks } from '../components/public/Receipt'
 import { useReceiptPrint } from '../components/public/useReceiptPrint'
 import { Badge } from '../components/ui/Badge'
@@ -99,99 +99,95 @@ function useHashScroll() {
 export function Home() {
   useHashScroll()
   return (
-    <div className="home">
-      <PublicNav />
-      <main id="main">
-        <section className="home-hero" aria-labelledby="home-title">
-          <div className="home-hero__pitch">
-            <p className="page-eyebrow">Raffle draws for events</p>
-            <h1 id="home-title" className="hero home-hero__title">
-              Draw winners <em>everyone</em> can check.
-            </h1>
-            <p className="home-hero__lead">
-              Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
-              shown on the projector, and anyone in the room can check the draw on their phone.
-            </p>
-            <div className="home__actions">
-              <Link to="/sign-in" className={buttonClass('primary', 'large')}>
-                Start free
-              </Link>
-              <a href="#how-it-works" className={buttonClass('secondary', 'large')}>
-                See how it works
-              </a>
-            </div>
-            <p className="home-hero__note">Free up to {count(FREE_ENTRIES)} entries. No card needed.</p>
-          </div>
-          <HomeDemo />
-        </section>
-
-        <section id="how-it-works" className="home-band home-band--tinted" aria-labelledby="how-title">
-          <div className="home__inner">
-            <p className="page-eyebrow">How it works</p>
-            <h2 id="how-title" className="display home__heading">
-              Fair by design, not by promise.
-            </h2>
-            <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
-            <ol className="home-steps">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="home-step">
-                  <p className="home-step__label">
-                    <span className="home-step__icon">{step.icon}</span>
-                    Step {i + 1}
-                  </p>
-                  <h3 className="heading-3 home-step__title">{step.title}</h3>
-                  <p className="home-step__body">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <section className="home-band" aria-labelledby="features-title">
-          <div className="home__inner">
-            <p className="page-eyebrow">What you get</p>
-            <h2 id="features-title" className="display home__heading">
-              Everything for the night itself.
-            </h2>
-            <ul className="home-features">
-              {FEATURES.map((feature) => (
-                <li key={feature.title} className="home-feature">
-                  <span className="home-feature__icon">{feature.icon}</span>
-                  <h3 className="heading-3 home-feature__title">{feature.title}</h3>
-                  <p className="home-feature__body">{feature.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <CheckSection />
-
-        <section className="home-closing" aria-labelledby="closing-title">
-          <h2 id="closing-title" className="display home__heading">
-            Ready for your next draw?
-          </h2>
-          <p className="home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
-          <ul className="home-plans" aria-label="Plans">
-            {PLANS.map((plan) => (
-              <PlanTicket key={plan.name} as="li" plan={plan} layout="short" nameAs="p" />
-            ))}
-          </ul>
-          <p className="home-plans__later">
-            {LARGER_EVENTS.question} {LARGER_EVENTS.answer}
+    <PublicPage>
+      <section className="public-inner home-hero" aria-labelledby="home-title">
+        <div className="home-hero__pitch">
+          <p className="page-eyebrow">Raffle draws for events</p>
+          <h1 id="home-title" className="hero home-hero__title">
+            Draw winners <em>everyone</em> can check.
+          </h1>
+          <p className="home-hero__lead">
+            Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
+            shown on the projector, and anyone in the room can check the draw on their phone.
           </p>
-          <div className="home__actions home__actions--centre">
+          <div className="home__actions">
             <Link to="/sign-in" className={buttonClass('primary', 'large')}>
               Start free
             </Link>
-            <Link to="/pricing" className={buttonClass('ghost', 'large')}>
-              See pricing
-            </Link>
+            <a href="#how-it-works" className={buttonClass('secondary', 'large')}>
+              See how it works
+            </a>
           </div>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          <p className="home-hero__note">Free up to {count(FREE_ENTRIES)} entries. No card needed.</p>
+        </div>
+        <HomeDemo />
+      </section>
+
+      <section id="how-it-works" className="home-band home-band--tinted" aria-labelledby="how-title">
+        <div className="public-inner">
+          <p className="page-eyebrow">How it works</p>
+          <h2 id="how-title" className="display home__heading">
+            Fair by design, not by promise.
+          </h2>
+          <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
+          <ol className="home-steps">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="home-step">
+                <p className="home-step__label">
+                  <span className="home-step__icon">{step.icon}</span>
+                  Step {i + 1}
+                </p>
+                <h3 className="heading-3 home-step__title">{step.title}</h3>
+                <p className="home-step__body">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="home-band" aria-labelledby="features-title">
+        <div className="public-inner">
+          <p className="page-eyebrow">What you get</p>
+          <h2 id="features-title" className="display home__heading">
+            Everything for the night itself.
+          </h2>
+          <ul className="home-features">
+            {FEATURES.map((feature) => (
+              <li key={feature.title} className="home-feature">
+                <span className="home-feature__icon">{feature.icon}</span>
+                <h3 className="heading-3 home-feature__title">{feature.title}</h3>
+                <p className="home-feature__body">{feature.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <CheckSection />
+
+      <section className="public-inner home-closing" aria-labelledby="closing-title">
+        <h2 id="closing-title" className="display home__heading">
+          Ready for your next draw?
+        </h2>
+        <p className="home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
+        <ul className="home-plans" aria-label="Plans">
+          {PLANS.map((plan) => (
+            <PlanTicket key={plan.name} as="li" plan={plan} layout="short" nameAs="p" />
+          ))}
+        </ul>
+        <p className="home-plans__later">
+          {LARGER_EVENTS.question} {LARGER_EVENTS.answer}
+        </p>
+        <div className="home__actions home__actions--centre">
+          <Link to="/sign-in" className={buttonClass('primary', 'large')}>
+            Start free
+          </Link>
+          <Link to="/pricing" className={buttonClass('ghost', 'large')}>
+            See pricing
+          </Link>
+        </div>
+      </section>
+    </PublicPage>
   )
 }
 
@@ -201,7 +197,7 @@ function CheckSection() {
   const { ref, print, key, replay } = useReceiptPrint()
   return (
     <section id="check-a-draw" className="home-band home-band--tinted" aria-labelledby="check-title">
-      <div className="home__inner home-proof">
+      <div className="public-inner home-proof">
         <div>
           <p className="page-eyebrow">Don’t take our word for it</p>
           <h2 id="check-title" className="display home__heading">
