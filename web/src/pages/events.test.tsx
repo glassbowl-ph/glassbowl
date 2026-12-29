@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { routes } from '../routes'
-import { fakeApi, ok, type Reply } from '../test/fakeApi'
+import { fakeApi, ok, type Replies, type Reply } from '../test/fakeApi'
 
 const SIGNED_IN = { 'GET /health': ok({ status: 'ok' }), 'GET /me': ok({ id: 'a1', email: 'jo@example.com' }) }
 const LIMITS = { entries: 1000, rounds: 3, operators: false, max_operators: 0, logo: false }
@@ -34,9 +34,10 @@ const EVENTS = [
   event('e3', 'Christmas Raffle', { frozen_at: '2026-12-19T04:00:00Z', entry_count: 212, round_count: 3, finished: true }),
 ]
 
-function openEvents(events: Reply | (() => Reply)) {
-  fakeApi({ ...SIGNED_IN, 'GET /events': events })
+function openEvents(events: Reply | (() => Reply), more: Replies = {}) {
+  const calls = fakeApi({ ...SIGNED_IN, 'GET /events': events, ...more })
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/events'] })} />)
+  return calls
 }
 
 beforeEach(() => {
@@ -105,4 +106,54 @@ test('while loading, placeholder tickets keep the list’s shape', async () => {
   const loading = await screen.findByRole('list', { name: 'Loading your events' })
   expect(loading.getAttribute('aria-busy')).toBe('true')
   expect(loading.querySelectorAll('.ticket')).toHaveLength(3)
+})
+
+const LIVE = (others: { name: string; live_until: string }[]) => ({
+  cap: 2,
+  others,
+  would_be_live_until: '2027-01-11T16:00:00Z',
+})
+
+test('an owner with a free event not locked yet sees Free’s live events in use, read once from that event', async () => {
+  const calls = openEvents(ok(EVENTS), {
+    'GET /events/e2': ok({ ...EVENTS[1], live_events: LIVE([{ name: 'Youth Club Bingo', live_until: '2027-01-09T16:00:00Z' }]) }),
+  })
+  const note = (await screen.findByText('1 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
+  expect(note.textContent).toMatch(/Youth Club Bingo is live until .+\./)
+  expect(note.textContent).toContain('An Event Pass doesn’t use a slot.')
+  expect(note.classList.contains('live-note--warning')).toBe(false)
+  // It sits above the list, and the page asks for that one event only.
+  expect(note.compareDocumentPosition(screen.getByRole('list', { name: 'Your events' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(calls.filter((call) => call.path.startsWith('/events/')).map((call) => call.path)).toEqual(['/events/e2'])
+})
+
+test('with every live slot in use, the note says no other free event can be locked until one ends', async () => {
+  openEvents(ok(EVENTS), {
+    'GET /events/e2': ok({
+      ...EVENTS[1],
+      live_events: LIVE([
+        { name: 'Youth Club Bingo', live_until: '2027-01-09T16:00:00Z' },
+        { name: 'Christmas Raffle', live_until: '2027-01-20T16:00:00Z' },
+      ]),
+    }),
+  })
+  const note = (await screen.findByText('2 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
+  expect(note.classList.contains('live-note--warning')).toBe(true)
+  expect(note.textContent).toContain('Until one of them ends, you can’t lock another free event.')
+})
+
+test('without a free event of your own still being set up, there is no live events note and no extra request', async () => {
+  const calls = openEvents(
+    ok([EVENTS[0], EVENTS[2], event('e4', 'Rotary Gala', { role: 'operator' }), event('e5', 'Paid draft', { plan: 'PASS' })]),
+  )
+  await screen.findByRole('list', { name: 'Your events' })
+  expect(screen.queryByText(/live events on Free in use/)).toBeNull()
+  expect(calls.some((call) => call.path.startsWith('/events/'))).toBe(false)
+})
+
+test('if that event doesn’t load, the list shows without the note', async () => {
+  openEvents(ok(EVENTS), { 'GET /events/e2': { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } } })
+  await screen.findByRole('list', { name: 'Your events' })
+  await act(async () => {})
+  expect(screen.queryByText(/live events on Free in use/)).toBeNull()
 })

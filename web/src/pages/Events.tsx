@@ -1,7 +1,7 @@
 import { type Ref, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import { type EventSummary, listEvents } from '../api'
+import { type EventSummary, getEvent, listEvents, type LiveEvents } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
 import { PlusIcon } from '../components/icons'
 import { PageMain } from '../components/PageMain'
@@ -17,7 +17,9 @@ import { counted } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
+import { LiveEventsInUse } from '../setup/LiveEventsNote'
 import { PlanBadge } from '../setup/PlanBadge'
+import '../setup/setup.css'
 import './Events.css'
 
 const ROLE_LABEL = { owner: 'Owner', operator: 'Operator' } as const
@@ -36,8 +38,28 @@ export function Events() {
   return <EventsPage key={attempt} retried={attempt > 0} onRetry={() => setAttempt((n) => n + 1)} />
 }
 
+/** Free's live events, as the server works them out for one of the account's own free events not locked yet:
+ * ``GET /events`` doesn't carry them, so that event is read once, when the list arrives. ``null`` without such an
+ * event, while it loads, or if it doesn't. */
+function useLiveEvents(events: EventSummary[] | null): LiveEvents | null {
+  const draft = events?.find((event) => event.role === 'owner' && event.plan === 'FREE' && event.frozen_at === null)?.id
+  const [live, setLive] = useState<{ id: string; live: LiveEvents | null } | null>(null)
+  useEffect(() => {
+    if (!draft) return
+    let current = true
+    getEvent(draft)
+      .then((event) => current && setLive({ id: draft, live: event.live_events ?? null }))
+      .catch(() => undefined) // Only a note: without it the list is still whole.
+    return () => {
+      current = false
+    }
+  }, [draft])
+  return live && live.id === draft ? live.live : null
+}
+
 function EventsPage({ retried, onRetry }: { retried: boolean; onRetry: () => void }) {
   const { value: events, failed } = useLoaded(listEvents)
+  const live = useLiveEvents(events)
   // After Retry the button is gone, so focus goes on to the first event (or the heading).
   const firstLink = useRef<HTMLAnchorElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -87,11 +109,14 @@ function EventsPage({ retried, onRetry }: { retried: boolean; onRetry: () => voi
           Create an event, upload your list of entries, and run a draw anyone can check. Free up to 1,000 entries.
         </EmptyState>
       ) : (
-        <ul className="events__list" aria-label="Your events">
-          {events.map((event, index) => (
-            <EventTicket key={event.id} event={event} linkRef={index === 0 ? firstLink : undefined} />
-          ))}
-        </ul>
+        <>
+          {live && <LiveEventsInUse live={live} />}
+          <ul className="events__list" aria-label="Your events">
+            {events.map((event, index) => (
+              <EventTicket key={event.id} event={event} linkRef={index === 0 ? firstLink : undefined} />
+            ))}
+          </ul>
+        </>
       )}
     </PageMain>
   )

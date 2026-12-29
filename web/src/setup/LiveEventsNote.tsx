@@ -2,7 +2,7 @@ import type { LiveEvents } from '../api'
 import { InfoIcon } from '../components/icons'
 import { formatDayEnding, formatUntil } from '../lib/dates'
 
-import { todayIn } from './timeZones'
+import { browserZone, todayIn } from './timeZones'
 
 /** Screen 3.6 on Free, before the checkbox: what locking this event uses of Free's live events, while one is
  * left. With none left, the lock step offers the Event Pass instead (``UpgradeCallout``). Every time comes from the
@@ -54,6 +54,33 @@ export function LiveEventsNote({
           </p>
         )}
         <p>Until one of them ends, you can’t lock another free event. An Event Pass doesn’t use a slot.</p>
+      </div>
+    </div>
+  )
+}
+
+/** Your events on Free: how many of Free's live events are in use, and until when, so an owner can see why a
+ * draft can't be locked yet. The server works them out (``live_events`` on one of the owner's free events not
+ * locked yet); each other event's end is a midnight in its own zone, so it's shown as this device's clock reads it. */
+export function LiveEventsInUse({ live }: { live: LiveEvents }) {
+  const used = live.others.length
+  const full = used >= live.cap
+  const zone = browserZone()
+  return (
+    <div className={`callout live-note${full ? ' live-note--warning' : ''}`}>
+      <InfoIcon />
+      <div className="live-note__body">
+        <p className="callout__strong">
+          {used} of your {live.cap} live events on Free in use.
+        </p>
+        {live.others.map((other) => (
+          <p key={`${other.name} ${other.live_until}`}>
+            {other.name} is live until {formatUntil(other.live_until, zone)}.
+          </p>
+        ))}
+        <p>
+          {full && 'Until one of them ends, you can’t lock another free event. '}An Event Pass doesn’t use a slot.
+        </p>
       </div>
     </div>
   )
