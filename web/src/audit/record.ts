@@ -1,5 +1,10 @@
+import type { BatchDisplayStatus } from '../components/draw/words'
+import { arrivingLine, waitingLine } from '../components/draw/words'
+import type { PipState } from '../components/ui/ProgressPips'
+import { counted } from '../lib/counts'
 import { roundTime } from '../public/drand'
-import type { PublicBatchStatus, PublicIndex, PublicReplacement, PublicResult, PublicRound } from '../public/publicApi'
+import type { PublicBatchStatus, PublicEntry, PublicIndex, PublicReplacement, PublicResult, PublicRound } from '../public/publicApi'
+import type { BatchCheck } from './verify'
 
 /** The public record of an event's draws, as the audit page lists it: every commitment, voided
  * ones included, round by round, worked out from the public index and its results. */
@@ -14,6 +19,10 @@ export type Row = {
   commitmentHash: string
   /** The drand round it was locked in to. */
   beaconRound: number
+  /** How many winners it draws. */
+  batchSize: number
+  /** How many entries it draws from, when the commitment says. */
+  poolSize: number | null
   /** Whether the batch was revealed with that random number. */
   revealed: boolean
   winners: string[]
@@ -47,6 +56,8 @@ export function recordOf(index: PublicIndex, results: Record<string, PublicResul
       status: result.status,
       commitmentHash: result.commitmentHash,
       beaconRound: result.commitment.beaconRound,
+      batchSize: result.commitment.batchSize,
+      poolSize: result.commitment.poolSize ?? null,
       revealed: result.beacon !== null,
       winners: result.winners,
       replacements: result.replacements,
@@ -100,20 +111,93 @@ export function roundSummary(record: RoundRecord, first: boolean): string {
   return parts.join(' · ')
 }
 
-/** Why a batch was voided, in plain words. The server's own reasons have names; anything else is
- * what the event's owner wrote. */
+/** Why a batch was set aside, in plain words. The server's own reasons have names; anything else is
+ * what the organiser wrote. */
 export function voidWords(reason: string | null): { text: string; by: 'glassbowl' | 'owner' } {
-  if (reason === 'BeaconUnavailable') return { text: 'the random number didn’t arrive in time', by: 'glassbowl' }
-  if (reason === 'BeaconSignatureInvalid') return { text: 'the random number failed its signature check', by: 'glassbowl' }
+  if (reason === 'BeaconUnavailable') return { text: 'its public random number didn’t arrive in time', by: 'glassbowl' }
+  if (reason === 'BeaconSignatureInvalid') return { text: 'its public random number failed its signature check', by: 'glassbowl' }
   return { text: reason ?? 'no reason given', by: 'owner' }
 }
 
-/** A batch locked in but not shown yet: still waiting for its random number, or (live view off)
- * drawn and held until the round ends. */
+/** A batch locked in but not shown yet, in the words of the line over its countdown: waiting for
+ * its public random number, arriving now, or (live view off) drawn and held until the round ends. */
 export function waitingWords(row: Row, round: PublicRound, now: number): string {
-  const due = roundTime(row.beaconRound)
-  if (now < due) return `Drawing in ${Math.ceil((due - now) / 1000)} s`
-  return round.liveView ? 'Drawing…' : 'Drawn · shown when the round ends'
+  if (now < roundTime(row.beaconRound)) return waitingLine(row.beaconRound)
+  return round.liveView ? arrivingLine(row.beaconRound) : 'Drawn · shown when the round ends'
+}
+
+/** "Batch 3 (set aside)" and "Batch 3 (locked in again)": a batch set aside and the one locked in
+ * in its place share a number, so both say which is which. ``null`` for any other batch. */
+export function batchTag(row: Row, rows: readonly Row[]): string | null {
+  if (row.status === 'VOIDED') return `Batch ${row.batch} (set aside)`
+  const again = rows.some((r) => r.index < row.index && r.round === row.round && r.batch === row.batch && r.status === 'VOIDED')
+  return again ? `Batch ${row.batch} (locked in again)` : null
+}
+
+/** Whether the last check found this batch doesn't follow from the draw. */
+export const mismatched = (row: Row, check: BatchCheck | undefined) =>
+  check?.state === 'mismatch' && check.commitmentHash === row.commitmentHash
+
+/** A batch's status as the record shows it: "Drawn" (never "Checked", which is only ever the
+ * check's own result), "Locked in", "Set aside", or "Doesn’t match" after a check. */
+export function displayStatus(row: Row, check: BatchCheck | undefined): BatchDisplayStatus {
+  if (mismatched(row, check)) return 'mismatch'
+  if (row.status === 'VOIDED') return 'aside'
+  if (row.status === 'COMMITTED') return 'locked'
+  return 'drawn'
+}
+
+/** A round's batches as pips, one per commitment, set-aside ones included. */
+export const pipsOf = (rows: readonly Row[], checks: readonly BatchCheck[] | null): PipState[] =>
+  rows.map((row) => displayStatus(row, checks?.[row.index]))
+
+/** The pips' words for the public: "4 batches drawn · 1 set aside · 1 locked in". */
+export function pipsLabel(rows: readonly Row[]): string {
+  const count = (status: PublicBatchStatus) => rows.filter((row) => row.status === status).length
+  const drawn = count('REVEALED')
+  const aside = count('VOIDED')
+  const locked = count('COMMITTED')
+  return [
+    drawn > 0 && `${counted(drawn, 'batch', 'batches')} drawn`,
+    aside > 0 && `${aside} set aside`,
+    locked > 0 && `${locked} locked in`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/** What became of an entry in the draws so far: a win that counts first, then a redraw or a
+ * set-aside batch it was drawn in. */
+export function standing(id: string, record: EventRecord | null): { won: boolean; text: string } {
+  const rows = record?.rounds.flatMap((round) => round.rows) ?? []
+  const where = (row: { round: number; batch: number }) => `Round ${row.round} · Batch ${row.batch}`
+  const won = rows.filter((row) => row.status === 'REVEALED' && row.winners.includes(id))
+  if (won.length > 0) return { won: true, text: `It won in ${won.map(where).join(' and ')}.` }
+  for (const row of rows) {
+    const replaced = row.replacements.find((r) => r.entryId === id)
+    if (replaced) return { won: false, text: `It was drawn in ${where(row)}, then redrawn: “${replaced.reason}”.` }
+  }
+  const voided = rows.find((row) => row.status === 'VOIDED' && row.winners.includes(id))
+  if (voided) return { won: false, text: `It was drawn in ${where(voided)}, which was set aside (${voidWords(voided.voidReason).text}).` }
+  return { won: false, text: 'It hasn’t been drawn.' }
+}
+
+/** "gb 17", "GB-0017" and "gb0017" alike: capitals, spaces, dashes and leading zeros dropped. */
+const looseId = (id: string) => id.toUpperCase().replace(/[\s\-_.·–—]/g, '').replace(/\d+/g, (digits) => String(Number(digits)))
+
+/** The entry a typed ID means: the exact ID first, then one that differs only in capitals, spaces,
+ * dashes or leading zeros, then (for a bare number) the only ID with that number. */
+export function findEntry(list: readonly PublicEntry[], typed: string): PublicEntry | null {
+  const exact = typed.trim().toUpperCase()
+  const found = list.find((entry) => entry.id.toUpperCase() === exact)
+  if (found) return found
+  const loose = looseId(typed)
+  if (!loose) return null
+  const near = list.filter((entry) => looseId(entry.id) === loose)
+  if (near.length === 1) return near[0]
+  if (!/^\d+$/.test(loose)) return null
+  const numbered = list.filter((entry) => looseId(entry.id).replace(/^\D+/, '') === loose)
+  return numbered.length === 1 ? numbered[0] : null
 }
 
 /** How long after its beacon round a locked-in batch is still expected to be revealed any moment. */
@@ -124,11 +208,25 @@ const REVEAL_GRACE_MS = 30_000
 export const isDue = (row: Row, now: number) =>
   row.status === 'COMMITTED' && now < roundTime(row.beaconRound) + REVEAL_GRACE_MS
 
-/** ``8413555`` as "8 413 555", as the boards write drand rounds. */
+/** ``8413555`` as "8 413 555", as the check's findings write drand rounds (``words.ts``). */
 export const formatBeacon = (round: number) => round.toLocaleString('en-US').replaceAll(',', ' ')
 
 /** The list fingerprint grouped for reading aloud: "9f3c 61d0 a2e8 … 7b14". */
 export function groupedHash(hex: string): string {
   const head = hex.slice(0, 12).match(/.{4}/g) ?? []
   return `${head.join(' ')} … ${hex.slice(-4)}`
+}
+
+/** Where a batch's row starts, for the "live" link under the title. */
+export const batchAnchor = (row: Row) => `batch-${row.index}`
+
+/** What the record says about a typed ID: whether it's in the list, and what became of it. */
+export type IdAnswerData = { won: boolean; text: string }
+
+/** The answer for ``typed`` against the frozen ``list``. */
+export function answerFor(list: readonly PublicEntry[], typed: string, record: EventRecord | null): IdAnswerData {
+  const found = findEntry(list, typed)
+  if (!found) return { won: false, text: `There’s no ${typed.trim().toUpperCase()} in the list. Check the ID on your ticket.` }
+  const { won, text } = standing(found.id, record)
+  return { won, text: `${found.id} is in the list. ${text}` }
 }

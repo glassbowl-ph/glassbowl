@@ -1,0 +1,305 @@
+import type { ReactNode } from 'react'
+
+import { Bowl } from '../components/bowl/Bowl'
+import { useBatchBowl } from '../components/bowl/useBatchBowl'
+import { WinnerBall } from '../components/bowl/WinnerBall'
+import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
+import { BatchWinners } from '../components/draw/BatchWinners'
+import { Countdown } from '../components/draw/Countdown'
+import { bowlCaption, drandRound, numberInLine, publicRandomNumber } from '../components/draw/words'
+import { LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
+import { NumberBall } from '../components/public/NumberBall'
+import { Badge } from '../components/ui/Badge'
+import { ProgressPips } from '../components/ui/ProgressPips'
+import { shortHash } from '../components/ui/shortHash'
+import { TicketStub } from '../components/ui/TicketStub'
+import { counted } from '../lib/counts'
+import { beaconUrl, roundTime } from '../public/drand'
+import type { PublicRound } from '../public/publicApi'
+import { stillChecked } from './checked'
+import {
+  batchAnchor,
+  batchTag,
+  displayStatus,
+  pipsLabel,
+  pipsOf,
+  type RoundRecord,
+  type Row,
+  replacedBefore,
+  roundSummary,
+  voidWords,
+  waitingWords,
+} from './record'
+import type { BatchCheck } from './verify'
+
+/** A round of the record: its heading, rules and labelled pips, a ticket per batch (set-aside ones
+ * included, tagged so a batch and the one locked in in its place aren't both just "Batch 3"), then
+ * the reasons for any redraw or set-aside batch. */
+export function RoundSection({ record, first, now, checks, isLive, pool }: {
+  record: RoundRecord
+  first: boolean
+  now: number
+  /** The last check's result per batch, by index; ``null`` before one has run. */
+  checks: BatchCheck[] | null
+  /** Whether a batch is shown live, in place: locked in and waiting, or seen waiting on this page. */
+  isLive: (row: Row) => boolean
+  /** How many entries the bowl holds when a batch's commitment doesn't say. */
+  pool: number
+}) {
+  const { round, rows } = record
+  const title = round.prize ? `Round ${round.round} · ${round.prize}` : `Round ${round.round}`
+  const notes = rows.flatMap((row) => notesOf(row))
+  return (
+    <section className="audit-round" aria-labelledby={`round-${round.round}`}>
+      <div className="audit-round__head">
+        <div>
+          <h2 id={`round-${round.round}`} className="audit-section-title">
+            {title}
+          </h2>
+          <p className="audit-round__summary">{roundSummary(record, first)}</p>
+        </div>
+        <ProgressPips pips={pipsOf(rows, checks)} label={pipsLabel(rows)} />
+      </div>
+      <ol className="audit-batches">
+        {rows.map((row) =>
+          isLive(row) ? (
+            <LiveBatchRow key={row.index} row={row} rows={rows} round={round} now={now} check={checks?.[row.index]} pool={pool} />
+          ) : (
+            <BatchRow key={row.index} row={row} rows={rows} check={checks?.[row.index]} />
+          ),
+        )}
+      </ol>
+      {notes.length > 0 && (
+        <ul className="audit-notes">
+          {notes.map((note, i) => (
+            <li key={i}>
+              {note.void ? <VoidIcon /> : <RedrawIcon />}
+              <span>{note.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+type BatchRowProps = {
+  row: Row
+  rows: readonly Row[]
+  check: BatchCheck | undefined
+  /** A live row's winners: each place's ball (the bowl's target), and whether it has landed. */
+  ball?: (index: number) => ReactNode
+  landed?: (index: number) => boolean
+  /** A live row's expanded part: the bowl and its countdown. */
+  live?: ReactNode
+}
+
+/** One batch as a ticket: the stub with its number, then when it was locked in, its public random
+ * number, its winners and its status. */
+function BatchRow({ row, rows, check, ball, landed, live }: BatchRowProps) {
+  const status = displayStatus(row, check)
+  const tag = batchTag(row, rows)
+  const classes = ['audit-batch', `audit-batch--${status}`, live && 'audit-batch--live'].filter(Boolean).join(' ')
+  return (
+    <TicketStub
+      as="li"
+      stubAt="start"
+      decorativeStub
+      tone={live ? 'primary' : 'plain'}
+      className={classes}
+      stub={
+        <>
+          <span className="audit-batch__k">Batch</span>
+          <NumberBall n={row.batch} size="medium" className="audit-batch__n" />
+        </>
+      }
+    >
+      <h3 id={batchAnchor(row)} className={tag ? 'audit-batch__tag' : 'visually-hidden'}>
+        {tag ?? `Batch ${row.batch}`}
+      </h3>
+      {row.status === 'VOIDED' && <p className="audit-batch__why">{asideWhy(row)}</p>}
+      <dl className="audit-batch__fields">
+        <div>
+          <dt>
+            <abbr title="The commitment: a hash of the batch’s settings, published before its random number existed, so nobody could change them afterwards">
+              Locked in
+            </abbr>
+          </dt>
+          <dd className="audit-batch__mono">
+            <span title={`Commitment (sha256): ${row.commitmentHash}`}>{shortHash(row.commitmentHash, 4, 4)}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Public random number</dt>
+          <dd className="audit-batch__mono">
+            <Beacon row={row} />
+          </dd>
+        </div>
+        <div className="audit-batch__winners">
+          <dt>Winners</dt>
+          <dd>
+            <Winners row={row} ball={ball} landed={landed} />
+          </dd>
+        </div>
+      </dl>
+      <div className="audit-batch__status">
+        <BatchStatusBadge status={status} redraws={row.replacements.length} />
+        {row.status === 'REVEALED' && stillChecked(row, check) && (
+          <Badge kind="verified" size="small">
+            Checked
+          </Badge>
+        )}
+      </div>
+      {live}
+    </TicketStub>
+  )
+}
+
+/** "Set aside: its public random number didn’t arrive in time, so the batch was locked in again
+ * with a new one. Nothing was drawn from it, …": why, and what it means for the people in it. */
+function asideWhy(row: Row): string {
+  const why = voidWords(row.voidReason)
+  const after = row.lockedInAgain ? 'so the batch was locked in again with a new one' : 'so the batch wasn’t used'
+  const first = why.by === 'owner' ? `Set aside by the organiser: “${why.text}”.` : `Set aside: ${why.text}, ${after}.`
+  return row.winners.length > 0
+    ? `${first} Its winners are listed but don’t count.`
+    : `${first} Nothing was drawn from it, and nobody won or lost a place.`
+}
+
+/** The drand round, linked to drand's own copy of its randomness once the batch is revealed; plain
+ * before that (drand has nothing to show yet, or a batch is held until its round ends, where a link
+ * would give the result away). */
+function Beacon({ row }: { row: Row }) {
+  const label = drandRound(row.beaconRound)
+  if (row.revealed) {
+    return (
+      <a href={beaconUrl(row.beaconRound)} target="_blank" rel="noreferrer" title="drand’s own record of this public random number">
+        {label}
+        <span aria-hidden="true"> ↗</span>
+      </a>
+    )
+  }
+  return (
+    <>
+      <span className={row.status === 'COMMITTED' ? 'muted' : undefined}>{label}</span>
+      <span className="muted audit-batch__beacon-note">{row.status === 'COMMITTED' ? 'not out yet' : 'not used'}</span>
+    </>
+  )
+}
+
+/** The winners in committed order, each after the entries redrawn before it in that place. Gold only
+ * for winners that count: a set-aside batch's are plain. A batch waiting for its number shows empty
+ * places. */
+function Winners({ row, ball, landed }: Pick<BatchRowProps, 'row' | 'ball' | 'landed'>) {
+  if (row.status === 'COMMITTED') {
+    return (
+      <ul className="batch-winners batch-winners--chips" aria-label={`${counted(row.batchSize, 'winner', 'winners')} to come`}>
+        {Array.from({ length: row.batchSize }, (_, i) => (
+          <li key={i} className="batch-winners__place batch-winners__place--waiting">
+            <WinnerBall landed={false} size="small" />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  if (row.winners.length === 0) return <span className="muted">None: nothing was drawn</span>
+  const winners = row.winners.map((id) => ({ id, replaced: replacedBefore(row, id) }))
+  if (row.status === 'VOIDED') return <BatchWinners winners={winners} />
+  return (
+    <BatchWinners
+      winners={winners}
+      ball={ball ?? (() => <WinnerBall landed size="small" />)}
+      landed={landed}
+    />
+  )
+}
+
+/** A batch shown live, in place on its own row (review M4): the bowl shakes while it waits for its
+ * public random number, a big countdown beside it, then its winners lift into the row's places. */
+function LiveBatchRow({ row, rows, round, now, check, pool }: {
+  row: Row
+  rows: readonly Row[]
+  round: PublicRound
+  now: number
+  check: BatchCheck | undefined
+  pool: number
+}) {
+  const due = now >= roundTime(row.beaconRound)
+  const batch = useBatchBowl({
+    drawKey: row.commitmentHash,
+    status: row.status,
+    due,
+    pool: row.poolSize ?? pool,
+    winners: row.winners,
+    replay: false,
+  })
+  return (
+    <BatchRow
+      row={row}
+      rows={rows}
+      check={check}
+      ball={(index) => <WinnerBall ref={batch.refFor(index)} landed={batch.hasLanded(index)} size="small" />}
+      landed={batch.hasLanded}
+      live={
+        <div className="audit-live">
+          <figure className="audit-live__figure">
+            <Bowl size="panel" className="audit-live__bowl" {...batch.bowl} />
+            <figcaption className="audit-live__caption">{bowlCaption(row.beaconRound)}</figcaption>
+          </figure>
+          <LiveWords row={row} round={round} now={now} landed={batch.landed} />
+        </div>
+      }
+    />
+  )
+}
+
+function LiveWords({ row, round, now, landed }: { row: Row; round: PublicRound; now: number; landed: number }) {
+  const due = now >= roundTime(row.beaconRound)
+  const held = row.status === 'COMMITTED' && due && !round.liveView
+  const label =
+    row.status === 'COMMITTED' ? waitingWords(row, round, now) : `Round ${row.round} · Batch ${row.batch} · ${landed < row.winners.length ? 'drawing' : 'drawn'}`
+  return (
+    <div className="audit-live__body">
+      <p className="audit-live__label" aria-live="polite">
+        {row.status === 'COMMITTED' && <LockIcon size={15} />}
+        {label}
+      </p>
+      {row.status === 'COMMITTED' && !held && (
+        <>
+          <Countdown secondsLeft={(roundTime(row.beaconRound) - now) / 1000} size="panel" />
+          <p>
+            Locked in before its {publicRandomNumber(row.beaconRound)} existed. drand publishes a public random number every 3 seconds;
+            this batch’s {counted(row.batchSize, 'winner appears', 'winners appear')} on this row the moment it arrives.
+          </p>
+        </>
+      )}
+      {held && <p>Its winners are published when Round {row.round} ends.</p>}
+      {row.status === 'REVEALED' && (
+        <>
+          <p className="audit-live__heading">{numberInLine(row.beaconRound)}</p>
+          <p>
+            {landed < row.winners.length
+              ? 'Its winners, in locked-in order:'
+              : `${row.winners.join(', ')} ${row.winners.length === 1 ? 'won' : 'won, in locked-in order'}.`}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The reasons under a round's batches: each redraw and set-aside batch, in plain words. */
+function notesOf(row: Row): { text: string; void: boolean }[] {
+  const notes = row.replacements.map((r) => ({
+    text: `Batch ${row.batch} · Redraw: ${r.entryId} was replaced (the organiser’s reason: “${r.reason}”). ${r.replacedBy} was the next in the locked-in order.`,
+    void: false,
+  }))
+  if (row.status === 'VOIDED') {
+    const why = voidWords(row.voidReason)
+    const reason = why.by === 'owner' ? `the organiser’s reason: “${why.text}”` : `${why.text} (${drandRound(row.beaconRound)})`
+    const kept = row.winners.length > 0 ? ' Its winners stay listed above but don’t count.' : ' Nothing was drawn from it.'
+    const again = row.lockedInAgain ? ' It was locked in again, with a new public random number.' : ''
+    notes.push({ text: `Batch ${row.batch} · Set aside: ${reason}.${kept}${again}`, void: true })
+  }
+  return notes
+}

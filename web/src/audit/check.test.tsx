@@ -54,6 +54,9 @@ function views(bundle: Bundle, change: (results: PublicResult[]) => void = () =>
 
 const bundle = () => JSON.parse(raw) as Bundle
 
+/** A round's batches, one ticket each. */
+const batchesOf = (round: HTMLElement) => Array.from(round.querySelectorAll<HTMLElement>('.audit-batches > li'))
+
 async function openAndCheck(replies: Replies) {
   fakeApi(replies)
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/v/${bundle().event}`] })} />)
@@ -74,10 +77,14 @@ test('one click checks every batch, and each one is marked checked', async () =>
   expect(screen.getByText(/The audit log is complete and unbroken, up to record \d+/)).toBeDefined()
   expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the set-aside batch\./)).toBeDefined()
   expect(screen.getByText(/4 random numbers, all genuine and signed/)).toBeDefined()
-  expect(within(round1()).getByText('Checked')).toBeDefined()
+  // "Checked" is the check's own result, beside the batch's status, which stays "Drawn".
+  expect(within(round1()).getByText('Checked').classList).toContain('badge--verified')
+  expect(within(round1()).getByText('Drawn')).toBeDefined()
   const round2 = screen.getByRole('region', { name: /Round 2/ })
-  expect(within(round2).getByText('Checked · 1 redraw')).toBeDefined() // checked, redraw and all
-  expect(within(round2).queryByText(/^Redraw ·/)).toBeNull()
+  const redrawn = batchesOf(round2)[0]!
+  expect(within(redrawn).getByText('Checked')).toBeDefined() // checked, redraw and all
+  expect(within(redrawn).getByText('1 redraw')).toBeDefined()
+  expect(screen.getByRole('figure', { name: 'Your check' })).toBeDefined() // printed as a receipt
   expect(screen.getByRole('button', { name: /Share this result/ })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: /Find your ID/ }))
   expect(document.activeElement).toBe(screen.getByLabelText('Find your ID'))
@@ -97,9 +104,11 @@ test('a published winner that doesn’t follow from the draw is shown side by si
   const rerun = screen.getByText('Re-run here').closest('div')!
   expect(within(rerun).queryByText('E-0060')).toBeNull()
   const round2 = screen.getByRole('region', { name: /Round 2/ })
-  const rows = within(round2).getAllByRole('row').slice(1)
+  const rows = batchesOf(round2)
   expect(within(rows[2]!).getByText('Doesn’t match')).toBeDefined()
-  expect(within(rows[0]!).getByText('Checked · 1 redraw')).toBeDefined() // before the difference, so it matched
+  expect(rows[2]!.classList).toContain('audit-batch--mismatch')
+  expect(within(rows[0]!).getByText('Checked')).toBeDefined() // before the difference, so it matched
+  expect(within(rows[0]!).getByText('1 redraw')).toBeDefined()
   expect(screen.getByText('Show technical details')).toBeDefined()
 })
 

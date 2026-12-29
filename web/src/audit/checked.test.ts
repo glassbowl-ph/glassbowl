@@ -11,6 +11,8 @@ const row: Row = {
   status: 'COMMITTED',
   commitmentHash: 'a'.repeat(64),
   beaconRound: 100,
+  batchSize: 3,
+  poolSize: null,
   revealed: false,
   winners: [],
   replacements: [],
