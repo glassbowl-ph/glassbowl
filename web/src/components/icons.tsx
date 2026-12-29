@@ -320,3 +320,19 @@ export function QrIcon({ size }: IconProps) {
     </Icon>
   )
 }
+
+export function PauseIcon({ size }: IconProps) {
+  return (
+    <Icon size={size} viewBox={20} strokeWidth={2}>
+      <path d="M7 4.5V15.5M13 4.5V15.5" />
+    </Icon>
+  )
+}
+
+export function PlayIcon({ size }: IconProps) {
+  return (
+    <Icon size={size} viewBox={20} strokeWidth={2}>
+      <path d="M6.5 4.5V15.5L15.5 10L6.5 4.5Z" />
+    </Icon>
+  )
+}

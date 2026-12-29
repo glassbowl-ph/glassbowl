@@ -1,0 +1,144 @@
+/* A plan as a ticket (PlanTicket.tsx), on the shared .ticket: pricing.html's upright ticket with a
+   tear-off foot, and home.html's smaller one with its code down the side. */
+.plan-ticket {
+  border-radius: var(--radius-xl);
+  text-align: start;
+}
+
+.plan-ticket--full {
+  grid-template-rows: 1fr auto;
+}
+
+.plan-ticket.ticket--primary {
+  box-shadow:
+    inset 0 0 0 var(--ticket-edge-width) var(--ticket-edge),
+    var(--elevation-3);
+}
+
+.plan-ticket .ticket__body {
+  padding: var(--space-32) var(--space-32) var(--space-24);
+}
+
+.plan-ticket--short .ticket__body {
+  padding: var(--space-24);
+}
+
+.plan-ticket__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.ticket--primary .plan-ticket__name,
+.ticket--primary .plan-ticket__code {
+  color: var(--primary);
+}
+
+.plan-ticket__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-8);
+  margin: var(--space-12) 0 0;
+}
+
+.plan-ticket__amount {
+  font: 800 54px/1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.plan-ticket--short .plan-ticket__amount {
+  font-size: 40px;
+}
+
+.plan-ticket__per {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.plan-ticket__summary {
+  margin: var(--space-8) 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.plan-ticket__features {
+  display: grid;
+  gap: var(--space-12);
+  margin: var(--space-24) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-ticket__features li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--space-12);
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+
+.plan-ticket__tick {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+
+.plan-ticket__code {
+  color: var(--muted);
+  font: 700 12px var(--font-mono);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+/* The full ticket's foot: the code, then the button. */
+.plan-ticket--full .ticket__stub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: var(--space-24) var(--space-32);
+}
+
+/* The short ticket's stub: the code reads down it. */
+.plan-ticket--short {
+  --ticket-stub-size: 88px;
+}
+
+.plan-ticket--short .plan-ticket__code {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  writing-mode: vertical-rl;
+}
+
+@media (width < 560px) {
+  .plan-ticket .ticket__body {
+    padding: var(--space-24) var(--space-24) var(--space-16);
+  }
+
+  .plan-ticket--full .ticket__stub {
+    padding: var(--space-16) var(--space-24) var(--space-24);
+  }
+
+  .plan-ticket--full .ticket__stub > :not([aria-hidden]) {
+    width: 100%;
+  }
+
+  .plan-ticket--short {
+    --ticket-stub-size: 64px;
+  }
+
+  .plan-ticket--short .plan-ticket__amount {
+    font-size: 34px;
+  }
+}

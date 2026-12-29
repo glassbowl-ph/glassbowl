@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
 
 import { NumberBall } from '../../components/public/NumberBall'
+import { PlanTicket } from '../../components/public/PlanTicket'
+import { EVENT_PASS_PLAN, FREE_PLAN } from '../../components/public/plans'
 import { PublicFooter, PublicNav } from '../../components/public/PublicNav'
+import { Receipt, ReceiptChecks, ReceiptRows } from '../../components/public/Receipt'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { ScanQrStub } from '../../components/public/ScanQrStub'
 import { Button } from '../../components/ui/Button'
@@ -57,6 +60,28 @@ export function PublicSection() {
           <NumberBall n={2} />
           <NumberBall n={3} size="large" />
           <NumberBall n={4} size="large" current />
+        </div>
+      </Group>
+      <Group title="Plan tickets · full (pricing) and short (home)">
+        <div className="preview__cards">
+          <PlanTicket plan={FREE_PLAN} action={<Button variant="secondary">Start free</Button>} />
+          <PlanTicket plan={EVENT_PASS_PLAN} action={<Button>Buy Event Pass · $9</Button>} />
+          <PlanTicket plan={FREE_PLAN} layout="short" nameAs="p" />
+          <PlanTicket plan={EVENT_PASS_PLAN} layout="short" nameAs="p" />
+        </div>
+      </Group>
+      <Group title="Receipt · a check, and what it costs">
+        <div className="preview__cards">
+          <Receipt
+            label="Example: a check on a phone"
+            head={['Spring Fair Raffle 2027', 'Re-run on this phone']}
+            foot={<strong>Everything checks out</strong>}
+          >
+            <ReceiptChecks lines={['The entry list matches its fingerprint (9f3c…7b14)', '13 winners, in the same order']} />
+          </Receipt>
+          <Receipt label="What a check costs" head={['Check a draw', 'Any plan']} foot={<strong>Total: Free</strong>}>
+            <ReceiptRows rows={[['Re-run every batch', '$0.00'], ['Compare the winners', '$0.00']]} />
+          </Receipt>
         </div>
       </Group>
     </>

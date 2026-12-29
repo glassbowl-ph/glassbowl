@@ -1,0 +1,128 @@
+/* A receipt (Receipt.tsx): home.html's printed check and pricing.html's "what a check costs". The
+   torn foot is a row of half circles cut out of the paper. */
+.receipt {
+  --receipt-paper: var(--card);
+  position: relative;
+  margin: 0 0 12px;
+  padding: var(--space-32) var(--space-32) var(--space-48);
+  border-radius: 18px 18px 0 0;
+  background: var(--receipt-paper);
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-3);
+  font: var(--type-mono);
+  font-size: 14px;
+}
+
+.receipt::after {
+  position: absolute;
+  right: 0;
+  bottom: -12px;
+  left: 0;
+  height: 12px;
+  background: radial-gradient(circle at 10px -2px, transparent 10px, var(--receipt-paper) 10.5px) 0 0 / 20px 12px repeat-x;
+  content: '';
+}
+
+.receipt__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-12);
+  padding-bottom: var(--space-12);
+  border-bottom: 1.5px dashed var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.receipt__checks {
+  display: grid;
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt__checks li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+  font: var(--type-body);
+  font-size: 15px;
+}
+
+.receipt__tick {
+  padding-top: 2px;
+  color: var(--verified);
+}
+
+.receipt__rows {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+}
+
+.receipt__rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.receipt__rows dt {
+  color: var(--muted);
+}
+
+.receipt__rows dd {
+  margin: 0;
+}
+
+.receipt__foot {
+  margin-top: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1.5px dashed var(--border);
+}
+
+/* Printing: hidden until in view, then each line in turn, the foot last. */
+.receipt--waiting .receipt__print {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt--printing .receipt__print {
+    animation: receipt-print var(--duration-slow) var(--ease-lift) both;
+  }
+
+  .receipt--printing .receipt__checks li:nth-child(2) {
+    animation-delay: 650ms;
+  }
+
+  .receipt--printing .receipt__checks li:nth-child(3) {
+    animation-delay: 1300ms;
+  }
+
+  .receipt--printing .receipt__checks li:nth-child(n + 4) {
+    animation-delay: 1950ms;
+  }
+
+  .receipt--printing .receipt__foot {
+    animation-delay: 2100ms;
+  }
+}
+
+@keyframes receipt-print {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (width < 560px) {
+  .receipt {
+    padding: var(--space-24) var(--space-24) var(--space-32);
+  }
+}
