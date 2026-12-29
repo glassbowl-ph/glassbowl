@@ -56,6 +56,24 @@ test('a redrawn entry is struck through before the winner who replaced it', () =
   expect(screen.getByText('GB-0017').tagName).toBe('S')
 })
 
+test('as chips, each place leads with its ball, and a place not landed hides its ID', () => {
+  render(
+    <BatchWinners
+      winners={[
+        { id: 'GB-0049', replaced: [] },
+        { id: 'GB-0122', replaced: [] },
+      ]}
+      ball={(index) => <span data-testid={`ball-${index}`} />}
+      landed={(index) => index === 0}
+    />,
+  )
+  expect(screen.getByRole('list').classList).toContain('batch-winners--chips')
+  expect(screen.getByTestId('ball-1')).toBeDefined()
+  const [first, second] = screen.getAllByRole('listitem')
+  expect(first.classList).not.toContain('batch-winners__place--pending')
+  expect(second.classList).toContain('batch-winners__place--pending')
+})
+
 test('the bowl count says who is in the bowl, and who is left out', () => {
   const { rerender } = render(<BowlCount count={{ inBowl: 398, winners: 10, redrawn: 1 }} />)
   expect(screen.getByText('398 in the bowl')).toBeDefined()

@@ -57,9 +57,37 @@
   gap: var(--space-4);
 }
 
+.batch-winners__who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
 .batch-winners__redrawn,
 .batch-winners__arrow {
   color: var(--faint);
+}
+
+/* Chips, each led by its gold ball (the public record's rows). */
+.batch-winners--chips {
+  gap: 6px;
+}
+
+.batch-winners--chips .batch-winners__place {
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 3px 11px 3px 5px;
+  border-radius: var(--radius-full);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+  font-size: 13px;
+}
+
+/* A place whose ball hasn't landed: its room is kept, its ID hidden until then. */
+.batch-winners__place--pending .batch-winners__who {
+  visibility: hidden;
 }
 
 .bowl-count {

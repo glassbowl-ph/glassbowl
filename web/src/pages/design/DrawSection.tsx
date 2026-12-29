@@ -1,4 +1,5 @@
 import { BatchStatusBadge } from '../../components/draw/BatchStatusBadge'
+import { WinnerBall } from '../../components/bowl/WinnerBall'
 import { BatchWinners } from '../../components/draw/BatchWinners'
 import { BowlCount } from '../../components/draw/BowlCount'
 import { Countdown } from '../../components/draw/Countdown'
@@ -26,7 +27,7 @@ export function DrawSection() {
           <BatchStatusBadge status="mismatch" />
         </div>
       </Group>
-      <Group title="Batch winners">
+      <Group title="Batch winners · plain, a chain, chips with balls (the third not landed)">
         <BatchWinners
           winners={[
             { id: 'GB-0049', replaced: [] },
@@ -35,6 +36,15 @@ export function DrawSection() {
           ]}
         />
         <BatchWinners winners={[{ id: 'GB-0214', replaced: ['GB-0006', 'GB-0151'] }]} />
+        <BatchWinners
+          winners={[
+            { id: 'GB-0049', replaced: [] },
+            { id: 'GB-0122', replaced: ['GB-0017'] },
+            { id: 'GB-0329', replaced: [] },
+          ]}
+          ball={(index) => <WinnerBall landed={index < 2} size="small" />}
+          landed={(index) => index < 2}
+        />
       </Group>
       <Group title="Bowl count">
         <BowlCount count={{ inBowl: 398, winners: 10, redrawn: 1 }} />

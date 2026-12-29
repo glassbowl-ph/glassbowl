@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import './draw.css'
 
@@ -20,16 +20,34 @@ export function RedrawChain({ replaced }: { replaced: readonly string[] }) {
 }
 
 /** A batch's winners in committed order, each after the entries it replaced:
- * "~~GB-0017~~ → GB-0122". Screen readers hear "GB-0017 redrawn, replaced by GB-0122". */
-export function BatchWinners({ winners }: { winners: readonly WinnerChain[] }) {
+ * "~~GB-0017~~ → GB-0122". Screen readers hear "GB-0017 redrawn, replaced by GB-0122".
+ *
+ * With ``ball``, each place is a chip led by its ball (a ``WinnerBall``, the bowl's lift target),
+ * as on the public record; a place not ``landed`` yet keeps its room but hides its ID, from screen
+ * readers too, until its ball lands. */
+export function BatchWinners({
+  winners,
+  ball,
+  landed,
+}: {
+  winners: readonly WinnerChain[]
+  ball?: (index: number) => ReactNode
+  landed?: (index: number) => boolean
+}) {
   return (
-    <ul className="batch-winners">
-      {winners.map((winner) => (
-        <li key={winner.id} className="batch-winners__place">
-          <RedrawChain replaced={winner.replaced} />
-          <span className="batch-winners__id">{winner.id}</span>
-        </li>
-      ))}
+    <ul className={ball ? 'batch-winners batch-winners--chips' : 'batch-winners'}>
+      {winners.map((winner, index) => {
+        const shown = landed?.(index) ?? true
+        return (
+          <li key={winner.id} className={shown ? 'batch-winners__place' : 'batch-winners__place batch-winners__place--pending'}>
+            {ball?.(index)}
+            <span className="batch-winners__who">
+              <RedrawChain replaced={winner.replaced} />
+              <span className="batch-winners__id">{winner.id}</span>
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }
