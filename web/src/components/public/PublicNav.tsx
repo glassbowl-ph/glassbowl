@@ -101,7 +101,8 @@ export function PublicNav({ wayIn: showWayIn = true }: { wayIn?: boolean }) {
   )
 }
 
-/** The foot of the public pages: the ring motif with its one lifted ball, the year, and the links. */
+/** The foot of the public pages: the ring motif with its one lifted ball, the year, and the links,
+ * the current page's marked (``aria-current="page"``). */
 export function PublicFooter() {
   return (
     <footer className="public-footer">
@@ -112,7 +113,10 @@ export function PublicFooter() {
           <ul className="public-footer__links">
             {FOOTER_LINKS.map(({ label, to }) => (
               <li key={to}>
-                <Link to={to}>{label}</Link>
+                {/* Marks its own page, as the nav does; home only at "/", not on every page under it. */}
+                <NavLink to={to} end>
+                  {label}
+                </NavLink>
               </li>
             ))}
             <li>

@@ -41,7 +41,8 @@
 
 .public-nav__links a:hover,
 .public-footer__links a:hover,
-.public-nav__links a[aria-current='page'] {
+.public-nav__links a[aria-current='page'],
+.public-footer__links a[aria-current='page'] {
   color: var(--text);
 }
 

@@ -41,14 +41,31 @@ test('the nav links the sections in order and marks the current page', () => {
   ])
 })
 
-test('on the check page, Check a draw is the current page in the bar and the menu', () => {
+test('on the check page, Check a draw is the current page in the bar, the menu and the footer', () => {
   renderAt('/check')
   const current = screen.getAllByRole('link', { current: 'page', hidden: true })
   expect(current.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
     ['Check a draw', '/check'],
     ['Check a draw', '/check'],
+    ['Check a draw', '/check'],
   ])
   expect(menu().getByRole('link', { name: 'Check a draw', hidden: true }).getAttribute('aria-current')).toBe('page')
+  const footer = within(screen.getByRole('navigation', { name: 'Footer' }))
+  expect(footer.getByRole('link', { name: 'Check a draw' }).getAttribute('aria-current')).toBe('page')
+})
+
+test.each([
+  ['/', 'Home'],
+  ['/how-it-works', 'How it works'],
+  ['/pricing', 'Pricing'],
+  ['/check', 'Check a draw'],
+  ['/faq', 'FAQ'],
+  ['/terms', 'Terms'],
+  ['/privacy', 'Privacy'],
+])('on %s the footer marks %s, and only it, as the current page', (path, label) => {
+  renderAt(path)
+  const footer = within(screen.getByRole('navigation', { name: 'Footer' }))
+  expect(footer.getAllByRole('link', { current: 'page' }).map((a) => a.textContent)).toEqual([label])
 })
 
 test('Esc closes the menu and puts focus back on its button', () => {
