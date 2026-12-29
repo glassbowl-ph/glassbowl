@@ -436,7 +436,7 @@
 
 .summary__row {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 140px 1fr;
   gap: var(--space-16);
   padding: 14px 0;
   border-bottom: 1.5px dashed var(--border);
@@ -780,11 +780,12 @@
 
 @media (max-width: 640px) {
   .lock-moment {
-    grid-template-columns: minmax(0, 1fr) 96px;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-16);
   }
 
   .lock-seal {
-    width: 96px;
+    order: -1;
+    width: 112px;
   }
 }
