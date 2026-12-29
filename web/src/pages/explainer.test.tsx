@@ -89,6 +89,16 @@ function screenMatching(...matching: string[]) {
   }))
 }
 
+/** The stage's position, as Explainer.css's media queries set it on that screen: sticky where it
+ * follows the steps (side by side, or pinned), static where it doesn't. jsdom applies the
+ * stylesheet's plain rules but not its media queries, so the test sets it. */
+function stageIs(position: 'sticky' | 'static') {
+  const style = document.createElement('style')
+  style.textContent = `.stage { position: ${position}; }`
+  document.head.append(style)
+  onTestFinished(() => style.remove())
+}
+
 /** Opens how it works, presses the stage's Next, and says which step it scrolled to, and how. */
 async function nextScrolls() {
   // jsdom has no scrollIntoView: lend it one for this test.
@@ -104,7 +114,8 @@ async function nextScrolls() {
 }
 
 test('on a phone tall enough for the pinned stage, its arrows scroll the step to rest just below it', async () => {
-  screenMatching('(width < 960px) and (height >= 600px)')
+  screenMatching()
+  stageIs('sticky')
   const { scrolled, steps } = await nextScrolls()
   expect(scrolled).toHaveBeenCalledOnce()
   expect(scrolled.mock.contexts[0]).toBe(steps[1])
@@ -113,6 +124,7 @@ test('on a phone tall enough for the pinned stage, its arrows scroll the step to
 
 test('side by side, the arrows scroll the step to the middle of the screen', async () => {
   screenMatching('(width >= 960px)')
+  stageIs('sticky')
   const { scrolled, steps } = await nextScrolls()
   expect(scrolled.mock.contexts[0]).toBe(steps[1])
   expect(scrolled.mock.calls[0][0]).toMatchObject({ block: 'center' })
@@ -120,6 +132,7 @@ test('side by side, the arrows scroll the step to the middle of the screen', asy
 
 test('on a short screen, where the stage isn’t pinned, the arrows move only the stage', async () => {
   screenMatching()
+  stageIs('static')
   const { scrolled } = await nextScrolls()
   expect(scrolled).not.toHaveBeenCalled()
 })

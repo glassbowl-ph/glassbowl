@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 
 import { ChevronDownIcon } from '../components/icons'
 import { MoreQuestions } from '../components/public/MoreQuestions'
@@ -6,7 +6,7 @@ import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useReducedMotion } from '../lib/useReducedMotion'
-import { type ReadingBand, useScrollSpy } from '../lib/useScrollSpy'
+import { type Band, useScrollSpy } from '../lib/useScrollSpy'
 import { ExternalLink } from './ExternalLink'
 import { HowItWorksStage, HowItWorksStepPicture, REVEAL_STEP, STAGE_STEPS } from './HowItWorksStage'
 import { SOURCES } from './sources'
@@ -85,13 +85,9 @@ const DETAIL_LINKS = [
   { label: 'drand', href: SOURCES.drand },
 ]
 
-/** Where the story's illustration follows the step being read. Side by side, on wide screens, the
- * stage stays in view beside the steps and the step crossing the middle of the screen drives it. */
+/** Side by side, on wide screens, the stage stays in view beside the steps and the step crossing
+ * the middle of the screen drives it. */
 const SIDE_BY_SIDE = '(width >= 960px)'
-/** On phones and tablets tall enough for it, a compact stage is pinned under the header
- * (Explainer.css) and the step filling most of the room below it drives it. On shorter screens (a
- * phone held sideways) it sits above the steps, not pinned, and its arrows alone move it. */
-const PINNED = '(width < 960px) and (height >= 600px)'
 /** Side by side, the step being read is the last whose top has passed the middle of the screen. */
 const READING_LINE = 0.5
 /** Pinned, the room left under the stage holds a reading band (`ReadingBand`): scrolling down, a
@@ -107,6 +103,21 @@ const ARROW_SCROLL_MS = 1200
 const REPLAY_BEAT_MS = 60
 
 type Story = { step: number; pool: number }
+
+/** Whether the stage follows the steps: Explainer.css makes it sticky wherever it does (side by
+ * side, and pinned under the header on phones and tablets tall enough for it; on shorter screens it
+ * sits above the steps and its arrows alone move it). Read from the layout, on load and on every
+ * resize, so the media queries that decide it live only in the CSS. */
+function useSticky(element: RefObject<HTMLElement | null>): boolean {
+  const [sticky, setSticky] = useState(false)
+  useEffect(() => {
+    const check = () => setSticky(element.current !== null && getComputedStyle(element.current).position === 'sticky')
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [element])
+  return sticky
+}
 
 /** Moving to `step`: rewinding past the lift starts a fresh bowl (a new `pool`). */
 function moveTo(story: Story, step: number): Story {
@@ -126,16 +137,14 @@ function useStory() {
   const replay = useRef<ReturnType<typeof setTimeout>>(undefined)
   const reducedMotion = useReducedMotion()
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
-  const pinned = useMediaQuery(PINNED)
-  const belowStage = useMemo<ReadingBand>(() => {
-    const at = (share: number) => () => {
-      const bottom = stage.current?.getBoundingClientRect().bottom ?? 0
-      return bottom + (window.innerHeight - bottom) * share
-    }
-    return { ahead: at(AHEAD_SHARE), back: at(BACK_SHARE) }
+  const follows = useSticky(stage)
+  const belowStage = useCallback<() => Band>(() => {
+    const bottom = stage.current?.getBoundingClientRect().bottom ?? 0
+    const room = window.innerHeight - bottom
+    return { ahead: bottom + room * AHEAD_SHARE, back: bottom + room * BACK_SHARE }
   }, [])
 
-  useScrollSpy(steps, sideBySide ? READING_LINE : belowStage, sideBySide || pinned, (step) => {
+  useScrollSpy(steps, sideBySide ? READING_LINE : belowStage, follows, (step) => {
     if (performance.now() >= holdUntil.current) setStory((current) => moveTo(current, step))
   })
 
@@ -143,7 +152,7 @@ function useStory() {
 
   const goTo = (step: number) => {
     setStory((current) => moveTo(current, step))
-    if (!sideBySide && !pinned) return
+    if (!follows) return
     holdUntil.current = performance.now() + ARROW_SCROLL_MS
     steps.current[step]?.scrollIntoView?.({
       behavior: reducedMotion ? 'auto' : 'smooth',
