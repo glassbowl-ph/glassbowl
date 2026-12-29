@@ -70,10 +70,6 @@
     width: 100%;
     max-width: 480px;
   }
-
-  .auth__stage {
-    display: none;
-  }
 }
 
 @media (width < 560px) {

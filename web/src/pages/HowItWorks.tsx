@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 
 import { ChevronDownIcon } from '../components/icons'
+import { MoreQuestions } from '../components/public/MoreQuestions'
 import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
 import { useMediaQuery } from '../lib/useMediaQuery'
@@ -155,7 +155,7 @@ export function HowItWorks() {
         <h1 className="hero explainer-hero__title">
           How the draw picks its <em>winners</em>
         </h1>
-        <p className="explainer-hero__lead">
+        <p className="lead-large explainer-hero__lead">
           The winners come from a public random number that didn’t exist when the draw was locked in. Nobody can
           know or pick the winners in advance, and every redraw or set-aside batch is on the public record. And
           anyone can re-run the draw to check.
@@ -173,7 +173,7 @@ export function HowItWorks() {
             >
               <NumberBall n={i + 1} size="large" current={i === story.step} className="story-step__ball" />
               <div className="story-step__text">
-                <h2 className="story-step__title">{step.title}</h2>
+                <h2 className="section-heading story-step__title">{step.title}</h2>
                 <p className="story-step__body">{step.body}</p>
                 {step.link && (
                   <p className="story-step__link">
@@ -194,7 +194,7 @@ export function HowItWorks() {
       </section>
       <section className="method" aria-labelledby="method-title">
         <p className="page-eyebrow">For the curious</p>
-        <h2 id="method-title" className="method__title">
+        <h2 id="method-title" className="section-heading method__title">
           Check the method yourself
         </h2>
         <details className="method__detail">
@@ -226,9 +226,7 @@ export function HowItWorks() {
             ))}
           </ul>
         </details>
-        <p className="explainer-next">
-          More questions? <Link to="/faq">Read the FAQ →</Link>
-        </p>
+        <MoreQuestions className="explainer-next" />
       </section>
     </PublicPage>
   )

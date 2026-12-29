@@ -1,18 +1,12 @@
 import { BowlOutline } from '../../components/bowl/BowlOutline'
 import { PlusIcon } from '../../components/icons'
-import { EmptyState, ErrorPage, type PageLink } from '../../components/PageStatus'
+import { EmptyState, ErrorPage } from '../../components/PageStatus'
 import { MissedBall } from '../../components/public/MissedBall'
+import { OTHER_PAGES } from '../../components/public/sections'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { Button } from '../../components/ui/Button'
 import { Group } from './Group'
 import './frames.css'
-
-const ELSEWHERE: readonly PageLink[] = [
-  { label: 'Check a draw', to: '/#check-a-draw' },
-  { label: 'How it works', to: '/how-it-works' },
-  { label: 'Pricing', to: '/pricing' },
-  { label: 'FAQ', to: '/faq' },
-]
 
 /** Where a sample record-link form goes: nowhere, as this page is a catalogue. */
 const stayHere = () => {}
@@ -41,7 +35,7 @@ export function StatesSection() {
                 Go to the home page
               </Button>
             }
-            links={ELSEWHERE}
+            links={OTHER_PAGES}
             figure={<MissedBall />}
           >
             The link may be mistyped, or the page has moved. If you were checking a draw, paste the record link instead, or scan

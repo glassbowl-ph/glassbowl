@@ -69,6 +69,17 @@ a {
   letter-spacing: var(--type-hero-tracking);
 }
 
+/* The word a title stresses ("Draw winners <em>everyone</em> can check."). */
+.hero em {
+  color: var(--primary);
+  font-style: normal;
+}
+
+.section-heading {
+  font: var(--type-section);
+  letter-spacing: var(--type-section-tracking);
+}
+
 .display {
   font: var(--type-display);
   letter-spacing: var(--type-display-tracking);
@@ -85,6 +96,11 @@ a {
 
 .lead {
   font: var(--type-lead);
+  color: var(--muted);
+}
+
+.lead-large {
+  font: var(--type-lead-large);
   color: var(--muted);
 }
 

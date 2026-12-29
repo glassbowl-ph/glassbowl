@@ -1,3 +1,5 @@
+import { PLANS } from '../components/public/plans'
+import { formatCount } from '../lib/counts'
 import { FAQ_GROUPS } from '../pages/faqQuestions'
 import { SOURCES } from '../pages/sources'
 import {
@@ -21,7 +23,6 @@ export const SITE_NAME = 'Glassbowl'
 /** The link preview image (1200 × 630), generated from the logo by ``pnpm icons``. */
 export const PREVIEW_IMAGE = { path: '/og.png', width: 1200, height: 630, alt: 'The Glassbowl logo' }
 
-const count = (n: number) => n.toLocaleString('en-US')
 
 export type JsonLd = Record<string, unknown>
 
@@ -67,24 +68,14 @@ export function softwareApplication(): JsonLd {
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     description: `Multi-round raffle draws for events, drawn from drand quicknet's public random numbers, so anyone can check every draw for free.`,
-    offers: [
-      {
-        '@type': 'Offer',
-        name: 'Free',
-        price: '0',
-        priceCurrency: 'USD',
-        description: `Up to ${count(FREE_ENTRIES)} entries, up to ${FREE_ROUNDS} rounds, ${FREE_LIVE_EVENTS} live events at a time.`,
-        url: `${SITE_URL}/pricing`,
-      },
-      {
-        '@type': 'Offer',
-        name: 'Event Pass',
-        price: EVENT_PASS_PRICE.replace('$', ''),
-        priceCurrency: 'USD',
-        description: `One event, up to ${count(EVENT_PASS_ENTRIES)} entries, unlimited rounds. Paid once, no subscription.`,
-        url: `${SITE_URL}/pricing`,
-      },
-    ],
+    offers: PLANS.map((plan) => ({
+      '@type': 'Offer',
+      name: plan.name,
+      price: plan.price.replace('$', ''),
+      priceCurrency: 'USD',
+      description: plan.offer,
+      url: `${SITE_URL}/pricing`,
+    })),
   }
 }
 
@@ -108,14 +99,14 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/',
     file: 'home.html',
     title: 'Glassbowl · Raffle draws everyone can check',
-    description: `Run every round of your raffle from one screen. Winners are drawn in batches from a public random number, shown on the projector, and anyone can check the draw on their phone. Free up to ${count(FREE_ENTRIES)} entries.`,
+    description: `Run every round of your raffle from one screen. Winners are drawn in batches from a public random number, shown on the projector, and anyone can check the draw on their phone. Free up to ${formatCount(FREE_ENTRIES)} entries.`,
     jsonLd: { '@context': 'https://schema.org', '@graph': [ORGANIZATION, WEBSITE] },
   },
   {
     path: '/pricing',
     file: 'pricing.html',
     title: 'Pricing · Glassbowl',
-    description: `Pay per event. Free up to ${count(FREE_ENTRIES)} entries and ${FREE_ROUNDS} rounds; an Event Pass is ${EVENT_PASS_PRICE} per event for up to ${count(EVENT_PASS_ENTRIES)} entries. Checking a draw is never paywalled.`,
+    description: `Pay per event. Free up to ${formatCount(FREE_ENTRIES)} entries and ${FREE_ROUNDS} rounds; an Event Pass is ${EVENT_PASS_PRICE} per event for up to ${formatCount(EVENT_PASS_ENTRIES)} entries. Checking a draw is never paywalled.`,
     jsonLd: softwareApplication(),
   },
   {
@@ -178,8 +169,8 @@ export function llmsTxt(): string {
 
 > Glassbowl is a hosted tool for organisers to run multi-round raffle draws at their events. Each batch of winners is locked in before its random number exists; the number comes from drand quicknet, a public randomness beacon, and the winners follow from it deterministically, so anyone can re-run any draw and get the same winners. Checking a draw is free on every plan.
 
-- Free: up to ${count(FREE_ENTRIES)} entries per event, up to ${FREE_ROUNDS} rounds, ${FREE_LIVE_EVENTS} live free events at a time.
-- Event Pass: ${EVENT_PASS_PRICE} per event, paid once, up to ${count(EVENT_PASS_ENTRIES)} entries. Larger events aren't offered yet.
+- Free: up to ${formatCount(FREE_ENTRIES)} entries per event, up to ${FREE_ROUNDS} rounds, ${FREE_LIVE_EVENTS} live free events at a time.
+- Event Pass: ${EVENT_PASS_PRICE} per event, paid once, up to ${formatCount(EVENT_PASS_ENTRIES)} entries. Larger events aren't offered yet.
 - Each event has a public record (its audit page, linked from the projector's QR code) listing every round, batch, redraw and void.
 - Contact: ${CONTACT}
 

@@ -8,18 +8,8 @@ import { ThemeToggle } from '../../theme/ThemeToggle'
 import { CloseIcon, MenuIcon } from '../icons'
 import { Lockup } from '../Logo'
 import { buttonClass } from '../ui/buttonClass'
+import { SECTIONS } from './sections'
 import './PublicNav.css'
-
-/** Where "Check a draw" leads, from the nav, the footer and the not-found page. */
-export const CHECK_A_DRAW = '/#check-a-draw'
-
-/** The public pages, linked from their nav and footer. */
-const SECTIONS = [
-  { label: 'How it works', to: '/how-it-works' },
-  { label: 'Pricing', to: '/pricing' },
-  { label: 'Check a draw', to: CHECK_A_DRAW },
-  { label: 'FAQ', to: '/faq' },
-] as const
 
 /** The footer's links, as SPEC's public footer lists them: home, the sections, then the legal pages. */
 const FOOTER_LINKS = [{ label: 'Home', to: '/' }, ...SECTIONS, { label: 'Terms', to: '/terms' }, { label: 'Privacy', to: '/privacy' }] as const

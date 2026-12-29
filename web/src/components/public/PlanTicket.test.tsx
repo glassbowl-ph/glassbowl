@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 
-import { PlanTicket } from './PlanTicket'
+import { PlanTicket, PlanTicketShort } from './PlanTicket'
 import { EVENT_PASS_PLAN, FREE_PLAN } from './plans'
 
 afterEach(cleanup)
@@ -20,7 +20,7 @@ test('a full ticket lists what the plan allows, with its action in the foot and 
 test('a short ticket says the plan in one line, its stub decorative', () => {
   render(
     <ul>
-      <PlanTicket as="li" plan={FREE_PLAN} layout="short" nameAs="p" />
+      <PlanTicketShort as="li" plan={FREE_PLAN} />
     </ul>,
   )
   const ticket = within(screen.getByRole('listitem'))

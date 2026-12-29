@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 
 import { NumberBall } from '../../components/public/NumberBall'
-import { PlanTicket } from '../../components/public/PlanTicket'
+import { PlanTicket, PlanTicketShort } from '../../components/public/PlanTicket'
 import { EVENT_PASS_PLAN, FREE_PLAN } from '../../components/public/plans'
 import { PublicFooter, PublicNav } from '../../components/public/PublicNav'
 import { Receipt, ReceiptChecks, ReceiptRows } from '../../components/public/Receipt'
@@ -64,10 +64,10 @@ export function PublicSection() {
       </Group>
       <Group title="Plan tickets · full (pricing) and short (home)">
         <div className="preview__cards">
-          <PlanTicket plan={FREE_PLAN} action={<Button variant="secondary">Start free</Button>} />
-          <PlanTicket plan={EVENT_PASS_PLAN} action={<Button>Buy Event Pass · $9</Button>} />
-          <PlanTicket plan={FREE_PLAN} layout="short" nameAs="p" />
-          <PlanTicket plan={EVENT_PASS_PLAN} layout="short" nameAs="p" />
+          <PlanTicket plan={FREE_PLAN} action={<Button variant="secondary">{FREE_PLAN.action}</Button>} />
+          <PlanTicket plan={EVENT_PASS_PLAN} action={<Button>{EVENT_PASS_PLAN.action}</Button>} />
+          <PlanTicketShort plan={FREE_PLAN} />
+          <PlanTicketShort plan={EVENT_PASS_PLAN} />
         </div>
       </Group>
       <Group title="Receipt · a check, and what it costs">

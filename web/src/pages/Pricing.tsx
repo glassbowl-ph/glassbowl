@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 
 import { TickIcon } from '../components/icons'
+import { MoreQuestions } from '../components/public/MoreQuestions'
 import { PlanTicket } from '../components/public/PlanTicket'
-import { EVENT_PASS_PLAN, FREE_PLAN, LARGER_EVENTS, PLAN_COMPARISON } from '../components/public/plans'
+import { EVENT_PASS_PLAN, FREE_PLAN, LARGER_EVENTS, PLAN_COMPARISON, PLANS } from '../components/public/plans'
 import { PublicPage } from '../components/public/PublicPage'
 import { Receipt, ReceiptRows } from '../components/public/Receipt'
 import { buttonClass } from '../components/ui/buttonClass'
@@ -25,32 +26,25 @@ export function Pricing() {
         <h1 className="hero pricing__headline">
           Pay per event. <em>Small ones are free.</em>
         </h1>
-        <p className="pricing__lead">
+        <p className="lead pricing__lead">
           No subscription. Checking a draw is never paywalled: anyone can check any draw, on every plan.
         </p>
       </header>
       <div className="public-inner">
         <ul className="pricing__plans" aria-label="Plans">
-          <PlanTicket
-            as="li"
-            plan={FREE_PLAN}
-            nameAs="h2"
-            action={
-              <Link to="/sign-in" className={buttonClass('secondary')}>
-                Start free
-              </Link>
-            }
-          />
-          <PlanTicket
-            as="li"
-            plan={EVENT_PASS_PLAN}
-            nameAs="h2"
-            action={
-              <Link to="/sign-in" className={buttonClass('primary')}>
-                Buy Event Pass · {EVENT_PASS_PLAN.price}
-              </Link>
-            }
-          />
+          {PLANS.map((plan) => (
+            <PlanTicket
+              key={plan.name}
+              as="li"
+              plan={plan}
+              nameAs="h2"
+              action={
+                <Link to="/sign-in" className={buttonClass(plan.featured ? 'primary' : 'secondary')}>
+                  {plan.action}
+                </Link>
+              }
+            />
+          ))}
         </ul>
         <p className="pricing__later">
           <strong>{LARGER_EVENTS.question}</strong> {LARGER_EVENTS.answer}
@@ -94,14 +88,14 @@ export function Pricing() {
         </div>
       </section>
 
-      <section className="pricing__section pricing__section--band" aria-labelledby="free-title">
+      <section className="band" aria-labelledby="free-title">
         <div className="public-inner pricing-free">
           <div>
             <p className="page-eyebrow">Never paywalled</p>
             <h2 id="free-title" className="display pricing__heading">
               Checking a draw costs nothing. Ever.
             </h2>
-            <p className="pricing__lead">
+            <p className="lead pricing__lead">
               Anyone can check any draw, on every plan, free: scan the QR code on the projector and re-run every draw
               on their own phone.
             </p>
@@ -124,9 +118,7 @@ export function Pricing() {
         </div>
       </section>
 
-      <p className="public-inner pricing__more">
-        More questions? <Link to="/faq">Read the FAQ →</Link>
-      </p>
+      <MoreQuestions className="public-inner pricing__more" />
     </PublicPage>
   )
 }

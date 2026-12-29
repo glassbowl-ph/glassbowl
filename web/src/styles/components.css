@@ -561,16 +561,6 @@
   color-scheme: light;
 }
 
-.projector-pool__rings {
-  fill: none;
-  stroke: var(--pool-ring);
-  stroke-width: 3.2;
-}
-
-.projector-pool__ball {
-  fill: var(--accent);
-}
-
 .proof-strip {
   display: flex;
   align-items: center;
@@ -1355,6 +1345,24 @@
   .public-inner {
     padding-inline: 20px;
   }
+}
+
+/* A full-width tinted band on a public page, its content in a .public-inner inside. */
+.band {
+  padding-block: 104px;
+  background: var(--band);
+}
+
+@media (width < 560px) {
+  .band {
+    padding-block: 72px;
+  }
+}
+
+/* "More questions? Read the FAQ →" (MoreQuestions.tsx). */
+.more-questions {
+  color: var(--muted);
+  font: var(--type-lead);
 }
 
 /* The small line above a page's heading ("Error 404", "Public record"). */

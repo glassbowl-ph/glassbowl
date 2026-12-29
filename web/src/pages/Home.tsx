@@ -13,7 +13,7 @@ import {
   UploadIcon,
   VerifiedIcon,
 } from '../components/icons'
-import { PlanTicket } from '../components/public/PlanTicket'
+import { PlanTicketShort } from '../components/public/PlanTicket'
 import { LARGER_EVENTS, PLANS } from '../components/public/plans'
 import { PublicPage } from '../components/public/PublicPage'
 import { Receipt, ReceiptChecks } from '../components/public/Receipt'
@@ -21,11 +21,10 @@ import { useReceiptPrint } from '../components/public/useReceiptPrint'
 import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
 import { Button } from '../components/ui/Button'
+import { formatCount } from '../lib/counts'
 import { FREE_ENTRIES } from '../setup/plan'
 import { HomeDemo } from './HomeDemo'
 import './Home.css'
-
-const count = (n: number) => n.toLocaleString('en-US')
 
 const STEPS = [
   {
@@ -74,7 +73,7 @@ const FEATURES = [
   {
     icon: <TicketIcon size={24} />,
     title: 'Pay per event',
-    body: `Free up to ${count(FREE_ENTRIES)} entries. Bigger events buy one Event Pass, with no subscription to cancel later.`,
+    body: `Free up to ${formatCount(FREE_ENTRIES)} entries. Bigger events buy one Event Pass, with no subscription to cancel later.`,
   },
 ]
 
@@ -106,7 +105,7 @@ export function Home() {
           <h1 id="home-title" className="hero home-hero__title">
             Draw winners <em>everyone</em> can check.
           </h1>
-          <p className="home-hero__lead">
+          <p className="lead-large home-hero__lead">
             Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
             shown on the projector, and anyone in the room can check the draw on their phone.
           </p>
@@ -118,18 +117,18 @@ export function Home() {
               See how it works
             </a>
           </div>
-          <p className="home-hero__note">Free up to {count(FREE_ENTRIES)} entries. No card needed.</p>
+          <p className="home-hero__note">Free up to {formatCount(FREE_ENTRIES)} entries. No card needed.</p>
         </div>
         <HomeDemo />
       </section>
 
-      <section id="how-it-works" className="home-band home-band--tinted" aria-labelledby="how-title">
+      <section id="how-it-works" className="band" aria-labelledby="how-title">
         <div className="public-inner">
           <p className="page-eyebrow">How it works</p>
           <h2 id="how-title" className="display home__heading">
             Fair by design, not by promise.
           </h2>
-          <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
+          <p className="lead home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
           <ol className="home-steps">
             {STEPS.map((step, i) => (
               <li key={step.title} className="home-step">
@@ -145,7 +144,7 @@ export function Home() {
         </div>
       </section>
 
-      <section className="home-band" aria-labelledby="features-title">
+      <section className="home-plain" aria-labelledby="features-title">
         <div className="public-inner">
           <p className="page-eyebrow">What you get</p>
           <h2 id="features-title" className="display home__heading">
@@ -169,10 +168,10 @@ export function Home() {
         <h2 id="closing-title" className="display home__heading">
           Ready for your next draw?
         </h2>
-        <p className="home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
+        <p className="lead home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
         <ul className="home-plans" aria-label="Plans">
           {PLANS.map((plan) => (
-            <PlanTicket key={plan.name} as="li" plan={plan} layout="short" nameAs="p" />
+            <PlanTicketShort key={plan.name} as="li" plan={plan} />
           ))}
         </ul>
         <p className="home-plans__later">
@@ -196,14 +195,14 @@ export function Home() {
 function CheckSection() {
   const { ref, print, key, replay } = useReceiptPrint()
   return (
-    <section id="check-a-draw" className="home-band home-band--tinted" aria-labelledby="check-title">
+    <section id="check-a-draw" className="band" aria-labelledby="check-title">
       <div className="public-inner home-proof">
         <div>
           <p className="page-eyebrow">Don’t take our word for it</p>
           <h2 id="check-title" className="display home__heading">
             The audience checks the draw themselves.
           </h2>
-          <p className="home__sub">
+          <p className="lead home__sub">
             Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
             phone and compares it with the winners you announced. If anything differs, it says exactly where.
           </p>

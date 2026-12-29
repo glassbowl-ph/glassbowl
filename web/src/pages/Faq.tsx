@@ -45,7 +45,7 @@ export function Faq() {
       <header className="explainer-hero">
         <p className="page-eyebrow">FAQ</p>
         <h1 className="hero explainer-hero__title">Questions about the draw</h1>
-        <p className="explainer-hero__lead">Short answers to what people ask before they trust a raffle.</p>
+        <p className="lead-large explainer-hero__lead">Short answers to what people ask before they trust a raffle.</p>
         <p className="explainer-hero__link">
           <Link to="/how-it-works">Read how the draw works →</Link>
         </p>
@@ -85,7 +85,7 @@ export function Faq() {
               className="faq-group"
               aria-labelledby={`${slug(group.title)}-title`}
             >
-              <h2 id={`${slug(group.title)}-title`} className="faq-group__title">
+              <h2 id={`${slug(group.title)}-title`} className="section-heading faq-group__title">
                 <NumberBall n={g + 1} />
                 {group.title}
               </h2>

@@ -16,7 +16,6 @@ export function Receipt({
   print = 'still',
   compact = false,
   ref,
-  className,
 }: {
   label: string
   head: readonly [ReactNode, ReactNode]
@@ -26,9 +25,8 @@ export function Receipt({
   /** Smaller, for a receipt inside an illustration (how it works' stage). */
   compact?: boolean
   ref?: RefObject<HTMLElement | null>
-  className?: string
 }) {
-  const classes = ['receipt', `receipt--${print}`, compact && 'receipt--compact', className].filter(Boolean).join(' ')
+  const classes = ['receipt', `receipt--${print}`, compact && 'receipt--compact'].filter(Boolean).join(' ')
   return (
     <figure ref={ref} className={classes} aria-label={label}>
       <div className="receipt__head">

@@ -8,8 +8,6 @@
 .home__sub {
   max-width: 36em;
   margin: var(--space-16) 0 0;
-  color: var(--muted);
-  font-size: 18px;
 }
 
 .home__actions {
@@ -40,17 +38,9 @@
   margin: var(--space-16) 0 0;
 }
 
-.home-hero__title em {
-  color: var(--primary);
-  font-style: normal;
-}
-
 .home-hero__lead {
   max-width: 33em;
   margin: var(--space-24) 0 0;
-  color: var(--muted);
-  font-size: 19px;
-  line-height: 1.55;
 }
 
 .home-hero__note {
@@ -157,13 +147,9 @@
   gap: var(--space-8);
 }
 
-/* Bands */
-.home-band {
-  padding: 104px 0;
-}
-
-.home-band--tinted {
-  background: var(--band);
+/* Between the bands (.band), a plain section as tall. */
+.home-plain {
+  padding-block: 104px;
 }
 
 .home-steps {
@@ -360,7 +346,7 @@
     padding-bottom: var(--space-48);
   }
 
-  .home-band,
+  .home-plain,
   .home-closing {
     padding-top: 72px;
     padding-bottom: 72px;

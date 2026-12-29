@@ -20,17 +20,9 @@
   margin-top: 20px;
 }
 
-.explainer-hero__title em {
-  color: var(--primary);
-  font-style: normal;
-}
-
 .explainer-hero__lead {
   max-width: 34em;
   margin-top: 22px;
-  color: var(--muted);
-  font: var(--type-lead);
-  font-size: 1.22rem;
 }
 
 .explainer-hero__link {
@@ -74,10 +66,6 @@
 
 .story-step__title {
   margin-top: 6px;
-  font-size: clamp(26px, 2.6vw, 34px);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
   transition: color var(--duration-slow);
 }
 
@@ -304,10 +292,6 @@
 
 .method__title {
   margin-top: 14px;
-  font-size: clamp(32px, 3.6vw, 46px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.04;
 }
 
 .method__detail {
@@ -430,8 +414,6 @@
 
 .explainer-next {
   margin: var(--space-48) 0 var(--space-32);
-  color: var(--muted);
-  font: var(--type-lead);
 }
 
 /* ---- FAQ: a small index of the groups, and the questions ---- */
@@ -534,10 +516,6 @@
   align-items: center;
   gap: 14px;
   margin: 0;
-  font-size: clamp(28px, 3vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
 }
 
 .faq-group__questions {
@@ -702,10 +680,6 @@
     --number-ball-size: 44px;
   }
 
-  .story-step__title {
-    font-size: 24px;
-  }
-
   .story-step__body {
     font-size: 16.5px;
   }
@@ -741,10 +715,6 @@
 @media (width < 560px) {
   .explainer-hero {
     padding: 40px 0 var(--space-24);
-  }
-
-  .explainer-hero__lead {
-    font-size: 1.0625rem;
   }
 
   .stage {
