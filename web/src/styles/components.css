@@ -295,15 +295,16 @@
   color: var(--muted);
 }
 
-/* Focus and error draw a 2 px edge without moving the text: 1 px border plus 1 px shadow. */
+/* Focus draws the same ring as every other control (base.css), on any focus, a click included, as a
+   field takes typing either way. */
 .field input:focus,
 .field textarea:focus,
 .field select:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
+/* An error draws a 2 px edge without moving the text: 1 px border plus 1 px shadow. */
 .field input[aria-invalid='true'],
 .field textarea[aria-invalid='true'] {
   border-color: var(--void);
