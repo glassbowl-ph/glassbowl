@@ -10,13 +10,13 @@ import { ChevronDownIcon, RedrawIcon } from '../components/icons'
 import { Receipt, ReceiptChecks } from '../components/public/Receipt'
 import { counted, formatCount } from '../lib/counts'
 import { useOnScreen } from '../lib/useOnScreen'
+import { DEMO_BATCH, DEMO_LIST } from './demoEvent'
 
-/** The illustration's made-up batch: never a real event's. Public views show entry IDs only. */
-const ENTRIES = 240
-const FINGERPRINT = '9f3a…c21e'
-const BEACON_ROUND = 24_815_903
-const WINNERS = ['GB-0217', 'GB-0034', 'GB-0388'] as const
-const RESERVES = ['GB-0189', 'GB-0012'] as const
+/** The illustration's batch: the one home's demo also draws (demoEvent.ts), made up and never a
+ * real event's. Public views show entry IDs only. */
+const ENTRIES = DEMO_LIST.entries
+const FINGERPRINT = DEMO_LIST.fingerprint
+const { beaconRound: BEACON_ROUND, winners: WINNERS, reserves: RESERVES } = DEMO_BATCH
 const SEED = 31
 
 export const STAGE_STEPS = 5
@@ -49,7 +49,7 @@ const CHECKS = [
 ] as const
 
 /**
- * How it works' illustration of one made-up batch, at the step being read: the list locked in, the
+ * How it works' illustration of the demo event's batch, at the step being read: the list locked in, the
  * batch waiting (the bowl shakes), the number in (it settles), the winners lifted into gold slots
  * with the reserves beside them, and a phone's re-run. Labelled as not a real draw. Its own arrows
  * move between steps; `pool` changes when the page rewinds past the lift, for a fresh bowl.

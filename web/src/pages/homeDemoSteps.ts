@@ -1,5 +1,7 @@
 /** The home page's demo draw (HomeDemo.tsx): its example batches, and the steps of each loop. */
 
+import { DEMO_BATCH, DEMO_LIST } from './demoEvent'
+
 /** One example draw: a batch of the Spring Fair Raffle 2027, the demo event every page shows. */
 export type DemoDraw = {
   /** The raffle's round, its batch, and how many winners the batch draws. */
@@ -19,9 +21,20 @@ export type DemoDraw = {
 
 /** Three batches, in the order they were drawn; one winner of each lifts. */
 export const DEMO_DRAWS: readonly DemoDraw[] = [
-  { round: 1, batch: 1, winners: 1, prize: 'Grand prize', place: 1, name: 'Marco Dela Cruz', id: 'GB-0067', beaconRound: 24_815_201, inBowl: 409 },
+  { round: 1, batch: 1, winners: 1, prize: 'Grand prize', place: 1, name: 'Marco Dela Cruz', id: 'GB-0067', beaconRound: 24_815_201, inBowl: DEMO_LIST.entries },
   { round: 2, batch: 2, winners: 3, prize: 'Door prizes', place: 3, name: 'Grace Okonkwo', id: 'GB-0329', beaconRound: 24_815_520, inBowl: 405 },
-  { round: 2, batch: 3, winners: 3, prize: 'Door prizes', place: 2, name: 'Isabel Cruz', id: 'GB-0214', beaconRound: 24_815_903, inBowl: 401 },
+  // How it works' illustration draws this batch too (demoEvent.ts).
+  {
+    round: DEMO_BATCH.round,
+    batch: DEMO_BATCH.batch,
+    winners: DEMO_BATCH.winners.length,
+    prize: 'Door prizes',
+    place: 2,
+    name: 'Isabel Cruz',
+    id: DEMO_BATCH.winners[1],
+    beaconRound: DEMO_BATCH.beaconRound,
+    inBowl: DEMO_BATCH.inBowl,
+  },
 ]
 
 /** The ticket's label: "Grand prize · winner", "Door prizes · winner 3 of 3". */

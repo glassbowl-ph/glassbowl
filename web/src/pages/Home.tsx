@@ -23,6 +23,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 import { Button } from '../components/ui/Button'
 import { formatCount } from '../lib/counts'
 import { FREE_ENTRIES } from '../setup/plan'
+import { DEMO_LIST } from './demoEvent'
 import { HomeDemo } from './HomeDemo'
 import './Home.css'
 
@@ -79,7 +80,7 @@ const FEATURES = [
 
 /** The example check: the demo event's lines, as a phone shows them. */
 const CHECKED = [
-  'The entry list matches its fingerprint (9f3c…7b14)',
+  `The entry list matches its fingerprint (${DEMO_LIST.fingerprint})`,
   '6 public random numbers from drand, all genuine and signed',
   '13 winners, in the same order',
 ]

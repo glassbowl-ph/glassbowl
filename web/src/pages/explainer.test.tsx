@@ -59,7 +59,7 @@ test('the illustration is labelled as not a real draw and its arrows walk the st
   const line = () => stage.getByRole('status').textContent
 
   expect(current()).toBe(0)
-  expect(line()).toBe('List locked in · 240 entries · fingerprint 9f3a…c21e')
+  expect(line()).toBe('List locked in · 409 entries · fingerprint 9f3c…7b14')
   expect(line()).not.toMatch(/#/) // no drand round before the batch is locked in
   expect((stage.getByRole('button', { name: 'Previous step' }) as HTMLButtonElement).disabled).toBe(true)
   expect(stage.getByText(/Step 1 of 5/).parentElement?.textContent).toBe('Step 1 of 5 · The list is locked in')
@@ -76,8 +76,8 @@ test('the illustration is labelled as not a real draw and its arrows walk the st
   expect((stage.getByRole('button', { name: 'Next step' }) as HTMLButtonElement).disabled).toBe(true)
   expect(stage.getByText('all match')).toBeDefined()
   // Public views name entries by ID only: the winners land under their IDs, never a label.
-  await waitFor(() => expect(stage.getByRole('list', { name: 'Winners' }).textContent).toContain('GB-0388'), { timeout: 5000 })
-  expect(stage.getByRole('list', { name: 'Winners' }).textContent).toBe('Winner 1GB-0217Winner 2GB-0034Winner 3GB-0388')
+  await waitFor(() => expect(stage.getByRole('list', { name: 'Winners' }).textContent).toContain('GB-0301'), { timeout: 5000 })
+  expect(stage.getByRole('list', { name: 'Winners' }).textContent).toBe('Winner 1GB-0151Winner 2GB-0214Winner 3GB-0301')
 })
 
 test('the FAQ has two groups of questions that open in place, the first of each open, and needs no server', async () => {
