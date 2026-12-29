@@ -89,7 +89,8 @@ const DETAIL_LINKS = [
  * enough to keep the stage beside the steps; on phones the stage sits above them, not sticky, and
  * its arrows alone move it. */
 const SIDE_BY_SIDE = '(width >= 960px)'
-const READING_LINE = '-45% 0px -50% 0px'
+/** The step being read is the last whose top has passed the middle of the screen. */
+const READING_LINE = 0.5
 /** After an arrow scrolls the page, the steps it passes don't take over for this long. */
 const ARROW_SCROLL_MS = 1200
 /** Replay shows the step before for a beat, so the bowl sees it, then this step again. */

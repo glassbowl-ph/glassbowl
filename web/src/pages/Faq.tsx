@@ -11,8 +11,8 @@ import { ExternalLink } from './ExternalLink'
 import { FAQ_GROUPS } from './faqQuestions'
 import './Explainer.css'
 
-/** The group being read is the one crossing this band of the screen. */
-const READING_LINE = '-30% 0px -60% 0px'
+/** The group being read is the last whose top has passed this line, 40% down the screen. */
+const READING_LINE = 0.4
 
 const QUESTIONS = FAQ_GROUPS.flatMap((group) => group.questions.map(({ question }) => question))
 /** The first question of each group starts open. */
