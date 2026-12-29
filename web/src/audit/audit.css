@@ -1066,7 +1066,9 @@
     display: none;
   }
 
+  /* Tap targets at least 40px tall on a phone. */
   .audit-top__how {
+    height: 40px;
     padding: 0 10px;
   }
 
@@ -1157,6 +1159,7 @@
   }
 
   .audit-fingerprint .button {
+    min-height: 40px;
     margin-left: 0;
   }
 
