@@ -524,20 +524,24 @@
 
 .audit-totals dt {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   align-items: baseline;
   gap: var(--space-8);
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .audit-totals dt::after {
   flex: 1;
+  min-width: var(--space-12);
   border-bottom: 1.5px dotted var(--border-strong);
   content: '';
   transform: translateY(-3px);
 }
 
 .audit-totals dd {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
   text-align: right;
 }

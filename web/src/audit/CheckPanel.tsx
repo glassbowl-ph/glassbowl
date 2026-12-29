@@ -352,15 +352,19 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
 }
 
 /** Each batch the finished check matched, one line each as audit.html prints them: "Round 2 ·
- * Batch 1 gives the same 3 winners", "Round 2 · Batch 3 (set aside) matches". A long record keeps
+ * Batch 1 gives the same 3 winners", "Round 2 · Batch 3 (set aside) matches", and the batch locked
+ * in in its place "(locked in again)", as the record's rows name them. A long record keeps
  * the running check's lines, a run of batches to a line, so the slip stays readable. */
 function checkedSteps(batches: readonly BatchCheck[], rows: Row[]): Step[] {
   if (batches.length > MAX_BATCH_LINES) return batchSteps(rows.slice(0, batches.length), batches.length)
   return batches.map((b, i) => {
     const name = `Round ${b.round} · Batch ${b.batch}`
+    const again = batches.slice(0, i).some((e) => e.status === 'VOIDED' && e.round === b.round && e.batch === b.batch)
     const text =
       b.status === 'VOIDED'
         ? `${name} (set aside) matches`
+        : again
+          ? `${name} (locked in again) ${b.winners.length > 0 ? `gives the same ${counted(b.winners.length, 'winner', 'winners')}` : 'matches'}`
         : b.status === 'REVEALED' && b.winners.length > 0
           ? `${name} gives the same ${counted(b.winners.length, 'winner', 'winners')}`
           : b.status === 'COMMITTED'

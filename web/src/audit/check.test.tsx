@@ -83,6 +83,7 @@ test('one click checks every batch, and each one is marked checked', async () =>
   expect(screen.getByText('The audit log is complete and unbroken')).toBeDefined()
   expect(screen.getByText(/^Round 1 · Batch 1 gives the same \d+ winners?$/)).toBeDefined()
   expect(screen.getByText(/^Round \d · Batch \d \(set aside\) matches$/)).toBeDefined()
+  expect(screen.getByText(/^Round \d · Batch \d \(locked in again\) gives the same \d+ winners?$/)).toBeDefined()
   // Then the totals, each with what the check found.
   const total = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling!.textContent
   expect(total('Entry list')).toBe('matches its fingerprint')
