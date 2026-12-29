@@ -19,7 +19,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'The draw is locked in before its public random number exists',
-    body: 'Each batch of winners is tied to a public random number that drand will publish about 10 seconds later (it publishes a new one every 3 seconds). When the batch is locked in, that number doesn’t exist yet, so nobody can know the winners.',
+    body: 'Each batch of winners is tied to a public random number that drand will publish in a few seconds (it publishes a new one every 3 seconds). When the batch is locked in, that number doesn’t exist yet, so nobody can know the winners.',
   },
   {
     title: 'The random number comes from outside',
