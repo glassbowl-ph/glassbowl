@@ -831,6 +831,21 @@
   }
 }
 
+/* A phone: the select takes the whole width, so a round's prize isn't cut short, and Add round
+   goes under it. */
+@media (max-width: 560px) {
+  .console__rounds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .console__add {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
 /* Only on a narrow screen: the round select. */
 @media (min-width: 861px) {
   .console__round-select {
