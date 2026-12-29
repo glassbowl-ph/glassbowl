@@ -6,11 +6,12 @@
   margin-top: var(--space-4);
 }
 
-/* A pill filled with the sunken surface, as check.html's field. */
+/* A pill filled with the sunken surface and edged with the border, as check.html's field (an error's
+   red edge, from .field, wins). */
 .record-link__row input {
   flex: 1;
   padding-inline: 19px; /* 20 px with the border */
-  border-color: transparent;
+  border-color: var(--border);
   border-radius: var(--radius-full);
   background: var(--well);
 }
