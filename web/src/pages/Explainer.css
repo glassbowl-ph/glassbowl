@@ -280,6 +280,12 @@
   box-shadow: inset 0 0 0 1px var(--bowl-ball-outline);
 }
 
+/* Each step's own still picture of the stage (HowItWorksStepPicture): only where the stage sits
+   above the steps (the media query below), so steps 2–5 keep a picture once it has scrolled away. */
+.step-picture {
+  display: none;
+}
+
 /* ---- How it works: the method, printed out ---- */
 .method {
   padding: 72px 0 40px;
@@ -685,6 +691,44 @@
     font-size: 16.5px;
   }
 
+  .step-picture {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    grid-column: 2;
+    max-width: 30em;
+    padding: var(--space-12) var(--space-16) var(--space-16);
+    box-sizing: border-box;
+    border: var(--border-default) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .step-picture > * {
+    margin: 0;
+  }
+
+  .step-picture__tag {
+    align-self: flex-start;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .step-picture__line {
+    min-height: 28px;
+    padding: var(--space-4) var(--space-12);
+    font-size: 12.5px;
+  }
+
+  .step-picture .stage__tray {
+    align-self: stretch;
+  }
+
+  .step-picture .receipt {
+    align-self: stretch;
+  }
+
   .method__items {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -740,6 +784,11 @@
 
   .stage__tray {
     gap: 6px;
+  }
+
+  /* The picture takes the step's full width, under its number too, so the tray fits. */
+  .step-picture {
+    grid-column: 1 / -1;
   }
 
   .stage-slot {

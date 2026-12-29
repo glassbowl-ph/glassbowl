@@ -80,6 +80,33 @@ test('the illustration is labelled as not a real draw and its arrows walk the st
   expect(stage.getByRole('list', { name: 'Winners' }).textContent).toBe('Winner 1GB-0151Winner 2GB-0214Winner 3GB-0301')
 })
 
+test('each step has its own still, decorative picture of what the stage shows there', async () => {
+  open('/how-it-works')
+
+  await screen.findByRole('heading', { name: 'How the draw picks its winners', level: 1 })
+  const steps = [...screen.getByRole('region', { name: 'The draw, step by step' }).querySelectorAll('.story-step')]
+  expect(steps).toHaveLength(5)
+  const pictures = steps.map((step) => step.querySelector('.step-picture') as HTMLElement)
+  expect(pictures.every((picture) => picture?.getAttribute('aria-hidden') === 'true')).toBe(true)
+  expect(pictures.every((picture) => picture.textContent?.startsWith('Illustration · not a real draw'))).toBe(true)
+  expect(pictures.map((picture) => picture.querySelector('.draw-status-line')?.textContent)).toEqual([
+    'List locked in · 409 entries · fingerprint 9f3c…7b14',
+    'Locked in · waiting for public random number #24,815,903',
+    'Public random number (drand round #24,815,903) is in',
+    '3 winners and 2 reserves, in locked-in order',
+    'Re-run on this phone · same winners',
+  ])
+  // Still: no bowl canvas, and no live dot or live region.
+  expect(pictures.some((picture) => picture.querySelector('canvas, [data-live], [role="status"]'))).toBe(false)
+  // Gold only on winners: the three winners in step 4, in order with their reserves.
+  expect(pictures.map((picture) => picture.querySelectorAll('.winner-ball--landed').length)).toEqual([0, 0, 0, 3, 0])
+  expect(pictures[3].textContent).toContain('Winner 1GB-0151Winner 2GB-0214Winner 3GB-0301')
+  expect(pictures[3].textContent).toContain('1 · GB-0189')
+  expect(pictures[4].textContent).toContain('all match')
+  expect(pictures[4].textContent).toContain('Same list: the fingerprint matches')
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+})
+
 test('the FAQ has two groups of questions that open in place, the first of each open, and needs no server', async () => {
   const fetch = open('/faq')
 

@@ -1,7 +1,8 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, type Ref, useRef } from 'react'
 
 import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
+import { BowlOutline } from '../components/bowl/BowlOutline'
 import { useBatchBowl } from '../components/bowl/useBatchBowl'
 import { WinnerBall } from '../components/bowl/WinnerBall'
 import { type DrawLineState, DrawStatusLine, IllustrationTag } from '../components/draw/DrawStatusLine'
@@ -133,41 +134,99 @@ export function HowItWorksStage({
       <div className="stage__bowl">
         <Bowl className="stage__fishbowl" {...batch.bowl} seed={SEED} />
       </div>
-      <div className="stage__tray">
-        <ol className="stage__winners" aria-label="Winners">
-          {WINNERS.map((id, i) => {
-            const landed = lifted && batch.hasLanded(i)
-            return (
-              <li key={id} className={landed ? 'stage-slot stage-slot--won' : 'stage-slot'}>
-                <span className="stage-slot__label">Winner {i + 1}</span>
-                <WinnerBall landed={landed} ref={batch.refFor(i)} className="stage-slot__ball" />
-                <span className="stage-slot__id mono">{landed ? id : ''}</span>
-              </li>
-            )
-          })}
-        </ol>
-        <div className={lifted && batch.landed === WINNERS.length ? 'stage__reserves stage__reserves--shown' : 'stage__reserves'}>
-          <span className="stage-slot__label">Reserves</span>
-          <ol>
-            {RESERVES.map((id, i) => (
-              <li key={id} className="stage-reserve">
-                <span className="stage-reserve__ball" aria-hidden="true" />
-                <span className="mono">
-                  {i + 1} · {id}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-      <Receipt
-        compact
-        label="A check on a phone"
-        head={['Re-run on this phone', checked ? 'all match' : 'not run yet']}
-        print={checked ? 'printing' : 'blank'}
-      >
-        <ReceiptChecks lines={CHECKS} />
-      </Receipt>
+      <StageTray
+        label="Winners"
+        landed={(i) => lifted && batch.hasLanded(i)}
+        refFor={batch.refFor}
+        reservesShown={lifted && batch.landed === WINNERS.length}
+      />
+      <PhoneCheck checked={checked} />
     </aside>
+  )
+}
+
+/** The winners' slots, gold once each has landed, and the reserves beside them. */
+function StageTray({
+  label,
+  landed,
+  refFor,
+  reservesShown,
+}: {
+  label?: string
+  landed: (index: number) => boolean
+  refFor?: (index: number) => Ref<HTMLSpanElement>
+  reservesShown: boolean
+}) {
+  return (
+    <div className="stage__tray">
+      <ol className="stage__winners" aria-label={label}>
+        {WINNERS.map((id, i) => {
+          const won = landed(i)
+          return (
+            <li key={id} className={won ? 'stage-slot stage-slot--won' : 'stage-slot'}>
+              <span className="stage-slot__label">Winner {i + 1}</span>
+              <WinnerBall landed={won} ref={refFor?.(i)} className="stage-slot__ball" />
+              <span className="stage-slot__id mono">{won ? id : ''}</span>
+            </li>
+          )
+        })}
+      </ol>
+      <div className={reservesShown ? 'stage__reserves stage__reserves--shown' : 'stage__reserves'}>
+        <span className="stage-slot__label">Reserves</span>
+        <ol>
+          {RESERVES.map((id, i) => (
+            <li key={id} className="stage-reserve">
+              <span className="stage-reserve__ball" aria-hidden="true" />
+              <span className="mono">
+                {i + 1} · {id}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+/** A phone's re-run of the batch: blank until it has run, then every check ticked. */
+function PhoneCheck({ checked }: { checked: boolean }) {
+  return (
+    <Receipt
+      compact
+      label="A check on a phone"
+      head={['Re-run on this phone', checked ? 'all match' : 'not run yet']}
+      print={checked ? 'printing' : 'blank'}
+    >
+      <ReceiptChecks lines={CHECKS} />
+    </Receipt>
+  )
+}
+
+/** What each step's still picture adds under its status line: the empty bowl until the winners
+ * lift, then the winners in gold with the reserves, then a phone's re-run. */
+const PICTURE_FIGURES: readonly (() => ReactNode)[] = [
+  () => <BowlOutline size={72} />,
+  () => <BowlOutline size={72} />,
+  () => <BowlOutline size={72} />,
+  () => <StageTray landed={() => true} reservesShown />,
+  () => <PhoneCheck checked />,
+]
+
+/**
+ * A small, still copy of what the stage shows at `step`, for the step itself on screens where the
+ * stage sits above the steps rather than beside them (Explainer.css shows it only there). Built
+ * from the stage's own pieces and words; decorative, as the step's text says the same, so it's
+ * hidden from assistive technology. No bowl canvas and no motion: the waiting dot doesn't pulse.
+ */
+export function HowItWorksStepPicture({ step }: { step: number }) {
+  const stage = STAGES[step]
+  return (
+    <div className="step-picture" data-step={step} aria-hidden="true">
+      <IllustrationTag className="step-picture__tag" />
+      <DrawStatusLine state={stage.state} className="step-picture__line">
+        {stage.text}
+      </DrawStatusLine>
+      {PICTURE_FIGURES[step]()}
+    </div>
   )
 }

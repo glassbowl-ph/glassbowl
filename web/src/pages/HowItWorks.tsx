@@ -8,7 +8,7 @@ import { useMediaQuery } from '../lib/useMediaQuery'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import { useScrollSpy } from '../lib/useScrollSpy'
 import { ExternalLink } from './ExternalLink'
-import { HowItWorksStage, REVEAL_STEP, STAGE_STEPS } from './HowItWorksStage'
+import { HowItWorksStage, HowItWorksStepPicture, REVEAL_STEP, STAGE_STEPS } from './HowItWorksStage'
 import { SOURCES } from './sources'
 import './Explainer.css'
 
@@ -182,6 +182,7 @@ export function HowItWorks() {
                   </p>
                 )}
               </div>
+              <HowItWorksStepPicture step={i} />
             </li>
           ))}
         </ol>
