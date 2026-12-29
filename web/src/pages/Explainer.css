@@ -1,9 +1,10 @@
-/* Screens 11 (How it works) and 12 (FAQ): a 720 hero and a 768 column on 1440 boards; left-aligned
-   on phones (390). */
+/* Screens 11 (How it works) and 12 (FAQ), after plans/prototypes how-it-works.html and faq.html:
+   a 1200 px column with 32 px sides (16 px on phones), a left-aligned hero, then each page's own
+   layout. Shared pieces (NumberBall, WinnerBall, the bowl, buttons) bring their own styles. */
 .explainer {
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  /* One column no wider than the viewport, so wide content (the plan cards) wraps instead of widening the page. */
+  grid-template-rows: auto 1fr auto;
+  /* One column no wider than the viewport, so wide content wraps instead of widening the page. */
   grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   background: var(--bg);
@@ -11,305 +12,968 @@
 }
 
 .explainer__main {
-  display: grid;
-  justify-items: center;
-  padding: 0 var(--space-24);
-}
-
-.explainer__main > * {
   width: 100%;
-  max-width: 768px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--space-32);
+  box-sizing: border-box;
 }
 
 .explainer__main a {
   color: var(--primary);
   font-weight: 600;
-  text-decoration: none;
+  text-underline-offset: 3px;
 }
 
-.explainer__main a:hover {
-  text-decoration: underline;
+.explainer-hero {
+  padding: 72px 0 40px;
 }
 
-.explainer__hero {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-16);
-  max-width: 720px;
-  padding: var(--space-96) 0 var(--space-64);
-  text-align: center;
-}
-
-.explainer__hero > * {
+.explainer-hero > * {
   margin: 0;
 }
 
-.explainer__eyebrow {
+.explainer-hero__title {
+  max-width: 11em;
+  margin-top: 20px;
+}
+
+.explainer-hero__title em {
   color: var(--primary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font-style: normal;
 }
 
-.explainer__headline {
-  font-size: 3rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-
-.explainer__lead {
+.explainer-hero__lead {
+  max-width: 34em;
+  margin-top: 22px;
   color: var(--muted);
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font: var(--type-lead);
+  font-size: 1.22rem;
 }
 
-/* The five steps: a numbered teal-tint circle, then the step's title and body. */
-.explainer__steps {
+.explainer-hero__link {
+  margin-top: 18px;
+}
+
+/* ---- How it works: the steps on the left, the illustration kept in view on the right ---- */
+.story {
   display: grid;
-  gap: var(--space-32);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  gap: var(--space-64);
+  align-items: start;
+  padding-bottom: 40px;
+}
+
+.story__steps {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.explainer-step {
-  display: flex;
-  align-items: start;
-  gap: var(--space-24);
-}
-
-.explainer-step__number {
+.story-step {
   display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--target-min);
-  height: var(--target-min);
-  border-radius: var(--radius-full);
-  background: var(--primary-tint);
-  color: var(--primary);
-  font-size: 1.125rem;
-  font-weight: 700;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 22px;
+  min-height: 64vh;
+  padding-top: 12vh;
 }
 
-.explainer-step__text {
-  display: grid;
-  gap: var(--space-8);
+.story-step:first-child {
+  padding-top: 6vh;
 }
 
-.explainer-step__text > * {
+.story-step:last-child {
+  min-height: 72vh;
+}
+
+.story-step__text > * {
   margin: 0;
-  line-height: 1.5;
 }
 
-.explainer-step__title {
-  font-size: 1.25rem;
-  font-weight: 600;
+.story-step__title {
+  margin-top: 6px;
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  transition: color var(--duration-slow);
 }
 
-.explainer-step__body {
+/* Steps not being shown: only the heading steps back. The body stays full colour (review M8). */
+.story-step:not([aria-current='step']) .story-step__title {
   color: var(--muted);
 }
 
-/* A card that opens in place: "The full detail" and each FAQ question. */
-.explainer-card {
-  border: var(--border-default) solid var(--border);
-  background: var(--card);
+.story-step__body {
+  max-width: 30em;
+  margin-top: 14px;
+  color: var(--muted);
+  font: var(--type-lead);
+  font-size: 1.09rem;
 }
 
-.explainer-card > summary {
+.story-step__link {
+  margin-top: 14px;
+  font: var(--type-body-compact);
+}
+
+/* The stage: the bowl, what the batch is doing, the winners' slots, the reserves and a phone's re-run. */
+.stage {
+  position: sticky;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: min(660px, calc(100vh - 112px));
+  min-height: 520px;
+  padding: 22px;
+  box-sizing: border-box;
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.stage > * {
+  margin: 0;
+}
+
+.stage__top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-12);
+}
+
+.stage__tag {
+  color: var(--faint);
+  font: var(--type-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stage__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stage__count {
+  min-width: 44px;
+  color: var(--muted);
+  font: var(--type-mono);
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stage__button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: var(--border-default) solid var(--border);
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--text);
   cursor: pointer;
-  list-style: none;
 }
 
-.explainer-card > summary::-webkit-details-marker {
-  display: none;
+.stage__button:hover:not(:disabled) {
+  background: var(--primary-tint);
+  color: var(--primary);
 }
 
-.explainer-card > summary:focus-visible {
+.stage__button:focus-visible {
   outline: var(--border-focus) solid var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
 
-.explainer-card > summary svg {
-  flex: none;
-  color: var(--muted);
+.stage__button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.stage__button--previous svg {
+  transform: rotate(90deg);
+}
+
+.stage__button--next svg {
   transform: rotate(-90deg);
-  transition: transform var(--duration-fast);
 }
 
-.explainer-card[open] > summary svg {
-  transform: none;
-}
-
-.explainer-card__title {
+/* "Step 2 of 5 · …": only where the stage isn't beside the steps. */
+.stage__caption {
+  display: none;
+  color: var(--text);
+  font: var(--type-small);
   font-weight: 600;
-  line-height: 1.5;
+  text-align: center;
 }
 
-.explainer-detail {
-  margin-top: var(--space-48);
-  padding: var(--space-32);
-  border-radius: 16px;
+.stage__caption span {
+  color: var(--primary);
 }
 
-.explainer-detail > summary {
-  flex-wrap: wrap;
-}
-
-.explainer-detail .explainer-card__title {
-  font-size: 1.25rem;
-}
-
-.explainer-detail__hint {
-  color: var(--muted);
-}
-
-.explainer-detail__items {
-  display: grid;
-  gap: var(--space-24);
-  margin: var(--space-24) 0;
-}
-
-.explainer-detail__item {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.explainer-detail__item dt {
+.stage__line {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: var(--space-8) 18px;
+  box-sizing: border-box;
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  font: var(--type-small);
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.3;
+  text-align: center;
 }
 
-.explainer-detail__item dd {
-  margin: 0;
+.stage__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary);
 }
 
-.explainer-detail__formula {
-  font: var(--type-mono);
-  font-weight: 400;
-  overflow-wrap: anywhere;
+.stage__line[data-state='waiting'] .stage__dot {
+  animation: stage-pulse 1s infinite;
 }
 
-.explainer-detail__text {
-  color: var(--muted);
-  font-size: 0.9375rem;
-  line-height: 1.5;
+.stage__line[data-state='number'] .stage__dot,
+.stage__line[data-state='drawn'] .stage__dot {
+  box-shadow: 0 0 0 3px var(--primary-tint);
 }
 
-.explainer-detail__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8) 20px;
+.stage__line[data-state='checked'] .stage__dot {
+  background: var(--verified);
+}
+
+@keyframes stage-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.stage__bowl {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 180px;
+}
+
+.stage__bowl .bowl {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  max-height: 300px;
+}
+
+/* Winners land on gold balls in order; the reserves wait beside them in white. */
+.stage__tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.stage__winners {
+  display: contents;
+  list-style: none;
+}
+
+.stage-slot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  --winner-ball-size: 40px;
+}
+
+.stage-slot__label {
+  color: var(--faint);
+  font: var(--type-label);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.stage-slot--won .stage-slot__label {
+  color: var(--accent-strong);
+}
+
+.stage-slot__id {
+  min-height: 1.5em;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.stage__reserves {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 108px;
+  padding-left: 14px;
+  border-left: 1.5px dashed var(--border-strong);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duration-slow),
+    visibility var(--duration-slow);
+}
+
+.stage__reserves--shown {
+  visibility: visible;
+  opacity: 1;
+}
+
+.stage__reserves ol {
+  display: grid;
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* "More questions? Read the FAQ →" under the content. */
-.explainer__next {
+.stage-reserve {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stage-reserve__ball {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, var(--bowl-ball-light) 0, var(--bowl-ball-mid) 45%, var(--bowl-ball-shade) 88%);
+  box-shadow: inset 0 0 0 1px var(--bowl-ball-outline);
+}
+
+/* The phone's re-run, a receipt: lines not checked yet are empty outlines, not faded text (M8). */
+.stage-receipt {
+  position: relative;
+  margin: 0;
+  padding: var(--space-12) var(--space-16) 14px;
+  border: var(--border-default) solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  font: var(--type-body-compact);
+  font-size: 13.5px;
+}
+
+.stage-receipt__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: 1.5px dashed var(--border);
+  color: var(--muted);
+  font: var(--type-mono);
+  font-size: 11.5px;
+}
+
+.stage-receipt ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-receipt__line {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.stage-receipt__tick {
+  color: var(--verified);
+  font-weight: 700;
+}
+
+.stage-receipt__line:not(.stage-receipt__line--on) .stage-receipt__tick {
+  width: 14px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+  color: transparent;
+}
+
+.stage-receipt__line:not(.stage-receipt__line--on) .stage-receipt__text {
+  overflow: hidden;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  color: transparent;
+  user-select: none;
+}
+
+/* The ticks print one after another. */
+.stage-receipt__line--on .stage-receipt__tick,
+.stage-receipt__line--on .stage-receipt__text {
+  animation: stage-print var(--duration-slow) var(--ease-lift) backwards;
+}
+
+.stage-receipt__line--on:nth-child(2) > * {
+  animation-delay: 550ms;
+}
+
+.stage-receipt__line--on:nth-child(3) > * {
+  animation-delay: 1100ms;
+}
+
+@keyframes stage-print {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- How it works: the method, printed out ---- */
+.method {
+  padding: 72px 0 40px;
+}
+
+.method > p,
+.method > h2 {
+  margin: 0;
+}
+
+.method__title {
+  margin-top: 14px;
+  font-size: clamp(32px, 3.6vw, 46px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.method__detail {
+  margin-top: var(--space-32);
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.method__detail > summary {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-8);
-  margin: 0;
-  padding: 40px 0 var(--space-24);
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-24) 26px;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  list-style: none;
 }
 
-.explainer__next span {
-  color: var(--muted);
+.method__detail > summary::-webkit-details-marker {
+  display: none;
 }
 
-/* The FAQ's two groups of questions. */
-.faq-group {
+.method__detail > summary:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.method__icon {
   display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
+  transition: transform var(--duration-base) var(--ease-lift);
+}
+
+.method__detail[open] .method__icon {
+  transform: rotate(180deg);
+}
+
+.method__detail-title {
+  font: var(--type-heading-2);
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+
+.method__hint {
+  color: var(--muted);
+  font: var(--type-body-compact);
+}
+
+.method__items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--space-48);
+  margin: 0;
+  padding: var(--space-4) 26px var(--space-8);
+  border-top: 1.5px dashed var(--border);
+}
+
+.method__item {
+  min-width: 0;
+  padding: 22px 0;
+  border-bottom: var(--border-default) solid var(--border);
+}
+
+.method__item dt {
+  font: var(--type-heading-3);
+  font-size: 17px;
+}
+
+.method__item dd {
+  margin: var(--space-8) 0 0;
+  color: var(--muted);
+  font: var(--type-body-compact);
+  overflow-wrap: anywhere;
+}
+
+.method__formula {
+  display: block;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--well);
+  color: var(--text);
+  font: var(--type-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.method__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 18px 26px 26px;
+  list-style: none;
+}
+
+.method__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+  color: var(--text);
+  font: var(--type-small);
+  text-decoration: none;
+}
+
+.method__links a:hover {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
+}
+
+.explainer-next {
+  margin: var(--space-48) 0 var(--space-32);
+  color: var(--muted);
+  font: var(--type-lead);
+}
+
+/* ---- FAQ: a small index of the groups, and the questions ---- */
+.faq {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-64);
+  align-items: start;
+  padding: 40px 0 var(--space-32);
+}
+
+.faq-index {
+  position: sticky;
+  top: 104px;
+}
+
+.faq-index__title {
+  margin: 0;
+  color: var(--faint);
+  font: var(--type-label);
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.faq-index ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explainer__main .faq-index a {
+  display: flex;
+  align-items: center;
   gap: var(--space-12);
+  min-height: var(--target-min);
+  padding: 6px 14px 6px 10px;
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.explainer__main .faq-index a:hover {
+  background: var(--well);
+  color: var(--text);
+}
+
+.explainer__main .faq-index a[aria-current='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+}
+
+.faq-index__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+  font: var(--type-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.faq-index a[aria-current='true'] .faq-index__n {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--on-primary);
+}
+
+.faq-index__count {
+  margin-left: auto;
+  color: var(--faint);
+  font: var(--type-mono);
+  font-size: 12px;
+}
+
+.faq__tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: calc(-1 * var(--space-8));
+}
+
+.faq-group {
+  scroll-margin-top: 96px;
 }
 
 .faq-group + .faq-group {
-  margin-top: var(--space-48);
+  margin-top: var(--space-64);
 }
 
 .faq-group__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.5;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
+.faq-group__questions {
+  display: grid;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
+}
+
+/* A question: a rounded row that opens in place. */
 .faq-item {
-  padding: 20px var(--space-24);
-  border-radius: var(--radius-md);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: box-shadow var(--duration-base);
 }
 
-.faq-item .explainer-card__title {
-  font-size: 1.125rem;
+.faq-item[open] {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.faq-item > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: 20px 22px;
+  border-radius: 22px;
+  cursor: pointer;
+  font: var(--type-heading-3);
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  list-style: none;
+}
+
+.faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item > summary:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.faq-item__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
+  transition:
+    transform var(--duration-base) var(--ease-lift),
+    background var(--duration-fast);
+}
+
+.faq-item > summary:hover .faq-item__icon,
+.faq-item[open] .faq-item__icon {
+  background: var(--primary-tint);
+}
+
+.faq-item[open] .faq-item__icon {
+  transform: rotate(45deg);
 }
 
 .faq-item__answer {
   display: grid;
-  gap: var(--space-8);
-  margin-top: var(--space-12);
-  padding-left: var(--space-32);
+  gap: var(--space-12);
+  max-width: 46em;
+  padding: 0 26px var(--space-24) 70px;
 }
 
 .faq-item__answer p {
   margin: 0;
   color: var(--muted);
-  line-height: 1.5;
+  font: var(--type-body);
+  font-size: 16.5px;
 }
 
-.explainer__pool {
-  margin-top: var(--space-24);
+.faq-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-64);
+  padding: 28px 30px;
+  border-radius: var(--radius-full);
+  background: var(--band);
 }
 
-@media (width < 640px) {
-  .explainer__hero {
-    justify-items: start;
-    gap: var(--space-12);
-    padding: 40px 0 var(--space-32);
-    text-align: left;
+.faq-next span {
+  font: var(--type-heading-2);
+  font-size: 22px;
+  letter-spacing: -0.015em;
+}
+
+.explainer__main .faq-next a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-step__title,
+  .stage__reserves,
+  .method__icon,
+  .faq-item,
+  .faq-item__icon {
+    transition: none;
   }
 
-  .explainer__headline {
-    font-size: 2rem;
-    line-height: 1.2;
+  .stage__line[data-state='waiting'] .stage__dot,
+  .stage-receipt__line--on > * {
+    animation: none;
+  }
+}
+
+/* Phones and tablets: one column. The stage comes first and isn't sticky (review M2), so it never
+   covers the steps; its caption names the step it shows, and its arrows move it. */
+@media (width <= 960px) {
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
   }
 
-  .explainer__lead {
-    font-size: 1rem;
-  }
-
-  .explainer__steps {
-    gap: 28px;
-  }
-
-  .explainer-step {
-    gap: var(--space-16);
-  }
-
-  .explainer-detail {
-    margin-top: 36px;
-    padding: 20px;
-  }
-
-  .explainer__next {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-32) 0 var(--space-48);
-  }
-
-  .faq-item {
+  .stage {
+    position: static;
+    order: -1;
+    height: auto;
+    min-height: 0;
     padding: var(--space-16);
+    gap: 10px;
+    border-radius: var(--radius-lg);
+  }
+
+  .stage__caption {
+    display: block;
+  }
+
+  .stage__bowl .bowl {
+    height: auto;
+    width: min(100%, 260px);
+  }
+
+  .story-step {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: var(--space-16);
+    min-height: 0;
+    padding-top: var(--space-32);
+  }
+
+  .story-step:first-child {
+    padding-top: var(--space-24);
+  }
+
+  .story-step:last-child {
+    min-height: 0;
+    padding-bottom: var(--space-24);
+  }
+
+  /* Without a stage beside them, every heading stays full colour. */
+  .story-step:not([aria-current='step']) .story-step__title {
+    color: var(--text);
+  }
+
+  .story-step__ball {
+    --number-ball-size: 44px;
+  }
+
+  .story-step__title {
+    font-size: 24px;
+  }
+
+  .story-step__body {
+    font-size: 16.5px;
+  }
+
+  .method__items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+  }
+
+  .faq-index {
+    position: static;
+  }
+
+  .faq-index ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+
+  .explainer__main .faq-index a {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .faq-index__count {
+    display: none;
+  }
+}
+
+@media (width <= 560px) {
+  .explainer__main {
+    padding: 0 var(--space-16);
+  }
+
+  .explainer-hero {
+    padding: 40px 0 var(--space-24);
+  }
+
+  .explainer-hero__lead {
+    font-size: 1.0625rem;
+  }
+
+  .stage {
+    margin: 0 calc(-1 * var(--space-8));
+  }
+
+  .stage__tag {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .stage__button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .stage__line {
+    min-height: 28px;
+    padding: var(--space-4) var(--space-12);
+    font-size: 12.5px;
+  }
+
+  .stage__tray {
+    gap: 6px;
+  }
+
+  .stage-slot {
+    --winner-ball-size: 28px;
+  }
+
+  .stage-slot__label {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .stage-slot__id {
+    font-size: 11px;
+  }
+
+  .stage__reserves {
+    min-width: 0;
+    padding-left: var(--space-8);
+  }
+
+  .stage-reserve {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .method__detail > summary,
+  .method__items,
+  .method__links {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .faq-item > summary {
+    align-items: flex-start;
+    gap: var(--space-12);
+    padding: var(--space-16);
+    font-size: 17px;
   }
 
   .faq-item__answer {
-    padding-left: 0;
+    padding: 0 18px 20px;
+  }
+
+  .faq-item__answer p {
+    font-size: 15.5px;
+  }
+
+  .faq-next {
+    border-radius: var(--radius-lg);
   }
 }

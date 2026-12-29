@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -20,9 +20,10 @@ test('how it works walks through five steps, keeps the method folded away, and n
   const fetch = open('/how-it-works')
 
   await screen.findByRole('heading', { name: 'How the draw picks its winners', level: 1 })
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+  const story = within(screen.getByRole('region', { name: 'The draw, step by step' }))
+  expect(story.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
     'The list is locked in',
-    'The draw is locked in before its random number exists',
+    'The draw is locked in before its public random number exists',
     'The random number comes from outside',
     'The number shuffles the list',
     'Anyone can check',
@@ -30,19 +31,53 @@ test('how it works walks through five steps, keeps the method folded away, and n
   expect(
     screen.getByRole('link', { name: 'Visit drand, the source of the random number' }).getAttribute('href'),
   ).toBe('https://drand.love')
+  expect(screen.getByRole('heading', { name: 'Check the method yourself', level: 2 })).toBeDefined()
 
   const detail = screen.getByText('The full detail').closest('details') as HTMLDetailsElement
   expect(detail.open).toBe(false)
   fireEvent.click(screen.getByText('The full detail'))
   expect(detail.open).toBe(true)
   expect(within(detail).getByText('SHA-256("glassbowl-draw/v1" || random number || commitment hash)')).toBeDefined()
+  expect(within(detail).getByText(/One draw engine runs on the server, in your browser and in the command-line checker/)).toBeDefined()
   expect(within(detail).getByRole('link', { name: 'Specification' }).getAttribute('href')).toBe(
     'https://github.com/glassbowl-ph/glassbowl/blob/main/spec/glassbowl-draw-v1.md',
   )
   expect(within(detail).getByRole('link', { name: 'Specification' }).getAttribute('target')).toBe('_blank')
 
   expect(screen.getByRole('link', { name: 'Read the FAQ →' }).getAttribute('href')).toBe('/faq')
+  expect(screen.queryByText(/not even the organiser/)).toBeNull()
   expect(fetch).not.toHaveBeenCalled()
+})
+
+test('the illustration is labelled as not a real draw and its arrows walk the steps', async () => {
+  open('/how-it-works')
+
+  const stage = within(await screen.findByRole('complementary', { name: 'Illustration of a draw' }))
+  expect(stage.getByText('Illustration · not a real draw')).toBeDefined()
+  const steps = within(screen.getByRole('region', { name: 'The draw, step by step' })).getAllByRole('listitem')
+  const current = () => steps.findIndex((step) => step.getAttribute('aria-current') === 'step')
+  const line = () => stage.getByRole('status').textContent
+
+  expect(current()).toBe(0)
+  expect(line()).toBe('List locked in · 240 entries · fingerprint 9f3a…c21e')
+  expect(line()).not.toMatch(/#/) // no drand round before the batch is locked in
+  expect((stage.getByRole('button', { name: 'Previous step' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(stage.getByText(/Step 1 of 5/).parentElement?.textContent).toBe('Step 1 of 5 · The list is locked in')
+
+  fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
+  expect(current()).toBe(1)
+  expect(line()).toBe('Locked in · waiting for public random number #24,815,903')
+
+  fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
+  fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
+  fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
+  expect(current()).toBe(4)
+  expect(line()).toBe('Re-run on this phone · same winners')
+  expect((stage.getByRole('button', { name: 'Next step' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(stage.getByText('all match')).toBeDefined()
+  // Public views name entries by ID only: the winners land under their IDs, never a label.
+  await waitFor(() => expect(stage.getByRole('list', { name: 'Winners' }).textContent).toContain('GB-0388'), { timeout: 5000 })
+  expect(stage.getByRole('list', { name: 'Winners' }).textContent).toBe('Winner 1GB-0217Winner 2GB-0034Winner 3GB-0388')
 })
 
 test('the FAQ has two groups of questions that open in place, the first of each open, and needs no server', async () => {
@@ -63,8 +98,29 @@ test('the FAQ has two groups of questions that open in place, the first of each 
   expect(within(freeQuestion).getByText('Never. Anyone can check any draw, on every plan, free.')).toBeDefined()
 
   expect(checking.getByRole('link', { name: 'Visit drand' }).getAttribute('href')).toBe('https://drand.love')
+  expect(screen.queryByText(/neither can we/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Read how the draw works →' }).getAttribute('href')).toBe('/how-it-works')
+  expect(screen.getByRole('link', { name: 'Read how it works →' }).getAttribute('href')).toBe('/how-it-works')
   expect(fetch).not.toHaveBeenCalled()
+})
+
+test('the FAQ indexes its groups and opens or closes every question at once', async () => {
+  open('/faq')
+
+  const index = within(await screen.findByRole('navigation', { name: 'Groups of questions' }))
+  expect(index.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['1The draw6', '#faq-the-draw'],
+    ['2Checking a draw5', '#faq-checking-a-draw'],
+  ])
+  expect(index.getByRole('link', { name: /The draw/ }).getAttribute('aria-current')).toBe('true')
+  expect(document.getElementById('faq-the-draw')?.tagName).toBe('SECTION')
+
+  const all = () => document.querySelectorAll<HTMLDetailsElement>('.faq-item')
+  fireEvent.click(screen.getByRole('button', { name: 'Open all' }))
+  expect([...all()].every((q) => q.open)).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Close all' }))
+  expect([...all()].some((q) => q.open)).toBe(false)
+  expect(screen.getByRole('button', { name: 'Open all' })).toBeDefined()
 })
 
 test('the public nav links to the pages in order and marks the current one', async () => {

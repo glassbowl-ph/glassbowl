@@ -18,8 +18,8 @@ Related: [Architecture](architecture.md) · [Live updates](../product/live-updat
 | `/events/:id/present` | Presenter window for the projector, full screen outside the app's frame: shows the public results with entry labels, steps through them, and can draw the next batch | owner, operator |
 | `/v/:id` | Public audit page with the Verify button; the projector's QR code points here | anyone |
 | `/pricing` | Plans | anyone |
-| `/how-it-works` | How the draw picks its winners in five plain steps, with the method folded away under "The full detail" and linked to its sources on GitHub and drand | anyone |
-| `/faq` | Questions about the draw and about checking one, in two groups that open in place | anyone |
+| `/how-it-works` | How the draw picks its winners in five plain steps beside an illustration of one made-up batch in the bowl (labelled "not a real draw"): it follows the step being read on wide screens, where it stays in view, and sits above the steps, not sticky, with its own arrows on phones and tablets (≤ 960 px). The bowl shakes only while the illustrated batch waits for its number, then only the lift. The method is folded away under "The full detail" and linked to its sources on GitHub and drand | anyone |
+| `/faq` | Questions about the draw and about checking one, in two groups that open in place (the first of each open), with an index of the groups that marks the one being read and an Open all / Close all button | anyone |
 | `/privacy`, `/terms`, `/dpa` | The privacy notice, the terms of use and the data processing terms (organisers as controllers of their entry lists, Glassbowl as processor), linked from the footer; who runs Glassbowl and the date they last changed are in `pages/legal/operator.ts` | anyone |
 | `/design` | Every component in both themes; internal, nothing links to it | anyone |
 

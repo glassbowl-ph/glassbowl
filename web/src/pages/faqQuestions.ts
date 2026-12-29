@@ -18,15 +18,15 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
       },
       {
         question: 'Someone isn’t there. Who gets the prize?',
-        answer: 'The next reserve in the locked-in order. Nobody picks the replacement, and every redraw is recorded on the public record with its reason. If the reserves run out, the batch is voided on the record and drawn again with a new random number.',
+        answer: 'The next reserve in the locked-in order. Nobody picks the replacement, and every redraw is recorded on the public record with its reason. If the reserves run out, the only way on is to void the batch: it’s set aside on the record and locked in again to a later public random number.',
       },
       {
         question: 'Can someone win more than once?',
         answer: 'Not in the same round: an entry can win once per round. Winners of earlier rounds are left out by default. The organiser can let them back in for a round, and that choice is locked in with the draw, so it’s on the public record too.',
       },
       {
-        question: 'What if the random number service is down?',
-        answer: 'If drand stays unreachable for about 2 minutes, the batch is voided and locked in again against a later number. Glassbowl never makes up a random number of its own.',
+        question: 'What if drand, the random number service, is down?',
+        answer: 'If drand stays unreachable for about 2 minutes, the batch is set aside and locked in again to a later public random number. Glassbowl never makes up a random number of its own.',
       },
       {
         question: 'Can anyone know the winners in advance?',
@@ -38,8 +38,8 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
     title: 'Checking a draw',
     questions: [
       {
-        question: 'Where does the random number come from?',
-        answer: 'From drand, a public randomness service run by the League of Entropy, a group of independent universities and companies. It publishes a new number every 3 seconds, each one signed so anyone can check it’s genuine. No single member can predict or change it, and neither can we.',
+        question: 'Where does the public random number come from?',
+        answer: 'From drand, a public randomness service run by the League of Entropy, a group of independent universities and companies. It publishes a new number every 3 seconds, each one signed so anyone can check it’s genuine. No single member of the League can predict or change it. Nobody can know or pick the winners in advance, and every redraw or set-aside batch is on the public record.',
         link: { label: 'Visit drand', href: SOURCES.drand },
       },
       {
@@ -48,7 +48,7 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
       },
       {
         question: 'Do I have to trust Glassbowl’s own checker?',
-        answer: 'No. Your phone gets each random number from drand’s servers and checks drand’s signature on it. If drand can’t be reached, it checks the signed copy in the record instead, which we can’t forge. All the code is public, and you can download the event’s full record and check it on your own computer with our command-line checker.',
+        answer: 'No. Your phone gets each public random number from drand’s servers and checks drand’s signature on it. If drand can’t be reached, it checks the signed copy in the record instead, which we can’t forge. All the code is public, and you can download the event’s full record and check it on your own computer with our command-line checker.',
         link: { label: 'See the code on GitHub', href: SOURCES.repo },
       },
       {
