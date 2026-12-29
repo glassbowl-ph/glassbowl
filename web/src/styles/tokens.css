@@ -236,6 +236,23 @@
   --gold-ball-glow: light-dark(rgb(204 138 18 / 0.45), rgb(245 190 79 / 0.55));
   --gold-ball-edge: light-dark(var(--gold-hairline), transparent); /* light only, as in the mark */
   --gold-ball-burst: rgb(245 190 79 / 0.9); /* the ring that pops as a winner leaves */
+  /* A setup step that's done: a teal ball (the stepper). */
+  --step-done-fill: radial-gradient(
+    circle at 34% 30%,
+    color-mix(in srgb, var(--primary) 72%, var(--slate-0)),
+    var(--primary) 60%,
+    var(--primary-pressed)
+  );
+  --step-done-glow: 0 4px 10px color-mix(in srgb, var(--primary) 25%, transparent);
+  /* The lock step's wax seal: teal in both themes, its rings, rim text and mark in white ink. */
+  --seal-wax-light: var(--teal-400);
+  --seal-wax-mid: var(--teal-600);
+  --seal-wax-deep: var(--teal-800);
+  --seal-shadow: rgb(6 70 67 / 0.35);
+  --seal-ink: rgb(255 255 255 / 0.9);
+  --seal-ink-soft: rgb(255 255 255 / 0.8);
+  --seal-ring: rgb(255 255 255 / 0.28);
+  --seal-ring-inner: rgb(255 255 255 / 0.22);
 }
 
 /* Set color as well: the inherited text colour was resolved for the parent's theme. */

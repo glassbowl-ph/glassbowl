@@ -12,6 +12,7 @@ import { eventPath } from '../paths'
 import { useSetup } from './context'
 import { idRange } from './ids'
 import { LiveEventsNote } from './LiveEventsNote'
+import { LockSeal } from './LockSeal'
 import { FREE_LIVE_EVENTS, planSummary } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
@@ -33,15 +34,22 @@ function limitOf(error: unknown, total: number): Limit | null {
 /** Free's live events as the server last worked them out, for a free event not locked yet. */
 const liveEventsOf = (event: EventSummary) => (event.plan === 'FREE' ? (event.live_events ?? null) : null)
 
+/** The seal's rim: "386 ENTRIES · AUTUMN FAIR RAFFLE 2027 · ", the name cut to fit. */
+const sealText = (name: string, total: number | null) =>
+  `${total === null ? '' : `${total.toLocaleString('en-US')} ${total === 1 ? 'ENTRY' : 'ENTRIES'} · `}${name.toUpperCase().slice(0, 26)} · `
+
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
-  const { event, setEvent } = useSetup()
+  const { event, setEvent , setList } = useSetup()
   const navigate = useNavigate()
   const checkout = useCheckoutReturn(event, setEvent)
   const [limit, setLimit] = useState<Limit | null>(null)
   // The event a refusal was answered for: a fresher read of it decides Free's live events instead.
   const [refusedFor, setRefusedFor] = useState<EventSummary | null>(null)
   const { summary, failed } = useListSummary(event.id)
+  useEffect(() => {
+    if (summary) setList(summary)
+  }, [summary, setList])
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [checked, setChecked] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -160,22 +168,25 @@ export function LockStep() {
       {liveLimit
         ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}
-      <div className="lock-points">
-        <p className="label muted">When you lock in</p>
-        <ul>
-          <li>
-            <LockIcon />
-            The IDs and their order are fixed for every round.
-          </li>
-          <li>
-            <VerifiedIcon />
-            The list’s fingerprint goes into the public record, so anyone can check it later.
-          </li>
-          <li>
-            <DownloadIcon size={16} />
-            You can still download the ID list and send people their numbers.
-          </li>
-        </ul>
+      <div className="lock-moment">
+        <div className="lock-points">
+          <p className="label muted">When you lock in</p>
+          <ul>
+            <li>
+              <LockIcon />
+              The IDs and their order are fixed for every round.
+            </li>
+            <li>
+              <VerifiedIcon />
+              The list’s fingerprint goes into the public record, so anyone can check it later.
+            </li>
+            <li>
+              <DownloadIcon size={16} />
+              You can still download the ID list and send people their numbers.
+            </li>
+          </ul>
+        </div>
+        <LockSeal text={sealText(event.name, summary?.total ?? null)} stamping={busy} />
       </div>
       <Checkbox checked={checked} onChange={(change) => setChecked(change.target.checked)}>
         I’ve checked the list. Lock it in.

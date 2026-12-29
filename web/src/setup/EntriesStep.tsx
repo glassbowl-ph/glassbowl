@@ -1,23 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { importPaste, importUpload, inspectUpload, listEntries } from '../api'
+import { type EventSummary, importPaste, importUpload, inspectUpload, listEntries } from '../api'
+import { InfoIcon, WarningIcon } from '../components/icons'
 import { DropZone } from '../components/ui/controls'
 import { pastedLines } from '../components/ui/pasted'
 import { PasteBox } from '../components/ui/TextField'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
-import { autoIdRange } from './ids'
-import { planName } from './plan'
+import { autoIdRange, importedList } from './ids'
+import { overPlan, passCovers, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 
 const ACCEPT = '.csv,.xlsx,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
+/** The list already loaded is over the plan: said here too, not only at Check IDs (review-2 #20). */
+function loadedOverWords(event: EventSummary, total: number): string {
+  const n = (count: number) => count.toLocaleString('en-US')
+  const over = `That’s ${n(total - event.limits.entries)} over ${planName(event)}’s limit of ${n(event.limits.entries)} entries.`
+  if (!passCovers(event, total)) return `${over} Use a smaller file to continue.`
+  return event.role === 'owner'
+    ? `${over} Use a smaller file, or continue and buy an Event Pass at Check IDs.`
+    : `${over} Use a smaller file, or continue and ask the owner for an Event Pass.`
+}
+
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
-  const { event, setUpload, setAutoIds } = useSetup()
+  const { event, setUpload, setAutoIds, setList } = useSetup()
   const navigate = useNavigate()
   const [text, setText] = useState('')
   const [loaded, setLoaded] = useState<number | null>(null)
@@ -45,6 +56,7 @@ export function EntriesStep() {
         const summary = await importUpload(event.id, file, { id_column: null, label_column: null, sheet: null })
         setUpload(null)
         setAutoIds(summary.auto_ids)
+        setList(importedList(summary))
         navigate(setupPath(event.id, 'check'))
         return
       }
@@ -69,6 +81,7 @@ export function EntriesStep() {
       const summary = await importPaste(event.id, text)
       setUpload(null) // the paste replaced any file's entries
       setAutoIds(summary.auto_ids)
+      setList(importedList(summary))
       navigate(setupPath(event.id, 'check'))
     } catch (error) {
       setPasteFailure(messageOf(error))
@@ -90,8 +103,17 @@ export function EntriesStep() {
     >
       {loaded ? (
         <p className="callout">
-          {loaded === 1 ? 'One entry is' : `${loaded.toLocaleString('en-US')} entries are`} loaded already. A new file or paste
-          replaces {loaded === 1 ? 'it' : 'them'}; Continue keeps {loaded === 1 ? 'it' : 'them'}.
+          <InfoIcon />
+          <span>
+            {loaded === 1 ? 'One entry is' : `${loaded.toLocaleString('en-US')} entries are`} loaded already. A new file or
+            paste replaces {loaded === 1 ? 'it' : 'them'}; Continue keeps {loaded === 1 ? 'it' : 'them'}.
+          </span>
+        </p>
+      ) : null}
+      {loaded && overPlan(event, loaded) ? (
+        <p className="callout overnote" role="status">
+          <WarningIcon />
+          <span>{loadedOverWords(event, loaded)}</span>
         </p>
       ) : null}
       <div className="setup__columns">

@@ -1093,3 +1093,98 @@ test('a paid event uploads, shows and removes its logo', async () => {
   expect(screen.queryByRole('img', { name: 'Your logo, as the projector shows it' })).toBeNull()
   expect(calls.some((c) => c.method === 'DELETE')).toBe(true)
 })
+
+test('the date is read back in words, in the event’s time zone, as it’s picked', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-23T08:00:00Z') })
+  fakeApi({ ...SIGNED_IN })
+  open('/events/new')
+  await heading('Name your event')
+  expect(screen.queryByText(/Saturday/)).toBeNull()
+  type('Date', '2027-01-09')
+  type('Time zone', 'Europe/London')
+  const readBack = screen.getByText('Saturday 9 January 2027 · Europe/London')
+  expect(screen.getByLabelText('Date').getAttribute('aria-describedby')).toContain(readBack.id)
+  type('Time zone', 'America/New_York')
+  expect(screen.getByText('Saturday 9 January 2027 · America/New York')).toBeDefined()
+})
+
+const yourBowl = () => within(screen.getByRole('complementary', { name: 'Your bowl' }))
+
+test('“Your bowl” starts empty on Free, then counts the list against the plan', async () => {
+  fakeApi({ ...SIGNED_IN })
+  open('/events/new')
+  await heading('Name your event')
+  expect(yourBowl().getByText('Empty for now. Your entries go in at step 3.')).toBeDefined()
+  expect(yourBowl().getByText('0 of 1,000')).toBeDefined()
+  expect(yourBowl().getByText('Free')).toBeDefined()
+  cleanup()
+
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
+  })
+  open('/events/e1/setup/check')
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  expect(yourBowl().getByText('3 of 1,000')).toBeDefined()
+  expect(yourBowl().getByText('entries')).toBeDefined()
+})
+
+test('“Your bowl” counts a file read but not imported yet, and says how far over the plan it is', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+    'POST /events/e1/entries/inspect': ok({
+      format: 'csv',
+      rows: 1240,
+      headers: ['Name'],
+      preview: [['Ana']],
+      sheets: [],
+      sheet: null,
+    }),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  const file = new File(['Name\n'], 'all-tickets.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  await heading('Choose what people see')
+  expect(yourBowl().getByText('1,240')).toBeDefined()
+  expect(yourBowl().getByText('Read from all-tickets.csv, not imported yet')).toBeDefined()
+  expect(yourBowl().getByText('240 over')).toBeDefined()
+  // And said in the step itself, next to the file, with the way past it.
+  expect(
+    screen.getByText(
+      'This file has 1,240 rows, more than the 1,000 entries Free covers. Use a smaller file, or import this one and buy an Event Pass on the next step.',
+    ),
+  ).toBeDefined()
+})
+
+test('a list already loaded over the free plan is flagged at the entries step too', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 1240 }),
+    'GET /events/e1/entries': ok(listOf(1240)),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(
+    await screen.findByText(
+      'That’s 240 over Free’s limit of 1,000 entries. Use a smaller file, or continue and buy an Event Pass at Check IDs.',
+    ),
+  ).toBeDefined()
+  cleanup()
+
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3500 }),
+    'GET /events/e1/entries': ok(listOf(3500)),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(
+    await screen.findByText('That’s 2,500 over Free’s limit of 1,000 entries. Use a smaller file to continue.'),
+  ).toBeDefined()
+})

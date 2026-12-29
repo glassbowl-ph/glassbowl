@@ -9,6 +9,14 @@ export const idRange = (first: string, last: string) => (first === last ? first 
 
 export const autoIdRange = (count: number) => idRange(autoId(1, count), autoId(count, count))
 
+/** The list an import made, as far as its answer tells: its size, and its IDs when the server
+ * numbered the rows itself. */
+export function importedList({ count, auto_ids }: { count: number; auto_ids: boolean }) {
+  return auto_ids && count > 0
+    ? { total: count, first: autoId(1, count), last: autoId(count, count) }
+    : { total: count, first: null, last: null }
+}
+
 const PERSONAL_HEADER = /name|e-?mail|phone|mobile|\btel\b|address|birth/i
 const EMAIL = /\S+@\S+/
 // International (+63 917 …), or written with separators: US style (555-123-4567) or a Philippine

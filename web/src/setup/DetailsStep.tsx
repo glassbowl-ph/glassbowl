@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { createEvent, type EventFields, type EventSummary, updateEvent } from '../api'
 import { Callout } from '../components/ui/controls'
 import { SelectField, TextField } from '../components/ui/TextField'
-import { formatShortDay } from '../lib/dates'
+import { formatDay, formatShortDay } from '../lib/dates'
 import { fieldError, messageOf } from '../lib/errorMessages'
 import { eventsPath } from '../paths'
 
@@ -30,6 +30,11 @@ function retentionOptions(current: number) {
   const days = RETENTION_CHOICES.includes(current) ? RETENTION_CHOICES : [current, ...RETENTION_CHOICES].sort((a, b) => a - b)
   return days.map((n) => ({ value: String(n), label: n === 0 ? 'Until the day after the event' : `${n} days after the event` }))
 }
+
+/** The date in words under the date field, "Saturday 2 October 2027 · Asia/Manila", so the native
+ * field's order (10/02 or 02/10) can't mislead (review-2 #19). */
+const dateReadBack = (date: string, zone: string) =>
+  date ? `${formatDay(date)} · ${zone.replaceAll('_', ' ')}` : undefined
 
 /** Screen 3.1 for a new event: creating it is the first step. */
 export function NewEvent() {
@@ -151,6 +156,7 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
             type="date"
             value={date}
             min={dateChanging ? today : undefined}
+            helper={dateReadBack(date, zone)}
             error={pastDate ? 'The date can’t be in the past. Pick today or a later date.' : dateError}
             onChange={(change) => setDate(change.target.value)}
           />

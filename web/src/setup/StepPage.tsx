@@ -5,12 +5,15 @@ import { ArrowLeftIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 
-import { Stepper } from './Stepper'
-import type { StepPath } from './steps'
-import './setup.css'
 import { PageMain } from '../components/PageMain'
 
-/** One setup screen: the stepper, the heading, the step's content, then Continue and Back. The
+import { Stepper } from './Stepper'
+import { STEPS, type StepPath } from './steps'
+import { YourBowl } from './YourBowl'
+import './setup.css'
+
+/** One setup screen: the stepper, the heading with which step it is, the step's content, then
+ * Continue and Back, with the "Your bowl" card beside them (above them on narrow screens). The
  * whole step is a form, so Enter continues. */
 export function StepPage({
   step,
@@ -46,36 +49,45 @@ export function StepPage({
   onContinue: () => void
   children: ReactNode
 }) {
+  const at = STEPS.findIndex((each) => each.path === step)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!busy && !continueDisabled) onContinue()
   }
   return (
     <PageMain className="page setup">
-      <Stepper current={step} eventId={eventId} />
-      <form className="setup__form" onSubmit={submit} noValidate>
-        <div className="setup__heading">
-          <h1 className="heading-1">{title}</h1>
-          <p className="muted">{intro}</p>
+      <div className="setup__layout">
+        <div className="setup__main">
+          <Stepper current={step} eventId={eventId} />
+          <form className="setup__form" onSubmit={submit} noValidate>
+            <div className="setup__heading">
+              <p className="page-eyebrow">
+                Step {at + 1} of {STEPS.length} · {STEPS[at].name}
+              </p>
+              <h1 className="setup__title">{title}</h1>
+              <p className="setup__intro">{intro}</p>
+            </div>
+            {children}
+            {error && (
+              <p role="alert" className="alert">
+                {error}
+              </p>
+            )}
+            <div className="setup__footer">
+              <Button type="submit" size="large" disabled={continueDisabled} aria-busy={busy || undefined}>
+                {continueIcon}
+                {continueLabel}
+              </Button>
+              <Link to={back} className={buttonClass('ghost', 'large')}>
+                {backLabel === 'Back' && <ArrowLeftIcon />}
+                {backLabel}
+              </Link>
+              {footnote && <p className="small muted setup__footnote">{footnote}</p>}
+            </div>
+          </form>
         </div>
-        {children}
-        {error && (
-          <p role="alert" className="alert">
-            {error}
-          </p>
-        )}
-        <div className="setup__footer">
-          <Button type="submit" disabled={continueDisabled} aria-busy={busy || undefined}>
-            {continueIcon}
-            {continueLabel}
-          </Button>
-          <Link to={back} className={buttonClass('ghost')}>
-            {backLabel === 'Back' && <ArrowLeftIcon />}
-            {backLabel}
-          </Link>
-          {footnote && <p className="small muted">{footnote}</p>}
-        </div>
-      </form>
+        <YourBowl step={step} />
+      </div>
     </PageMain>
   )
 }

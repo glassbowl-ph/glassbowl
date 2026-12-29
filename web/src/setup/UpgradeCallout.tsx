@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 
 import { type CheckoutStep, type EventSummary, type LiveEvent, startCheckout } from '../api'
 import { TicketIcon, UploadIcon } from '../components/icons'
+import { EVENT_PASS_PLAN } from '../components/public/plans'
 import { buttonClass } from '../components/ui/buttonClass'
+import { TicketStub } from '../components/ui/TicketStub'
 import { formatUntil } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
 
@@ -54,7 +56,7 @@ function offer(event: EventSummary, limit: Limit): string {
   }
 }
 
-/** Screen 3.7 and its kin: the event has reached a limit of its plan. Offers the Event Pass when
+/** Screen 3.7 and its kin, as an Event Pass ticket: the event has reached a limit of its plan. Offers the Event Pass when
  * it would lift it (paid on Polar's page, which sends the organiser back to ``step``); otherwise
  * says the Event Pass is the largest plan for now. Only the owner can buy one: an operator is told
  * so instead of offered the button. While a payment is ``pending``, it says the pass is on its way
@@ -98,8 +100,12 @@ export function UpgradeCallout({
 
   return (
     <div className="upgrade" role="region" aria-labelledby={`upgrade-${limit.kind}`}>
-      <TicketIcon size={20} />
-      <div className="upgrade__body">
+      <TicketStub
+        tone="primary"
+        decorativeStub
+        className="upgrade__ticket"
+        stub={<span className="upgrade__code">{EVENT_PASS_PLAN.code}</span>}
+      >
         <p id={`upgrade-${limit.kind}`} className="upgrade__title">
           {title(event, limit)}
         </p>
@@ -137,7 +143,7 @@ export function UpgradeCallout({
             </Link>
           )}
         </div>
-      </div>
+      </TicketStub>
     </div>
   )
 }

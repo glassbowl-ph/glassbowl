@@ -6,6 +6,7 @@ import { type EventSummary, getEvent } from '../api'
 import { EventLoadFailed, PageLoading } from '../components/PageStatus'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
+import type { ListSummary } from '../events/listSummary'
 import { eventPath } from '../paths'
 
 import { type Setup, SetupContext, type Upload } from './context'
@@ -24,6 +25,7 @@ function EventSetup({ eventId }: { eventId: string }) {
   const [failure, setFailure] = useState<unknown>(null)
   const [upload, setUpload] = useState<Upload | null>(null)
   const [autoIds, setAutoIds] = useState<boolean | null>(null)
+  const [list, setList] = useState<ListSummary | null>(null)
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
 
@@ -38,8 +40,19 @@ function EventSetup({ eventId }: { eventId: string }) {
   }, [eventId])
 
   const setup = useMemo<Setup | null>(
-    () => event && { event, setEvent, upload, setUpload, autoIds, setAutoIds },
-    [event, upload, autoIds],
+    () =>
+      event && {
+        event,
+        setEvent,
+        upload,
+        setUpload,
+        autoIds,
+        setAutoIds,
+        // Until a step hears more, the size the event came with.
+        list: list ?? { total: event.entry_count, first: null, last: null },
+        setList,
+      },
+    [event, upload, autoIds, list],
   )
 
   if (failure) return <EventLoadFailed error={failure} />

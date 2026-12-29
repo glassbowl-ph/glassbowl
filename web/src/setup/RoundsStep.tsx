@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router'
 
 import { listRounds, type Round } from '../api'
 import { PlusIcon } from '../components/icons'
+import { NumberBall } from '../components/public/NumberBall'
 import { Button } from '../components/ui/Button'
+import { ProgressPips } from '../components/ui/ProgressPips'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -13,6 +15,17 @@ import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
 import { paying, useCheckoutReturn } from './useCheckoutReturn'
+
+/** A round's batches as pips, none drawn yet: "2 batches". */
+function BatchPips({ round }: { round: Round }) {
+  const batches = Math.ceil(round.winners / round.batch_size)
+  return (
+    <ProgressPips
+      pips={Array.from({ length: batches }, () => 'next' as const)}
+      label={`${batches} ${batches === 1 ? 'batch' : 'batches'}`}
+    />
+  )
+}
 
 /** Which round is open for editing: its number, or ``'new'`` for one being added. */
 type Editing = number | 'new' | null
@@ -84,11 +97,13 @@ export function RoundsStep() {
             />
           ) : (
             <div key={round.number} className="round-card">
+              <NumberBall n={round.number} size="large" />
               <div className="round-card__text">
                 <h2 className="round-card__title">
                   Round {round.number} · {round.prize}
                 </h2>
                 <p className="small muted">{roundSummary(round)}</p>
+                <BatchPips round={round} />
               </div>
               <Button
                 variant="ghost"

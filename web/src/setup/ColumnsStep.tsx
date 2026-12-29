@@ -7,7 +7,7 @@ import { SelectField } from '../components/ui/TextField'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
-import { autoId, autoIdRange, looksPersonal } from './ids'
+import { autoId, autoIdRange, importedList, looksPersonal } from './ids'
 import { overPlan, passCovers, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
@@ -23,7 +23,7 @@ const guess = (headers: string[], pattern: RegExp) => headers.find((header) => p
 
 /** Screen 3.4: pick the ID and name columns of an uploaded CSV or Excel file. */
 export function ColumnsStep() {
-  const { event, upload, setUpload, setAutoIds } = useSetup()
+  const { event, upload, setUpload, setAutoIds, setList } = useSetup()
   const navigate = useNavigate()
   const headers = upload?.inspection.headers ?? []
   const [idColumn, setIdColumn] = useState(() => guess(headers, ID_HEADER))
@@ -59,6 +59,7 @@ export function ColumnsStep() {
         sheet: inspection.sheet,
       })
       setAutoIds(summary.auto_ids)
+      setList(importedList(summary))
       navigate(setupPath(event.id, 'check'))
     } catch (error) {
       setFailure(error)
@@ -126,7 +127,7 @@ export function ColumnsStep() {
         )}
       </div>
       {overPlan(event, rows) && (
-        <p className="callout" role="status">
+        <p className="callout overnote" role="status">
           <WarningIcon />
           <span>{overWords(event, rows)}</span>
         </p>

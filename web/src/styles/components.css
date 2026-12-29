@@ -774,17 +774,18 @@
 }
 
 .stepper__step--done .stepper__marker {
-  background: var(--primary);
-  box-shadow: var(--elevation-1);
+  background: var(--step-done-fill);
+  box-shadow: var(--step-done-glow);
   color: var(--on-primary);
 }
 
+/* The step being done: an off-white ball from the bowl, ringed in teal. */
 .stepper__step--current .stepper__marker {
-  background: var(--card);
+  background: var(--ball-shading);
   box-shadow:
     0 0 0 3px var(--primary),
     var(--elevation-2);
-  color: var(--primary);
+  color: var(--on-ball);
 }
 
 .stepper__step a:hover .stepper__marker {
