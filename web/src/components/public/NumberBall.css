@@ -1,0 +1,52 @@
+/* NumberBall.tsx: an off-white ball shaded as the bowl's canvas draws its balls (render.ts), with a
+   teal number. The ball is light in both themes, so its number is --on-ball in both. */
+.number-ball {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--number-ball-size);
+  height: var(--number-ball-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    var(--bowl-ball-light) 0,
+    var(--bowl-ball-mid) 45%,
+    var(--bowl-ball-shade) 88%,
+    var(--bowl-ball-edge) 100%
+  );
+  box-shadow: 0 6px 16px var(--shadow-3);
+  color: var(--on-ball);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: calc(var(--number-ball-size) * 0.4);
+  line-height: 1;
+  transition:
+    transform var(--duration-slow) var(--ease-lift),
+    box-shadow var(--duration-base);
+}
+
+.number-ball--small {
+  --number-ball-size: 28px;
+}
+
+.number-ball--medium {
+  --number-ball-size: 40px;
+}
+
+.number-ball--large {
+  --number-ball-size: 56px;
+}
+
+.number-ball--current {
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 6px var(--primary),
+    0 10px 26px var(--shadow-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .number-ball {
+    transition: none;
+  }
+}

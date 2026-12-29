@@ -206,6 +206,7 @@
   --bowl-ball-outline: light-dark(rgb(42 66 83 / 0.45), rgb(0 0 0 / 0.35));
   --bowl-ball-depth: light-dark(rgb(11 29 42 / 0.03), rgb(11 29 42 / 0.045)); /* added once per step back */
   --bowl-ball-glint: rgb(255 255 255 / 0.9);
+  --on-ball: var(--teal-600); /* a number on an off-white ball (NumberBall), light in both themes */
   --gold-ball-light: var(--gold-75);
   --gold-ball-mid: var(--gold-300);
   --gold-ball-deep: var(--gold-350);

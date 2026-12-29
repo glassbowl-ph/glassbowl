@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { NumberBall } from '../../components/public/NumberBall'
 import { PublicFooter, PublicNav } from '../../components/public/PublicNav'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { ScanQrStub } from '../../components/public/ScanQrStub'
@@ -42,6 +43,14 @@ export function PublicSection() {
       </Group>
       <Group title="Scan the QR code">
         <ScanQrStub />
+      </Group>
+      <Group title="Number balls · small, medium, large, current">
+        <div className="preview__row">
+          <NumberBall n={1} size="small" />
+          <NumberBall n={2} />
+          <NumberBall n={3} size="large" />
+          <NumberBall n={4} size="large" current />
+        </div>
       </Group>
     </>
   )
