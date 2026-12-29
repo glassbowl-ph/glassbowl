@@ -48,6 +48,21 @@ test('an error page without the new parts is as before', () => {
   expect(screen.queryByRole('navigation', { name: 'Or try' })).toBeNull()
 })
 
+test('an error page without a title reads its message as the lead, with something to do instead under it', () => {
+  render(
+    <MemoryRouter>
+      <ErrorPage eyebrow="Public record" heading="No record at this address" aside={<form aria-label="Record link" />}>
+        The link may be cut short.
+      </ErrorPage>
+    </MemoryRouter>,
+  )
+
+  const alert = screen.getByRole('alert', { name: 'No record at this address' })
+  expect(within(alert).queryByRole('heading')).toBeNull()
+  expect(within(alert).getByText('The link may be cut short.')).toBeDefined()
+  expect(screen.getByRole('form', { name: 'Record link' })).toBeDefined()
+})
+
 test('an empty state has its heading, its words and its action', () => {
   render(
     <EmptyState heading="No events yet" action={<button type="button">New event</button>}>

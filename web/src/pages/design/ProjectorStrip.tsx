@@ -15,7 +15,7 @@ export function ProjectorStrip() {
         <ProjectorWinnerGrid winners={GRID} />
       </div>
       <div className="projector">
-        <ProofStrip checkUrl="https://glassbowl.app/v/spring-fair-2027" />
+        <ProofStrip checkUrl="https://glassbowl.app/v/3f2b8c1e-9a4d-4e7f-b6c2-1d5e8f9a0b3c" />
       </div>
     </section>
   )

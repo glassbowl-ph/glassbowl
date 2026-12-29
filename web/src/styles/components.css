@@ -114,11 +114,11 @@
   justify-content: center;
   gap: var(--space-8);
   min-height: var(--target-min);
-  padding: 9px 19px; /* 44 px with the 1 px border, as on the boards */
+  padding: 9px 21px; /* 44 px with the 1 px border, as on the boards */
   border: var(--border-default) solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
   text-decoration: none;
@@ -390,12 +390,8 @@
   color: var(--void);
 }
 
-.badge--pending {
-  background: var(--pending-tint);
-  color: var(--pending);
-}
-
 .badge--live,
+.badge--pending,
 .badge--locked,
 .badge--shown,
 .badge--pass {
@@ -1257,42 +1253,47 @@
   }
 }
 
-/* Error pages (Penpot 2.7–2.9, 6.6): the page heading, then one centred panel with one way on. */
-.error-page {
+/* Error pages (Penpot 2.7–2.9, 6.6; the prototype's 404): a large title, the message inline and
+   left-aligned, the actions in a row. */
+.error-page__message {
   display: grid;
-  gap: var(--space-32);
+  align-content: start;
+  justify-items: start;
+  max-width: 704px;
 }
 
-.error-page__heading {
-  display: grid;
-  gap: var(--space-4);
+.error-page__message > .hero {
+  margin: 0;
 }
 
 .error-page__panel {
   display: grid;
-  justify-items: center;
-  gap: var(--space-12);
-  max-width: 560px;
-  width: 100%;
-  margin: 0 auto;
-  padding: var(--space-48) var(--space-32);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  text-align: center;
+  gap: var(--space-8);
+  margin-top: var(--space-24);
+}
+
+.error-page__panel h2 {
+  margin: 0;
+}
+
+.error-page__lead {
+  max-width: 32em;
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-lead);
 }
 
 .error-page__action {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-12);
-  margin-top: var(--space-12);
+  margin-top: var(--space-32);
 }
 
-.error-page__message {
-  display: grid;
-  align-content: start;
-  gap: var(--space-32);
+.error-page__message > .page-links {
+  margin-top: var(--space-32);
+  justify-content: start;
 }
 
 /* With a figure: the message and the picture side by side, stacked when narrow. */
@@ -1372,4 +1373,14 @@
 
 .empty-state__action {
   margin-top: var(--space-12);
+}
+
+.bowl-outline {
+  display: block;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
 }

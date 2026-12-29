@@ -145,6 +145,7 @@
 .projector-tile__name {
   margin: 0;
   color: var(--winner-fg);
+  font-family: var(--font-display);
   font-size: calc(var(--name) * var(--px));
   font-weight: 700;
   line-height: 1.1;

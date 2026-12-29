@@ -1,6 +1,8 @@
+import { BowlOutline } from '../../components/bowl/BowlOutline'
 import { Symbol } from '../../components/Logo'
 import { PlusIcon } from '../../components/icons'
 import { EmptyState, ErrorPage, type PageLink } from '../../components/PageStatus'
+import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { Button } from '../../components/ui/Button'
 import { Group } from './Group'
 import './frames.css'
@@ -12,8 +14,18 @@ const ELSEWHERE: readonly PageLink[] = [
   { label: 'FAQ', to: '/faq' },
 ]
 
-/** The whole-page states: an address with no page, a record that didn't load, and an empty list.
- * The symbol stands in for the bowl in the figure slot. */
+/** Where a sample record-link form goes: nowhere, as this page is a catalogue. */
+const stayHere = () => {}
+
+/** The record link on its card, under a public record that isn't there. */
+const recordLinkCard = (
+  <div className="record-link-card">
+    <RecordLinkForm label="Record link" onOpen={stayHere} />
+  </div>
+)
+
+/** The whole-page states: an address with no page, a record that isn't there or didn't load, and
+ * an empty list. The symbol stands in for the 404 page's still bowl in the figure slot. */
 export function StatesSection() {
   return (
     <>
@@ -23,7 +35,11 @@ export function StatesSection() {
             eyebrow="Error 404"
             heading="Page not found"
             title="We can’t find that page"
-            action={<Button variant="secondary">Go to the home page</Button>}
+            action={
+              <Button variant="secondary" size="large">
+                Go to the home page
+              </Button>
+            }
             links={ELSEWHERE}
             figure={<Symbol size={96} />}
           >
@@ -32,22 +48,31 @@ export function StatesSection() {
           </ErrorPage>
         </div>
       </Group>
+      <Group title="Error page · no record here">
+        <div className="design-frame">
+          <ErrorPage eyebrow="Public record" heading="No record at this address" aside={recordLinkCard}>
+            The link may be mistyped, cut short, or from an old QR code. Paste the record link again, or scan the QR code on
+            the projector.
+          </ErrorPage>
+        </div>
+      </Group>
       <Group title="Error page · couldn’t load">
         <div className="design-frame">
           <ErrorPage
             eyebrow="Public record"
             heading="We couldn’t load this record"
-            title="Glassbowl can’t be reached right now"
-            action={<Button>Try again</Button>}
+            action={<Button size="large">Try again</Button>}
+            aside={recordLinkCard}
           >
-            The record is stored safely, and nothing in it can be changed or removed. Try again in a moment.
+            Glassbowl can’t be reached right now. The record is stored safely, and nothing in it can be changed or removed. Try
+            again in a moment.
           </ErrorPage>
         </div>
       </Group>
       <Group title="Empty state">
         <EmptyState
           heading="No events yet"
-          figure={<Symbol size={64} />}
+          figure={<BowlOutline />}
           action={
             <Button>
               <PlusIcon />

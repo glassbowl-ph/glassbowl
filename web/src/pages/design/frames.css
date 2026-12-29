@@ -18,8 +18,8 @@
 
 /* Tall enough to show the phone menu open below the bar. */
 .design-frame--phone {
-  width: 390px;
-  max-width: 100%;
+  width: 100%;
+  max-width: 390px;
   min-height: 560px;
 }
 

@@ -116,7 +116,7 @@
      the design preview). The projector sets its own scheme (.projector, .projector--light). */
   color-scheme: light dark;
   --bg: light-dark(var(--warm-50), var(--slate-900));
-  --surface: light-dark(var(--slate-50), var(--slate-800));
+  --surface: light-dark(var(--slate-0), var(--slate-800)); /* white on the warm page, as the prototypes */
   --border: light-dark(var(--warm-200), var(--slate-700));
   --border-strong: light-dark(var(--slate-400), var(--slate-500));
   --text: light-dark(var(--slate-900), var(--slate-100));

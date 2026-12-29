@@ -21,30 +21,33 @@ type ErrorPageProps = {
   eyebrow?: string
   heading: string
   sub?: string
-  title: string
+  /** The message's own heading, when it has one; without it the message reads as the lead. */
+  title?: string
   children: ReactNode
-  action: ReactNode
-  /** Shown as "Or try" links under the panel. */
+  action?: ReactNode
+  /** Under the actions: something to do instead, such as the record-link form. */
+  aside?: ReactNode
+  /** Shown as "Or try" links at the end. */
   links?: readonly PageLink[]
   /** A decorative picture beside the message (the bowl). */
   figure?: ReactNode
 }
 
-/** Screens 2.7–2.9 and 6.6: the page's own heading, then one centred message with one way on. */
-export function ErrorPage({ eyebrow, heading, sub, title, children, action, links, figure }: ErrorPageProps) {
+/** Screens 2.7–2.9 and 6.6 in the 404 page's pattern: a large title, the message inline, then
+ * one way on and somewhere else to try. */
+export function ErrorPage({ eyebrow, heading, sub, title, children, action, aside, links, figure }: ErrorPageProps) {
   return (
     <main className={figure ? 'page error-page error-page--figure' : 'page error-page'}>
       <div className="error-page__message">
-        <div className="error-page__heading">
-          {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
-          <h1 className="heading-1">{heading}</h1>
-          {sub && <p className="muted">{sub}</p>}
-        </div>
-        <section className="error-page__panel" role="alert" aria-label={title}>
-          <h2 className="heading-3">{title}</h2>
-          <p className="muted">{children}</p>
-          <div className="error-page__action">{action}</div>
+        {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
+        <h1 className="hero">{heading}</h1>
+        {sub && <p className="muted">{sub}</p>}
+        <section className="error-page__panel" role="alert" aria-label={title ?? heading}>
+          {title && <h2 className="heading-3">{title}</h2>}
+          <p className="error-page__lead">{children}</p>
         </section>
+        {action && <div className="error-page__action">{action}</div>}
+        {aside}
         {links && links.length > 0 && <OrTry links={links} />}
       </div>
       {figure && <div className="error-page__figure">{figure}</div>}
