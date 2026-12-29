@@ -1,31 +1,27 @@
 import type { ReactNode } from 'react'
 
-import { Lockup } from '../components/Logo'
-import { PoolMotif } from '../components/PoolMotif'
-import { ThemeToggle } from '../theme/ThemeToggle'
+import { Bowl } from '../components/bowl/Bowl'
+import { PublicFooter, PublicNav } from '../components/public/PublicNav'
 import './AuthLayout.css'
 
-/** Sign-in screens (Penpot "2 · Sign in & events"): the form on the left, the brand panel with
- * the pool motif on the right. The panel is dropped on narrow screens. */
+/** How many balls rest in the sign-in page's bowl, and the pile they settle into (signin.html). */
+const RESTING_BALLS = 70
+const RESTING_SEED = 5
+
+/** Sign-in screens (signin.html): the public header and footer, the form on a card, and a still
+ * bowl beside it. The header leaves out its own Sign in and Start free; the bowl is dropped on
+ * narrow screens, where it would push the form down. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth">
-      <main id="main" className="auth__form-side">
-        <div className="auth__top">
-          <Lockup small />
-          <ThemeToggle />
+    <>
+      <PublicNav wayIn={false} />
+      <main id="main" className="auth">
+        <div className="auth__card">{children}</div>
+        <div className="auth__stage">
+          <Bowl entries={RESTING_BALLS} phase="idle" seed={RESTING_SEED} className="auth__bowl" />
         </div>
-        <div className="auth__content">{children}</div>
       </main>
-      <aside className="auth__brand theme-dark" aria-label="About Glassbowl">
-        <p className="auth__headline">
-          The raffle draw that proves itself.
-        </p>
-        <p className="auth__sub">
-          Every batch is locked in before the random number that picks its winners even exists.
-        </p>
-        <PoolMotif className="auth__motif" />
-      </aside>
-    </div>
+      <PublicFooter />
+    </>
   )
 }

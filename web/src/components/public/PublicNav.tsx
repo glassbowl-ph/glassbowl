@@ -10,11 +10,14 @@ import { Lockup } from '../Logo'
 import { buttonClass } from '../ui/buttonClass'
 import './PublicNav.css'
 
+/** Where "Check a draw" leads, from the nav, the footer and the not-found page. */
+export const CHECK_A_DRAW = '/#check-a-draw'
+
 /** The public pages, linked from their nav and footer. */
 const SECTIONS = [
   { label: 'How it works', to: '/how-it-works' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'Check a draw', to: '/#check-a-draw' },
+  { label: 'Check a draw', to: CHECK_A_DRAW },
   { label: 'FAQ', to: '/faq' },
 ] as const
 
@@ -38,10 +41,11 @@ function SectionLinks({ onFollow }: { onFollow?: () => void }) {
   ))
 }
 
-/** The top of the public pages: the lockup, their sections, the theme toggle and the way in. When
- * the nav itself is narrow (a container query, so /design can show it in a phone frame), the
- * sections and the way in fold behind a round menu button: a disclosure below the bar, not a modal. */
-export function PublicNav() {
+/** The top of the public pages: the lockup, their sections, the theme toggle and the way in
+ * (Sign in and Start free; left out with ``wayIn={false}``, on the sign-in page itself). When the
+ * nav itself is narrow (a container query, so /design can show it in a phone frame), the sections
+ * and the way in fold behind a round menu button: a disclosure below the bar, not a modal. */
+export function PublicNav({ wayIn: showWayIn = true }: { wayIn?: boolean }) {
   const [open, setOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const menuId = useId()
@@ -71,12 +75,16 @@ export function PublicNav() {
         </ul>
         <div className="public-nav__end">
           <ThemeToggle />
-          <Link to={wayIn} className={buttonClass('ghost', 'small')}>
-            {wayInLabel}
-          </Link>
-          <Link to="/sign-in" className={buttonClass('primary', 'small')}>
-            Start free
-          </Link>
+          {showWayIn && (
+            <>
+              <Link to={wayIn} className={buttonClass('ghost', 'small')}>
+                {wayInLabel}
+              </Link>
+              <Link to="/sign-in" className={buttonClass('primary', 'small')}>
+                Start free
+              </Link>
+            </>
+          )}
           <button
             ref={menuButton}
             type="button"
@@ -95,14 +103,16 @@ export function PublicNav() {
         <ul className="public-menu__links">
           <SectionLinks onFollow={close} />
         </ul>
-        <div className="public-menu__end">
-          <Link to="/sign-in" className={buttonClass()} onClick={close}>
-            Start free
-          </Link>
-          <Link to={wayIn} className={buttonClass('ghost')} onClick={close}>
-            {wayInLabel}
-          </Link>
-        </div>
+        {showWayIn && (
+          <div className="public-menu__end">
+            <Link to="/sign-in" className={buttonClass()} onClick={close}>
+              Start free
+            </Link>
+            <Link to={wayIn} className={buttonClass('ghost')} onClick={close}>
+              {wayInLabel}
+            </Link>
+          </div>
+        )}
       </div>
     </nav>
   )

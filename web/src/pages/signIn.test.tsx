@@ -159,3 +159,16 @@ test('a new code can be sent once the cooldown has counted down', async () => {
   await screen.findByText('Sent. The newest code is the one to use.')
   expect((screen.getByRole('button', { name: /^Send a new code in / }) as HTMLButtonElement).disabled).toBe(true)
 })
+
+test('sign-in sits between the public header and footer, with a still bowl beside the form and no way in to itself', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/sign-in'] })} />)
+  await screen.findByRole('heading', { name: 'Sign in' })
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(screen.getByRole('contentinfo')).toBeDefined()
+  expect(screen.queryByRole('link', { name: 'Start free', hidden: true })).toBeNull()
+  // The bowl is decoration: hidden from assistive tech, and drawn on a canvas.
+  const bowl = document.querySelector('.auth__stage .bowl')
+  expect(bowl?.getAttribute('aria-hidden')).toBe('true')
+  expect(bowl?.querySelector('canvas')).not.toBeNull()
+})

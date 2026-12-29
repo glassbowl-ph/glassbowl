@@ -28,6 +28,13 @@ export function PublicSection() {
           </div>
         </div>
       </Group>
+      <Group title="Public header · on the sign-in page, without its own way in">
+        <div className="design-frame__scroll">
+          <div className="design-frame design-frame--wide">
+            <PublicNav wayIn={false} />
+          </div>
+        </div>
+      </Group>
       <Group title="Public header · 390 px phone (open the menu)">
         <div className="design-frame design-frame--phone">
           <PublicNav />

@@ -76,6 +76,15 @@ test('a browser that has signed in sees Your events instead of Sign in, in the b
   expect(screen.queryByRole('link', { name: 'Sign in', hidden: true })).toBeNull()
 })
 
+test('on the sign-in page the nav leaves out its own way in, in the bar and the menu', () => {
+  render(
+    <RouterProvider router={createMemoryRouter([{ path: '/sign-in', element: <PublicNav wayIn={false} /> }], { initialEntries: ['/sign-in'] })} />,
+  )
+  expect(screen.queryByRole('link', { name: 'Sign in', hidden: true })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Start free', hidden: true })).toBeNull()
+  expect(menu().getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['How it works', 'Pricing', 'Check a draw', 'FAQ'])
+})
+
 test('the footer links home, the sections, the legal pages and contact, under the year', () => {
   renderAt('/')
   const footer = within(screen.getByRole('contentinfo'))
