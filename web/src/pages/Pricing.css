@@ -167,4 +167,22 @@
   .pricing__section {
     padding: var(--space-64) 0;
   }
+
+  /* A phone fits all three columns: tighter cells, and words that wrap. */
+  .pricing-compare table {
+    min-width: 0;
+    font: var(--type-small);
+    table-layout: fixed;
+  }
+
+  .pricing-compare th,
+  .pricing-compare td {
+    padding: var(--space-12);
+    overflow-wrap: break-word;
+    vertical-align: top;
+  }
+
+  .pricing-compare tbody th {
+    width: 36%;
+  }
 }
