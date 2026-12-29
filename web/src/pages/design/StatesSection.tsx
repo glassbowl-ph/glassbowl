@@ -1,9 +1,9 @@
 import { BowlOutline } from '../../components/bowl/BowlOutline'
-import { Symbol } from '../../components/Logo'
 import { PlusIcon } from '../../components/icons'
 import { EmptyState, ErrorPage, type PageLink } from '../../components/PageStatus'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
 import { Button } from '../../components/ui/Button'
+import { MissedBall } from '../NotFound'
 import { Group } from './Group'
 import './frames.css'
 
@@ -25,7 +25,7 @@ const recordLinkCard = (
 )
 
 /** The whole-page states: an address with no page, a record that isn't there or didn't load, and
- * an empty list. The symbol stands in for the 404 page's still bowl in the figure slot. */
+ * an empty list. */
 export function StatesSection() {
   return (
     <>
@@ -41,7 +41,7 @@ export function StatesSection() {
               </Button>
             }
             links={ELSEWHERE}
-            figure={<Symbol size={96} />}
+            figure={<MissedBall />}
           >
             The link may be mistyped, or the page has moved. If you were checking a draw, paste the record link instead, or scan
             the QR code on the projector.

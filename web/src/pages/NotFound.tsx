@@ -45,7 +45,7 @@ export function NotFound() {
 
 /** A still bowl with one gold ball resting on the floor beside it: the one that missed. Nothing
  * moves, so it costs nothing and reads the same with reduced motion. */
-function MissedBall() {
+export function MissedBall() {
   return (
     <figure className="not-found__figure">
       <div className="not-found__scene">
