@@ -224,9 +224,10 @@
   max-width: 584px;
 }
 
+/* Two fields side by side (date and time zone), one per row, full width, once two no longer fit. */
 .setup__row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-24);
 }
 
