@@ -108,8 +108,8 @@ const NEAR_ZERO = 1e-6
 
 const CAPS: Record<BowlSize, number> = { stage: MAX_BALLS, panel: 120, mark: 40 }
 
-const STAGE_REVEAL_SCALE = 0.75
-const STAGE_GRID_SCALE = 0.57
+const STAGE_REVEAL_SCALE = 0.66
+const STAGE_GRID_SCALE = 0.5
 const FEW_WINNERS = 3
 
 const MULBERRY_INCREMENT = 0x6d2b79f5

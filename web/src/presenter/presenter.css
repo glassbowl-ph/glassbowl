@@ -360,11 +360,12 @@
   content: '·';
 }
 
-/* The newest redraw, on its own line under the heading. It takes no room of its own (the negative
-   margin cancels its height), so the tiles stay where they were, clear of the bowl. */
+/* The newest redraw, on its own line under the heading, pushing the tiles down by its height: the
+   tiles' sizes (projector.css) and the bowl's shrink (bowlScale) leave room for it, so the heading,
+   the redraw, the tiles and the bowl's rim never touch. */
 .present-batchhead__redraw {
   height: calc(28 * var(--u));
-  margin: calc(4 * var(--u)) 0 calc(-32 * var(--u));
+  margin: calc(4 * var(--u)) 0 0;
   color: var(--muted);
   font-size: calc(24 * var(--u));
   font-weight: 600;

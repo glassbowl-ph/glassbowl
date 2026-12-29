@@ -65,14 +65,16 @@
 
 /* Sizes from the presenter prototype (bowl.html), in stage pixels: the ball, the gap under it,
    the name and the ID. The gold ball is about 3% of the stage's width in a row, a little less in
-   the grid. */
+   the grid. One winner alone takes the row's sizes with a bigger ball, as in the prototype: on the
+   presenter, below the batch heading and a redraw line, the tiles must end clear of the shrunk
+   bowl's rim (about 588 on the 1080 stage in a row, 675 in the grid). */
 .projector-tile {
   --ball: 72;
   --drop: 20;
-  --name: 120;
-  --id: 48;
-  --pad-y: 20;
-  --pad-x: 32;
+  --name: 72;
+  --id: 30;
+  --pad-y: 14;
+  --pad-x: 28;
   --winner-ball-size: calc(var(--ball) * var(--px));
   display: flex;
   flex-direction: column;
@@ -92,10 +94,10 @@
 
 .projector-tile--grid {
   --ball: 44;
-  --drop: 22;
+  --drop: 16;
   --name: 42;
   --id: 22;
-  --pad-y: 10;
+  --pad-y: 6;
   --pad-x: 18;
 }
 
