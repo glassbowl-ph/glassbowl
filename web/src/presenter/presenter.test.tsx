@@ -253,7 +253,7 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   expect(screen.queryByText('GB-0011')).toBeNull()
   expect(document.querySelector('.present-pager')?.textContent).toBe('Screen 1 of 2')
   expect(screen.getByText('Fingerprint 9f3a71c0…c21e · random number 12,483,281')).toBeDefined()
-  expect(screen.getByText('Locked in before the random number existed')).toBeDefined()
+  expect(screen.getByText('Locked in before the public random number existed')).toBeDefined()
   expect(screen.getByRole('status').textContent).toBe('Live')
 
   await key('ArrowRight')

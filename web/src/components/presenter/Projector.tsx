@@ -12,8 +12,9 @@ import './projector.css'
 /** How big a winner stands: alone (one at a time), up to three in a row, or the 5 × 2 grid. */
 type TileSize = 'one' | 'few' | 'grid'
 
-/** One winner: its gold ball, then the name, with the public ID below in mono. Without a name
- * (signed out, or no label column) the ID stands in its place. ``order`` staggers the reveal.
+/** One winner: its gold ball, then the name (on a gold tile on a light projector), with the
+ * public ID below it in mono, outside the tile. Without a name (signed out, or no label column)
+ * the ID stands in its place. ``order`` staggers the reveal.
  * Until the bowl's lift has ``landed`` here, the tile keeps its place but is hidden, from screen
  * readers too; ``ballRef`` is where the lift lands. */
 export function ProjectorWinner({
@@ -36,8 +37,8 @@ export function ProjectorWinner({
       <WinnerBall landed={landed} ref={ballRef} className="projector-tile__ball" />
       <div className="projector-tile__card">
         <p className="projector-tile__name">{name ?? winner.id}</p>
-        {name && <p className="projector-tile__id">{winner.id}</p>}
       </div>
+      {name && <p className="projector-tile__id">{winner.id}</p>}
     </div>
   )
 }
@@ -87,7 +88,7 @@ export function ProofStrip({ checkUrl, kind = 'verified', fingerprint }: {
         {kind === 'verified' && (
           <>
             <VerifiedIcon />
-            Locked in before the random number existed
+            Locked in before the public random number existed
           </>
         )}
         {kind === 'locked' && (

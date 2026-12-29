@@ -1,6 +1,6 @@
 /* Winner tiles on the projector (the presenter prototype's tiles, 5.3–5.5): a gold ball (WinnerBall), then
    the name with the public ID below in mono. Sizes are stage pixels (1920 × 1080), scaled by
-   --px. Dark: gold name on the stage. Light: ink on a gold tile (--winner-tile). */
+   --px. Dark: gold name on the stage. Light: ink on a gold tile (--winner-tile), the ID under it. */
 
 /* The projector's 16:9 stage: --px follows the width of its container (give an ancestor
    container-type: inline-size), so it fits a window or a preview column alike. The bowl stands
@@ -35,7 +35,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: calc(40 * var(--px)) var(--gap-x);
+  gap: calc(16 * var(--px)) var(--gap-x);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -60,48 +60,44 @@
   --columns: 5;
 }
 
+/* Sizes from the presenter prototype (bowl.html), in stage pixels: the ball, the gap under it,
+   the name and the ID. The gold ball is about 3% of the stage's width in a row, a little less in
+   the grid. */
 .projector-tile {
-  --ball: 56;
+  --ball: 72;
+  --drop: 20;
   --name: 120;
   --id: 48;
-  --min: 300;
+  --pad-y: 20;
+  --pad-x: 32;
   --winner-ball-size: calc(var(--ball) * var(--px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(20 * var(--px));
+  gap: calc(10 * var(--px));
   text-align: center;
 }
 
 .projector-tile--few {
-  --ball: 40;
+  --ball: 60;
+  --drop: 14;
   --name: 72;
-  --id: 32;
-  --min: 220;
+  --id: 30;
+  --pad-y: 14;
+  --pad-x: 28;
 }
 
 .projector-tile--grid {
-  --ball: 28;
-  --name: 40;
-  --id: 26;
-  --min: 0;
-  gap: calc(12 * var(--px));
+  --ball: 44;
+  --drop: 22;
+  --name: 42;
+  --id: 22;
+  --pad-y: 10;
+  --pad-x: 18;
 }
 
-/* In a row, a name that wraps to two lines mustn't push its ID below its neighbours': the names
-   sit at the foot of the card, just above the IDs, which share one baseline across the row. */
-.projector-tile--few .projector-tile__card,
-.projector-tile--grid .projector-tile__card {
-  justify-content: flex-end;
-}
-
-/* Ten to a screen: a long name keeps to two lines so the rows never run into the proof strip. */
-.projector-tile--grid .projector-tile__name {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: break-word;
+.projector-tile__ball {
+  margin-bottom: calc((var(--drop) - 10) * var(--px));
 }
 
 /* Not landed yet: the tile keeps its place (the lift's target) but isn't seen or read. */
@@ -128,27 +124,31 @@
   }
 }
 
+/* The name takes at most two lines in a box two lines high, so every ID in a row sits on the
+   same baseline under it. On a light projector the box is the gold tile. */
 .projector-tile__card {
   display: flex;
-  flex: 1;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   align-self: stretch;
-  gap: calc(10 * var(--px));
-  box-sizing: border-box;
-  min-height: calc(var(--min) * var(--px));
-  padding: calc(20 * var(--px)) calc(24 * var(--px));
-  border-radius: var(--radius-lg);
+  box-sizing: content-box;
+  height: calc(2 * 1.05 * var(--name) * var(--px));
+  padding: calc(var(--pad-y) * var(--px)) calc(var(--pad-x) * var(--px));
+  border-radius: calc(18 * var(--px));
 }
 
 .projector-tile__name {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   color: var(--winner-fg);
   font-family: var(--font-display);
   font-size: calc(var(--name) * var(--px));
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
 
@@ -163,8 +163,4 @@
 
 .projector--light .projector-tile__card {
   background: var(--winner-tile);
-}
-
-.projector--light .projector-tile__id {
-  color: var(--winner-fg);
 }
