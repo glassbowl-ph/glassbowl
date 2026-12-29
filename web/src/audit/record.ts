@@ -168,18 +168,27 @@ export function pipsLabel(rows: readonly Row[]): string {
 
 /** What became of an entry in the draws so far: a win that counts first, then a redraw or a
  * set-aside batch it was drawn in. */
-export function standing(id: string, record: EventRecord | null): { won: boolean; text: string } {
+export function standing(id: string, record: EventRecord | null): IdAnswerData {
   const rows = record?.rounds.flatMap((round) => round.rows) ?? []
-  const where = (row: { round: number; batch: number }) => `Round ${row.round} · Batch ${row.batch}`
+  const where = (row: Row) => batchPlace(row, record)
   const won = rows.filter((row) => row.status === 'REVEALED' && row.winners.includes(id))
-  if (won.length > 0) return { won: true, text: `It won in ${won.map(where).join(' and ')}.` }
+  if (won.length > 0) return { won: true, text: `It won in ${won.map(where).join(' and ')}.`, batch: batchAnchor(won[0]) }
   for (const row of rows) {
     const replaced = row.replacements.find((r) => r.entryId === id)
-    if (replaced) return { won: false, text: `It was drawn in ${where(row)}, then redrawn: “${replaced.reason}”.` }
+    if (replaced) return { won: false, text: `It was drawn in ${where(row)}, then redrawn: “${replaced.reason}”.`, batch: batchAnchor(row) }
   }
   const voided = rows.find((row) => row.status === 'VOIDED' && row.winners.includes(id))
-  if (voided) return { won: false, text: `It was drawn in ${where(voided)}, which was set aside (${voidWords(voided.voidReason).text}).` }
+  if (voided) {
+    return { won: false, text: `It was drawn in ${where(voided)}, which was set aside (${voidWords(voided.voidReason).text}).`, batch: batchAnchor(voided) }
+  }
   return { won: false, text: 'It hasn’t been drawn.' }
+}
+
+/** "Round 1 · Grand hampers, Batch 1", as audit.html names a batch in an answer; "Round 1 · Batch 1"
+ * for a round without a prize name. */
+function batchPlace(row: Row, record: EventRecord | null): string {
+  const prize = record?.rounds.find((round) => round.round.round === row.round)?.round.prize
+  return prize ? `Round ${row.round} · ${prize}, Batch ${row.batch}` : `Round ${row.round} · Batch ${row.batch}`
 }
 
 /** "gb 17", "GB-0017" and "gb0017" alike: capitals, spaces, dashes and leading zeros dropped. */
@@ -220,13 +229,22 @@ export function groupedHash(hex: string): string {
 /** Where a batch's row starts, for the "live" link under the title. */
 export const batchAnchor = (row: Row) => `batch-${row.index}`
 
-/** What the record says about a typed ID: whether it's in the list, and what became of it. */
-export type IdAnswerData = { won: boolean; text: string }
+/** What the record says about a typed ID: whether it's in the list, and what became of it, with
+ * the batch it was drawn in (its row's anchor) when it was. */
+export type IdAnswerData = { won: boolean; text: string; batch?: string }
 
-/** The answer for ``typed`` against the frozen ``list``. */
+/** The answer for ``typed`` against the frozen ``list``. Something with no digits at all isn't an
+ * ID (every event's IDs are numbered); an ID that isn't there is told what the IDs run from and to. */
 export function answerFor(list: readonly PublicEntry[], typed: string, record: EventRecord | null): IdAnswerData {
   const found = findEntry(list, typed)
-  if (!found) return { won: false, text: `There’s no ${typed.trim().toUpperCase()} in the list. Check the ID on your ticket.` }
-  const { won, text } = standing(found.id, record)
-  return { won, text: `${found.id} is in the list. ${text}` }
+  if (!found) {
+    const shown = typed.trim()
+    const first = list[0]?.id
+    const last = list.at(-1)?.id
+    if (!/\d/.test(shown)) return { won: false, text: `“${shown}” doesn’t look like a ticket ID.${first ? ` IDs look like ${first}.` : ''}` }
+    const range = !first || !last ? '' : first === last ? `: the only ID is ${first}` : `: IDs run from ${first} to ${last}`
+    return { won: false, text: `There’s no ${shown.toUpperCase()} in the list${range}. Check the ID on your ticket.` }
+  }
+  const { won, text, batch } = standing(found.id, record)
+  return { won, text: `${found.id} is in the list. ${text}`, batch }
 }

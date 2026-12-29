@@ -178,6 +178,16 @@
   font-size: 15px;
 }
 
+.audit-answer__link {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A batch's row, as "See the batch" and the live link land on it: clear of the top bar. */
+.audit-batch h3[id] {
+  scroll-margin-top: 96px;
+}
+
 .audit-status:not(:empty) {
   margin-top: 20px;
 }

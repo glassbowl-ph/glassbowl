@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -273,17 +273,27 @@ test('find your ID: loads the list only when asked, and says whether it won', as
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Find' })))
   }
   await find('gb-0412')
-  expect(await screen.findByText('GB-0412 is in the list. It won in Round 2 · Batch 1.')).toBeDefined()
+  const won = await screen.findByText('GB-0412 is in the list. It won in Round 2 · Door prizes, Batch 1.')
+  // "See the batch" jumps to the row it was drawn in.
+  const see = within(won.closest('.audit-answer') as HTMLElement).getByRole('link', { name: 'See the batch' })
+  const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
+  expect(see.getAttribute('href')).toBe(`#${within(batchesOf(round2)[0]).getByRole('heading', { level: 3 }).id}`)
+  // Once the list has loaded, its facts say what its IDs run from and to, as audit.html does.
+  expect(screen.getByText(/^1,284 entries \(GB-0001 to GB-0999\), locked in before the first draw/)).toBeDefined()
   await find('GB-0251')
-  expect(screen.getByText('GB-0251 is in the list. It was drawn in Round 2 · Batch 1, then redrawn: “not here”.')).toBeDefined()
+  expect(screen.getByText('GB-0251 is in the list. It was drawn in Round 2 · Door prizes, Batch 1, then redrawn: “not here”.')).toBeDefined()
   await find('GB-0340')
-  expect(screen.getByText('GB-0340 is in the list. It was drawn in Round 2 · Batch 2, which was set aside (wrong prizes).')).toBeDefined()
+  expect(screen.getByText('GB-0340 is in the list. It was drawn in Round 2 · Door prizes, Batch 2, which was set aside (wrong prizes).')).toBeDefined()
+  expect(screen.getByRole('link', { name: 'See the batch' }).getAttribute('href')).toBe('#batch-2')
   await find('gb 87')
-  expect(screen.getByText('GB-0087 is in the list. It won in Round 1 · Batch 1.')).toBeDefined()
+  expect(screen.getByText('GB-0087 is in the list. It won in Round 1 · Raffle prizes, Batch 1.')).toBeDefined()
   await find('GB-0999')
   expect(screen.getByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
+  expect(screen.queryByRole('link', { name: 'See the batch' })).toBeNull() // never drawn: nowhere to go
   await find('GB-4242')
-  expect(screen.getByText('There’s no GB-4242 in the list. Check the ID on your ticket.')).toBeDefined()
+  expect(screen.getByText('There’s no GB-4242 in the list: IDs run from GB-0001 to GB-0999. Check the ID on your ticket.')).toBeDefined()
+  await find('hello')
+  expect(screen.getByText('“hello” doesn’t look like a ticket ID. IDs look like GB-0001.')).toBeDefined()
   expect(calls.filter((c) => c.path.endsWith('/entries'))).toHaveLength(1)
 })
 
@@ -369,11 +379,39 @@ test('the top bar links to how it works, and the ticket check comes right under 
   const field = within(ticket).getByLabelText('Your ticket ID')
   fireEvent.change(field, { target: { value: 'gb-412' } })
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
-  const answer = await within(ticket).findByText('GB-0412 is in the list. It won in Round 2 · Batch 1.')
-  expect(answer.parentElement?.querySelector('.winner-ball--landed')).not.toBeNull()
+  const answer = await within(ticket).findByText('GB-0412 is in the list. It won in Round 2 · Door prizes, Batch 1.')
+  expect(answer.closest('.audit-answer')?.querySelector('.winner-ball--landed')).not.toBeNull()
+  expect(within(ticket).getByRole('link', { name: 'See the batch' }).getAttribute('href')).toBe('#batch-1')
   fireEvent.change(field, { target: { value: '999' } })
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
   expect(await within(ticket).findByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
+})
+
+test('the first Check keeps its focus while the list loads, and the answer is still announced', async () => {
+  publicApi()
+  // Hold the entry list until the test lets it through.
+  const reply = globalThis.fetch
+  let release = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/entries')) await gate
+    return reply(url, init)
+  })
+  open()
+  const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
+  fireEvent.change(within(ticket).getByLabelText('Your ticket ID'), { target: { value: 'gb-412' } })
+  const button = within(ticket).getByRole('button', { name: 'Check' })
+  button.focus()
+  await act(async () => fireEvent.click(button))
+  // Still loading: the button stays enabled, so focus doesn't fall to the page.
+  expect(button.hasAttribute('disabled')).toBe(false)
+  expect(document.activeElement).toBe(button)
+  // A second press while it loads waits for the same load.
+  await act(async () => fireEvent.click(button))
+  await act(async () => release())
+  const status = within(ticket).getByRole('status')
+  await waitFor(() => expect(status.textContent).toContain('GB-0412 is in the list.'))
+  expect(document.activeElement).toBe(button)
 })
 
 test('a batch waiting for its number is shown in place, with the bowl, its caption and a big countdown', async () => {

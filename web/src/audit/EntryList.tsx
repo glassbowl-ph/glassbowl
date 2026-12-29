@@ -11,13 +11,14 @@ import { ENTRIES_FAILED } from './useEntries'
 
 /** The frozen entry list: its size, when it was locked in, its fingerprint, and "find your ID".
  * The list itself (IDs and hashes, never names) loads only when someone asks for it (``load``). */
-export function EntryList({ eventId, entries, timeZone, record, load, busy }: {
+export function EntryList({ eventId, entries, timeZone, record, load, loaded }: {
   eventId: string
   entries: PublicEvent['entries']
   timeZone: string | null
   record: EventRecord | null
   load: () => Promise<PublicEntry[] | null>
-  busy: boolean
+  /** The list once loaded: then the facts say its first and last IDs. */
+  loaded: readonly PublicEntry[] | null
 }) {
   const [query, setQuery] = useState('')
   const [answer, setAnswer] = useState<IdAnswerData | string | null>(null)
@@ -66,7 +67,8 @@ export function EntryList({ eventId, entries, timeZone, record, load, busy }: {
         The entry list
       </h2>
       <p className="audit-entries__facts">
-        {entries.count.toLocaleString('en-US')} {entries.count === 1 ? 'entry' : 'entries'}, locked in before the first draw
+        {entries.count.toLocaleString('en-US')} {entries.count === 1 ? 'entry' : 'entries'}
+        {idRange(loaded)}, locked in before the first draw
         on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
       </p>
       <div className="audit-fingerprint">
@@ -95,10 +97,11 @@ export function EntryList({ eventId, entries, timeZone, record, load, busy }: {
           autoComplete="off"
           enterKeyHint="search"
         />
-        <Button type="submit" disabled={busy}>
+        {/* Never disabled while the list loads, so focus stays put (see TicketCheck). */}
+        <Button type="submit">
           Find
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => void download()}>
+        <Button variant="secondary" onClick={() => void download()}>
           <DownloadIcon />
           Download all IDs (CSV)
         </Button>
@@ -108,6 +111,15 @@ export function EntryList({ eventId, entries, timeZone, record, load, busy }: {
       </p>
     </section>
   )
+}
+
+/** " (GB-0001 to GB-0400)", as audit.html says the list's IDs, once the list has loaded: it loads only
+ * when someone asks, so before that the range isn't known. */
+function idRange(list: readonly PublicEntry[] | null): string {
+  const first = list?.[0]?.id
+  const last = list?.at(-1)?.id
+  if (!first || !last) return ''
+  return first === last ? ` (${first})` : ` (${first} to ${last})`
 }
 
 /** "14 March 2027 at 19:02", in the event's time zone when it has one. */

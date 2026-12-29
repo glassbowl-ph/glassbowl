@@ -10,12 +10,11 @@ import { ENTRIES_FAILED } from './useEntries'
 /** "Check your ticket", right under the record's title (review M3): most visitors want to know
  * whether they won before whether it was fair. Forgiving about capitals, spaces and leading zeros.
  * The example is one of this event's own IDs (each event has its own format), once there is one. */
-export function TicketCheck({ record, example, load, busy }: {
+export function TicketCheck({ record, example, load }: {
   record: EventRecord | null
   /** One of this event's IDs, to show the format; none before the first draw. */
   example: string | null
   load: () => Promise<PublicEntry[] | null>
-  busy: boolean
 }) {
   const id = useId()
   const [query, setQuery] = useState('')
@@ -52,7 +51,9 @@ export function TicketCheck({ record, example, load, busy }: {
             setAnswer(null)
           }}
         />
-        <Button type="submit" disabled={busy}>
+        {/* Never disabled while the list loads: focus would drop to the page. A second press waits
+            for the same load. */}
+        <Button type="submit">
           Check
         </Button>
       </div>

@@ -164,7 +164,7 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
           </a>
         )}
       </div>
-      {about?.entries && <TicketCheck record={record} example={example} load={entries.load} busy={entries.busy} />}
+      {about?.entries && <TicketCheck record={record} example={example} load={entries.load} />}
       {/* Always in the page, so screen readers announce what appears in it. */}
       <div role="status" className="audit-status">
         {!online && (
@@ -231,7 +231,7 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
           timeZone={about.timeZone}
           record={record}
           load={entries.load}
-          busy={entries.busy}
+          loaded={entries.loaded}
         />
       )}
     </>
