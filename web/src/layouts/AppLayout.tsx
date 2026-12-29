@@ -94,7 +94,9 @@ export function AppLayout() {
             {menuOpen && (
               <div id="account-menu" className="account-menu">
                 <p className="small muted">Signed in as</p>
-                <p className="account-menu__email">{email}</p>
+                <p className="account-menu__email" title={email}>
+                  {email}
+                </p>
                 {/* The lockup goes home (#87), so the events list is reached from here. */}
                 <Link
                   to={eventsPath}

@@ -120,7 +120,9 @@
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  width: max-content;
   min-width: 240px;
+  max-width: min(400px, 100vw - 2 * var(--space-16));
   padding: var(--space-16);
   border: var(--border-default) solid var(--border);
   border-radius: var(--radius-md);
@@ -128,10 +130,14 @@
   box-shadow: var(--elevation-2);
 }
 
+/* One line, never broken at its hyphen: a long address ellipsizes, whole in its title. */
 .account-menu__email {
+  justify-self: stretch;
   margin-bottom: var(--space-12);
+  overflow: hidden;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page {
