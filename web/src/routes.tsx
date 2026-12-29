@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router'
+import { Navigate, Outlet, type RouteObject, ScrollRestoration } from 'react-router'
 
 import { AuditPage } from './audit/AuditPage'
 import { ConsolePage } from './console/ConsolePage'
@@ -28,9 +28,17 @@ import { Privacy } from './pages/legal/Privacy'
 import { Terms } from './pages/legal/Terms'
 
 export const routes: RouteObject[] = [
-  // Every page sits in Root, which puts the skip link before it.
+  // Every page sits in Root, which puts the skip link before it. ScrollRestoration opens each new
+  // page at its top (or at the element its ``#hash`` names) and puts Back and Forward where the page
+  // was left. It needs the data router, so it lives here, not in Root, which the pre-render (with no
+  // router) uses too; it renders nothing and touches ``window`` only in effects.
   {
-    element: <Root />,
+    element: (
+      <Root>
+        <ScrollRestoration />
+        <Outlet />
+      </Root>
+    ),
     children: [
       // Internal: needs no account or server, so it sits outside the wake gate; rarely opened, so
       // loaded on demand, out of the main bundle.
