@@ -38,7 +38,7 @@ export function useCheckoutReturn(event: EventSummary, onPaid: (event: EventSumm
   }, [status, event.id])
 
   useEffect(() => {
-    if (params.has('checkout')) setParams({}, { replace: true })
+    if (params.has('checkout')) setParams({}, { replace: true, preventScrollReset: true })
   }, [params, setParams])
 
   useEffect(() => {

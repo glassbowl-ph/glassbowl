@@ -252,6 +252,38 @@ test.each(['/', '/pricing', '/how-it-works', '/check', '/faq', '/privacy', '/ter
   },
 )
 
+test('a new page opens at its top, or at its #hash, and Back returns to where the last one was left', async () => {
+  fakeApi({})
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const scrollIntoView = vi.fn()
+  const original = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = scrollIntoView
+  let y = 0
+  const scrollY = vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y)
+  try {
+    const router = open('/')
+    await screen.findByRole('main')
+    y = 303
+    scrollTo.mockClear()
+    await act(() => router.navigate('/check'))
+    await screen.findByRole('heading', { level: 1, name: /public record/ })
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+
+    y = 0
+    await act(() => router.navigate(-1))
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: /public record/ })).toBeNull())
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 303)
+
+    await act(() => router.navigate('/faq#faq-checking-a-draw'))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('faq-checking-a-draw'))
+  } finally {
+    scrollTo.mockRestore()
+    scrollY.mockRestore()
+    Element.prototype.scrollIntoView = original
+  }
+})
+
 test('the sign-in page and the app pages have one main for the skip link too', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
   open('/sign-in')
