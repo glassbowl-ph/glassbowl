@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { PoolBand } from '../../components/PoolMotif'
 import { PublicPage } from '../../components/public/PublicPage'
 import './Legal.css'
 
@@ -24,7 +23,6 @@ export function LegalPage({ eyebrow, title, lead, updated, children }: {
         </header>
         <div className="legal__body">{children}</div>
       </div>
-      <PoolBand className="legal__pool" />
     </PublicPage>
   )
 }

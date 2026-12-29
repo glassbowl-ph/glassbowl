@@ -1,4 +1,3 @@
-import { PoolMotif } from '../../components/PoolMotif'
 import { ProjectorWinner, ProjectorWinnerGrid, ProofStrip } from '../../components/presenter/Projector'
 import { GRID, WINNERS } from './samples'
 
@@ -9,7 +8,6 @@ export function ProjectorStrip() {
       <h2 className="label muted">Presenter · large display (at 40%)</h2>
       <div className="projector preview__screen">
         <ProjectorWinner winner={WINNERS[0]} />
-        <PoolMotif className="preview__pool" />
       </div>
       <div className="projector preview__screen">
         <ProjectorWinnerGrid winners={GRID} />

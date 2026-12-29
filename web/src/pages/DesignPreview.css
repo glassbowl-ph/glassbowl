@@ -123,11 +123,3 @@
   min-height: calc(600 * var(--px));
   padding: calc(96 * var(--px));
 }
-
-.preview__pool {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 50%;
-  height: 40%;
-}

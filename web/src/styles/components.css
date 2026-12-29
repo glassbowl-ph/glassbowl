@@ -79,34 +79,6 @@
   }
 }
 
-/* Pool motif: entries as rings, the winner as the gold ball. */
-.pool__rings {
-  fill: none;
-  stroke: var(--pool-ring);
-  stroke-width: 2.8;
-}
-
-.pool-band {
-  position: relative;
-  overflow: hidden;
-  height: 200px; /* BAND_HEIGHT in PoolMotif.tsx: here, since the CSP blocks inline styles */
-}
-
-.pool-band > svg {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.pool__dot {
-  fill: var(--pool-ring);
-}
-
-.pool__ball {
-  fill: var(--accent);
-}
-
 /* Buttons */
 .button {
   display: inline-flex;

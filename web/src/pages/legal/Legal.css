@@ -1,9 +1,10 @@
 /* The privacy notice, terms and data processing terms (Penpot 13.1–13.3): a reading column on
    the public pages' frame, like the FAQ (screen 12). */
-/* The reading column, centred in the shared .public-inner; the pool band runs under it, full width. */
+/* The reading column, centred in the shared .public-inner. */
 .legal__column {
   display: grid;
   justify-items: center;
+  padding-bottom: var(--space-64);
 }
 
 .legal__column > * {
@@ -114,10 +115,6 @@
 
 .legal-section th {
   font-weight: 600;
-}
-
-.legal__pool {
-  margin-top: var(--space-64);
 }
 
 @media (width < 640px) {
