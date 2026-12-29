@@ -15,20 +15,59 @@
   min-width: 0;
 }
 
-.topbar__slash {
+/* The open event, after a rule: "Your events / Spring Fair", and on a setup step the step under
+   it. Only the name gives way, ellipsized, once everything else has. */
+.topbar__where {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: var(--space-12);
+  border-left: var(--border-default) solid var(--border);
+}
+
+.topbar__crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.topbar__up {
+  flex: none;
   color: var(--muted);
-  font-size: 18px;
+  text-decoration: none;
+}
+
+.topbar__up:hover {
+  color: var(--text);
+}
+
+.topbar__slash {
+  flex: none;
+  color: var(--muted);
 }
 
 .topbar__crumb {
+  min-width: 0;
   overflow: hidden;
-  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .topbar__end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-16);
 }
@@ -112,7 +151,24 @@
 
 @media (max-width: 600px) {
   .topbar {
+    gap: var(--space-12);
     padding-inline: var(--space-16);
+  }
+
+  .topbar__end {
+    gap: var(--space-8);
+  }
+
+  /* The mark alone (the link keeps "glassbowl" as its name), and the name without "Your events",
+     which the account menu also leads to. */
+  .topbar__place .lockup {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .topbar__up,
+  .topbar__slash {
+    display: none;
   }
 
   .page {

@@ -399,6 +399,27 @@ test('the account menu leads back to the events list', async () => {
   expect(screen.queryByRole('link', { name: 'Your events' })).toBeNull() // the menu closed
 })
 
+test('the top bar names the open event after Your events, with the setup step', async () => {
+  const event = {
+    ...EVENTS.body[1],
+    id: 'e2',
+    role: 'owner',
+    date: '2027-04-12',
+    time_zone: 'Asia/Manila',
+    organiser: 'Parish Council',
+    retention_days: 30,
+    private_deleted_at: null,
+    private_deletion_due: '2027-05-12T16:00:00Z',
+  }
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events/e2': { status: 200, body: event } })
+  open('/events/e2/setup/details')
+  const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' })
+  await within(crumbs).findByText('Parish Bazaar Draw')
+  expect(within(crumbs).getByRole('link', { name: 'Your events' }).getAttribute('href')).toBe('/events')
+  expect(within(crumbs).getByText('Parish Bazaar Draw').getAttribute('aria-current')).toBe('page')
+  expect(screen.getByText('Setting up · step 1 of 6')).toBeDefined()
+})
+
 test('the public nav shows Sign in, or Your events once the browser has signed in, with no request', async () => {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)

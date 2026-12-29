@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet } from 'react-router'
+import { Link, matchPath, Outlet, useLocation } from 'react-router'
 
 import { useAuth } from '../auth/context'
 import { Lockup } from '../components/Logo'
@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 import { eventsPath } from '../paths'
 import { CONTACT } from '../setup/plan'
+import { STEPS } from '../setup/steps'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { initials } from './initials'
 
@@ -14,10 +15,19 @@ import { CrumbContext, TopbarActionsContext } from './crumb'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import './AppLayout.css'
 
-/** Signed-in pages: the top bar (lockup, the open event's name, the theme toggle, the page's
- * own actions, help and the account menu) over the page. */
+/** "Setting up · step 3 of 6" under the event's name, on a setup step's page. */
+function setupStepLine(pathname: string): string | null {
+  const step = matchPath('/events/:eventId/setup/:step', pathname)?.params.step
+  const index = STEPS.findIndex((s) => s.path === step)
+  return index < 0 ? null : `Setting up · step ${index + 1} of ${STEPS.length}`
+}
+
+/** Signed-in pages: the top bar (lockup, the open event's name after "Your events", the theme
+ * toggle, the page's own actions, help and the account menu) over the page. On a phone the
+ * event's name wins the room: the wordmark and "Your events" go first, then the name ellipsizes. */
 export function AppLayout() {
   const { account, signOut } = useAuth()
+  const stepLine = setupStepLine(useLocation().pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [crumb, setCrumb] = useState<string | null>(null)
   const [actions, setActions] = useState<HTMLElement | null>(null)
@@ -48,12 +58,20 @@ export function AppLayout() {
         <div className="topbar__place">
           <Lockup small />
           {crumb && (
-            <>
-              <span className="topbar__slash" aria-hidden="true">
-                /
-              </span>
-              <span className="topbar__crumb">{crumb}</span>
-            </>
+            <div className="topbar__where">
+              <nav className="topbar__crumbs" aria-label="Breadcrumb">
+                <Link to={eventsPath} className="topbar__up">
+                  Your events
+                </Link>
+                <span className="topbar__slash" aria-hidden="true">
+                  /
+                </span>
+                <span className="topbar__crumb" aria-current="page" title={crumb}>
+                  {crumb}
+                </span>
+              </nav>
+              {stepLine && <span className="topbar__sub">{stepLine}</span>}
+            </div>
           )}
         </div>
         <div className="topbar__end">
