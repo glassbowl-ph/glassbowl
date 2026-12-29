@@ -828,6 +828,11 @@
     top: 14px;
   }
 
+  /* Only the current step is named here, so its name may spill past its column ("Check IDs"). */
+  .stepper__step--current .stepper__name {
+    white-space: nowrap;
+  }
+
   .stepper__step:not(.stepper__step--current) .stepper__name {
     position: absolute;
     width: 1px;
