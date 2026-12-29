@@ -6,8 +6,8 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  border-bottom: var(--border-default) solid var(--border);
-  background: var(--bg);
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
 }
 
 .public-nav__bar {
@@ -135,9 +135,10 @@
   }
 }
 
-/* The footer: the ring motif, then a hairline across the content width, the year and the links. */
+/* The footer: the ring motif, then a hairline across the 1200 px width, the year and the links in
+   from its ends as the header's are. */
 .public-footer {
-  padding: 72px var(--space-32) var(--space-48);
+  padding: 72px 0 var(--space-48);
   background: var(--bg);
 }
 
@@ -162,9 +163,10 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
-  max-width: calc(1200px - 2 * var(--space-32));
+  box-sizing: border-box;
+  max-width: 1200px;
   margin: 0 auto;
-  padding-top: 28px;
+  padding: 28px var(--space-32) 0;
   border-top: var(--border-default) solid var(--border);
   color: var(--faint);
   font: var(--type-small);
@@ -181,8 +183,7 @@
 }
 
 @media (width < 600px) {
-  .public-footer {
-    padding-right: 20px;
-    padding-left: 20px;
+  .public-footer__inner {
+    padding-inline: 20px;
   }
 }

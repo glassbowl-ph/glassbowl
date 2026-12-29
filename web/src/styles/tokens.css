@@ -145,6 +145,8 @@
   --on-void: light-dark(var(--slate-0), var(--slate-900));
   --danger-hover: light-dark(#a0221a, #fd978e); /* void, 12% toward text */
   --card: light-dark(var(--slate-0), var(--slate-800)); /* white on the warm page */
+  /* The public header: the page colour, a little see-through, blurred over what scrolls under it. */
+  --bg-glass: color-mix(in srgb, var(--bg) 86%, transparent);
   /* Marketing bands: a second warm step under a full-width section. */
   --band: light-dark(var(--warm-100), var(--slate-850));
   /* A batch set aside: neutral and dashed, never an error colour. */
