@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/Button'
 import { RoundList } from '../../console/RoundList'
 import { RoundPanel } from '../../console/RoundPanel'
 import { currentRound } from '../../console/progress'
-import { useNow } from '../../lib/time'
 import type { Theme } from '../../theme/theme'
 import '../../console/console.css'
 import './ConsoleStrip.css'
@@ -83,7 +82,6 @@ export function ConsoleStrip() {
   const [selected, setSelected] = useState(2)
   const [mode, setMode] = useState<RevealMode>('batch')
   const [projectorTheme, setProjectorTheme] = useState<Theme>('dark')
-  const now = useNow(step === 'waiting')
 
   useEffect(() => {
     if (step !== 'waiting') return
@@ -128,7 +126,6 @@ export function ConsoleStrip() {
               projectorTheme={projectorTheme}
               onProjectorTheme={setProjectorTheme}
               lockedAt={step === 'waiting' ? revealAt - WAIT_MS : undefined}
-              now={now}
               presenter={null}
               onPresenterNext={() => {}}
               drawing={false}

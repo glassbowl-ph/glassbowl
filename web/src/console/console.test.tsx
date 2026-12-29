@@ -163,6 +163,8 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   localStorage.clear()
 
   // Like the presenter's bar, the console asks before it locks anything in.
+  const bowl = document.querySelector('.draw-card .bowl__canvas')
+  expect(bowl).not.toBeNull()
   await press('Lock in and draw batch 1')
   const confirm = screen.getByRole('dialog', { name: 'Start round 1 · Door prizes?' })
   expect(within(confirm).getByText('3 winners, shown together')).toBeDefined()
@@ -174,6 +176,8 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   expect(screen.getByRole('heading', { name: 'Locked in · waiting for public random number #12,483,281' })).toBeDefined()
   expect(screen.getByText(/^0:\d\d$/)).toBeDefined()
   expect(screen.getByText('Locked in')).toBeDefined() // in the batch table
+  // The draw card stays mounted through the first lock-in: the same bowl, not a new one.
+  expect(document.querySelector('.draw-card .bowl__canvas')).toBe(bowl)
 
   state = { ...ROUND, drawn: 3, batches: [REVEALED] }
   await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))

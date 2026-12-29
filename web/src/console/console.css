@@ -128,13 +128,6 @@
   font-weight: 600;
 }
 
-.console__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-16);
-}
-
 .console__done {
   display: inline-flex;
   align-items: center;

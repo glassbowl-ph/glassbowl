@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode, useMemo } from 'react'
 
 import { type Batch, type RoundState, winnersExportUrl } from '../api'
 import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../components/draw/BatchWinners'
-import { isLateNumber, nextBatchOf, nextBatchWinners, replacedBefore } from '../components/draw/rules'
+import { isLateNumber, nextBatchOf, nextBatchWinners, replacementChains } from '../components/draw/rules'
 import { Countdown } from '../components/draw/Countdown'
 import { bowlCaption, drandRound, nextBatchLine, waitingLine } from '../components/draw/words'
 import { LockIcon, ProjectorIcon } from '../components/icons'
@@ -11,18 +11,18 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 import { counted } from '../lib/counts'
-import { clock } from '../lib/time'
+import { clock, useDue, useNow } from '../lib/time'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import type { PresenterStatus } from '../presenter/channel'
 
 import type { BatchBowl } from '../components/bowl/useBatchBowl'
 
-import { STATUS_HEADING_ID } from './statusFocus'
+import { STATUS_HEADING_ID } from './DrawCard'
 import { batchesIn } from './progress'
 import { WinnerRow } from './WinnerRow'
 
-const timeOfDay = (at: number) =>
-  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(at)
+const TIME_OF_DAY = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const NO_CHAIN: readonly string[] = []
 
 /** A set-aside batch's reason in words: the server's codes for a late number, or the operator's own. */
 function voidReasonText(batch: Batch): string | null {
@@ -108,13 +108,11 @@ export function BlockedBody({ round, current }: { round: RoundState; current: Ro
 export function WaitingBody({
   batch,
   lockedAt,
-  now,
   again,
   children,
 }: {
   batch: Batch
   lockedAt?: number
-  now: number
   again: boolean
   children: ReactNode
 }) {
@@ -124,10 +122,10 @@ export function WaitingBody({
     <>
       <p className="draw-card__label">
         <LockIcon />
-        Batch {batch.batch} · {lockedAt ? `${locked} at ${timeOfDay(lockedAt)}` : locked}
+        Batch {batch.batch} · {lockedAt ? `${locked} at ${TIME_OF_DAY.format(lockedAt)}` : locked}
       </p>
       <StatusHeading waiting>{waitingLine(batch.beacon_round)}</StatusHeading>
-      <Countdown secondsLeft={(Date.parse(batch.reveal_at) - now) / 1000} size="panel" />
+      <TimeLeft revealAt={Date.parse(batch.reveal_at)}>{(secondsLeft) => <Countdown secondsLeft={secondsLeft} size="panel" />}</TimeLeft>
       <p className="draw-card__help">
         The winners now depend only on this number. drand publishes it in a few seconds, and everyone sees the result at
         the same time.
@@ -169,6 +167,7 @@ export function ResultBody({
 }) {
   const more = presenter?.online === true && presenter.more
   const canRedraw = reservesLeft !== null && reservesLeft > 0
+  const chains = useMemo(() => replacementChains(batch), [batch])
   return (
     <>
       <div className="draw-card__head">
@@ -188,10 +187,10 @@ export function ResultBody({
           <WinnerRow
             key={winner.id}
             winner={winner}
-            replaced={replacedBefore(batch, winner.id)}
+            replaced={chains.get(winner.id) ?? NO_CHAIN}
             landed={draw.hasLanded(i)}
             ballRef={draw.refFor(i)}
-            onRedraw={canRedraw ? () => onRedraw(winner.id) : undefined}
+            onRedraw={canRedraw ? onRedraw : undefined}
           />
         ))}
       </ol>
@@ -236,8 +235,16 @@ function presenterNote(batch: Batch, held: boolean, presenter: PresenterStatus |
   return `On the projector: ${showing.shown} of ${showing.total} winners shown.`
 }
 
+/** The seconds left until ``revealAt`` (ms since the epoch), for ``children`` to show: it ticks
+ * every second until then, re-rendering only itself. */
+function TimeLeft({ revealAt, children }: { revealAt: number; children: (secondsLeft: number) => ReactNode }) {
+  const due = useDue(revealAt)
+  const now = useNow(!due)
+  return children(due ? 0 : (revealAt - now) / 1000)
+}
+
 /** Every batch of the round, with what became of it, then the batches still to draw. */
-export function BatchTable({ eventId, round, now }: { eventId: string; round: RoundState; now: number }) {
+export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId: string; round: RoundState }) {
   const { batches } = round
   const next = nextBatchOf(round)
   const toCome = Array.from({ length: Math.max(0, batchesIn(round) - next + 1) }, (_, i) => next + i)
@@ -261,7 +268,7 @@ export function BatchTable({ eventId, round, now }: { eventId: string; round: Ro
             {batches.map((batch, i) => (
               // A voided batch and the one locked in again share a number. The list only ever grows
               // at the end (commit order), so its position is a stable key.
-              <BatchRow key={i} eventId={eventId} batch={batch} again={lockedInAgain(batches, i)} relocked={relockedLater(batches, i)} now={now} />
+              <BatchRow key={i} eventId={eventId} batch={batch} again={lockedInAgain(batches, i)} relocked={relockedLater(batches, i)} />
             ))}
             {toCome.map((n) => (
               <tr key={`next-${n}`} className="batches__next">
@@ -279,9 +286,9 @@ export function BatchTable({ eventId, round, now }: { eventId: string; round: Ro
       </div>
     </section>
   )
-}
+})
 
-function BatchRow({ eventId, batch, again, relocked, now }: { eventId: string; batch: Batch; again: boolean; relocked: boolean; now: number }) {
+function BatchRow({ eventId, batch, again, relocked }: { eventId: string; batch: Batch; again: boolean; relocked: boolean }) {
   const aside = batch.status === 'VOIDED'
   return (
     <tr className={aside ? 'batches__aside' : undefined}>
@@ -304,7 +311,9 @@ function BatchRow({ eventId, batch, again, relocked, now }: { eventId: string; b
         {aside && <span className="batches__sub">Not used</span>}
         {batch.status === 'COMMITTED' && (
           <span className="batches__sub">
-            {Date.parse(batch.reveal_at) > now ? `Published in ${clock((Date.parse(batch.reveal_at) - now) / 1000)}` : 'Arriving now…'}
+            <TimeLeft revealAt={Date.parse(batch.reveal_at)}>
+              {(secondsLeft) => (secondsLeft > 0 ? `Published in ${clock(secondsLeft)}` : 'Arriving now…')}
+            </TimeLeft>
           </span>
         )}
       </td>
@@ -339,9 +348,10 @@ function BatchRowWinners({ batch, relocked }: { batch: Batch; relocked: boolean 
       </>
     )
   }
+  const chains = replacementChains(batch)
   return (
     <>
-      <BatchWinners winners={batch.winners.map((winner) => ({ id: winner.id, replaced: replacedBefore(batch, winner.id) }))} />
+      <BatchWinners winners={batch.winners.map((winner) => ({ id: winner.id, replaced: chains.get(winner.id) ?? NO_CHAIN }))} />
       {batch.replacements.map((r) => (
         <span key={r.entry.id} className="batches__why">
           {r.entry.id} redrawn: {r.reason}, so the next in locked-in order won.

@@ -1,8 +1,9 @@
 import { LockIcon } from '../icons'
 import { Badge, type BadgeKind } from './Badge'
 import { shortHash } from './shortHash'
+import type { Winner } from './winner'
 
-export type Winner = { id: string; label?: string }
+export type { Winner } from './winner'
 
 /** One winner, in gold: the only place besides the Event Pass where gold appears. */
 export function WinnerCard({ eyebrow, winner }: { eyebrow: string; winner: Winner }) {

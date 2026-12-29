@@ -1,6 +1,6 @@
 import type { RevealMode } from '../api'
 import { isLateNumber, LATE_NUMBER_REASONS, nextBatchWinners } from '../components/draw/rules'
-import type { Winner } from '../components/ui/cards'
+import { nameOf, type Winner } from '../components/ui/winner'
 import { shortHash } from '../components/ui/shortHash'
 import { roundTime } from '../public/drand'
 import type { PresenterStatus } from './channel'
@@ -147,8 +147,8 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   const redraw = result.replacements.at(-1)
   if (redraw) eyebrow += ` · ${redraw.replacedBy} replaces ${redraw.entryId}`
   const winners = result.winners.slice(from, to).map((id) => {
-    const label = labels[id]
-    return label && label !== id ? { id, label } : { id }
+    const name = nameOf({ id, label: labels[id] })
+    return name ? { id, label: name } : { id }
   })
   const view: View = {
     ...onStage,

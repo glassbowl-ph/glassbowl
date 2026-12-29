@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
 import { messageOf } from '../lib/errorMessages'
-import { useNow } from '../lib/time'
+import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { eventPath } from '../paths'
 import { openPresenter } from '../presenter/channel'
@@ -32,6 +32,10 @@ import './console.css'
 const LATE_RESULT_MS = 5000
 
 type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }
+
+/** The dialog open over the console: lock in the next batch, redraw a winner (``entryId`` first in
+ * it), void the newest batch, or add a round. */
+type OpenDialog = { kind: 'draw' } | { kind: 'redraw'; entryId: string } | { kind: 'void' } | { kind: 'add' }
 
 /** Screens 4.1–4.5: where the operator draws the event's batches, round by round. */
 export function ConsolePage() {
@@ -61,9 +65,12 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     () => (currentRound(initial.rounds) ?? initial.rounds.at(-1))?.number ?? null,
   )
   const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'draw' | 'redraw' | 'void' | 'add' | null>(null)
-  // The winner the Redraw pressed was beside, first in the redraw dialog.
-  const [redrawFor, setRedrawFor] = useState('')
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
+  const closeDialog = useCallback(() => setDialog(null), [])
+  const onAdd = useCallback(() => setDialog({ kind: 'add' }), [])
+  const onDraw = useCallback(() => setDialog({ kind: 'draw' }), [])
+  const onRedraw = useCallback((entryId: string) => setDialog({ kind: 'redraw', entryId }), [])
+  const onVoid = useCallback(() => setDialog({ kind: 'void' }), [])
   // The round whose settings are being changed; only a round with no batch yet (#90).
   const [editing, setEditing] = useState<RoundState | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -94,11 +101,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   const connected = useEventStream(eventId, head, onRecord, () => void reloadAll())
 
   const latest = shown ? latestBatch(shown) : undefined
-  const waiting = latest?.status === 'COMMITTED'
-  const now = useNow(rounds.some((round) => latestBatch(round)?.status === 'COMMITTED'))
 
   // If the result is late (a dropped stream), ask for it rather than wait for the reconnect.
-  const late = waiting && latest ? now - Date.parse(latest.reveal_at) > LATE_RESULT_MS : false
+  const late = useDue(latest?.status === 'COMMITTED' ? Date.parse(latest.reveal_at) + LATE_RESULT_MS : null)
   useLateResultPoll(late ? shown?.number : undefined, reloadRound)
 
   /** Locks in the round's next batch, naming it so a screen that drew it first wins (409
@@ -152,7 +157,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
         shown={shown}
         onSelect={setSelected}
         onEdit={setEditing}
-        onAdd={() => setDialog('add')}
+        onAdd={onAdd}
         limitNote={atRoundLimit ? `${planName(event)} covers up to ${event.limits.rounds} rounds.` : null}
       />
 
@@ -172,18 +177,14 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             projectorTheme={presenterLink.projectorTheme}
             onProjectorTheme={presenterLink.changeProjectorTheme}
             lockedAt={latest ? lockedAt[`${latest.round}/${latest.batch}`] : undefined}
-            now={now}
             presenter={presenterLink.presenter}
             onPresenterNext={presenterLink.next}
             drawing={drawing}
             failure={failure}
-            onDraw={() => setDialog('draw')}
-            onRedraw={(entryId) => {
-              setRedrawFor(entryId)
-              setDialog('redraw')
-            }}
-            onVoid={() => setDialog('void')}
-            onNext={(number) => setSelected(number)}
+            onDraw={onDraw}
+            onRedraw={onRedraw}
+            onVoid={onVoid}
+            onNext={setSelected}
             nextRound={rounds.find((round) => round.number > shown.number)?.number}
             amendable={amendable}
             offline={!connected}
@@ -197,7 +198,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
         )}
       </main>
 
-      {dialog === 'draw' && shown && (
+      {dialog?.kind === 'draw' && shown && (
         <DrawDialog
           round={shown}
           mode={presenterLink.modes[shown.number] ?? shown.reveal_mode}
@@ -206,22 +207,22 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             setDialog(null)
             void draw(shown)
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
-      {dialog === 'redraw' && latest && (
+      {dialog?.kind === 'redraw' && latest && (
         <RedrawDialog
           eventId={eventId}
           batch={latest}
-          entryId={redrawFor}
+          entryId={dialog.entryId}
           onDone={(state) => {
             applyRound(state)
             setDialog(null)
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
-      {dialog === 'void' && latest && (
+      {dialog?.kind === 'void' && latest && (
         <VoidDialog
           eventId={eventId}
           batch={latest}
@@ -230,7 +231,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             applyRound(state)
             setDialog(null)
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
       {editing && (
@@ -249,8 +250,8 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           />
         </Dialog>
       )}
-      {dialog === 'add' && atRoundLimit && (
-        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
+      {dialog?.kind === 'add' && atRoundLimit && (
+        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={closeDialog}>
           {/* The console only runs locked events, and a locked event's plan can't change (the
               server refuses), so there's nothing to buy here: it explains, for owner and operator. */}
           <p>
@@ -258,14 +259,14 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             is locked in.
           </p>
           <div className="dialog__actions">
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="ghost" onClick={closeDialog}>
               Close
             </Button>
           </div>
         </Dialog>
       )}
-      {dialog === 'add' && !atRoundLimit && (
-        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
+      {dialog?.kind === 'add' && !atRoundLimit && (
+        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={closeDialog}>
           <RoundEditor
             eventId={eventId}
             number={nextNumber}
@@ -273,7 +274,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
               setDialog(null)
               void reloadAll()
             }}
-            onCancel={() => setDialog(null)}
+            onCancel={closeDialog}
           />
         </Dialog>
       )}

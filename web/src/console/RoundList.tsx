@@ -1,3 +1,5 @@
+import { memo } from 'react'
+
 import type { RoundState } from '../api'
 import { PlusIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
@@ -15,8 +17,9 @@ function RoundProgress({ round, current }: { round: RoundState; current: RoundSt
 }
 
 /** The console's rounds: a list beside the panel, or on a narrow screen a select above it. A round
- * that hasn't started (no batch, not even a voided one) can still be edited (#90). */
-export function RoundList({
+ * that hasn't started (no batch, not even a voided one) can still be edited (#90). Memoised: the
+ * draw card's landings don't touch it. */
+export const RoundList = memo(function RoundList({
   rounds,
   current,
   shown,
@@ -93,4 +96,4 @@ export function RoundList({
       {limitNote && <p className="small muted">{limitNote}</p>}
     </nav>
   )
-}
+})

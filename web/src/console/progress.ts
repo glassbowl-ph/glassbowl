@@ -73,7 +73,7 @@ export function alternatesLeft(batch: Batch, fallback: number): number {
 }
 
 /** "first", "second"…, for "This would be the second void in this event." */
-export function ordinal(n: number): string {
+export function ordinalWord(n: number): string {
   const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
   return words[n - 1] ?? `${n}th`
 }

@@ -7,10 +7,12 @@ import { Button } from '../components/ui/Button'
 import { Callout } from '../components/ui/controls'
 import { Dialog } from '../components/ui/Dialog'
 import { SelectField, TextField } from '../components/ui/TextField'
+import { nameOf } from '../components/ui/winner'
+import { ordinalNumber } from '../lib/counts'
 import { fieldError, messageOf } from '../lib/errorMessages'
 import { confirmOf } from '../presenter/nextAction'
 
-import { ordinal } from './progress'
+import { ordinalWord } from './progress'
 
 type Props = {
   eventId: string
@@ -130,7 +132,7 @@ export function RedrawDialog({ eventId, batch, entryId: initial, onDone, onClose
           value={entryId}
           options={batch.winners.map((winner, i) => ({
             value: winner.id,
-            label: `${ordinalPlace(i + 1)} · ${winner.label && winner.label !== winner.id ? `${winner.label} (${winner.id})` : winner.id}`,
+            label: `${ordinalNumber(i + 1)} · ${nameOf(winner) ? `${nameOf(winner)} (${winner.id})` : winner.id}`,
           }))}
           onChange={(change) => setEntryId(change.target.value)}
         />
@@ -172,7 +174,7 @@ export function VoidDialog({ eventId, batch, voids, onDone, onClose }: Props & {
         <ReasonPresets presets={VOID_REASONS} field={form.field} />
         <div className="callout callout--stack">
           <p className="callout__strong">
-            Voids are counted publicly, with the reason. This would be the {ordinal(voids + 1)} in this event.
+            Voids are counted publicly, with the reason. This would be the {ordinalWord(voids + 1)} in this event.
           </p>
           <p>Use it when a batch can’t stand; for one person who can’t take a prize, redraw instead.</p>
         </div>
@@ -189,13 +191,6 @@ export function VoidDialog({ eventId, batch, voids, onDone, onClose }: Props & {
       </form>
     </Dialog>
   )
-}
-
-/** "1st", "2nd", "3rd", "11th"…: a winner's place in the locked-in order. */
-function ordinalPlace(n: number): string {
-  const teen = n % 100 > 10 && n % 100 < 14
-  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
-  return `${n}${suffix}`
 }
 
 /** Before a batch is locked in: what pressing Draw now does, as the presenter's confirm card says

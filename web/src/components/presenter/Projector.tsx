@@ -2,7 +2,7 @@ import type { CSSProperties, Ref } from 'react'
 
 import { WinnerBall } from '../bowl/WinnerBall'
 import { InfoIcon, LockIcon, VerifiedIcon } from '../icons'
-import type { Winner } from '../ui/cards'
+import { nameOf, type Winner } from '../ui/winner'
 import './projector.css'
 
 /** The large-display pieces of the presenter window (#21). They size with the viewport (see
@@ -30,7 +30,7 @@ export function ProjectorWinner({
   landed?: boolean
   ballRef?: Ref<HTMLSpanElement>
 }) {
-  const name = winner.label && winner.label !== winner.id ? winner.label : null
+  const name = nameOf(winner)
   const classes = `projector-tile projector-tile--${size}${landed ? '' : ' projector-tile--waiting'}`
   return (
     <div className={classes} style={{ '--order': order } as CSSProperties}>
