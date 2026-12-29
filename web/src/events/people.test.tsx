@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -272,8 +272,48 @@ test('the overview shows how far the draw has got and links to the public record
     },
     '/events/e1',
   )
-  expect(await screen.findByText('1 of 2')).toBeTruthy()
-  expect(screen.getByText('1,500')).toBeTruthy()
+  const stats = within(await screen.findByRole('region', { name: 'Overview' }))
+  await waitFor(() => expect(stats.getByText('of 2', { exact: false }).closest('p')?.textContent).toBe('1 of 2'))
+  // The hero's stub and the entries stat both count the list.
+  expect(screen.getAllByText('1,500')).toHaveLength(2)
+  expect(stats.getByText('2 winners · complete')).toBeTruthy()
+  expect(stats.getByText('Batch 1 of 1 · ready')).toBeTruthy()
+  expect(stats.getByText('Next in the console:').closest('p')?.textContent).toBe('Next in the console: Round 2 · Hamper, batch 1 of 1.')
   expect(screen.getByRole('link', { name: 'View the public record' }).getAttribute('href')).toBe('/v/e1')
   expect(screen.getByRole('link', { name: 'Open console' })).toBeTruthy()
+})
+
+test('the delete-private-data dialog opens on Cancel, so a second Enter deletes nothing', async () => {
+  const calls = openEvent(
+    EVENT,
+    { 'GET /events/e1/entries': ok({ total: 2, frozen: true, entries: [{ position: 0, id: 'GB-0001', label: 'Ana', row: 2 }] }) },
+    '/events/e1?tab=entries',
+  )
+  const trigger = await screen.findByRole('button', { name: 'Delete private data now' })
+  expect(trigger.className).toContain('button--danger-outline')
+  await act(async () => fireEvent.click(trigger))
+  const dialog = screen.getByRole('dialog', { name: 'Delete the private data now?' })
+  expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }))
+  await press('Cancel', dialog)
+  expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
+})
+
+test('the remove-operator dialog opens on Cancel too', async () => {
+  openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY]) })
+  await press('Remove cy@example.org', await people())
+  const dialog = screen.getByRole('dialog', { name: 'Remove cy@example.org?' })
+  expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }))
+})
+
+test('the hero ticket shows the count against the plan, the lock-in and the fingerprint', async () => {
+  openEvent(
+    { ...EVENT, time_zone: 'Asia/Manila', date: '2027-03-06', organiser: 'Northfield PTA', frozen_at: '2027-03-06T04:40:00Z' },
+    { 'GET /events/e1/entries': ok({ total: 409, frozen: true, entries: [] }) },
+    '/events/e1?tab=rounds',
+  )
+  const hero = (await screen.findByRole('heading', { level: 1, name: 'Spring Fair' })).closest('section') as HTMLElement
+  expect(hero.textContent).toContain('409 entries of 3,000')
+  expect(hero.textContent).toContain('Sat 6 Mar 2027 · Run by Northfield PTA')
+  expect(within(hero).getByText('List locked in').parentElement?.textContent).toContain('List locked in · 6 Mar, 12:40')
+  expect(within(hero).getByText('list fingerprint')).toBeTruthy()
 })

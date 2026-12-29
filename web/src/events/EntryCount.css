@@ -1,0 +1,57 @@
+/* The entry count in a ticket's stub: the number large, its unit and the plan's limit under it. */
+.entry-count {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.entry-count__number {
+  font: 800 28px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-count__unit {
+  color: var(--muted);
+  font: var(--type-label);
+}
+
+.entry-count__of {
+  margin-top: var(--space-4);
+  color: var(--faint);
+  font: var(--type-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.entry-count--large .entry-count__number {
+  font-size: 40px;
+}
+
+@media (width < 560px) {
+  .entry-count__number {
+    font-size: 22px;
+  }
+
+  .entry-count__of {
+    font-size: 11px;
+  }
+
+  /* On a phone the hero's stub runs across the top: the count reads as one line. */
+  .entry-count--large {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: start;
+    gap: var(--space-8);
+  }
+
+  .entry-count--large .entry-count__number {
+    font-size: 32px;
+  }
+
+  .entry-count--large .entry-count__of {
+    margin-top: 0;
+  }
+}

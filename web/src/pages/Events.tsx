@@ -1,40 +1,57 @@
+import { type Ref, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { type EventSummary, listEvents } from '../api'
+import { Bowl } from '../components/bowl/Bowl'
 import { PlusIcon } from '../components/icons'
-import { Skeleton } from '../components/PageStatus'
+import { PageMain } from '../components/PageMain'
+import { EmptyState, Skeleton } from '../components/PageStatus'
 import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
+import { type PipState, ProgressPips } from '../components/ui/ProgressPips'
+import { TicketStub } from '../components/ui/TicketStub'
+import { EntryCount } from '../events/EntryCount'
+import { retentionNote } from '../events/retention'
 import { counted } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
 import { PlanBadge } from '../setup/PlanBadge'
 import './Events.css'
-import { PageMain } from '../components/PageMain'
 
 const ROLE_LABEL = { owner: 'Owner', operator: 'Operator' } as const
 
-/** "Sat 17 Apr 2027 · 412 entries · 3 rounds", leaving out what isn't set up yet. */
+/** "Sat 17 Apr 2027 · 3 rounds", leaving out what isn't set up yet (the stub has the entries). */
 function about(event: EventSummary): string {
-  return [
-    event.date && formatShortDay(event.date),
-    event.entry_count > 0 && counted(event.entry_count, 'entry', 'entries'),
-    event.round_count > 0 && counted(event.round_count, 'round', 'rounds'),
-  ]
+  return [event.date && formatShortDay(event.date), event.round_count > 0 && counted(event.round_count, 'round', 'rounds')]
     .filter(Boolean)
     .join(' · ')
 }
 
-/** Screen 2.3, the signed-in start page: the events this account owns or helps run. */
+/** Screen 2.3, the signed-in start page: the events this account owns or helps run. Retry after a
+ * failed load starts the page again, so it shows loading, then the list. */
 export function Events() {
+  const [attempt, setAttempt] = useState(0)
+  return <EventsPage key={attempt} retried={attempt > 0} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function EventsPage({ retried, onRetry }: { retried: boolean; onRetry: () => void }) {
   const { value: events, failed } = useLoaded(listEvents)
+  // After Retry the button is gone, so focus goes on to the first event (or the heading).
+  const firstLink = useRef<HTMLAnchorElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (retried && events) (firstLink.current ?? heading.current)?.focus()
+  }, [retried, events])
 
   return (
-    <PageMain className="page">
+    <PageMain className="page events">
       <div className="events__header">
         <div className="events__title">
-          <h1 className="heading-1">Your events</h1>
+          <h1 ref={heading} tabIndex={-1} className="hero">
+            Your events
+          </h1>
           <p className="muted">
             Events you own or help run. Owners and operators set up and run the draw; only owners change the event’s details, people and plan.
           </p>
@@ -48,26 +65,31 @@ export function Events() {
         )}
       </div>
       {failed ? (
-        <p role="alert" className="alert">
-          Your events didn’t load. Reload the page to try again.
-        </p>
+        <div role="alert" className="alert alert--panel">
+          <p>Your events didn’t load. Check your connection, then try again.</p>
+          <Button variant="secondary" size="small" onClick={onRetry}>
+            Retry
+          </Button>
+        </div>
       ) : events === null ? (
         <EventsLoading />
       ) : events.length === 0 ? (
-        <div className="events__empty">
-          <h2 className="heading-3">No events yet</h2>
-          <p className="muted">
-            Create an event, upload your list of entries, and run a draw anyone can check. Free up to 1,000 entries.
-          </p>
-          <Link to="/events/new" className={buttonClass()}>
-            <PlusIcon />
-            New event
-          </Link>
-        </div>
+        <EmptyState
+          heading="No events yet"
+          figure={<Bowl size="mark" phase="idle" entries={0} />}
+          action={
+            <Link to="/events/new" className={buttonClass()}>
+              <PlusIcon />
+              New event
+            </Link>
+          }
+        >
+          Create an event, upload your list of entries, and run a draw anyone can check. Free up to 1,000 entries.
+        </EmptyState>
       ) : (
-        <ul className="events__list">
-          {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+        <ul className="events__list" aria-label="Your events">
+          {events.map((event, index) => (
+            <EventTicket key={event.id} event={event} linkRef={index === 0 ? firstLink : undefined} />
           ))}
         </ul>
       )}
@@ -75,18 +97,23 @@ export function Events() {
   )
 }
 
-/** Screen 2.5: placeholder rows where the events will be, so nothing jumps when they arrive. */
+/** Screen 2.5: placeholder tickets where the events will be, so nothing jumps when they arrive. */
 function EventsLoading() {
   return (
     <ul className="events__list" aria-busy="true" aria-label="Loading your events">
       {[0, 1, 2].map((row) => (
-        <li key={row} className="event-card">
-          <div className="event-card__title">
-            <Skeleton width={240} height={20} />
-            <Skeleton width={280} height={14} />
+        <TicketStub key={row} as="li" stubAt="start" className="event-ticket" stub={<Skeleton width={48} height={48} round />}>
+          <div className="event-ticket__main">
+            <div className="event-ticket__title">
+              <Skeleton width={240} height={22} />
+              <Skeleton width={280} height={14} />
+              <Skeleton width={200} height={14} />
+            </div>
+            <div className="event-ticket__side">
+              <Skeleton width={148} height={34} />
+            </div>
           </div>
-          <Skeleton width={148} height={44} />
-        </li>
+        </TicketStub>
       ))}
     </ul>
   )
@@ -94,46 +121,72 @@ function EventsLoading() {
 
 /** Where an event's one next step goes, and what it says. */
 function nextStep(event: EventSummary): { to: string; label: string; primary: boolean } {
-  if (event.finished) return { to: auditPath(event.id), label: 'View record', primary: false }
+  if (event.finished) return { to: auditPath(event.id), label: 'View public record', primary: false }
   if (event.frozen_at !== null) return { to: consolePath(event.id), label: 'Open console', primary: true }
   return { to: eventPath(event.id), label: 'Continue setup', primary: false }
 }
 
-function EventCard({ event }: { event: EventSummary }) {
-  const locked = event.frozen_at !== null
+/** The rounds as balls, with where the draw stands. The list says only whether an event has
+ * finished, so a locked event's balls stay open until it has. */
+function progressOf(event: EventSummary): { pips: PipState[]; label: string } {
+  const rounds = event.round_count
+  const pips = Array.from({ length: rounds }, (): PipState => (event.finished ? 'drawn' : 'next'))
+  if (rounds === 0) return { pips, label: 'No rounds yet' }
+  if (event.finished) return { pips, label: rounds === 1 ? 'The round is drawn' : `All ${rounds} rounds drawn` }
+  if (event.frozen_at === null) return { pips, label: `${counted(rounds, 'round', 'rounds')} set up · not drawn yet` }
+  return { pips, label: `${counted(rounds, 'round', 'rounds')} · not all drawn yet` }
+}
+
+function EventTicket({ event, linkRef }: { event: EventSummary; linkRef?: Ref<HTMLAnchorElement> }) {
   const step = nextStep(event)
+  const progress = progressOf(event)
   return (
-    <li className="event-card">
-      <div className="event-card__title">
-        <div className="event-card__name">
-          <h2 className="heading-3">{event.name}</h2>
-          <PlanBadge event={event} />
+    <TicketStub as="li" stubAt="start" className="event-ticket" stub={<EntryCount entries={event.entry_count} limit={event.limits.entries} />}>
+      <div className="event-ticket__main">
+        <div className="event-ticket__title">
+          <div className="event-ticket__name">
+            {/* The name opens the event's page (setup, until the list is locked in). */}
+            <h2 className="heading-2">
+              <Link ref={linkRef} to={eventPath(event.id)}>
+                {event.name}
+              </Link>
+            </h2>
+            <PlanBadge event={event} />
+          </div>
+          {about(event) && <p className="small muted">{about(event)}</p>}
+          {progress.pips.length > 0 ? (
+            <ProgressPips pips={progress.pips} label={progress.label} />
+          ) : (
+            <p className="small muted">{progress.label}</p>
+          )}
+          {event.finished && <p className="caption faint">{retentionNote(event)}</p>}
         </div>
-        {about(event) && <p className="small muted">{about(event)}</p>}
-      </div>
-      <div className="event-card__status">
-        <span className="small muted">{ROLE_LABEL[event.role]}</span>
-        {event.finished ? (
-          <Badge kind="verified" size="small">
-            Finished · all checked
-          </Badge>
-        ) : locked ? (
-          <Badge kind="locked" size="small" />
-        ) : (
-          <Badge kind="neutral" size="small">
-            Setting up
-          </Badge>
-        )}
-        <Link to={step.to} className={buttonClass(step.primary ? 'primary' : 'secondary', 'small')}>
-          {step.label}
-        </Link>
-        {/* A finished event's page still has its entries, private data and winners. */}
-        {event.finished && (
-          <Link to={eventPath(event.id)} className={buttonClass('ghost', 'small')}>
-            Event page
+        {/* Status and the one next step sit in the same place on every ticket. */}
+        <div className="event-ticket__side">
+          <div className="event-ticket__status">
+            <span className="small muted">{ROLE_LABEL[event.role]}</span>
+            <StatusBadge event={event} />
+          </div>
+          <Link to={step.to} className={buttonClass(step.primary ? 'primary' : 'secondary', 'small')}>
+            {step.label}
           </Link>
-        )}
+        </div>
       </div>
-    </li>
+    </TicketStub>
+  )
+}
+
+function StatusBadge({ event }: { event: EventSummary }) {
+  if (event.finished)
+    return (
+      <Badge kind="verified" size="small">
+        Finished
+      </Badge>
+    )
+  if (event.frozen_at !== null) return <Badge kind="locked" size="small" />
+  return (
+    <Badge kind="neutral" size="small">
+      Setting up
+    </Badge>
   )
 }

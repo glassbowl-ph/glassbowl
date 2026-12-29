@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { deletePrivateColumns, type EventSummary } from '../api'
+import { LockIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { messageOf } from '../lib/errorMessages'
@@ -18,15 +19,24 @@ export function PrivateColumns({ event, entries, onDeleted }: {
   const [confirming, setConfirming] = useState(false)
   const canDelete = event.role === 'owner' && !event.private_deleted_at && entries > 0
   return (
-    <div className="private-columns">
-      <p className="muted">{retentionNote(event)}</p>
-      {canDelete && (
-        <div>
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
-            Delete private data now
-          </Button>
-        </div>
-      )}
+    <section className="private-columns surface-card" aria-labelledby="private-columns-heading">
+      <span className="private-columns__mark" aria-hidden="true">
+        <LockIcon />
+      </span>
+      <div className="private-columns__body">
+        <h3 id="private-columns-heading" className="heading-3">
+          Names and private columns
+        </h3>
+        <p className="muted">{retentionNote(event)}</p>
+        {canDelete && (
+          <div>
+            {/* Destructive, so outlined in red; only its confirmation is filled. */}
+            <Button variant="danger-outline" onClick={() => setConfirming(true)}>
+              Delete private data now
+            </Button>
+          </div>
+        )}
+      </div>
       {confirming && (
         <DeleteDialog
           eventId={event.id}
@@ -37,7 +47,7 @@ export function PrivateColumns({ event, entries, onDeleted }: {
           }}
         />
       )}
-    </div>
+    </section>
   )
 }
 
@@ -77,7 +87,8 @@ function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClos
           <Button variant="danger" aria-busy={busy || undefined} disabled={busy} onClick={remove}>
             Delete private data
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          {/* Focus starts here, so a second Enter from the page never deletes anything. */}
+          <Button variant="ghost" onClick={onClose} data-autofocus>
             Cancel
           </Button>
         </div>

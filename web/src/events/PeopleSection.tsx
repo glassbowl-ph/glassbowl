@@ -451,7 +451,7 @@ function RemoveDialog({
           <Button variant="danger" aria-busy={busy || undefined} disabled={busy} onClick={remove}>
             Remove operator
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} data-autofocus>
             Cancel
           </Button>
         </div>

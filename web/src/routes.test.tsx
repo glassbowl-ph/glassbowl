@@ -32,6 +32,9 @@ const EVENTS = {
       pool_root: 'ab',
       plan: 'PASS',
       limits: { entries: 3000, rounds: null, operators: true, logo: true },
+      entry_count: 409,
+      round_count: 3,
+      finished: false,
     },
     {
       id: 'e2',
@@ -41,6 +44,9 @@ const EVENTS = {
       pool_root: null,
       plan: 'FREE',
       limits: { entries: 1000, rounds: 3, operators: false, logo: false },
+      entry_count: 0,
+      round_count: 0,
+      finished: false,
     },
   ],
 }
@@ -174,10 +180,13 @@ test('the start page lists the events with their plan, role and status', async (
   expect(bazaar?.querySelector('.badge--free')?.textContent).toBe('Free')
   expect(spring?.textContent).toContain('Owner')
   expect(spring?.textContent).toContain('List locked in')
-  expect(spring?.querySelector('a')?.textContent).toBe('Open console')
+  expect(within(spring!).getByRole('link', { name: 'Open console' }).getAttribute('href')).toBe('/events/e1/console')
+  expect(spring?.textContent).toContain('409 entries of 3,000')
+  expect(spring?.textContent).toContain('3 rounds · not all drawn yet')
   expect(bazaar?.textContent).toContain('Operator')
   expect(bazaar?.textContent).toContain('Setting up')
-  expect(bazaar?.querySelector('a')?.getAttribute('href')).toBe('/events/e2')
+  expect(bazaar?.textContent).toContain('No rounds yet')
+  expect(within(bazaar!).getByRole('link', { name: 'Continue setup' }).getAttribute('href')).toBe('/events/e2')
   expect(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }).textContent).toBe('JS')
 })
 
@@ -197,10 +206,12 @@ test('a finished event says so and links to its record', async () => {
   })
   open('/events')
   const card = (await screen.findByText('Spring Fair Raffle 2027')).closest('li')
-  expect(card?.textContent).toContain('Finished · all checked')
-  expect(card?.querySelector('a')?.textContent).toBe('View record')
-  expect(card?.querySelector('a')?.getAttribute('href')).toBe(`/v/${spring.id}`)
-  expect(within(card!).getByRole('link', { name: 'Event page' }).getAttribute('href')).toBe(`/events/${spring.id}`)
+  expect(card?.textContent).toContain('Finished')
+  expect(card?.textContent).not.toContain('checked') // "Checked" is only ever a verify result
+  expect(card?.textContent).toContain('All 3 rounds drawn')
+  expect(within(card!).getByRole('link', { name: 'View public record' }).getAttribute('href')).toBe(`/v/${spring.id}`)
+  // The event's name opens its page, which still has its entries, private data and winners.
+  expect(within(card!).getByRole('link', { name: 'Spring Fair Raffle 2027' }).getAttribute('href')).toBe(`/events/${spring.id}`)
 })
 
 test('an address that matches no page says so, without waking the API', async () => {
