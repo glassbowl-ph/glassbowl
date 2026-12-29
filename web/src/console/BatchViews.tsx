@@ -11,7 +11,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 import { counted } from '../lib/counts'
-import { clock, useDue, useNow } from '../lib/time'
+import { clock, useSecondsLeft } from '../lib/time'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import type { PresenterStatus } from '../presenter/channel'
 
@@ -238,9 +238,7 @@ function presenterNote(batch: Batch, held: boolean, presenter: PresenterStatus |
 /** The seconds left until ``revealAt`` (ms since the epoch), for ``children`` to show: it ticks
  * every second until then, re-rendering only itself. */
 function TimeLeft({ revealAt, children }: { revealAt: number; children: (secondsLeft: number) => ReactNode }) {
-  const due = useDue(revealAt)
-  const now = useNow(!due)
-  return children(due ? 0 : (revealAt - now) / 1000)
+  return children(useSecondsLeft(revealAt))
 }
 
 /** Every batch of the round, with what became of it, then the batches still to draw. */

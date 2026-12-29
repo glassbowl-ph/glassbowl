@@ -27,13 +27,24 @@ export const drandRound = (beaconRound: number) => `drand round ${roundNumber(be
 export const publicRandomNumber = (beaconRound: number) => `public random number (${drandRound(beaconRound)})`
 
 /** "public random number #24,815,903", the short form the bowl's lines use. */
-export const shortPublicRandomNumber = (beaconRound: number) => `public random number ${roundNumber(beaconRound)}`
+const shortPublicRandomNumber = (beaconRound: number) => `public random number ${roundNumber(beaconRound)}`
 
-/** The honesty caption under the bowl: it names the number only once the batch is locked in. */
-export function bowlCaption(beaconRound: number | null): string {
+/** The honesty caption under the bowl in three parts, around where its winners come from (the
+ * part the projector sets in bold): it names the number only once the batch is locked in. */
+export function bowlCaptionParts(beaconRound: number | null): readonly [string, string, string] {
   const source = beaconRound === null ? 'a public random number drawn after lock-in' : shortPublicRandomNumber(beaconRound)
-  return `The bowl only shows the winners. They come from ${source}.`
+  return ['The bowl only shows the winners. They come from ', source, '.']
 }
+
+/** The honesty caption under the bowl: "The bowl only shows the winners. They come from public
+ * random number #24,816,120." */
+export const bowlCaption = (beaconRound: number | null) => bowlCaptionParts(beaconRound).join('')
+
+/** The promise for a batch locked in, under the projector's bowl and on its proof strip. */
+export const lockedBeforeLine = 'Locked in before the public random number existed'
+
+/** "Fingerprint 9f3a71c0…c21e": a batch's commitment, short, to compare with the public record. */
+export const fingerprintLabel = (fingerprint: string) => `Fingerprint ${fingerprint}`
 
 /** "Next: Batch 4 · 3 winners · not locked in yet". */
 export const nextBatchLine = ({ batch, winners }: { batch: number; winners: number }) =>

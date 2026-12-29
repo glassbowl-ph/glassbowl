@@ -141,7 +141,7 @@ describe('what goes on screen', () => {
       kind: 'winners',
       eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winners 21–24 of 24',
       winners: [{ id: 'GB-0021', label: 'Santos family' }, { id: 'GB-0022' }, { id: 'GB-0023' }, { id: 'GB-0024' }],
-      page: { at: 2, of: 3 },
+      layout: 'grid',
       fingerprint: '9f3a71c0…c21e',
       drand: 12483281,
       from: 20,
@@ -150,7 +150,12 @@ describe('what goes on screen', () => {
     })
     const oneMode = viewOf({ index: idx, results, show, modeOf: () => 'one', labels: {} })
     expect(oneMode.screens).toBe(24)
-    expect(oneMode.view).toMatchObject({ eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winner 3 of 24', winners: [{ id: 'GB-0003' }] })
+    expect(oneMode.view).toMatchObject({
+      eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winner 3 of 24',
+      winners: [{ id: 'GB-0003' }],
+      layout: 'one',
+      later: 0,
+    })
   })
 
   test('a round with live view off is held after its random number is due', () => {

@@ -10,8 +10,15 @@
   letter-spacing: -0.02em;
 }
 
+/* On the projector, in stage pixels (--px, see .projector), in the headline's place: the same
+   height when it reaches "Arriving now…". */
 .countdown--stage {
-  font: var(--type-projector-hero);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(120 * var(--px));
+  margin-top: calc(18 * var(--px));
+  font: 800 calc(120 * var(--px)) / 1 var(--font-display);
   letter-spacing: -0.02em;
 }
 
@@ -24,7 +31,7 @@
 }
 
 .countdown--stage.countdown--due {
-  font: var(--type-projector-countdown);
+  font-size: calc(72 * var(--px));
 }
 
 .batch-status {

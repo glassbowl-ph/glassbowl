@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { recordIdFrom } from './recordLink'
+import { displayUrl, recordIdFrom } from './recordLink'
 
 const ID = '3f2b8c1e-9a4d-4e7f-b6c2-1d5e8f9a0b3c'
 
@@ -34,4 +34,9 @@ test.each([
 
 test('a link to wherever the app is running counts, whatever its case', () => {
   expect(recordIdFrom(`localhost:5173/v/${ID}`, 'LocalHost:5173')).toEqual({ kind: 'id', id: ID })
+})
+
+test('the address as the projector prints it: host and path, no scheme', () => {
+  expect(displayUrl(`https://glassbowl.app/v/${ID}`)).toBe(`glassbowl.app/v/${ID}`)
+  expect(displayUrl('http://localhost:5173/v/e1')).toBe('localhost:5173/v/e1')
 })

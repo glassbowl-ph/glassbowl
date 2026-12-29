@@ -42,3 +42,10 @@ export function useDue(at: number | null, skew = 0): boolean {
 
 /** setTimeout's longest wait (about 24.8 days); a longer one would fire at once. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
+
+/** The seconds left until ``at`` (as ``useDue``), ticking every second until then; 0 once due. */
+export function useSecondsLeft(at: number, skew = 0): number {
+  const due = useDue(at, skew)
+  const now = useNow(!due)
+  return due ? 0 : Math.max(0, (at - skew - now) / 1000)
+}

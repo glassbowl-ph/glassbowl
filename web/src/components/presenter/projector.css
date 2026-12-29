@@ -47,9 +47,12 @@
   width: calc((100% - (var(--columns, 5) - 1) * var(--gap-x)) / var(--columns, 5));
 }
 
-.projector-tiles > li > .projector-tile,
-.projector-tiles--one > .projector-tile {
+.projector-tiles > li > .projector-tile {
   flex: 1;
+}
+
+.projector-tiles--one {
+  --columns: 1;
 }
 
 .projector-tiles--few {

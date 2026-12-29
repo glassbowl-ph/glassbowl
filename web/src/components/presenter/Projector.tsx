@@ -1,16 +1,16 @@
 import type { CSSProperties, Ref } from 'react'
 
 import { WinnerBall } from '../bowl/WinnerBall'
+import { fingerprintLabel, lockedBeforeLine } from '../draw/words'
 import { InfoIcon, LockIcon, VerifiedIcon } from '../icons'
+import { displayUrl } from '../public/recordLink'
 import { nameOf, type Winner } from '../ui/winner'
+import { type WinnerLayout, winnerLayout } from './layout'
 import './projector.css'
 
 /** The large-display pieces of the presenter window (#21). They size with the viewport (see
  * ``.projector`` in components.css). On a dark projector a winner's name is gold on the stage; on
  * a light one it sits in ink on a gold tile, as gold text on white is unreadable. */
-
-/** How big a winner stands: alone (one at a time), up to three in a row, or the 5 × 2 grid. */
-type TileSize = 'one' | 'few' | 'grid'
 
 /** One winner: its gold ball, then the name (on a gold tile on a light projector), with the
  * public ID below it in mono, outside the tile. Without a name (signed out, or no label column)
@@ -25,7 +25,7 @@ export function ProjectorWinner({
   ballRef,
 }: {
   winner: Winner
-  size?: TileSize
+  size?: WinnerLayout
   order?: number
   landed?: boolean
   ballRef?: Ref<HTMLSpanElement>
@@ -47,22 +47,23 @@ export const WINNERS_PER_SCREEN = 10
 
 const ALL_LANDED = () => true
 
-/** One screen of a whole-batch reveal, in committed order: up to three large in a row, more in
- * the 5 × 2 grid (at most 10). Tile ``i`` shows once ``landed(i)``; ``ballRef(i)`` is where winner
- * ``i``'s lift lands. */
+/** One screen of a reveal, in committed order: one alone (``size`` one), up to three large in a
+ * row, more in the 5 × 2 grid (at most 10). Tile ``i`` shows once ``landed(i)``; ``ballRef(i)`` is
+ * where winner ``i``'s lift lands. */
 export function ProjectorWinnerGrid({
   winners,
+  size = winnerLayout(winners.length),
   landed = ALL_LANDED,
   ballRef,
 }: {
   winners: readonly Winner[]
+  size?: WinnerLayout
   landed?: (index: number) => boolean
   ballRef?: (index: number) => Ref<HTMLSpanElement>
 }) {
   if (winners.length > WINNERS_PER_SCREEN) {
     throw new Error(`a screen shows at most ${WINNERS_PER_SCREEN} winners`)
   }
-  const size: TileSize = winners.length <= 3 ? 'few' : 'grid'
   return (
     <ol className={`projector-tiles projector-tiles--${size}`}>
       {winners.map((winner, i) => (
@@ -83,20 +84,19 @@ export function ProofStrip({ checkUrl, kind = 'verified', fingerprint }: {
   kind?: ProofKind
   fingerprint?: string
 }) {
-  const shown = checkUrl.replace(/^https?:\/\//, '')
   return (
     <footer className="proof-strip">
       <span className={`proof-strip__claim proof-strip__claim--${kind}`}>
         {kind === 'verified' && (
           <>
             <VerifiedIcon />
-            Locked in before the public random number existed
+            {lockedBeforeLine}
           </>
         )}
         {kind === 'locked' && (
           <>
             <LockIcon />
-            Locked in{fingerprint && ` · fingerprint ${fingerprint}`}
+            Locked in{fingerprint && ` · ${fingerprintLabel(fingerprint)}`}
           </>
         )}
         {kind === 'void' && (
@@ -109,7 +109,7 @@ export function ProofStrip({ checkUrl, kind = 'verified', fingerprint }: {
       {/* Two lines, so an event's full address (a UUID) fits beside the claim, never cut off. */}
       <a className="proof-strip__link" href={checkUrl} target="_blank" rel="noreferrer">
         <span className="proof-strip__label">Check it yourself: </span>
-        <span className="proof-strip__url">{shown}</span>
+        <span className="proof-strip__url">{displayUrl(checkUrl)}</span>
       </a>
     </footer>
   )

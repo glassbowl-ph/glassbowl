@@ -1,5 +1,6 @@
 import type { RevealMode } from '../api'
 import { isLateNumber, LATE_NUMBER_REASONS, nextBatchWinners } from '../components/draw/rules'
+import { type WinnerLayout, winnerLayout } from '../components/presenter/layout'
 import { nameOf, type Winner } from '../components/ui/winner'
 import { shortHash } from '../components/ui/shortHash'
 import { roundTime } from '../public/drand'
@@ -40,9 +41,7 @@ export type View =
       lifted: string[]
       /** Winners still to come on later screens (whole-batch mode); 0 otherwise. */
       later: number
-      one: boolean
       replay: string
-      page: { at: number; of: number } | null
       /** The drand round it was revealed with. */
       drand: number | null
       fingerprint: string
@@ -65,8 +64,6 @@ export type OnStage = {
   /** Its bowl: the same from lock-in to reveal, new when it's locked in again after a void. */
   drawKey: string
 }
-
-export type WinnerLayout = 'one' | 'few' | 'grid'
 
 export type ViewInput = {
   index: PublicIndex | null
@@ -158,12 +155,10 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
     from,
     lifted: result.winners.slice(0, to),
     later: mode === 'batch' ? total - to : 0,
-    one: mode === 'one',
     replay: `${show.current}/${result.seq}/${mode}/${step}`,
-    page: mode === 'batch' ? { at: step, of: screens } : null,
     drand: result.beacon?.round ?? null,
     fingerprint,
-    layout: mode === 'one' ? 'one' : winners.length <= 3 ? 'few' : 'grid',
+    layout: winnerLayout(winners.length, mode === 'one'),
   }
   const showing = { round: result.round, batch: result.batch, shown: mode === 'one' ? step + 1 : to, total }
   const onLast = step === screens - 1

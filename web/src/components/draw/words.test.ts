@@ -3,8 +3,10 @@ import { expect, test } from 'vitest'
 import {
   batchStatusLabel,
   bowlCaption,
+  bowlCaptionParts,
   bowlCountLines,
   drandRound,
+  fingerprintLabel,
   nextBatchLine,
   publicRandomNumber,
   redrawsLabel,
@@ -25,6 +27,7 @@ test.each([
   [batchStatusLabel('mismatch'), 'Doesn’t match'],
   [redrawsLabel(1), '1 redraw'],
   [redrawsLabel(2), '2 redraws'],
+  [fingerprintLabel('9f3a71c0…c21e'), 'Fingerprint 9f3a71c0…c21e'],
 ])('%s', (line, expected) => {
   expect(line).toBe(expected)
 })
@@ -37,6 +40,15 @@ test.each([
   [{ inBowl: 409, winners: 0, redrawn: 0 }, ['409 in the bowl']],
 ])('the bowl count for %o', (count, lines) => {
   expect(bowlCountLines(count)).toEqual(lines)
+})
+
+test('the caption’s parts set apart where the winners come from', () => {
+  expect(bowlCaptionParts(24816120)).toEqual([
+    'The bowl only shows the winners. They come from ',
+    'public random number #24,816,120',
+    '.',
+  ])
+  expect(bowlCaptionParts(null)[1]).toBe('a public random number drawn after lock-in')
 })
 
 test('nothing said before lock-in names a random number', () => {

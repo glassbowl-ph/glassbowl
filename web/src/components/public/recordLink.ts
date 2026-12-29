@@ -34,6 +34,13 @@ function hostAndPath(link: string): { host: string; path: string } {
     : { host: bare.slice(0, slash).toLowerCase(), path: bare.slice(slash) }
 }
 
+/** A link as the projector prints it: its host and path, without the scheme (or ``www.``, a query
+ * or a trailing slash): "glassbowl.app/v/<uuid>". */
+export function displayUrl(link: string): string {
+  const { host, path } = hostAndPath(link)
+  return host + path
+}
+
 /** The event ID in a public record link (``glassbowl.app/v/<uuid>``), lowercased. Only links:
  * events have no codes or slugs to type. A link may name the public site or ``currentHost``,
  * wherever this app is running (a preview or a local server). */

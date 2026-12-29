@@ -322,22 +322,6 @@
   margin-top: 0;
 }
 
-/* The countdown, in the headline's place: the same height when it reaches "Arriving now…". */
-.present-headline-block .countdown--stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(120 * var(--u));
-  margin-top: calc(18 * var(--u));
-  font-size: calc(120 * var(--u));
-  font-weight: 800;
-  line-height: 1;
-}
-
-.present-headline-block .countdown--stage.countdown--due {
-  font-size: calc(72 * var(--u));
-}
-
 /* Winners: a slim batch heading with the drand round, then the tiles (projector.css). */
 .present-batchhead {
   display: flex;
