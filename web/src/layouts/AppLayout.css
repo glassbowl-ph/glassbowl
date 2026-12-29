@@ -159,9 +159,9 @@
     gap: var(--space-8);
   }
 
-  /* The mark alone (the link keeps "glassbowl" as its name), and the name without "Your events",
-     which the account menu also leads to. */
-  .topbar__place .lockup {
+  /* With an event open, the mark alone (the link keeps "glassbowl" as its name), and the name
+     without "Your events", which the account menu also leads to. */
+  .topbar__place:has(.topbar__where) .lockup {
     gap: 0;
     font-size: 0;
   }
