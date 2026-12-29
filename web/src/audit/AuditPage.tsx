@@ -149,7 +149,6 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
   const [drawn, later] = partition(record?.rounds ?? [], (round) => round.rows.length > 0)
   const live = useLiveRows(rows)
   const waiting = rows.find((row) => row.status === 'COMMITTED')
-  const example = rows.find((row) => row.status === 'REVEALED' && row.winners.length > 0)?.winners[0] ?? null
   const stale = useMemo(() => check.phase === 'done' && changedSince(rows, check.verdict.batches), [rows, check])
 
   return (
@@ -165,7 +164,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
           </a>
         )}
       </div>
-      {about?.entries && <TicketCheck record={record} example={example} load={entries.load} />}
+      {about?.entries && <TicketCheck record={record} example={entries.range?.first ?? null} load={entries.load} />}
       {/* Always in the page, so screen readers announce what appears in it. */}
       <div role="status" className="audit-status">
         {!online && (

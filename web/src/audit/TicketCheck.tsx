@@ -9,15 +9,20 @@ import { useIdLookup } from './useIdLookup'
 
 /** "Check your ticket", right under the record's title (review M3): most visitors want to know
  * whether they won before whether it was fair. Forgiving about capitals, spaces and leading zeros.
- * The example is one of this event's own IDs (each event has its own format), once there is one. */
+ * The example is the first ID on this event's entry list (each event has its own format, and the
+ * first is never a winner's by design of the example, not of the draw), shown once the list has
+ * loaded. The list starts loading when the person shows intent: the field gets focus or the
+ * pointer, or Check is pressed. */
 export function TicketCheck({ record, example, load }: {
   record: EventRecord | null
-  /** One of this event's IDs, to show the format; none before the first draw. */
+  /** The entry list's first ID, to show the format; none until the list has loaded. */
   example: string | null
   load: () => Promise<PublicEntry[] | null>
 }) {
   const id = useId()
   const lookup = useIdLookup(load, record)
+  // The same single-flight load the lookup waits on; a second call joins it.
+  const warm = () => void load()
 
   return (
     <form className="surface-card audit-ticket" noValidate aria-labelledby={`${id}-title`} onSubmit={(event) => void lookup.submit(event)}>
@@ -27,7 +32,7 @@ export function TicketCheck({ record, example, load }: {
       <p id={`${id}-hint`} className="audit-ticket__hint">
         Type the ID on your ticket{example ? `, like ${example}` : ''}. Capitals, spaces and leading zeros don’t matter.
       </p>
-      <div className="audit-ticket__row">
+      <div className="audit-ticket__row" onFocus={warm} onPointerEnter={warm}>
         <SearchField
           label="Your ticket ID"
           hideLabel
