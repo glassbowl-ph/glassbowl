@@ -964,7 +964,7 @@ function narrowScreen() {
   }))
 }
 
-test('on a narrow screen, the plan and the presenter control head the page, not the top bar', async () => {
+test('on a narrow screen, the plan (without its limit) and the presenter control head the page, not the top bar', async () => {
   narrowScreen()
   consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }))
   open()
@@ -974,7 +974,8 @@ test('on a narrow screen, the plan and the presenter control head the page, not 
   expect(within(topbar as HTMLElement).queryByText('Event Pass · up to 3,000')).toBeNull()
   const bar = document.querySelector('.console__bar') as HTMLElement
   expect(within(bar).getByRole('button', { name: 'Open presenter window' })).toBeDefined()
-  expect(within(bar).getByText('Event Pass · up to 3,000')).toBeDefined()
+  expect(within(bar).getByText('Event Pass')).toBeDefined()
+  expect(within(bar).queryByText('Event Pass · up to 3,000')).toBeNull()
 })
 
 test('on a narrow screen, a lock-in scrolls the draw card into view above the foot bar', async () => {

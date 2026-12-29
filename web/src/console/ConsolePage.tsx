@@ -155,9 +155,10 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           actionsSlot,
         )}
       {narrow && (
-        // On a narrow screen the top bar has no room for these, so they head the page.
+        // On a narrow screen the top bar has no room for these, so they head the page; the plan
+        // without its limit, so both fit on one line.
         <div className="console__bar">
-          <PlanBadge event={event} withLimit />
+          <PlanBadge event={event} />
           <PresenterControl eventId={eventId} presenter={presenterLink.presenter} />
         </div>
       )}
