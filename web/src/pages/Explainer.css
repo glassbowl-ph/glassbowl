@@ -877,9 +877,18 @@
     letter-spacing: 0.06em;
   }
 
+  /* Full-size tap targets: the controls close up instead, and the tag wraps beside them. */
   .stage__button {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .stage__controls {
+    gap: var(--space-4);
+  }
+
+  .stage__count {
+    min-width: 32px;
   }
 
   .stage__line {
