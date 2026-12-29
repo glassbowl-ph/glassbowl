@@ -18,6 +18,7 @@ const row: Row = {
   replacements: [],
   voidReason: null,
   lockedInAgain: false,
+  tag: null,
 }
 const check: BatchCheck = { round: 1, batch: 1, state: 'checked', commitmentHash: row.commitmentHash, status: 'COMMITTED', winners: [], redraws: 0 }
 

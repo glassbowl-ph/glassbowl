@@ -49,3 +49,6 @@ export function formatUntil(iso: string, timeZone: string | null): string {
     .replace(/\s/g, ' ') // a narrow no-break space before AM/PM in newer ICU data
   return `${time}${suffix} on ${dayIn(at, zone)}`
 }
+
+/** "19:02": a moment's clock time on this device, as the check's receipt prints it. */
+export const formatClockTime = (at: Date) => at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

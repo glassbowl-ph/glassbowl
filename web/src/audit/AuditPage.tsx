@@ -6,25 +6,23 @@ import { Symbol } from '../components/Logo'
 import { PageMain } from '../components/PageMain'
 import { ErrorPage, type PageLink, Skeleton } from '../components/PageStatus'
 import { RecordLinkForm } from '../components/public/RecordLinkForm'
-import { CHECK_A_DRAW } from '../components/public/sections'
+import { CHECK_A_DRAW, HOW_IT_WORKS } from '../components/public/sections'
 import { Button } from '../components/ui/Button'
+import { counted, formatCount, plural } from '../lib/counts'
 import { formatDay } from '../lib/dates'
-import { useNow } from '../lib/time'
+import { useDue } from '../lib/time'
 import { PublicError, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
-import { batchAnchor, type EventRecord, isDue, type Row, recordOf } from './record'
+import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
 import { RoundSection } from './RoundSection'
 import { TicketCheck } from './TicketCheck'
 import { type CheckState, useCheck } from './useCheck'
 import { useEntries } from './useEntries'
 import './audit.css'
-
-/** Where "How this works" leads, from the top bar and over the rounds (review m10). */
-const HOW_IT_WORKS = '/how-it-works'
 
 /** The public audit page (issue #22, boards 6.1–6.2): every round, batch, commitment, random
  * number, winner, redraw and void of an event, for anyone, phones first. It polls the public
@@ -62,11 +60,12 @@ function AuditEvent({ eventId }: { eventId: string }) {
   }, [eventId, version, settled, online])
 
   const record = useMemo(() => (live.index ? recordOf(live.index, live.results) : null), [live.index, live.results])
-  const rows = record?.rounds.flatMap((round) => round.rows) ?? []
-  const now = useNow(rows.some((row) => row.status === 'COMMITTED')) + live.skew
   // Ask often only while a batch is about to be revealed: one held until its round ends, or
-  // locked in and left, would otherwise keep every open phone polling the server for hours.
-  const due = rows.some((row) => isDue(row, now))
+  // locked in and left, would otherwise keep every open phone polling the server for hours. One
+  // timer to the last moment a batch is due; only the live rows tick.
+  const until = record ? dueUntil(record.rows) : null
+  const past = useDue(until, live.skew)
+  const due = until !== null && !past
   const { setFast } = live
   useEffect(() => setFast(due), [due, setFast])
 
@@ -78,7 +77,8 @@ function AuditEvent({ eventId }: { eventId: string }) {
     [index, results],
   )
   const check = useCheck(eventId, published)
-  const lost = live.missing || missing || (!live.online && record === null)
+  const gone = live.missing || missing
+  const unavailable = !gone && !live.online && record === null
 
   return (
     <div className="audit">
@@ -88,7 +88,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
             <Symbol size={24} />
             <span className="audit-top__word">glassbowl</span>
           </Link>
-          {about && !lost && (
+          {about && !gone && !unavailable && (
             <>
               <span className="audit-top__slash" aria-hidden="true">
                 /
@@ -104,9 +104,9 @@ function AuditEvent({ eventId }: { eventId: string }) {
         </div>
       </header>
       <PageMain className="audit__content">
-        {live.missing || missing ? (
+        {gone ? (
           <RecordMissing />
-        ) : !live.online && record === null ? (
+        ) : unavailable ? (
           <RecordUnavailable />
         ) : (
           <Record
@@ -115,7 +115,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
             record={record}
             online={live.online}
             asleep={live.asleep}
-            now={now}
+            skew={live.skew}
             check={check.state}
             onCheck={() => void check.start()}
           />
@@ -125,13 +125,14 @@ function AuditEvent({ eventId }: { eventId: string }) {
   )
 }
 
-function Record({ eventId, about, record, online, asleep, now, check, onCheck }: {
+function Record({ eventId, about, record, online, asleep, skew, check, onCheck }: {
   eventId: string
   about: PublicEvent | null
   record: EventRecord | null
   online: boolean
   asleep: boolean
-  now: number
+  /** How far the server's clock is ahead of this one, for the live rows' countdowns. */
+  skew: number
   check: CheckState
   onCheck: () => void
 }) {
@@ -139,17 +140,17 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
-    about?.entries ? `${about.entries.count.toLocaleString('en-US')} entries` : null,
-    record ? (record.rounds.length === 1 ? '1 round' : `${record.rounds.length} rounds`) : null,
+    about?.entries ? counted(about.entries.count, 'entry', 'entries') : null,
+    record ? counted(record.rounds.length, 'round', 'rounds') : null,
     'updated after every batch',
   ].filter(Boolean)
-  const allRows = (record?.rounds.flatMap((round) => round.rows) ?? []).toSorted((a, b) => a.index - b.index)
+  const rows = record?.rows ?? NO_ROWS
   const checks = check.phase === 'done' ? check.verdict.batches : null
-  const drawn = record?.rounds.filter((round) => round.rows.length > 0) ?? []
-  const later = record?.rounds.filter((round) => round.rows.length === 0) ?? []
-  const isLive = useLiveRows(allRows)
-  const waiting = allRows.find((row) => row.status === 'COMMITTED')
-  const example = allRows.find((row) => row.status === 'REVEALED' && row.winners.length > 0)?.winners[0] ?? null
+  const [drawn, later] = partition(record?.rounds ?? [], (round) => round.rows.length > 0)
+  const live = useLiveRows(rows)
+  const waiting = rows.find((row) => row.status === 'COMMITTED')
+  const example = rows.find((row) => row.status === 'REVEALED' && row.winners.length > 0)?.winners[0] ?? null
+  const stale = useMemo(() => check.phase === 'done' && changedSince(rows, check.verdict.batches), [rows, check])
 
   return (
     <>
@@ -193,9 +194,9 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
       <CheckPanel
         eventId={eventId}
         eventName={about?.name ?? 'this raffle'}
-        rows={allRows}
+        rows={rows}
         state={check}
-        stale={check.phase === 'done' && changedSince(allRows, check.verdict.batches)}
+        stale={stale}
         onStart={onCheck}
         onFindId={findId}
       />
@@ -204,27 +205,18 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
         <RoundSection
           key={round.round.round}
           record={round}
-          // Under the first round's subtitle, as audit.html has it, however many rounds there are.
-          intro={
-            i === 0 && (
-              <p className="audit-more">
-                Each batch is locked in first, then drawn from a public random number that didn’t exist yet.{' '}
-                <Link to={HOW_IT_WORKS}>How this works</Link>
-              </p>
-            )
-          }
+          isFirst={i === 0}
           first={round.round.round === record?.rounds[0]?.round.round}
-          now={now}
+          skew={skew}
           checks={checks}
-          isLive={isLive}
+          isLive={live}
           pool={about?.entries?.count ?? 0}
         />
       ))}
       {later.map((round) => (
         <p key={round.round.round} className="audit-later">
           Round {round.round.round}
-          {round.round.prize && ` · ${round.round.prize}`} · {round.round.winners === 1 ? '1 winner' : `${round.round.winners} winners`} · not
-          drawn yet
+          {round.round.prize && ` · ${round.round.prize}`} · {counted(round.round.winners, 'winner', 'winners')} · not drawn yet
         </p>
       ))}
       {about && (
@@ -241,15 +233,25 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
   )
 }
 
-/** The batches shown live, in place: each one locked in and waiting, and each this page saw waiting
- * (so its winners lift into its row once revealed, and it stays open after). A record opened after a
- * batch was drawn shows it as a plain row. */
+const NO_ROWS: Row[] = []
+
+/** ``items`` split by ``test``: those that pass, then the rest. */
+function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
+  const yes: T[] = []
+  const no: T[] = []
+  for (const item of items) (test(item) ? yes : no).push(item)
+  return [yes, no]
+}
+
+/** The batches shown live, in place (``isLive``): each one locked in and waiting, and each this
+ * page saw waiting, so its winners lift into its row once revealed and it stays open after. The
+ * rows seen waiting are kept as state, updated while rendering when new ones appear (React's own
+ * pattern; a ref can't be read while rendering). */
 function useLiveRows(rows: readonly Row[]): (row: Row) => boolean {
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set())
-  const keyOf = (row: Row) => `${row.index}:${row.commitmentHash}`
-  const waiting = rows.filter((row) => row.status === 'COMMITTED').map(keyOf)
+  const waiting = useMemo(() => waitingKeys(rows), [rows])
   if (waiting.some((key) => !seen.has(key))) setSeen(new Set([...seen, ...waiting]))
-  return (row) => row.status === 'COMMITTED' || (row.status === 'REVEALED' && seen.has(keyOf(row)))
+  return useCallback((row: Row) => isLive(row, seen), [seen])
 }
 
 /** Somewhere else to go from a record that isn't there. */
@@ -327,22 +329,20 @@ function Stats({ record }: { record: EventRecord }) {
   const { batches, winners, redraws, voids } = record.stats
   return (
     <dl className="audit-stats">
-      <div className="audit-stat">
-        <dt>{batches === 1 ? 'batch drawn' : 'batches drawn'}</dt>
-        <dd>{batches}</dd>
-      </div>
-      <div className="audit-stat audit-stat--win">
-        <dt>{winners === 1 ? 'winner' : 'winners'}</dt>
-        <dd>{winners}</dd>
-      </div>
-      <div className="audit-stat">
-        <dt>{redraws === 1 ? 'redraw, with its reason' : 'redraws, with their reasons'}</dt>
-        <dd>{redraws}</dd>
-      </div>
-      <div className={voids > 0 ? 'audit-stat audit-stat--aside' : 'audit-stat'}>
-        <dt>{voids === 1 ? 'batch set aside' : 'batches set aside'}</dt>
-        <dd>{voids}</dd>
-      </div>
+      <Stat n={batches} one="batch drawn" many="batches drawn" />
+      <Stat n={winners} one="winner" many="winners" modifier="win" />
+      <Stat n={redraws} one="redraw, with its reason" many="redraws, with their reasons" />
+      <Stat n={voids} one="batch set aside" many="batches set aside" modifier={voids > 0 ? 'aside' : undefined} />
     </dl>
+  )
+}
+
+/** One headline number on its ball, and what it counts. */
+function Stat({ n, one, many, modifier }: { n: number; one: string; many: string; modifier?: 'win' | 'aside' }) {
+  return (
+    <div className={modifier ? `audit-stat audit-stat--${modifier}` : 'audit-stat'}>
+      <dt>{plural(n, one, many)}</dt>
+      <dd>{formatCount(n)}</dd>
+    </div>
   )
 }

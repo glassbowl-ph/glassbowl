@@ -7,7 +7,7 @@ import type { PublicEvent, PublicIndex, PublicResult, PublicRound } from '../pub
 import { SLEEP_AFTER_MS, usePublicState } from '../public/usePublicState'
 import { routes } from '../routes'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
-import { isDue, recordOf, replacedBefore, roundSummary, voidWords, waitingWords } from './record'
+import { asideMarks, batchLabel, dueUntil, isDue, recordOf, replacedBefore, roundSummary, voidWords, waitingWords } from './record'
 
 /** A round's batches, one ticket each. */
 const batchesOf = (round: HTMLElement) => Array.from(round.querySelectorAll<HTMLElement>('.audit-batches > li'))
@@ -74,6 +74,35 @@ describe('the record', () => {
       [2, 'VOIDED', true],
       [2, 'COMMITTED', false],
     ])
+  })
+
+  test('names a batch set aside and the one locked in in its place, in one pass', () => {
+    const record = recordOf(INDEX, results)
+    expect(record.rows.map((r) => r.index)).toEqual([0, 1, 2, 3])
+    expect(record.rows.map((r) => r.tag)).toEqual([null, null, 'Batch 2 (set aside)', 'Batch 2 (locked in again)'])
+    const b = (round: number, batch: number, status: string) => ({ round, batch, status })
+    // Set aside twice under one number, then drawn; another number set aside and left; a batch
+    // with the same number in another round is unrelated.
+    expect(
+      asideMarks([b(1, 1, 'VOIDED'), b(2, 1, 'REVEALED'), b(1, 1, 'VOIDED'), b(1, 1, 'REVEALED'), b(1, 2, 'VOIDED')]),
+    ).toEqual([
+      { mark: 'aside', lockedInAgain: true },
+      { mark: null, lockedInAgain: false },
+      { mark: 'aside', lockedInAgain: true },
+      { mark: 'again', lockedInAgain: false },
+      { mark: 'aside', lockedInAgain: false },
+    ])
+    expect(batchLabel(3, 'aside')).toBe('Batch 3 (set aside)')
+    expect(batchLabel(3, 'again')).toBe('Batch 3 (locked in again)')
+    expect(batchLabel(3, null)).toBeNull()
+  })
+
+  test('the page asks often until the last locked-in batch stops being due', () => {
+    const { rows } = recordOf(INDEX, results)
+    const until = dueUntil(rows)!
+    expect(rows.some((row) => isDue(row, until - 1))).toBe(true)
+    expect(rows.some((row) => isDue(row, until))).toBe(false)
+    expect(dueUntil(rows.filter((row) => row.status !== 'COMMITTED'))).toBeNull()
   })
 
   test('says each round’s rules plainly', () => {

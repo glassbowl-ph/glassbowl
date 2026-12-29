@@ -1,7 +1,7 @@
 import type { BatchDisplayStatus } from '../components/draw/words'
 import { arrivingLine, waitingLine } from '../components/draw/words'
 import type { PipState } from '../components/ui/ProgressPips'
-import { counted } from '../lib/counts'
+import { counted, formatCount } from '../lib/counts'
 import { roundTime } from '../public/drand'
 import type { PublicBatchStatus, PublicEntry, PublicIndex, PublicReplacement, PublicResult, PublicRound } from '../public/publicApi'
 import type { BatchCheck } from './verify'
@@ -30,6 +30,9 @@ export type Row = {
   voidReason: string | null
   /** A void batch that was locked in again under the same number. */
   lockedInAgain: boolean
+  /** "Batch 3 (set aside)" or "Batch 3 (locked in again)" when a batch shares its number with one
+   * set aside (``batchLabel``); ``null`` for any other batch. */
+  tag: string | null
 }
 
 export type RoundRecord = {
@@ -42,7 +45,12 @@ export type RoundRecord = {
 
 export type Stats = { batches: number; winners: number; redraws: number; voids: number }
 
-export type EventRecord = { rounds: RoundRecord[]; stats: Stats }
+export type EventRecord = {
+  rounds: RoundRecord[]
+  /** Every commitment, in the public index's order (the check's order too). */
+  rows: Row[]
+  stats: Stats
+}
 
 export function recordOf(index: PublicIndex, results: Record<string, PublicResult>): EventRecord {
   const rows: Row[] = []
@@ -63,32 +71,74 @@ export function recordOf(index: PublicIndex, results: Record<string, PublicResul
       replacements: result.replacements,
       voidReason: result.voidReason,
       lockedInAgain: false,
+      tag: null,
     })
   }
+  const marks = asideMarks(rows)
   rows.forEach((row, i) => {
-    if (row.status === 'VOIDED') {
-      row.lockedInAgain = rows.slice(i + 1).some((later) => later.round === row.round && later.batch === row.batch)
-    }
+    row.lockedInAgain = marks[i].lockedInAgain
+    row.tag = batchLabel(row.batch, marks[i].mark)
   })
 
   const rounds = index.rounds.map((round): RoundRecord => {
     const mine = rows.filter((row) => row.round === round.round)
-    const drawn = mine.filter((row) => row.status === 'REVEALED').reduce((sum, row) => sum + row.winners.length, 0)
+    const drawn = winnersOf(mine)
     const state = drawn >= round.winners ? 'complete' : mine.length > 0 ? 'drawing' : 'waiting'
     return { round, rows: mine, drawn, state }
   })
 
   const stats: Stats = {
     batches: rows.filter((row) => row.revealed).length,
-    winners: rows.filter((row) => row.status === 'REVEALED').reduce((sum, row) => sum + row.winners.length, 0),
+    winners: winnersOf(rows),
     redraws: rows.reduce((sum, row) => sum + row.replacements.length, 0),
     voids: rows.filter((row) => row.status === 'VOIDED').length,
   }
-  return { rounds, stats }
+  return { rounds, rows, stats }
+}
+
+/** The winners that count among ``rows``: those of batches revealed and not voided. */
+const winnersOf = (rows: readonly Row[]) =>
+  rows.filter((row) => row.status === 'REVEALED').reduce((sum, row) => sum + row.winners.length, 0)
+
+/** What a batch's number says about it: set aside, locked in again in place of one set aside, or
+ * neither. */
+export type AsideMark = 'aside' | 'again' | null
+
+/** For each batch in order (the record's rows, or the check's batches): its mark, and, for one set
+ * aside, whether a later batch was locked in under its number. One pass. */
+export function asideMarks(
+  batches: readonly { round: number; batch: number; status: string }[],
+): { mark: AsideMark; lockedInAgain: boolean }[] {
+  const marks = batches.map((): { mark: AsideMark; lockedInAgain: boolean } => ({ mark: null, lockedInAgain: false }))
+  const setAside = new Set<string>() // the numbers with a batch set aside so far
+  const lastAside = new Map<string, number>() // the latest batch set aside under each number
+  batches.forEach((b, i) => {
+    const key = `${b.round}:${b.batch}`
+    const earlier = lastAside.get(key)
+    if (earlier !== undefined) marks[earlier].lockedInAgain = true
+    lastAside.delete(key)
+    if (b.status === 'VOIDED') {
+      marks[i].mark = 'aside'
+      setAside.add(key)
+      lastAside.set(key, i)
+    } else if (setAside.has(key)) {
+      marks[i].mark = 'again'
+    }
+  })
+  return marks
+}
+
+/** "Batch 3 (set aside)" and "Batch 3 (locked in again)": a batch set aside and the one locked in
+ * in its place share a number, so both say which is which. ``null`` for any other batch. */
+export function batchLabel(batch: number, mark: AsideMark): string | null {
+  if (mark === 'aside') return `Batch ${batch} (set aside)`
+  if (mark === 'again') return `Batch ${batch} (locked in again)`
+  return null
 }
 
 /** The entries ``id`` stands in for, earliest first: a redraw of a redraw is a chain. */
 export function replacedBefore(row: Row, id: string): string[] {
+  if (row.replacements.length === 0) return []
   const before = new Map(row.replacements.map((r) => [r.replacedBy, r.entryId]))
   const chain: string[] = []
   for (let earlier = before.get(id); earlier !== undefined && !chain.includes(earlier); earlier = before.get(earlier)) {
@@ -102,7 +152,7 @@ export function roundSummary(record: RoundRecord, first: boolean): string {
   const { round, state } = record
   const batches = Math.ceil(round.winners / round.batchSize)
   const parts = [
-    round.winners === 1 ? '1 winner' : `${round.winners} winners`,
+    counted(round.winners, 'winner', 'winners'),
     batches === 1 ? '1 batch' : `${round.batchSize} per batch`,
     first ? 'all entries could win' : round.priorWinners === 'EXCLUDE' ? 'earlier winners left out' : 'earlier winners could win again',
   ]
@@ -124,14 +174,6 @@ export function voidWords(reason: string | null): { text: string; by: 'glassbowl
 export function waitingWords(row: Row, round: PublicRound, now: number): string {
   if (now < roundTime(row.beaconRound)) return waitingLine(row.beaconRound)
   return round.liveView ? arrivingLine(row.beaconRound) : 'Drawn · shown when the round ends'
-}
-
-/** "Batch 3 (set aside)" and "Batch 3 (locked in again)": a batch set aside and the one locked in
- * in its place share a number, so both say which is which. ``null`` for any other batch. */
-export function batchTag(row: Row, rows: readonly Row[]): string | null {
-  if (row.status === 'VOIDED') return `Batch ${row.batch} (set aside)`
-  const again = rows.some((r) => r.index < row.index && r.round === row.round && r.batch === row.batch && r.status === 'VOIDED')
-  return again ? `Batch ${row.batch} (locked in again)` : null
 }
 
 /** Whether the last check found this batch doesn't follow from the draw. */
@@ -169,7 +211,7 @@ export function pipsLabel(rows: readonly Row[]): string {
 /** What became of an entry in the draws so far: a win that counts first, then a redraw or a
  * set-aside batch it was drawn in. */
 export function standing(id: string, record: EventRecord | null): IdAnswerData {
-  const rows = record?.rounds.flatMap((round) => round.rows) ?? []
+  const rows = record?.rows ?? []
   const where = (row: Row) => batchPlace(row, record)
   const won = rows.filter((row) => row.status === 'REVEALED' && row.winners.includes(id))
   if (won.length > 0) return { won: true, text: `It won in ${won.map(where).join(' and ')}.`, batch: batchAnchor(won[0]) }
@@ -217,8 +259,32 @@ const REVEAL_GRACE_MS = 30_000
 export const isDue = (row: Row, now: number) =>
   row.status === 'COMMITTED' && now < roundTime(row.beaconRound) + REVEAL_GRACE_MS
 
+/** Until when some batch is due (``isDue`` holds for one exactly while the time is before this), or
+ * ``null`` when none is locked in: one timer to that moment instead of a ticking clock. */
+export function dueUntil(rows: readonly Row[]): number | null {
+  let until: number | null = null
+  for (const row of rows) {
+    if (row.status !== 'COMMITTED') continue
+    const end = roundTime(row.beaconRound) + REVEAL_GRACE_MS
+    if (until === null || end > until) until = end
+  }
+  return until
+}
+
+/** A row's key for ``isLive``: the same place and commitment. */
+const liveKey = (row: Row) => `${row.index}:${row.commitmentHash}`
+
+/** The keys of the rows locked in and waiting, for ``isLive``'s ``seen``. */
+export const waitingKeys = (rows: readonly Row[]) => rows.filter((row) => row.status === 'COMMITTED').map(liveKey)
+
+/** Whether a batch is shown live, in place: locked in and waiting, or revealed after this page saw
+ * it waiting (``seen``: ``waitingKeys`` so far). A record opened after a batch was drawn shows it
+ * as a plain row. */
+export const isLive = (row: Row, seen: ReadonlySet<string>) =>
+  row.status === 'COMMITTED' || (row.status === 'REVEALED' && seen.has(liveKey(row)))
+
 /** ``8413555`` as "8 413 555", as the check's findings write drand rounds (``words.ts``). */
-export const formatBeacon = (round: number) => round.toLocaleString('en-US').replaceAll(',', ' ')
+export const formatBeacon = (round: number) => formatCount(round).replaceAll(',', ' ')
 
 /** The list fingerprint grouped for reading aloud: "9f3c 61d0 a2e8 … 7b14". */
 export function groupedHash(hex: string): string {

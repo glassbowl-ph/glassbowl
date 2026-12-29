@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 import { Bowl } from '../components/bowl/Bowl'
 import { useBatchBowl } from '../components/bowl/useBatchBowl'
@@ -9,17 +10,18 @@ import { Countdown } from '../components/draw/Countdown'
 import { bowlCaption, drandRound, numberInLine, publicRandomNumber } from '../components/draw/words'
 import { LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
+import { HOW_IT_WORKS } from '../components/public/sections'
 import { Badge } from '../components/ui/Badge'
 import { ProgressPips } from '../components/ui/ProgressPips'
 import { shortHash } from '../components/ui/shortHash'
 import { TicketStub } from '../components/ui/TicketStub'
-import { counted } from '../lib/counts'
+import { counted, plural } from '../lib/counts'
+import { useNow } from '../lib/time'
 import { beaconUrl, roundTime } from '../public/drand'
 import type { PublicRound } from '../public/publicApi'
 import { stillChecked } from './checked'
 import {
   batchAnchor,
-  batchTag,
   displayStatus,
   pipsLabel,
   pipsOf,
@@ -35,12 +37,15 @@ import type { BatchCheck } from './verify'
 /** A round of the record: its heading, rules and labelled pips, a ticket per batch (set-aside ones
  * included, tagged so a batch and the one locked in in its place aren't both just "Batch 3"), then
  * the reasons for any redraw or set-aside batch. */
-export function RoundSection({ record, intro, first, now, checks, isLive, pool }: {
+export function RoundSection({ record, isFirst, first, skew, checks, isLive, pool }: {
   record: RoundRecord
-  /** A line under the round's subtitle: the first round says how the batches are drawn. */
-  intro?: ReactNode
+  /** The first round drawn: under its subtitle, a line says how the batches are drawn (as audit.html
+   * has it, however many rounds there are). */
+  isFirst: boolean
+  /** The event's first round: all entries could win. */
   first: boolean
-  now: number
+  /** How far the server's clock is ahead of this one, for the live rows' countdowns. */
+  skew: number
   /** The last check's result per batch, by index; ``null`` before one has run. */
   checks: BatchCheck[] | null
   /** Whether a batch is shown live, in place: locked in and waiting, or seen waiting on this page. */
@@ -62,13 +67,18 @@ export function RoundSection({ record, intro, first, now, checks, isLive, pool }
         </div>
         <ProgressPips pips={pipsOf(rows, checks)} label={pipsLabel(rows)} />
       </div>
-      {intro}
+      {isFirst && (
+        <p className="audit-more">
+          Each batch is locked in first, then drawn from a public random number that didn’t exist yet.{' '}
+          <Link to={HOW_IT_WORKS}>How this works</Link>
+        </p>
+      )}
       <ol className="audit-batches">
         {rows.map((row) =>
           isLive(row) ? (
-            <LiveBatchRow key={row.index} row={row} rows={rows} round={round} now={now} check={checks?.[row.index]} pool={pool} />
+            <LiveBatchRow key={row.index} row={row} round={round} skew={skew} check={checks?.[row.index]} pool={pool} />
           ) : (
-            <BatchRow key={row.index} row={row} rows={rows} check={checks?.[row.index]} />
+            <BatchRow key={row.index} row={row} check={checks?.[row.index]} />
           ),
         )}
       </ol>
@@ -86,24 +96,22 @@ export function RoundSection({ record, intro, first, now, checks, isLive, pool }
   )
 }
 
-type BatchRowProps = {
-  row: Row
-  rows: readonly Row[]
-  check: BatchCheck | undefined
-  /** A live row's winners: each place's ball (the bowl's target), and whether it has landed. */
-  ball?: (index: number) => ReactNode
-  landed?: (index: number) => boolean
-  /** A live row's expanded part: the bowl and its countdown. */
-  live?: ReactNode
-  /** A live row revealed but with winners still to land: not "Drawn" until the last one has. */
-  drawing?: boolean
+/** What a live row adds to its ticket. */
+type LiveParts = {
+  /** Each winner's ball (the bowl's target), and whether it has landed. */
+  ball: (index: number) => ReactNode
+  landed: (index: number) => boolean
+  /** The expanded part: the bowl and its countdown. */
+  panel: ReactNode
+  /** Revealed but with winners still to land: not "Drawn" until the last one has. */
+  drawing: boolean
 }
 
 /** One batch as a ticket: the stub with its number, then when it was locked in, its public random
  * number, its winners and its status. */
-function BatchRow({ row, rows, check, ball, landed, live, drawing = false }: BatchRowProps) {
+function BatchRow({ row, check, live }: { row: Row; check: BatchCheck | undefined; live?: LiveParts }) {
   const status = displayStatus(row, check)
-  const tag = batchTag(row, rows)
+  const drawing = live?.drawing ?? false
   const classes = ['audit-batch', `audit-batch--${status}`, live && 'audit-batch--live'].filter(Boolean).join(' ')
   return (
     <TicketStub
@@ -119,8 +127,8 @@ function BatchRow({ row, rows, check, ball, landed, live, drawing = false }: Bat
         </>
       }
     >
-      <h3 id={batchAnchor(row)} className={tag ? 'audit-batch__tag' : 'visually-hidden'}>
-        {tag ?? `Batch ${row.batch}`}
+      <h3 id={batchAnchor(row)} className={row.tag ? 'audit-batch__tag' : 'visually-hidden'}>
+        {row.tag ?? `Batch ${row.batch}`}
       </h3>
       {row.status === 'VOIDED' && <p className="audit-batch__why">{asideWhy(row)}</p>}
       <dl className="audit-batch__fields">
@@ -143,7 +151,7 @@ function BatchRow({ row, rows, check, ball, landed, live, drawing = false }: Bat
         <div className="audit-batch__winners">
           <dt>Winners</dt>
           <dd>
-            <Winners row={row} ball={ball} landed={landed} />
+            <Winners row={row} ball={live?.ball} landed={live?.landed} />
           </dd>
         </div>
       </dl>
@@ -159,7 +167,7 @@ function BatchRow({ row, rows, check, ball, landed, live, drawing = false }: Bat
           </Badge>
         )}
       </div>
-      {live}
+      {live?.panel}
     </TicketStub>
   )
 }
@@ -199,7 +207,7 @@ function Beacon({ row }: { row: Row }) {
 /** The winners in committed order, each after the entries redrawn before it in that place. Gold only
  * for winners that count: a set-aside batch's are plain. A batch waiting for its number shows empty
  * places. */
-function Winners({ row, ball, landed }: Pick<BatchRowProps, 'row' | 'ball' | 'landed'>) {
+function Winners({ row, ball, landed }: { row: Row; ball?: LiveParts['ball']; landed?: LiveParts['landed'] }) {
   if (row.status === 'COMMITTED') {
     return (
       <ul className="batch-winners batch-winners--chips" aria-label={`${counted(row.batchSize, 'winner', 'winners')} to come`}>
@@ -225,14 +233,15 @@ function Winners({ row, ball, landed }: Pick<BatchRowProps, 'row' | 'ball' | 'la
 
 /** A batch shown live, in place on its own row (review M4): the bowl shakes while it waits for its
  * public random number, a big countdown beside it, then its winners lift into the row's places. */
-function LiveBatchRow({ row, rows, round, now, check, pool }: {
+function LiveBatchRow({ row, round, skew, check, pool }: {
   row: Row
-  rows: readonly Row[]
   round: PublicRound
-  now: number
+  skew: number
   check: BatchCheck | undefined
   pool: number
 }) {
+  // Only a live row ticks, and only while it waits: the rest of the page stays still.
+  const now = useNow(row.status === 'COMMITTED') + skew
   const due = now >= roundTime(row.beaconRound)
   const batch = useBatchBowl({
     drawKey: row.commitmentHash,
@@ -245,20 +254,21 @@ function LiveBatchRow({ row, rows, round, now, check, pool }: {
   return (
     <BatchRow
       row={row}
-      rows={rows}
       check={check}
-      ball={(index) => <WinnerBall ref={batch.refFor(index)} landed={batch.hasLanded(index)} size="small" />}
-      landed={batch.hasLanded}
-      drawing={row.status === 'REVEALED' && batch.landed < row.winners.length}
-      live={
-        <div className="audit-live">
-          <figure className="audit-live__figure">
-            <Bowl size="panel" className="audit-live__bowl" {...batch.bowl} />
-            <figcaption className="audit-live__caption">{bowlCaption(row.beaconRound)}</figcaption>
-          </figure>
-          <LiveWords row={row} round={round} now={now} landed={batch.landed} />
-        </div>
-      }
+      live={{
+        ball: (index) => <WinnerBall ref={batch.refFor(index)} landed={batch.hasLanded(index)} size="small" />,
+        landed: batch.hasLanded,
+        drawing: row.status === 'REVEALED' && batch.landed < row.winners.length,
+        panel: (
+          <div className="audit-live">
+            <figure className="audit-live__figure">
+              <Bowl size="panel" className="audit-live__bowl" {...batch.bowl} />
+              <figcaption className="audit-live__caption">{bowlCaption(row.beaconRound)}</figcaption>
+            </figure>
+            <LiveWords row={row} round={round} now={now} landed={batch.landed} />
+          </div>
+        ),
+      }}
     />
   )
 }
@@ -290,7 +300,7 @@ function LiveWords({ row, round, now, landed }: { row: Row; round: PublicRound; 
           <p>
             {landed < row.winners.length
               ? 'Its winners, in locked-in order:'
-              : `${row.winners.join(', ')} ${row.winners.length === 1 ? 'won' : 'won, in locked-in order'}.`}
+              : `${row.winners.join(', ')} ${plural(row.winners.length, 'won', 'won, in locked-in order')}.`}
           </p>
         </>
       )}

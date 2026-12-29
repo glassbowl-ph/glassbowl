@@ -4,10 +4,11 @@ import { DownloadIcon, DrawIcon, SearchIcon, ShareIcon, TickIcon, VerifiedIcon, 
 import { Receipt } from '../components/public/Receipt'
 import { Button } from '../components/ui/Button'
 import { shortHash } from '../components/ui/shortHash'
-import { counted } from '../lib/counts'
+import { counted, formatCount, plural } from '../lib/counts'
+import { formatClockTime } from '../lib/dates'
 import { SOURCES } from '../pages/sources'
 import { bundleAt, publicBundle } from '../public/publicApi'
-import type { Row } from './record'
+import { asideMarks, batchLabel, type Row } from './record'
 import { saveFile } from './save'
 import type { CheckState } from './useCheck'
 import type { BatchCheck, Progress, Verdict } from './verify'
@@ -67,7 +68,7 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
             <p>Your check prints here, line by line, as your device re-runs each batch.</p>
           </div>
         ) : (
-          <Receipt label="Your check" head={[eventName, state.phase === 'done' ? time(state.at) : 'now']}>
+          <Receipt label="Your check" head={[eventName, state.phase === 'done' ? formatClockTime(state.at) : 'now']}>
             <div className="audit-verify" aria-busy={state.phase === 'running'}>
               {state.phase === 'running' && <Running rows={rows} progress={state.progress} />}
               {state.phase === 'unsupported' && (
@@ -236,8 +237,8 @@ function batchSteps(rows: Row[], current: number): Step[] {
         : state === 'todo'
           ? name
           : group.length === 1 && first.winners.length > 0 && first.status === 'REVEALED'
-            ? `${name} gives the same ${first.winners.length} ${first.winners.length === 1 ? 'winner' : 'winners'}`
-            : `${name} ${group.length === 1 ? 'matches' : 'match'}`
+            ? `${name} gives the same ${counted(first.winners.length, 'winner', 'winners')}`
+            : `${name} ${plural(group.length, 'matches', 'match')}`
     return { key: `${first.index}-${state}`, state, text }
   })
 }
@@ -269,8 +270,6 @@ function Steps({ steps }: { steps: Step[] }) {
 
 // --- results (boards 6.3 and 6.4) ------------------------------------------------------------
 
-const time = (at: Date) => at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-
 function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindId }: {
   verdict: Verdict
   rows: Row[]
@@ -282,15 +281,18 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
   onFindId: () => void
 }) {
   const { batches, winners, redraws, voids } = verdict.summary
-  const including = [redraws > 0 && (redraws === 1 ? 'the redraw' : 'the redraws'), voids > 0 && (voids === 1 ? 'the set-aside batch' : 'the set-aside batches')].filter(Boolean)
-  const all = batches === 1 ? 'The batch gives' : `All ${batches} batches give`
+  const including = [
+    redraws > 0 && plural(redraws, 'the redraw', 'the redraws'),
+    voids > 0 && plural(voids, 'the set-aside batch', 'the set-aside batches'),
+  ].filter(Boolean)
+  const all = batches === 1 ? 'The batch gives' : `All ${formatCount(batches)} batches give`
   const steps: Step[] = [
     { key: 'audit', state: 'done', text: 'The audit log is complete and unbroken' },
     { key: 'entries', state: 'done', text: 'The entry list matches its fingerprint' },
     { key: 'beacons', state: 'done', text: 'The random numbers are genuine drand quicknet rounds, signature checked' },
     ...checkedSteps(verdict.batches, rows),
   ]
-  const share = `I checked “${eventName}” on Glassbowl at ${time(at)}: everything checks out. ${all} exactly the published winners.${headNote(verdict)}`
+  const share = `I checked “${eventName}” on Glassbowl at ${formatClockTime(at)}: everything checks out. ${all} exactly the published winners.${headNote(verdict)}`
   return (
     <>
       <CheckHead title={`Checked on this ${deviceWord()}`} done={verdict.batches.length} total={verdict.batches.length} />
@@ -304,7 +306,7 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
             Everything checks out
           </h3>
           <p>
-            Re-run on this {deviceWord()} at {time(at)}.{' '}
+            Re-run on this {deviceWord()} at {formatClockTime(at)}.{' '}
             {batches === 0
               ? 'Nothing has been drawn yet, so there are no winners to compare.'
               : `${all} exactly the published winners${including.length > 0 ? `, including ${including.join(' and ')}` : ''}.`}
@@ -322,7 +324,7 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
         </div>
         <div>
           <dt>Batches</dt>
-          <dd>{batches === 0 ? 'none drawn yet' : `${batches}, ${counted(winners, 'winner', 'winners')}, the same order`}</dd>
+          <dd>{batches === 0 ? 'none drawn yet' : `${formatCount(batches)}, ${counted(winners, 'winner', 'winners')}, the same order`}</dd>
         </div>
         <div>
           <dt>Audit log</dt>
@@ -357,17 +359,17 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
  * the running check's lines, a run of batches to a line, so the slip stays readable. */
 function checkedSteps(batches: readonly BatchCheck[], rows: Row[]): Step[] {
   if (batches.length > MAX_BATCH_LINES) return batchSteps(rows.slice(0, batches.length), batches.length)
+  const marks = asideMarks(batches)
   return batches.map((b, i) => {
-    const name = `Round ${b.round} · Batch ${b.batch}`
-    const again = batches.slice(0, i).some((e) => e.status === 'VOIDED' && e.round === b.round && e.batch === b.batch)
+    const { mark } = marks[i]
+    const name = `Round ${b.round} · ${batchLabel(b.batch, mark) ?? `Batch ${b.batch}`}`
+    const same = `${name} gives the same ${counted(b.winners.length, 'winner', 'winners')}`
     const text =
-      b.status === 'VOIDED'
-        ? `${name} (set aside) matches`
-        : again
-          ? `${name} (locked in again) ${b.winners.length > 0 ? `gives the same ${counted(b.winners.length, 'winner', 'winners')}` : 'matches'}`
-        : b.status === 'REVEALED' && b.winners.length > 0
-          ? `${name} gives the same ${counted(b.winners.length, 'winner', 'winners')}`
-          : b.status === 'COMMITTED'
+      mark === 'aside'
+        ? `${name} matches`
+        : b.winners.length > 0 && (mark === 'again' || b.status === 'REVEALED')
+          ? same
+          : mark === null && b.status === 'COMMITTED'
             ? `${name} (locked in) matches`
             : `${name} matches`
     return { key: `checked-${i}`, state: 'done', text }
@@ -398,7 +400,7 @@ function Failed({ verdict, at, eventId, eventName, rows, stale, onStart }: {
   const where = verdict.at !== null ? verdict.batches[verdict.at] : undefined
   const named = where ? `Round ${where.round} · Batch ${where.batch}` : null
   const difference = verdict.difference
-  const share = `I checked “${eventName}” on Glassbowl at ${time(at)} and something doesn’t match. ${verdict.problem ?? ''}${headNote(verdict)}`
+  const share = `I checked “${eventName}” on Glassbowl at ${formatClockTime(at)} and something doesn’t match. ${verdict.problem ?? ''}${headNote(verdict)}`
   return (
     <>
       <div className="audit-verdict audit-verdict--bad">
