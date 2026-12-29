@@ -165,13 +165,15 @@ function progressOf(event: EventSummary): { pips: PipState[]; label: string } {
 function EventTicket({ event, linkRef }: { event: EventSummary; linkRef?: Ref<HTMLAnchorElement> }) {
   const step = nextStep(event)
   const progress = progressOf(event)
+  // Every ticket's step says the same ("Open console"), so it points at the ticket's title for context.
+  const titleId = `event-${event.id}-title`
   return (
     <TicketStub as="li" stubAt="start" className="event-ticket" stub={<EntryCount entries={event.entry_count} limit={event.limits.entries} />}>
       <div className="event-ticket__main">
         <div className="event-ticket__title">
           <div className="event-ticket__name">
             {/* The name opens the event's page (setup, until the list is locked in). */}
-            <h2 className="heading-2">
+            <h2 id={titleId} className="heading-2">
               <Link ref={linkRef} to={eventPath(event.id)}>
                 {event.name}
               </Link>
@@ -192,7 +194,7 @@ function EventTicket({ event, linkRef }: { event: EventSummary; linkRef?: Ref<HT
             <span className="small muted">{ROLE_LABEL[event.role]}</span>
             <StatusBadge event={event} />
           </div>
-          <Link to={step.to} className={buttonClass(step.primary ? 'primary' : 'secondary', 'small')}>
+          <Link to={step.to} aria-describedby={titleId} className={buttonClass(step.primary ? 'primary' : 'secondary', 'small')}>
             {step.label}
           </Link>
         </div>

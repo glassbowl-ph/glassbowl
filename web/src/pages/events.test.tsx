@@ -76,6 +76,23 @@ test('every ticket has its status and one next step in the same place, after the
   expect(tickets[0].textContent).toContain('409 entries of 1,000')
 })
 
+test('each ticket’s step keeps its words as its name and is described by the ticket’s title', async () => {
+  openEvents(ok([...EVENTS, event('e4', 'Harvest Raffle', { frozen_at: '2026-11-01T04:00:00Z', round_count: 1, finished: true })]))
+  await screen.findByRole('list', { name: 'Your events' })
+  // What a screen reader reads after the link's name: the text of the elements aria-describedby names.
+  const description = (link: HTMLElement) =>
+    (link.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ')
+  const records = screen.getAllByRole('link', { name: 'View public record' })
+  expect(records).toHaveLength(2)
+  expect(description(records[0])).toBe('Christmas Raffle')
+  expect(description(records[1])).toBe('Harvest Raffle')
+  expect(description(screen.getByRole('link', { name: 'Open console' }))).toBe('Spring Fair')
+  expect(description(screen.getByRole('link', { name: 'Continue setup' }))).toBe('Autumn Fair')
+})
+
 test('with no events, the empty state shows the still bowl and the one New event', async () => {
   openEvents(ok([]))
   const empty = await screen.findByRole('region', { name: 'No events yet' })
