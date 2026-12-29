@@ -1,8 +1,7 @@
-import { type ReactNode, type Ref, type RefObject, useRef } from 'react'
+import type { ReactNode, Ref, RefObject } from 'react'
 
 import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
-import { BowlStill } from '../components/bowl/BowlStill'
 import { useBatchBowl } from '../components/bowl/useBatchBowl'
 import { WinnerBall } from '../components/bowl/WinnerBall'
 import { type DrawLineState, DrawStatusLine, IllustrationTag } from '../components/draw/DrawStatusLine'
@@ -21,15 +20,17 @@ const { beaconRound: BEACON_ROUND, winners: WINNERS, reserves: RESERVES } = DEMO
 const SEED = 31
 
 export const STAGE_STEPS = 5
+/** The step whose batch is locked in: the bowl shakes from here, waiting for its number. */
+const LOCKED_STEP = 1
+/** The step whose public random number is in: the bowl settles. */
+const NUMBER_STEP = 2
 /** The step whose winners lift: rewinding past it starts a fresh bowl. */
 export const REVEAL_STEP = 3
 const CHECK_STEP = 4
 
-type Stage = { state: DrawLineState; text: ReactNode; status: BatchStatus | null; due: boolean }
+type Stage = { state: DrawLineState; text: ReactNode }
 
-/** Each step: what the stage says, and the batch the bowl shows, by the motif rule (still, then
- * shaking only while the batch waits for its number, settled once it's in, then only the lift).
- * Nothing names the drand round before the batch is locked in. */
+/** Each step: what the stage says. Nothing names the drand round before the batch is locked in. */
 const STAGES: readonly Stage[] = [
   {
     state: 'locked',
@@ -39,18 +40,14 @@ const STAGES: readonly Stage[] = [
         List locked in · {counted(ENTRIES, 'entry', 'entries')} · fingerprint <span className="nowrap">{FINGERPRINT}</span>
       </>
     ),
-    status: null,
-    due: false,
   },
-  { state: 'waiting', text: waitingLine(BEACON_ROUND), status: 'COMMITTED', due: false },
-  { state: 'number', text: numberInLine(BEACON_ROUND), status: 'COMMITTED', due: true },
+  { state: 'waiting', text: waitingLine(BEACON_ROUND) },
+  { state: 'number', text: numberInLine(BEACON_ROUND) },
   {
     state: 'drawn',
     text: `${counted(WINNERS.length, 'winner', 'winners')} and ${counted(RESERVES.length, 'reserve', 'reserves')}, in locked-in order`,
-    status: 'REVEALED',
-    due: true,
   },
-  { state: 'checked', text: 'Re-run on this phone · same winners', status: 'REVEALED', due: true },
+  { state: 'checked', text: 'Re-run on this phone · same winners' },
 ]
 
 const CHECKS = [
@@ -59,38 +56,42 @@ const CHECKS = [
   `Same ${formatCount(WINNERS.length)} winners, in the same order`,
 ] as const
 
+/** The batch the bowl shows at `step`, by the motif rule: still, then shaking only while the batch
+ * waits for its number, settled once it's in, then only the lift. */
+function batchAt(step: number): { status: BatchStatus | null; due: boolean } {
+  if (step < LOCKED_STEP) return { status: null, due: false }
+  return { status: step >= REVEAL_STEP ? 'REVEALED' : 'COMMITTED', due: step >= NUMBER_STEP }
+}
+
 /**
  * How it works' illustration of the demo event's batch, at the step being read: the list locked in, the
  * batch waiting (the bowl shakes), the number in (it settles), the winners lifted into gold slots
  * with the reserves beside them, and a phone's re-run. Labelled as not a real draw. Its own arrows
- * move between steps; `pool` changes when the page rewinds past the lift, for a fresh bowl. `ref`
- * lets the page read where the stage is (a pinned stage's bottom is its reading line).
+ * move between steps; `pool` changes when the page rewinds past the lift, for a fresh bowl. The page
+ * owns `ref`, to read where the stage is (a pinned stage's bottom is its reading line).
  */
 export function HowItWorksStage({
-  ref: pageRef,
+  ref,
   step,
   pool,
   stepTitle,
   onStep,
   onReplay,
 }: {
-  ref?: RefObject<HTMLElement | null>
+  ref: RefObject<HTMLElement | null>
   step: number
   pool: number
   stepTitle: string
   onStep: (step: number) => void
   onReplay: () => void
 }) {
-  const ownRef = useRef<HTMLElement>(null)
-  const ref = pageRef ?? ownRef
   const onScreen = useOnScreen(ref) ?? false
   const stage = STAGES[step]
   const lifted = step >= REVEAL_STEP
   const checked = step >= CHECK_STEP
   const batch = useBatchBowl({
     drawKey: `explainer-${pool}`,
-    status: stage.status,
-    due: stage.due,
+    ...batchAt(step),
     pool: ENTRIES,
     winners: lifted ? WINNERS : [],
     replay: true,
@@ -139,7 +140,6 @@ export function HowItWorksStage({
         <Bowl className="stage__fishbowl" {...batch.bowl} seed={SEED} />
       </div>
       <StageTray
-        label="Winners"
         landed={(i) => lifted && batch.hasLanded(i)}
         refFor={batch.refFor}
         reservesShown={lifted && batch.landed === WINNERS.length}
@@ -151,19 +151,17 @@ export function HowItWorksStage({
 
 /** The winners' slots, gold once each has landed, and the reserves beside them. */
 function StageTray({
-  label,
   landed,
   refFor,
   reservesShown,
 }: {
-  label?: string
   landed: (index: number) => boolean
   refFor?: (index: number) => Ref<HTMLSpanElement>
   reservesShown: boolean
 }) {
   return (
     <div className="stage__tray">
-      <ol className="stage__winners" aria-label={label}>
+      <ol className="stage__winners" aria-label="Winners">
         {WINNERS.map((id, i) => {
           const won = landed(i)
           return (
@@ -206,21 +204,17 @@ function PhoneCheck({ checked }: { checked: boolean }) {
   )
 }
 
-/** What each step's still picture adds under its status line: the bowl with its balls resting until
- * the winners lift, then the winners in gold with the reserves, then a phone's re-run. */
-const PICTURE_FIGURES: readonly (() => ReactNode)[] = [
-  () => <BowlStill />,
-  () => <BowlStill />,
-  () => <BowlStill />,
-  () => <StageTray landed={() => true} reservesShown />,
-  () => <PhoneCheck checked />,
-]
+/** The bowl at rest in a still picture: drawn once, with a fixed seed, so the pre-rendered markup
+ * hydrates unchanged. No gold, as gold marks only winners. */
+const RESTING_BOWL = <Bowl size="mark" entries={ENTRIES} phase="idle" seed={SEED} />
 
 /**
  * A small, still copy of what the stage shows at `step`, for the step itself on short narrow
  * screens, where the stage sits above the steps and isn't pinned (Explainer.css shows it only there). Built
  * from the stage's own pieces and words; decorative, as the step's text says the same, so it's
- * hidden from assistive technology. No bowl canvas and no motion: the waiting dot doesn't pulse.
+ * hidden from assistive technology. Under its status line: the bowl at rest until the winners lift,
+ * then the winners in gold with the reserves, then a phone's re-run. No motion: the bowl draws once
+ * and the waiting dot doesn't pulse.
  */
 export function HowItWorksStepPicture({ step }: { step: number }) {
   const stage = STAGES[step]
@@ -230,7 +224,9 @@ export function HowItWorksStepPicture({ step }: { step: number }) {
       <DrawStatusLine state={stage.state} className="step-picture__line">
         {stage.text}
       </DrawStatusLine>
-      {PICTURE_FIGURES[step]()}
+      {step < REVEAL_STEP && RESTING_BOWL}
+      {step === REVEAL_STEP && <StageTray landed={() => true} reservesShown />}
+      {step === CHECK_STEP && <PhoneCheck checked />}
     </div>
   )
 }

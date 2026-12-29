@@ -1397,13 +1397,3 @@
 .empty-state__action {
   margin-top: var(--space-12);
 }
-
-.bowl-outline {
-  display: block;
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
-}

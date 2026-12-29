@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Bowl } from '../../components/bowl/Bowl'
-import { BowlStill } from '../../components/bowl/BowlStill'
 import type { BowlPhase } from '../../components/bowl/engine'
 import { useBowlReveal } from '../../components/bowl/useBowlReveal'
 import { WinnerBall } from '../../components/bowl/WinnerBall'
@@ -125,7 +124,7 @@ export function BowlSection({ theme }: { theme: Theme }) {
     <>
       <StageDemo theme={theme} />
       <PanelDemo theme={theme} />
-      <Group title="Mark · still">
+      <Group title="Mark · still (how it works' step pictures)">
         <div className="preview__row">
           <Bowl size="mark" entries={ENTRIES} phase="idle" scheme={theme} />
           <Bowl size="mark" entries={12} phase="idle" scheme={theme} seed={5} />
@@ -134,12 +133,6 @@ export function BowlSection({ theme }: { theme: Theme }) {
           With reduced motion the bowl doesn’t shake, and winners fade in at their tiles instead of
           flying there.
         </p>
-      </Group>
-      <Group title="Drawn still · no canvas (how it works' step pictures)">
-        <div className="preview__row">
-          <BowlStill />
-          <BowlStill size={72} />
-        </div>
       </Group>
     </>
   )

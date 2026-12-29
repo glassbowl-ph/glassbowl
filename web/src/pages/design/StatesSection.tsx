@@ -1,4 +1,4 @@
-import { BowlOutline } from '../../components/bowl/BowlOutline'
+import { Bowl } from '../../components/bowl/Bowl'
 import { PlusIcon } from '../../components/icons'
 import { EmptyState, ErrorPage } from '../../components/PageStatus'
 import { MissedBall } from '../../components/public/MissedBall'
@@ -68,7 +68,7 @@ export function StatesSection() {
       <Group title="Empty state">
         <EmptyState
           heading="No events yet"
-          figure={<BowlOutline />}
+          figure={<Bowl size="mark" entries={0} phase="idle" />}
           action={
             <Button>
               <PlusIcon />
