@@ -78,3 +78,24 @@ test('a reading line given in pixels by a function is read afresh on every scrol
   act(() => scrollTo(1350))
   expect(seen.at(-1)).toBe(0)
 })
+
+test('with a reading band, a part takes over past the upper line and gives way only below the lower one', () => {
+  const elements = { current: OFFSETS.map(part) }
+  const seen: number[] = []
+  const band = { ahead: 0.3, back: 0.7 }
+  renderHook(() => useScrollSpy(elements, band, true, (index) => seen.push(index)))
+  expect(seen).toEqual([0])
+
+  act(() => scrollTo(1000)) // the second part's top is at 400: past neither line, the first stays
+  expect(seen.at(-1)).toBe(0)
+  act(() => scrollTo(1150)) // at 250, past the upper line: the second takes over
+  expect(seen.at(-1)).toBe(1)
+  act(() => scrollTo(1000)) // back up to 400, still above the lower line: the second stays
+  expect(seen).toEqual([0, 1])
+  act(() => scrollTo(650)) // at 750, below the lower line: the first again
+  expect(seen.at(-1)).toBe(0)
+
+  act(() => scrollTo(0))
+  act(() => scrollTo(2950)) // a jump far down: the part past the upper line, at once
+  expect(seen.at(-1)).toBe(1)
+})

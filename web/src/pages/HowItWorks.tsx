@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { ChevronDownIcon } from '../components/icons'
 import { MoreQuestions } from '../components/public/MoreQuestions'
@@ -6,7 +6,7 @@ import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useReducedMotion } from '../lib/useReducedMotion'
-import { useScrollSpy } from '../lib/useScrollSpy'
+import { type ReadingBand, useScrollSpy } from '../lib/useScrollSpy'
 import { ExternalLink } from './ExternalLink'
 import { HowItWorksStage, HowItWorksStepPicture, REVEAL_STEP, STAGE_STEPS } from './HowItWorksStage'
 import { SOURCES } from './sources'
@@ -89,14 +89,18 @@ const DETAIL_LINKS = [
  * stage stays in view beside the steps and the step crossing the middle of the screen drives it. */
 const SIDE_BY_SIDE = '(width >= 960px)'
 /** On phones and tablets tall enough for it, a compact stage is pinned under the header
- * (Explainer.css) and the step crossing the line just below it drives it. On shorter screens (a
+ * (Explainer.css) and the step filling most of the room below it drives it. On shorter screens (a
  * phone held sideways) it sits above the steps, not pinned, and its arrows alone move it. */
 const PINNED = '(width < 960px) and (height >= 600px)'
 /** Side by side, the step being read is the last whose top has passed the middle of the screen. */
 const READING_LINE = 0.5
-/** Pinned, the line is this far below the stage: a step the arrows scroll to rests 16 px below it
- * (the steps' `scroll-margin-top`), comfortably above the line. */
-const BELOW_STAGE_PX = 24
+/** Pinned, the room left under the stage holds a reading band (`ReadingBand`): scrolling down, a
+ * step takes over once its top is this far down that room, and scrolling up, it gives way to the one
+ * before once its top falls below `BACK_SHARE`. So each switch, either way, goes to the step filling
+ * most of the room. A step the arrows scroll to rests 16 px below the stage (the steps'
+ * `scroll-margin-top`), well above both. */
+const AHEAD_SHARE = 0.35
+const BACK_SHARE = 0.65
 /** After an arrow scrolls the page, the steps it passes don't take over for this long. */
 const ARROW_SCROLL_MS = 1200
 /** Replay shows the step before for a beat, so the bowl sees it, then this step again. */
@@ -123,7 +127,13 @@ function useStory() {
   const reducedMotion = useReducedMotion()
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
   const pinned = useMediaQuery(PINNED)
-  const belowStage = useCallback(() => (stage.current?.getBoundingClientRect().bottom ?? 0) + BELOW_STAGE_PX, [])
+  const belowStage = useMemo<ReadingBand>(() => {
+    const at = (share: number) => () => {
+      const bottom = stage.current?.getBoundingClientRect().bottom ?? 0
+      return bottom + (window.innerHeight - bottom) * share
+    }
+    return { ahead: at(AHEAD_SHARE), back: at(BACK_SHARE) }
+  }, [])
 
   useScrollSpy(steps, sideBySide ? READING_LINE : belowStage, sideBySide || pinned, (step) => {
     if (performance.now() >= holdUntil.current) setStory((current) => moveTo(current, step))

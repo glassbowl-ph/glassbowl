@@ -708,9 +708,9 @@
 }
 
 /* Phones and tablets tall enough: a compact stage, at most 40% of the screen, stays pinned under the
-   header (72 px) while the steps scroll beneath it, to the end of the five steps. The step crossing
-   the line just below it drives it (HowItWorks.tsx), and its arrows scroll that step to rest there,
-   its heading clear of the stage. A band of page colour above the panel and the panel itself sit
+   header (72 px) while the steps scroll beneath it, to the end of the five steps. The step filling
+   most of the room below it drives it (HowItWorks.tsx), and its arrows scroll a step to rest just
+   below it, its heading clear of the stage. A band of page colour above the panel and the panel itself sit
    behind the stage's content, so text passing under never shows through. */
 @media (width < 960px) and (height >= 600px) {
   .story {
