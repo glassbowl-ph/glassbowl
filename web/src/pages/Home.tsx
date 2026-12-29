@@ -1,18 +1,8 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 
-import {
-  BatchIcon,
-  LockIcon,
-  ProjectorIcon,
-  QrIcon,
-  RandomNumberIcon,
-  RedrawIcon,
-  TicketIcon,
-  TickIcon,
-  UploadIcon,
-  VerifiedIcon,
-} from '../components/icons'
+import { BatchIcon, ProjectorIcon, QrIcon, RedrawIcon, TicketIcon, TickIcon, UploadIcon } from '../components/icons'
+import { NumberBall } from '../components/public/NumberBall'
 import { PlanTicketShort } from '../components/public/PlanTicket'
 import { LARGER_EVENTS, PLANS } from '../components/public/plans'
 import { PublicPage } from '../components/public/PublicPage'
@@ -29,17 +19,14 @@ import './Home.css'
 
 const STEPS = [
   {
-    icon: <LockIcon size={20} />,
     title: 'Lock in your list',
     body: 'Upload your entries from a spreadsheet. Once you lock the list in, it can’t change, and its fingerprint is published.',
   },
   {
-    icon: <RandomNumberIcon size={20} />,
     title: 'A public random number',
     body: 'Each batch is locked in before its random number exists. Nobody controls that number, so nobody can choose the winners.',
   },
   {
-    icon: <VerifiedIcon size={20} />,
     title: 'Anyone can check',
     body: 'Every draw goes on a public record. Anyone can scan the QR code and re-run the draw on their own phone. It’s free, on every plan.',
   },
@@ -130,18 +117,20 @@ export function Home() {
             Fair by design, not by promise.
           </h2>
           <p className="lead home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
-          <ol className="home-steps">
-            {STEPS.map((step, i) => (
-              <li key={step.title} className="home-step">
-                <p className="home-step__label">
-                  <span className="home-step__icon">{step.icon}</span>
-                  Step {i + 1}
-                </p>
-                <h3 className="heading-3 home-step__title">{step.title}</h3>
-                <p className="home-step__body">{step.body}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="home-steps">
+            <svg className="home-steps__path" viewBox="0 0 1136 110" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M28 28 C 200 -20, 300 110, 422 76 S 660 -20, 817 28" />
+            </svg>
+            <ol className="home-steps__list">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="home-step">
+                  <NumberBall n={i + 1} size="large" className="home-step__ball" />
+                  <h3 className="heading-3 home-step__title">{step.title}</h3>
+                  <p className="home-step__body">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
 

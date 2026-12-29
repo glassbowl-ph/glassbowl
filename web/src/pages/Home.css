@@ -104,7 +104,7 @@
 }
 
 .home-demo__prize {
-  color: var(--accent-strong);
+  color: var(--primary); /* gold is the winner ball's alone */
   font: var(--type-label);
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
@@ -153,39 +153,51 @@
 }
 
 .home-steps {
+  position: relative;
+  margin-top: var(--space-64);
+  --home-step-ball: 56px; /* NumberBall's large size */
+}
+
+.home-steps__list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-24);
-  margin: var(--space-48) 0 0;
+  gap: var(--space-48);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The numbered balls, joined by a dotted path (home.html). Across wide screens the path runs from
+   ball to ball, behind them, the middle step sitting lower; on narrow ones it runs down. */
+.home-steps__path {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 110px; /* the viewBox's height: its y units stay pixels */
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-steps__path path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
 .home-step {
-  padding: var(--space-32);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+  position: relative;
 }
 
-.home-step__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+.home-step:nth-child(2) {
+  margin-top: var(--space-48);
 }
 
-.home-step__icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--primary-tint);
-  color: var(--primary);
+.home-step__ball {
+  position: relative;
+  z-index: 1;
 }
 
 .home-step__title {
@@ -328,9 +340,46 @@
     width: 250px;
   }
 
-  .home-steps,
+  .home-steps__list,
   .home-features {
     grid-template-columns: 1fr;
+  }
+
+  /* Stacked: each ball beside its words, and the dots running down to the next ball. */
+  .home-steps__path {
+    display: none;
+  }
+
+  .home-steps__list {
+    gap: var(--space-32);
+  }
+
+  .home-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-24);
+    align-content: start;
+  }
+
+  .home-step:nth-child(2) {
+    margin-top: 0;
+  }
+
+  .home-step__ball {
+    grid-row: span 2;
+  }
+
+  .home-step__title {
+    margin-top: var(--space-12);
+  }
+
+  .home-step:not(:last-child)::after {
+    position: absolute;
+    top: calc(var(--home-step-ball) + var(--space-8));
+    bottom: calc(var(--space-8) - var(--space-32));
+    left: calc(var(--home-step-ball) / 2 - 1px);
+    border-left: 2px dotted var(--primary);
+    content: '';
   }
 
   .home-feature,
