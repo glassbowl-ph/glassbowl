@@ -20,6 +20,7 @@ import { LockStep } from './setup/LockStep'
 import { RoundsStep } from './setup/RoundsStep'
 import { SetupLayout } from './setup/SetupLayout'
 import { Pricing } from './pages/Pricing'
+import { Check } from './pages/Check'
 import { Faq } from './pages/Faq'
 import { HowItWorks } from './pages/HowItWorks'
 import { Dpa } from './pages/legal/Dpa'
@@ -44,6 +45,8 @@ export const routes: RouteObject[] = [
       { path: '/home', element: <Home /> },
       { path: '/pricing', element: <Pricing /> },
       { path: '/how-it-works', element: <HowItWorks /> },
+      // Opens a pasted record link without asking the API whether the record exists (/v/:eventId does).
+      { path: '/check', element: <Check /> },
       { path: '/faq', element: <Faq /> },
       { path: '/privacy', element: <Privacy /> },
       { path: '/terms', element: <Terms /> },

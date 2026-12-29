@@ -221,10 +221,10 @@ test('the not-found page has the public header and footer, the record link, othe
 
   const alert = screen.getByRole('alert', { name: 'We can’t find that page' })
   expect(alert.textContent).toContain('paste the record link instead, or scan the QR code on the projector')
-  expect(within(alert).getByRole('link', { name: 'paste the record link' }).getAttribute('href')).toBe('/#check-a-draw')
+  expect(within(alert).getByRole('link', { name: 'paste the record link' }).getAttribute('href')).toBe('/check')
   const others = within(screen.getByRole('navigation', { name: 'Or try' }))
   expect(others.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-    ['Check a draw', '/#check-a-draw'],
+    ['Check a draw', '/check'],
     ['How it works', '/how-it-works'],
     ['Pricing', '/pricing'],
     ['FAQ', '/faq'],
@@ -240,7 +240,7 @@ test('the not-found page has the public header and footer, the record link, othe
   expect(within(figure).queryByRole('button')).toBeNull()
 })
 
-test.each(['/', '/pricing', '/how-it-works', '/faq', '/privacy', '/terms', '/dpa', '/no-such-page'])(
+test.each(['/', '/pricing', '/how-it-works', '/check', '/faq', '/privacy', '/terms', '/dpa', '/no-such-page'])(
   '%s starts with the skip link, and has one main for it to jump to',
   async (path) => {
     fakeApi({})

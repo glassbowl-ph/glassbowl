@@ -202,7 +202,7 @@ test('the public nav links to the pages in order and marks the current one', asy
   expect(within(links).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
     ['How it works', '/how-it-works'],
     ['Pricing', '/pricing'],
-    ['Check a draw', '/#check-a-draw'],
+    ['Check a draw', '/check'],
     ['FAQ', '/faq'],
   ])
   expect(within(links).getByRole('link', { name: 'FAQ' }).getAttribute('aria-current')).toBe('page')

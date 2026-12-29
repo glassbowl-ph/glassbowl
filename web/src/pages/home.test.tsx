@@ -30,6 +30,8 @@ test('the home page pitches the draw, links to sign-in and pricing, and needs no
     '13 winners, in the same order',
   ])
   expect(receipt.getByText('Everything checks out')).toBeDefined()
+  // Checking a real draw starts on its own page.
+  expect(check.getByRole('link', { name: 'Check a draw' }).getAttribute('href')).toBe('/check')
 
   const plans = within(screen.getByRole('list', { name: 'Plans' }))
   expect(plans.getAllByRole('listitem').map((plan) => plan.querySelector('.plan-ticket__name')?.textContent)).toEqual([

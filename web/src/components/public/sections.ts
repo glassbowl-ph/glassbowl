@@ -1,5 +1,6 @@
-/** Where "Check a draw" leads, from the nav, the footer and the not-found page. */
-export const CHECK_A_DRAW = '/#check-a-draw'
+/** Where "Check a draw" leads, from the nav, the footer and the not-found page: its own page, for a
+ * pasted record link (the home page's check section only shows what a check looks like). */
+export const CHECK_A_DRAW = '/check'
 
 /** The public pages, linked from their nav and footer. */
 export const SECTIONS = [

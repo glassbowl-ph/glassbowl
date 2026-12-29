@@ -96,7 +96,7 @@ test('the public footer links home, the sections, the terms and the privacy noti
     ['Home', '/'],
     ['How it works', '/how-it-works'],
     ['Pricing', '/pricing'],
-    ['Check a draw', '/#check-a-draw'],
+    ['Check a draw', '/check'],
     ['FAQ', '/faq'],
     ['Terms', '/terms'],
     ['Privacy', '/privacy'],

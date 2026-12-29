@@ -17,16 +17,9 @@ const FOOTER_LINKS = [{ label: 'Home', to: '/' }, ...SECTIONS, { label: 'Terms',
 function SectionLinks({ onFollow }: { onFollow?: () => void }) {
   return SECTIONS.map(({ label, to }) => (
     <li key={to}>
-      {/* A section of the home page is never "the current page"; the other pages can be. */}
-      {to.includes('#') ? (
-        <Link to={to} onClick={onFollow}>
-          {label}
-        </Link>
-      ) : (
-        <NavLink to={to} onClick={onFollow}>
-          {label}
-        </NavLink>
-      )}
+      <NavLink to={to} onClick={onFollow}>
+        {label}
+      </NavLink>
     </li>
   ))
 }

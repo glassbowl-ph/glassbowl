@@ -18,7 +18,7 @@ function renderAt(path: string) {
     </>
   )
   const router = createMemoryRouter(
-    ['/', '/how-it-works', '/pricing', '/faq', '/terms', '/privacy', '/sign-in', '/events'].map((p) => ({ path: p, element: page })),
+    ['/', '/how-it-works', '/pricing', '/check', '/faq', '/terms', '/privacy', '/sign-in', '/events'].map((p) => ({ path: p, element: page })),
     { initialEntries: [path] },
   )
   render(<RouterProvider router={router} />)
@@ -36,9 +36,19 @@ test('the nav links the sections in order and marks the current page', () => {
   expect(bar.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
     ['How it works', '/how-it-works', null],
     ['Pricing', '/pricing', 'page'],
-    ['Check a draw', '/#check-a-draw', null],
+    ['Check a draw', '/check', null],
     ['FAQ', '/faq', null],
   ])
+})
+
+test('on the check page, Check a draw is the current page in the bar and the menu', () => {
+  renderAt('/check')
+  const current = screen.getAllByRole('link', { current: 'page', hidden: true })
+  expect(current.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['Check a draw', '/check'],
+    ['Check a draw', '/check'],
+  ])
+  expect(menu().getByRole('link', { name: 'Check a draw', hidden: true }).getAttribute('aria-current')).toBe('page')
 })
 
 test('Esc closes the menu and puts focus back on its button', () => {
@@ -97,7 +107,7 @@ test('the footer links home, the sections, the legal pages and contact, under th
     ['Home', '/'],
     ['How it works', '/how-it-works'],
     ['Pricing', '/pricing'],
-    ['Check a draw', '/#check-a-draw'],
+    ['Check a draw', '/check'],
     ['FAQ', '/faq'],
     ['Terms', '/terms'],
     ['Privacy', '/privacy'],

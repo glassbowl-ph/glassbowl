@@ -69,6 +69,16 @@ test('no pre-rendered page has an inline script the CSP would block: JSON-LD is 
   expect(headers).not.toMatch(/unsafe-inline|'unsafe-eval'/)
 })
 
+test('the check page is pre-rendered with its record link field and the QR code way, and no camera', () => {
+  const doc = parse(files['check.html'])
+  expect(doc.querySelector('#root h1')?.textContent).toBe('Find an event’s public record')
+  expect(doc.querySelector('#root form input[placeholder="https://glassbowl.app/v/…"]')).not.toBeNull()
+  expect(doc.querySelector('#root .scan-qr')?.textContent).toContain('At the event?')
+  expect(doc.querySelector('#root video')).toBeNull()
+  // The nav marks it as the current page, before the app hydrates.
+  expect(doc.querySelector('#root .public-nav__links a[aria-current="page"]')?.getAttribute('href')).toBe('/check')
+})
+
 test('the home page carries Organization and WebSite data', () => {
   const graph = publicPage('/')?.jsonLd?.['@graph'] as { '@type': string }[]
   expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite'])

@@ -7,6 +7,7 @@ import { PlanTicketShort } from '../components/public/PlanTicket'
 import { LARGER_EVENTS, PLANS } from '../components/public/plans'
 import { PublicPage } from '../components/public/PublicPage'
 import { Receipt, ReceiptChecks } from '../components/public/Receipt'
+import { CHECK_A_DRAW } from '../components/public/sections'
 import { useReceiptPrint } from '../components/public/useReceiptPrint'
 import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
@@ -181,7 +182,7 @@ export function Home() {
 }
 
 /** "Don't take our word for it": what the audience's check says, printed as a receipt when it
- * scrolls into view. The nav's "Check a draw" lands here. */
+ * scrolls into view. Checking a real draw starts on its own page (``/check``). */
 function CheckSection() {
   const { ref, print, key, replay } = useReceiptPrint()
   return (
@@ -196,13 +197,16 @@ function CheckSection() {
             Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
             phone and compares it with the winners you announced. If anything differs, it says exactly where.
           </p>
-          {replay && (
-            <div className="home__actions home-proof__actions">
+          <div className="home__actions home-proof__actions">
+            <Link to={CHECK_A_DRAW} className={buttonClass('primary')}>
+              Check a draw
+            </Link>
+            {replay && (
               <Button variant="secondary" onClick={replay}>
                 Replay the example
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         <Receipt
           key={key}

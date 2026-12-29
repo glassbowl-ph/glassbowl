@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
 
 import { Root } from './layouts/Root'
+import { Check } from './pages/Check'
 import { Faq } from './pages/Faq'
 import { Home } from './pages/Home'
 import { HowItWorks } from './pages/HowItWorks'
@@ -28,6 +29,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/': <Home />,
   '/pricing': <Pricing />,
   '/how-it-works': <HowItWorks />,
+  '/check': <Check />,
   '/faq': <Faq />,
   '/privacy': <Privacy />,
   '/terms': <Terms />,

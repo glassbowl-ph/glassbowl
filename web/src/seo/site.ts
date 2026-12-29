@@ -117,6 +117,13 @@ export const PUBLIC_PAGES: PublicPage[] = [
       'How Glassbowl picks its winners in five plain steps: the list is locked in, each batch is locked in before its random number from drand exists, and anyone can re-run the draw.',
   },
   {
+    path: '/check',
+    file: 'check.html',
+    title: 'Check a draw · Glassbowl',
+    description:
+      'Find an event’s public record: paste its link, or scan the QR code on the projector, then re-run every draw on your own device. Checking is free for anyone, on every plan.',
+  },
+  {
     path: '/faq',
     file: 'faq.html',
     title: 'FAQ · Glassbowl',
