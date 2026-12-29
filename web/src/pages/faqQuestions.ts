@@ -1,6 +1,14 @@
+import { CHECK_A_DRAW } from '../components/public/sections'
 import { SOURCES } from './sources'
 
-type Question = { question: string; answer: string; link?: { label: string; href: string } }
+type Question = {
+  question: string
+  /** The answer as plain text: the page's words and the structured data's. */
+  answer: string
+  /** A phrase inside ``answer`` the page shows as a link to one of its own pages. */
+  inlineLink?: { text: string; to: string }
+  link?: { label: string; href: string }
+}
 
 /** The FAQ page's questions, in its two groups. ``seo/site.ts`` builds the page's structured data
  * from them too, so the two always match. */
@@ -44,7 +52,8 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
       },
       {
         question: 'How do I check a draw?',
-        answer: 'Scan the QR code on the projector, or open the event’s public record, and press “Check every batch on this device”. Your phone re-runs every draw and compares it with the winners that were announced. If anything differs, it says exactly where.',
+        answer: 'Scan the QR code on the projector, or paste the event’s record link to open its public record, and press “Check every batch on this device”. Your phone re-runs every draw and compares it with the winners that were announced. If anything differs, it says exactly where.',
+        inlineLink: { text: 'paste the event’s record link', to: CHECK_A_DRAW },
       },
       {
         question: 'Do I have to trust Glassbowl’s own checker?',

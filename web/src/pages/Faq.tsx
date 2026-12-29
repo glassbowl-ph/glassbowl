@@ -19,6 +19,18 @@ const QUESTIONS = FAQ_GROUPS.flatMap((group) => group.questions.map(({ question 
 /** The first question of each group starts open. */
 const FIRST_OPEN = new Set(FAQ_GROUPS.map((group) => group.questions[0].question))
 
+/** An answer with one phrase of it as a link, so its text is the answer's own. */
+function AnswerWithLink({ answer, text, to }: { answer: string; text: string; to: string }) {
+  const [before, after] = answer.split(text)
+  return (
+    <>
+      {before}
+      <Link to={to}>{text}</Link>
+      {after}
+    </>
+  )
+}
+
 const slug = (title: string) => `faq-${title.toLowerCase().replaceAll(' ', '-')}`
 
 /** Screens 12.1 and 12.2: short answers about the draw, as two groups of questions that open in
@@ -91,7 +103,7 @@ export function Faq() {
                 {group.title}
               </h2>
               <div className="faq-group__questions">
-                {group.questions.map(({ question, answer, link }) => (
+                {group.questions.map(({ question, answer, inlineLink, link }) => (
                   <details
                     key={question}
                     className="faq-item"
@@ -105,7 +117,7 @@ export function Faq() {
                       <span className="faq-item__question">{question}</span>
                     </summary>
                     <div className="faq-item__answer">
-                      <p>{answer}</p>
+                      <p>{inlineLink ? <AnswerWithLink answer={answer} {...inlineLink} /> : answer}</p>
                       {link && (
                         <p>
                           <ExternalLink href={link.href}>{link.label}</ExternalLink>
