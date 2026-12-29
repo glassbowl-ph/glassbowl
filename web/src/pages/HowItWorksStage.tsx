@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, type RefObject, useRef } from 'react'
 
 import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
-import { BowlOutline } from '../components/bowl/BowlOutline'
+import { BowlStill } from '../components/bowl/BowlStill'
 import { useBatchBowl } from '../components/bowl/useBatchBowl'
 import { WinnerBall } from '../components/bowl/WinnerBall'
 import { type DrawLineState, DrawStatusLine, IllustrationTag } from '../components/draw/DrawStatusLine'
@@ -206,12 +206,12 @@ function PhoneCheck({ checked }: { checked: boolean }) {
   )
 }
 
-/** What each step's still picture adds under its status line: the empty bowl until the winners
- * lift, then the winners in gold with the reserves, then a phone's re-run. */
+/** What each step's still picture adds under its status line: the bowl with its balls resting until
+ * the winners lift, then the winners in gold with the reserves, then a phone's re-run. */
 const PICTURE_FIGURES: readonly (() => ReactNode)[] = [
-  () => <BowlOutline size={72} />,
-  () => <BowlOutline size={72} />,
-  () => <BowlOutline size={72} />,
+  () => <BowlStill />,
+  () => <BowlStill />,
+  () => <BowlStill />,
   () => <StageTray landed={() => true} reservesShown />,
   () => <PhoneCheck checked />,
 ]

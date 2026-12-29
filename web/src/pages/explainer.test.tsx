@@ -142,6 +142,8 @@ test('each step has its own still, decorative picture of what the stage shows th
   ])
   // Still: no bowl canvas, and no live dot or live region.
   expect(pictures.some((picture) => picture.querySelector('canvas, [data-live], [role="status"]'))).toBe(false)
+  // Steps 1 to 3 show the bowl with its balls resting, drawn still.
+  expect(pictures.map((picture) => picture.querySelector('.bowl-still') !== null)).toEqual([true, true, true, false, false])
   // Gold only on winners: the three winners in step 4, in order with their reserves.
   expect(pictures.map((picture) => picture.querySelectorAll('.winner-ball--landed').length)).toEqual([0, 0, 0, 3, 0])
   expect(pictures[3].textContent).toContain('Winner 1GB-0151Winner 2GB-0214Winner 3GB-0301')
