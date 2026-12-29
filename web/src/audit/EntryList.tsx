@@ -28,7 +28,7 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
   if (!entries) {
     return (
       <section className="audit-entries" aria-labelledby="entries-heading">
-        <h2 id="entries-heading" className="audit-section-title">
+        <h2 id="entries-heading" className="heading-1 audit-section-title">
           The entry list
         </h2>
         <p className="muted">The organiser hasn’t locked in the entry list yet. The record starts when they do.</p>
@@ -57,7 +57,7 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
 
   return (
     <section className="audit-entries" aria-labelledby="entries-heading">
-      <h2 id="entries-heading" className="audit-section-title">
+      <h2 id="entries-heading" className="heading-1 audit-section-title">
         The entry list
       </h2>
       <p className="audit-entries__facts">
@@ -65,7 +65,7 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
         {idRange(range)}, locked in before the first draw
         on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
       </p>
-      <div className="audit-fingerprint">
+      <div className="surface-card audit-fingerprint">
         <span className="audit-fingerprint__label">
           <abbr title="The Merkle root of the entry list: one hash that changes if any entry is added, removed or changed">
             List fingerprint

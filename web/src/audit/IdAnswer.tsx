@@ -14,7 +14,7 @@ export function IdAnswerStatus({ answer }: { answer: IdAnswerData | null }) {
  * row it was drawn in. */
 function IdAnswer({ answer: { won, text, batch } }: { answer: IdAnswerData }) {
   return (
-    <span className="audit-answer">
+    <span className="surface-card audit-answer">
       <WinnerBall landed={won} size="medium" />
       <span>
         <span>{text}</span>

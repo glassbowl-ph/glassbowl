@@ -84,8 +84,6 @@
 /* The head: eyebrow, title, facts, and the live link. */
 .audit-title {
   margin: var(--space-8) 0 0;
-  font: var(--type-hero);
-  letter-spacing: var(--type-hero-tracking);
 }
 
 .audit-facts {
@@ -134,13 +132,10 @@
   margin-top: var(--space-24);
   padding: 18px 20px 20px;
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
 }
 
 .audit-ticket__title {
   margin: 0;
-  font: var(--type-heading-3);
 }
 
 .audit-ticket__hint {
@@ -172,8 +167,6 @@
   gap: var(--space-12);
   padding: var(--space-12) 18px var(--space-12) var(--space-12);
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
   font-size: 15px;
 }
 
@@ -212,8 +205,6 @@
   gap: 14px;
   padding: 10px 18px 10px 10px;
   border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
 }
 
 .audit-stat dt {
@@ -237,12 +228,7 @@
 }
 
 .audit-stat--win dd {
-  background: radial-gradient(
-    circle at 35% 30%,
-    var(--gold-ball-light) 0,
-    var(--gold-ball-mid) 45%,
-    var(--gold-ball-deep) 100%
-  );
+  background: var(--gold-ball-fill);
   box-shadow: inset 0 0 0 1.5px var(--gold-ball-edge);
   color: var(--slate-900); /* dark on the gold ball in both themes, as the light projector's tiles */
 }
@@ -262,12 +248,12 @@
 
 /* Who decides disqualifications. */
 .audit-statement {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-16);
   margin-top: var(--space-24);
   padding: 20px 22px;
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
   color: var(--muted);
   font-size: 15px;
 }
@@ -283,10 +269,9 @@
   color: var(--primary);
 }
 
-.audit-statement .callout__strong {
+.audit-statement__title {
   margin-bottom: var(--space-4);
   color: var(--text);
-  font: var(--type-heading-3);
   font-size: 17px;
 }
 
@@ -304,8 +289,6 @@
 
 .audit-check__title {
   margin: 6px 0 0;
-  font: var(--type-heading-1);
-  letter-spacing: var(--type-heading-1-tracking);
 }
 
 .audit-check__lede {
@@ -374,7 +357,6 @@
 .audit-verify__title,
 .audit-verdict h3 {
   margin: 0;
-  font: var(--type-heading-3);
   font-size: 21px;
 }
 
@@ -681,8 +663,6 @@
 
 .audit-section-title {
   margin: 0;
-  font: var(--type-heading-1);
-  letter-spacing: var(--type-heading-1-tracking);
 }
 
 .audit-round__summary {
@@ -738,7 +718,6 @@
 }
 
 .audit-batch__tag {
-  font: var(--type-heading-3);
   font-size: 15px;
 }
 
@@ -949,8 +928,6 @@
   margin-top: 18px;
   padding: var(--space-8) var(--space-8) var(--space-8) 20px;
   border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-default) var(--border);
 }
 
 .audit-fingerprint__label {

@@ -38,7 +38,7 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
     <section className="audit-check" aria-labelledby="check-heading">
       <div className="audit-check__intro">
         <p className="page-eyebrow">Don’t take our word for it</p>
-        <h2 id="check-heading" className="audit-check__title">
+        <h2 id="check-heading" className="heading-1 audit-check__title">
           Check the draws yourself
         </h2>
         <p className="audit-check__lede">Re-runs each draw here in your browser and compares it with the published winners.</p>
@@ -73,7 +73,7 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
               {state.phase === 'running' && <Running rows={rows} progress={state.progress} />}
               {state.phase === 'unsupported' && (
                 <>
-                  <h3 id="verify-heading" tabIndex={-1} className="audit-verify__title">
+                  <h3 id="verify-heading" tabIndex={-1} className="heading-3 audit-verify__title">
                     This browser can’t run the check
                   </h3>
                   <p className="alert">
@@ -84,7 +84,7 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
               )}
               {state.phase === 'failed' && (
                 <>
-                  <h3 id="verify-heading" tabIndex={-1} className="audit-verify__title">
+                  <h3 id="verify-heading" tabIndex={-1} className="heading-3 audit-verify__title">
                     The check couldn’t start
                   </h3>
                   <p className="alert">The record couldn’t be fetched. Check your connection and try again.</p>
@@ -198,7 +198,7 @@ function CheckHead({ title, focus = false, done, total, known = true }: {
 }) {
   return (
     <>
-      <h3 {...(focus ? { id: 'verify-heading', tabIndex: -1 } : {})} className="audit-verify__title">
+      <h3 {...(focus ? { id: 'verify-heading', tabIndex: -1 } : {})} className="heading-3 audit-verify__title">
         {title}
       </h3>
       <p className="muted">
@@ -302,7 +302,7 @@ function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindI
           <TickIcon size={26} />
         </span>
         <div>
-          <h3 id="verify-heading" tabIndex={-1}>
+          <h3 id="verify-heading" tabIndex={-1} className="heading-3">
             Everything checks out
           </h3>
           <p>
@@ -408,7 +408,7 @@ function Failed({ verdict, at, eventId, eventName, rows, stale, onStart }: {
           <WarningIcon size={26} />
         </span>
         <div>
-          <h3 id="verify-heading" tabIndex={-1}>
+          <h3 id="verify-heading" tabIndex={-1} className="heading-3">
             Something doesn’t match
           </h3>
           <p>
@@ -506,7 +506,7 @@ const headNote = (verdict: Verdict) => (verdict.head ? ` Audit record ${verdict.
 function Inconclusive({ verdict, onStart }: { verdict: Verdict; onStart: () => void }) {
   return (
     <>
-      <h3 id="verify-heading" tabIndex={-1} className="audit-verify__title">
+      <h3 id="verify-heading" tabIndex={-1} className="heading-3 audit-verify__title">
         The check couldn’t finish
       </h3>
       <p className="alert">{verdict.problem} This says nothing about the draws: try again, or in another browser.</p>

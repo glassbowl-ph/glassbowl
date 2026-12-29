@@ -20,8 +20,8 @@ export function TicketCheck({ record, example, load }: {
   const lookup = useIdLookup(load, record)
 
   return (
-    <form className="audit-ticket" noValidate aria-labelledby={`${id}-title`} onSubmit={(event) => void lookup.submit(event)}>
-      <h2 id={`${id}-title`} className="audit-ticket__title">
+    <form className="surface-card audit-ticket" noValidate aria-labelledby={`${id}-title`} onSubmit={(event) => void lookup.submit(event)}>
+      <h2 id={`${id}-title`} className="heading-3 audit-ticket__title">
         Check your ticket
       </h2>
       <p id={`${id}-hint`} className="audit-ticket__hint">

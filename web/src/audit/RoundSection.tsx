@@ -60,7 +60,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
     <section className="audit-round" aria-labelledby={`round-${round.round}`}>
       <div className="audit-round__head">
         <div>
-          <h2 id={`round-${round.round}`} className="audit-section-title">
+          <h2 id={`round-${round.round}`} className="heading-1 audit-section-title">
             {title}
           </h2>
           <p className="audit-round__summary">{roundSummary(record, first)}</p>
@@ -127,7 +127,7 @@ function BatchRow({ row, check, live }: { row: Row; check: BatchCheck | undefine
         </>
       }
     >
-      <h3 id={batchAnchor(row)} className={row.tag ? 'audit-batch__tag' : 'visually-hidden'}>
+      <h3 id={batchAnchor(row)} className={row.tag ? 'heading-3 audit-batch__tag' : 'visually-hidden'}>
         {row.tag ?? `Batch ${row.batch}`}
       </h3>
       {row.status === 'VOIDED' && <p className="audit-batch__why">{asideWhy(row)}</p>}

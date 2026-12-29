@@ -227,6 +227,12 @@
   --gold-ball-light: var(--gold-75);
   --gold-ball-mid: var(--gold-300);
   --gold-ball-deep: var(--gold-350);
+  --gold-ball-fill: radial-gradient(
+    circle at 32% 30%,
+    var(--gold-ball-light) 0,
+    var(--gold-ball-mid) 45%,
+    var(--gold-ball-deep) 100%
+  ); /* a winner's ball: WinnerBall, and the record's winners stat */
   --gold-ball-glow: light-dark(rgb(204 138 18 / 0.45), rgb(245 190 79 / 0.55));
   --gold-ball-edge: light-dark(var(--gold-hairline), transparent); /* light only, as in the mark */
   --gold-ball-burst: rgb(245 190 79 / 0.9); /* the ring that pops as a winner leaves */

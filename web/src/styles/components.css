@@ -417,6 +417,13 @@
   font-weight: 500;
 }
 
+/* A card on the surface colour, edged with a hairline: the record's ticket check, answers,
+   stats, statement and fingerprint. */
+.surface-card {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+}
+
 /* Cards */
 .card {
   display: flex;

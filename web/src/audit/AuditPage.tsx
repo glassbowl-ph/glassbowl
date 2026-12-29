@@ -156,7 +156,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
     <>
       <div className="audit-head">
         <p className="page-eyebrow">Public record</p>
-        <h1 className="audit-title">{about?.name ?? 'Raffle record'}</h1>
+        <h1 className="hero audit-title">{about?.name ?? 'Raffle record'}</h1>
         <p className="audit-facts">{facts.join(' · ')}</p>
         {waiting && (
           <a className="audit-jump" href={`#${batchAnchor(waiting)}`}>
@@ -178,12 +178,12 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
         )}
       </div>
       {record && <Stats record={record} />}
-      <div className="callout audit-statement">
+      <div className="surface-card audit-statement">
         <span className="audit-statement__icon">
           <InfoIcon />
         </span>
         <div>
-          <p className="callout__strong">Who decides disqualifications</p>
+          <p className="heading-3 audit-statement__title">Who decides disqualifications</p>
           <p>
             The organiser decides who is disqualified, for example someone who isn’t there when called. Glassbowl doesn’t.
             Every redraw and set-aside batch is listed below with its reason, and a replacement is always the next in the locked-in
@@ -340,7 +340,7 @@ function Stats({ record }: { record: EventRecord }) {
 /** One headline number on its ball, and what it counts. */
 function Stat({ n, one, many, modifier }: { n: number; one: string; many: string; modifier?: 'win' | 'aside' }) {
   return (
-    <div className={modifier ? `audit-stat audit-stat--${modifier}` : 'audit-stat'}>
+    <div className={modifier ? `surface-card audit-stat audit-stat--${modifier}` : 'surface-card audit-stat'}>
       <dt>{plural(n, one, many)}</dt>
       <dd>{formatCount(n)}</dd>
     </div>
