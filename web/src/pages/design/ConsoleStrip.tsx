@@ -115,7 +115,7 @@ export function ConsoleStrip() {
       <div className="preview__console-frame">
         <div className="console">
           <RoundList rounds={rounds} current={current} shown={shown} onSelect={setSelected} onEdit={() => {}} onAdd={() => {}} limitNote={null} />
-          <main className="console__main">
+          <div className="console__main">
             <RoundPanel
               eventId="spring-fair"
               round={shown}
@@ -139,7 +139,7 @@ export function ConsoleStrip() {
               offline={false}
               relocked={false}
             />
-          </main>
+          </div>
         </div>
       </div>
     </section>

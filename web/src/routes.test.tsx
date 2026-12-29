@@ -211,6 +211,33 @@ test('an address that matches no page says so, without waking the API', async ()
   expect(calls).toHaveLength(0)
 })
 
+test.each(['/', '/pricing', '/how-it-works', '/faq', '/privacy', '/terms', '/dpa', '/no-such-page'])(
+  '%s starts with the skip link, and has one main for it to jump to',
+  async (path) => {
+    fakeApi({})
+    open(path)
+    await screen.findByRole('main')
+    expect(document.body.querySelector('a')?.textContent).toBe('Skip to content')
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(screen.getByRole('main').id).toBe('main')
+  },
+)
+
+test('the sign-in page and the app pages have one main for the skip link too', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
+  open('/sign-in')
+  await signInHeading()
+  expect(document.querySelectorAll('main')).toHaveLength(1)
+  expect(screen.getByRole('main').id).toBe('main')
+  cleanup()
+
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(document.querySelectorAll('main')).toHaveLength(1)
+  expect(screen.getByRole('main').id).toBe('main')
+})
+
 test('a session that ends while signed in goes back to sign-in', async () => {
   fakeApi({
     'GET /health': HEALTHY,

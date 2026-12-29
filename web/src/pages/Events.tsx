@@ -30,7 +30,7 @@ export function Events() {
   const { value: events, failed } = useLoaded(listEvents)
 
   return (
-    <main className="page">
+    <main id="main" className="page">
       <div className="events__header">
         <div className="events__title">
           <h1 className="heading-1">Your events</h1>

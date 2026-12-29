@@ -50,7 +50,7 @@ export function StepPage({
     if (!busy && !continueDisabled) onContinue()
   }
   return (
-    <main className="page setup">
+    <main id="main" className="page setup">
       <Stepper current={step} eventId={eventId} />
       <form className="setup__form" onSubmit={submit} noValidate>
         <div className="setup__heading">

@@ -70,7 +70,7 @@ export function Pricing() {
   return (
     <div className="pricing">
       <PublicNav />
-      <main>
+      <main id="main">
         <header className="pricing__hero">
           <p className="pricing__eyebrow">Pricing</p>
           <h1 className="pricing__headline">Pay per event. Small ones are free.</h1>

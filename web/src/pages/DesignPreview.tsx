@@ -27,7 +27,7 @@ const SECTIONS: ComponentType<{ theme: Theme }>[] = [
  * Internal: nothing links here, and it needs no account or server. */
 export function DesignPreview() {
   return (
-    <main className="preview">
+    <main id="main" className="preview">
       <header className="preview__intro">
         <Lockup />
         <h1 className="heading-1">Design system</h1>

@@ -91,7 +91,7 @@ export function Home() {
   return (
     <div className="home">
       <PublicNav />
-      <main>
+      <main id="main">
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero__pitch home-in">
             <p className="home__eyebrow">Raffle draws for events</p>

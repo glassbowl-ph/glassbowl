@@ -10,7 +10,7 @@ import './AuthLayout.css'
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
-      <main className="auth__form-side">
+      <main id="main" className="auth__form-side">
         <div className="auth__top">
           <Lockup small />
           <ThemeToggle />

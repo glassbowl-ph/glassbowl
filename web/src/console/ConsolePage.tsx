@@ -172,7 +172,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
         limitNote={atRoundLimit ? `${planName(event)} covers up to ${event.limits.rounds} rounds.` : null}
       />
 
-      <main className="console__main">
+      <main id="main" className="console__main">
         {/* The round panel has the live region; without a round, only the connection has news. */}
         {!shown && (
           <p className="visually-hidden" role="status">
@@ -351,7 +351,7 @@ function ConsoleLoading() {
           <Skeleton key={row} width="100%" height={73} />
         ))}
       </nav>
-      <main className="console__main">
+      <main id="main" className="console__main">
         <Skeleton width={420} height={36} />
         <Skeleton width={560} height={16} />
         <Skeleton width="100%" height={117} />

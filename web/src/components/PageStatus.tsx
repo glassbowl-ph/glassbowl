@@ -37,7 +37,7 @@ type ErrorPageProps = {
  * one way on and somewhere else to try. */
 export function ErrorPage({ eyebrow, heading, sub, title, children, action, aside, links, figure }: ErrorPageProps) {
   return (
-    <main className={figure ? 'page error-page error-page--figure' : 'page error-page'}>
+    <main id="main" className={figure ? 'page error-page error-page--figure' : 'page error-page'}>
       <div className="error-page__message">
         {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
         <h1 className="hero">{heading}</h1>
@@ -166,7 +166,7 @@ export function EventLoadFailed({ error }: { error: unknown }) {
 /** A page waiting for its data, when it has no skeleton of its own. */
 export function PageLoading({ children }: { children: ReactNode }) {
   return (
-    <main className="page" aria-busy="true">
+    <main id="main" className="page" aria-busy="true">
       <p className="muted">{children}</p>
     </main>
   )

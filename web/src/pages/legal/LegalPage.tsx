@@ -16,7 +16,7 @@ export function LegalPage({ eyebrow, title, lead, updated, children }: {
   return (
     <div className="legal">
       <PublicNav />
-      <main className="legal__main">
+      <main id="main" className="legal__main">
         <header className="legal__hero">
           <p className="legal__eyebrow">{eyebrow}</p>
           <h1 className="legal__headline">{title}</h1>

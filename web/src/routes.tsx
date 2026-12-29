@@ -6,7 +6,7 @@ import { EventPage } from './events/EventPage'
 
 import { AppLayout } from './layouts/AppLayout'
 import { RequireAccount } from './layouts/RequireAccount'
-import { Root, WithAccount } from './layouts/Root'
+import { Root, WithAccount, WithServer } from './layouts/Root'
 import { Events } from './pages/Events'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -27,56 +27,62 @@ import { Privacy } from './pages/legal/Privacy'
 import { Terms } from './pages/legal/Terms'
 
 export const routes: RouteObject[] = [
-  // Internal: needs no account or server, so it sits outside the wake gate; rarely opened, so
-  // loaded on demand, out of the main bundle.
-  {
-    path: '/design',
-    lazy: async () => ({ Component: (await import('./pages/DesignPreview')).DesignPreview }),
-  },
-  // Public and static: need no account or server, so a visitor never wakes the API or database.
-  { path: '/', element: <Home /> },
-  // Pages serves the pre-rendered home.html at /home too (``/`` is rewritten to it), so the home
-  // page renders there as well, and hydrates; its canonical URL stays ``/``.
-  { path: '/home', element: <Home /> },
-  { path: '/pricing', element: <Pricing /> },
-  { path: '/how-it-works', element: <HowItWorks /> },
-  { path: '/faq', element: <Faq /> },
-  { path: '/privacy', element: <Privacy /> },
-  { path: '/terms', element: <Terms /> },
-  { path: '/dpa', element: <Dpa /> },
+  // Every page sits in Root, which puts the skip link before it.
   {
     element: <Root />,
     children: [
-      // The public record, for anyone: the presenter's QR code and proof strip link here (#22).
-      { path: '/v/:eventId', element: <AuditPage /> },
-      // Everything else asks who's signed in.
+      // Internal: needs no account or server, so it sits outside the wake gate; rarely opened, so
+      // loaded on demand, out of the main bundle.
       {
-        element: <WithAccount />,
+        path: '/design',
+        lazy: async () => ({ Component: (await import('./pages/DesignPreview')).DesignPreview }),
+      },
+      // Public and static: need no account or server, so a visitor never wakes the API or database.
+      { path: '/', element: <Home /> },
+      // Pages serves the pre-rendered home.html at /home too (``/`` is rewritten to it), so the home
+      // page renders there as well, and hydrates; its canonical URL stays ``/``.
+      { path: '/home', element: <Home /> },
+      { path: '/pricing', element: <Pricing /> },
+      { path: '/how-it-works', element: <HowItWorks /> },
+      { path: '/faq', element: <Faq /> },
+      { path: '/privacy', element: <Privacy /> },
+      { path: '/terms', element: <Terms /> },
+      { path: '/dpa', element: <Dpa /> },
+      {
+        element: <WithServer />,
         children: [
-          { path: '/sign-in', element: <SignIn /> },
+          // The public record, for anyone: the presenter's QR code and proof strip link here (#22).
+          { path: '/v/:eventId', element: <AuditPage /> },
+          // Everything else asks who's signed in.
           {
-            element: <RequireAccount />,
+            element: <WithAccount />,
             children: [
-              // The projector, for an owner or operator: full screen, outside the app's frame (#21).
-              { path: '/events/:eventId/present', element: <PresenterPage /> },
+              { path: '/sign-in', element: <SignIn /> },
               {
-                element: <AppLayout />,
+                element: <RequireAccount />,
                 children: [
-                  { path: '/events', element: <Events /> },
-                  { path: '/events/new', element: <NewEvent /> },
-                  { path: '/events/:eventId', element: <EventPage /> },
-                  { path: '/events/:eventId/console', element: <ConsolePage /> },
+                  // The projector, for an owner or operator: full screen, outside the app's frame (#21).
+                  { path: '/events/:eventId/present', element: <PresenterPage /> },
                   {
-                    path: '/events/:eventId/setup',
-                    element: <SetupLayout />,
+                    element: <AppLayout />,
                     children: [
-                      { index: true, element: <Navigate to="details" replace /> },
-                      { path: 'details', element: <DetailsStep /> },
-                      { path: 'entries', element: <EntriesStep /> },
-                      { path: 'columns', element: <ColumnsStep /> },
-                      { path: 'check', element: <CheckStep /> },
-                      { path: 'rounds', element: <RoundsStep /> },
-                      { path: 'lock', element: <LockStep /> },
+                      { path: '/events', element: <Events /> },
+                      { path: '/events/new', element: <NewEvent /> },
+                      { path: '/events/:eventId', element: <EventPage /> },
+                      { path: '/events/:eventId/console', element: <ConsolePage /> },
+                      {
+                        path: '/events/:eventId/setup',
+                        element: <SetupLayout />,
+                        children: [
+                          { index: true, element: <Navigate to="details" replace /> },
+                          { path: 'details', element: <DetailsStep /> },
+                          { path: 'entries', element: <EntriesStep /> },
+                          { path: 'columns', element: <ColumnsStep /> },
+                          { path: 'check', element: <CheckStep /> },
+                          { path: 'rounds', element: <RoundsStep /> },
+                          { path: 'lock', element: <LockStep /> },
+                        ],
+                      },
                     ],
                   },
                 ],
@@ -85,8 +91,8 @@ export const routes: RouteObject[] = [
           },
         ],
       },
+      // Static too: an address that matches no page never wakes the API.
+      { path: '*', element: <NotFound /> },
     ],
   },
-  // Static too: an address that matches no page never wakes the API.
-  { path: '*', element: <NotFound /> },
 ]

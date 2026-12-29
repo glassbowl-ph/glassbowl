@@ -102,7 +102,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
         </span>
         <ThemeToggle />
       </header>
-      <main className="audit__content">
+      <main id="main" className="audit__content">
         {live.missing || missing ? (
           <p className="lead">There’s no public record at this address. Check the link or scan the code again.</p>
         ) : !live.online && record === null ? (

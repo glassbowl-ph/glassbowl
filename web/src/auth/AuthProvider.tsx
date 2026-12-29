@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   if (failed && account === undefined) {
     return (
-      <main className="centered">
+      <main id="main" className="centered">
         <h1 className="heading-1">Glassbowl didn’t answer</h1>
         <p className="muted">Checking whether you’re signed in failed. It’s usually brief.</p>
         <Button

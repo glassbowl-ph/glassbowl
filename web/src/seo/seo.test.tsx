@@ -47,7 +47,10 @@ test.each(PUBLIC_PAGES)('$path is pre-rendered with its content, title, descript
   expect(doc.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe('summary_large_image')
   // The page itself, with its one heading, readable without JavaScript.
   expect(doc.querySelectorAll('#root h1')).toHaveLength(1)
-  expect(doc.querySelector('#root main')).not.toBeNull()
+  expect(doc.querySelectorAll('#root main')).toHaveLength(1)
+  // The skip link comes first, and jumps to that main.
+  expect(doc.querySelector('#root > a:first-child')?.getAttribute('href')).toBe('#main')
+  expect(doc.querySelector('#root main')?.id).toBe('main')
   // The app still loads, to hydrate it.
   expect(doc.querySelector('script[type="module"]')).not.toBeNull()
 })

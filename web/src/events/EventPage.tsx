@@ -81,7 +81,7 @@ export function EventPage() {
 
   const about = [event.date && formatShortDay(event.date), event.organiser && `Run by ${event.organiser}`].filter(Boolean)
   return (
-    <main className="page event-page">
+    <main id="main" className="page event-page">
       <div className="event-page__heading">
         <div className="event-page__title">
           <h1 className="heading-1">{event.name}</h1>

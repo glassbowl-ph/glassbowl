@@ -7,7 +7,7 @@ export function WakeGate({ children }: { children: ReactNode }) {
   const awake = useServerAwake()
   if (!awake) {
     return (
-      <main className="centered" aria-busy="true">
+      <main id="main" className="centered" aria-busy="true">
         <Symbol size={48} />
         <p className="lead">Waking up the server…</p>
       </main>

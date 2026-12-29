@@ -88,7 +88,7 @@ export function Stage(props: {
           </span>
         </header>
         <Bowl size="stage" className="present__bowl" scheme={props.theme} {...props.bowl} />
-        <main className="present__main">{props.children}</main>
+        <main id="main" className="present__main">{props.children}</main>
         {props.later ? (
           <p className="present__cue">
             <span className="present__cue-big">{props.later} more →</span>
