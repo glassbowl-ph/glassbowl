@@ -6,6 +6,7 @@ import {
   type BowlState,
   createBowl,
   FISHBOWL,
+  GLASS_THICKNESS,
   isInsideGlass,
   fitView,
   flightPoint,
@@ -21,6 +22,21 @@ import {
   toView,
   type Vec,
 } from './engine'
+
+/** How far a point is from the outline: the nearest of its segments. */
+function distanceToOutline(point: Vec): number {
+  const outline = FISHBOWL.outline
+  let nearest = Infinity
+  for (let i = 0; i < outline.length - 1; i++) {
+    const a = outline[i]
+    const b = outline[i + 1]
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+    nearest = Math.min(nearest, Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t)))
+  }
+  return nearest
+}
 
 /** Ray casting over the outline: independent of the engine's own inside test. */
 function isInsideOutline(point: Vec): boolean {
@@ -83,6 +99,23 @@ describe('a bowl', () => {
     for (let i = 0; i < 1200; i++) {
       step(state)
       if (i % 100 === 99) expect(state.balls.filter((ball) => !isInsideOutline(ball))).toEqual([])
+    }
+  })
+
+  test('keeps every ball clear of the glass wall as drawn, not just its outline', () => {
+    // render.ts strokes the wall from the outline in to GLASS_THICKNESS, so a ball touching the
+    // outline itself would sit over the glass.
+    const tolerance = 1
+    const crossing = (state: BowlState) =>
+      state.balls.filter((ball) => distanceToOutline(ball) < state.radius + GLASS_THICKNESS - tolerance)
+    for (const [entries, seed] of [[3000, 11], [409, 31], [40, 2]]) {
+      const state = createBowl(entries, { size: 'stage', seed })
+      expect(crossing(state)).toEqual([])
+      startShake(state)
+      for (let i = 0; i < 600; i++) {
+        step(state)
+        if (i % 100 === 99) expect(crossing(state)).toEqual([])
+      }
     }
   })
 

@@ -8,7 +8,7 @@
  * into cached sprites per palette, pixel scale and ball radius. A frame is then one `drawImage` per
  * ball and a few more.
  */
-import { type Ball, type BowlState, FISHBOWL, type View } from './engine'
+import { type Ball, type BowlState, FISHBOWL, GLASS_THICKNESS, type View } from './engine'
 
 export const PALETTE_TOKENS = {
   glass: '--bowl-glass',
@@ -129,6 +129,8 @@ const RY = opening.radiusY
 const LIP_X = RX + 5
 const LIP_Y = RY + 2
 const GLASS_PAD = 40
+/** The width of the line drawn along the inside of the glass, for its thickness. */
+const WALL_INNER_LINE = 2.5
 const LAYER = {
   x: box.x0 - GLASS_PAD,
   y: box.y0 - GLASS_PAD,
@@ -250,8 +252,9 @@ function strokeWall(ctx: CanvasRenderingContext2D, palette: BowlPalette): void {
   ctx.lineJoin = 'round'
   ctx.strokeStyle = palette.glass
   ctx.stroke()
-  traceAlongGlass(ctx, 11)
-  ctx.lineWidth = 2.5
+  // The inner line's inside edge is the glass's: the engine keeps balls inside it.
+  traceAlongGlass(ctx, GLASS_THICKNESS - WALL_INNER_LINE / 2)
+  ctx.lineWidth = WALL_INNER_LINE
   ctx.strokeStyle = palette.wallInner
   ctx.stroke()
   ctx.lineCap = 'round'

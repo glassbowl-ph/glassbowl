@@ -76,6 +76,9 @@ const BOX_MARGIN = 30
 const BOX_FOOT_MARGIN = 22
 const MOUTH_RISE = 30
 const MOUTH_SPREAD = 0.4
+/** How far in from the outline the glass is drawn (render.ts: its wall and inner line). Balls keep
+ * this far off the outline, so none is drawn over the glass. */
+export const GLASS_THICKNESS = 12
 
 const GRAVITY = 2600
 export const STEP_SECONDS = 1 / 120
@@ -630,19 +633,20 @@ function pushOffWalls(ball: Ball, radius: number): boolean {
   return left || right
 }
 
-/** Keeps a ball in the glass and under the lid; true when it touched either. */
+/** Keeps a ball in the glass, clear of its thickness, and under the lid; true when it touched either. */
 function contain(ball: Ball, radius: number): boolean {
   let touched = false
   if (ball.y < FISHBOWL.rim + radius) {
     ball.y = FISHBOWL.rim + radius
     touched = true
   }
-  if (isClearOfGlass(ball, radius)) return touched
+  const reach = radius + GLASS_THICKNESS
+  if (isClearOfGlass(ball, reach)) return touched
   if (!isInsideGlass(ball)) {
-    returnToNearestWall(ball, radius)
+    returnToNearestWall(ball, reach)
     return true
   }
-  return pushOffWalls(ball, radius) || touched
+  return pushOffWalls(ball, reach) || touched
 }
 
 /** Separates overlapping balls and keeps them in the glass; returns which balls touched the glass. */
