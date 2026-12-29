@@ -31,13 +31,16 @@ type ErrorPageProps = {
   links?: readonly PageLink[]
   /** A decorative picture beside the message (the bowl). */
   figure?: ReactNode
+  /** The page's own layout class, such as the public pages' content width. */
+  className?: string
 }
 
 /** Screens 2.7–2.9 and 6.6 in the 404 page's pattern: a large title, the message inline, then
  * one way on and somewhere else to try. */
-export function ErrorPage({ eyebrow, heading, sub, title, children, action, aside, links, figure }: ErrorPageProps) {
+export function ErrorPage({ eyebrow, heading, sub, title, children, action, aside, links, figure, className }: ErrorPageProps) {
+  const classes = ['page', 'error-page', figure && 'error-page--figure', className].filter(Boolean).join(' ')
   return (
-    <main id="main" className={figure ? 'page error-page error-page--figure' : 'page error-page'}>
+    <main id="main" className={classes}>
       <div className="error-page__message">
         {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
         <h1 className="hero">{heading}</h1>

@@ -1305,8 +1305,10 @@
   justify-content: start;
 }
 
-/* With a figure: the message and the picture side by side, stacked when narrow. */
-.error-page--figure {
+/* With a figure: the message and the picture side by side, stacked when narrow (doubled class:
+   it wins over the app frame's flex .page, whichever loads last). */
+.error-page.error-page--figure {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   align-items: center;
   gap: var(--space-48);
@@ -1318,7 +1320,7 @@
 }
 
 @media (width < 900px) {
-  .error-page--figure {
+  .error-page.error-page--figure {
     grid-template-columns: 1fr;
     gap: var(--space-24);
   }

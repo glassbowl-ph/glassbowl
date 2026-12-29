@@ -211,6 +211,35 @@ test('an address that matches no page says so, without waking the API', async ()
   expect(calls).toHaveLength(0)
 })
 
+test('the not-found page has the public header and footer, the record link, other pages to try and a still bowl', async () => {
+  fakeApi({})
+  open('/no-such-page')
+  await screen.findByRole('heading', { name: 'Page not found' })
+  expect(screen.getByText('Error 404')).toBeDefined()
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(screen.getByRole('contentinfo')).toBeDefined()
+
+  const alert = screen.getByRole('alert', { name: 'We can’t find that page' })
+  expect(alert.textContent).toContain('paste the record link instead, or scan the QR code on the projector')
+  expect(within(alert).getByRole('link', { name: 'paste the record link' }).getAttribute('href')).toBe('/#check-a-draw')
+  const others = within(screen.getByRole('navigation', { name: 'Or try' }))
+  expect(others.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['Check a draw', '/#check-a-draw'],
+    ['How it works', '/how-it-works'],
+    ['Pricing', '/pricing'],
+    ['FAQ', '/faq'],
+  ])
+
+  // The figure: a still mark bowl, hidden from assistive tech, and one gold ball resting beside it.
+  const figure = document.querySelector('.error-page__figure figure') as HTMLElement
+  const bowl = figure.querySelector('.bowl')
+  expect(bowl?.classList.contains('bowl--mark')).toBe(true)
+  expect(bowl?.getAttribute('aria-hidden')).toBe('true')
+  expect(figure.querySelectorAll('.winner-ball--landed')).toHaveLength(1)
+  expect(within(figure).getByText('This one missed the bowl.')).toBeDefined()
+  expect(within(figure).queryByRole('button')).toBeNull()
+})
+
 test.each(['/', '/pricing', '/how-it-works', '/faq', '/privacy', '/terms', '/dpa', '/no-such-page'])(
   '%s starts with the skip link, and has one main for it to jump to',
   async (path) => {
