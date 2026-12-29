@@ -90,11 +90,11 @@
 /* The stage: the bowl, what the batch is doing, the winners' slots, the reserves and a phone's re-run. */
 .stage {
   position: sticky;
-  top: 92px;
+  top: var(--anchor-offset);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  height: min(660px, calc(100vh - 112px));
+  height: min(660px, calc(100vh - var(--anchor-offset) - var(--space-16)));
   min-height: 520px;
   padding: 22px;
   box-sizing: border-box;
@@ -435,7 +435,7 @@
 
 .faq-index {
   position: sticky;
-  top: 104px;
+  top: var(--anchor-offset);
 }
 
 .faq-index__title {
@@ -512,7 +512,7 @@
 }
 
 .faq-group {
-  scroll-margin-top: 96px;
+  scroll-margin-top: var(--anchor-offset);
 }
 
 .faq-group + .faq-group {
@@ -708,13 +708,14 @@
 }
 
 /* Phones and tablets tall enough: a compact stage, at most 40% of the screen, stays pinned under the
-   header (72 px) while the steps scroll beneath it, to the end of the five steps. The step filling
-   most of the room below it drives it (HowItWorks.tsx), and its arrows scroll a step to rest just
-   below it, its heading clear of the stage. A band of page colour above the panel and the panel itself sit
+   header while the steps scroll beneath it, to the end of the five steps. The step filling
+   most of the room below it drives it (HowItWorks.tsx, which reads `position: sticky` here to know
+   the stage follows the steps, so these queries live only in this file), and its arrows scroll a
+   step to rest just below it, its heading clear of the stage. A band of page colour above the panel and the panel itself sit
    behind the stage's content, so text passing under never shows through. */
 @media (width < 960px) and (height >= 600px) {
   .story {
-    --stage-top: 72px;
+    --stage-top: var(--public-header-height);
     --stage-height: min(40vh, 380px);
     gap: 0;
   }
@@ -806,7 +807,8 @@
 }
 
 /* Short screens (a phone held sideways): no room to pin the stage, so it sits above the steps and
-   scrolls away, and each step carries its own still picture of what the stage shows there. */
+   scrolls away, and each step carries its own still picture of what the stage shows there. Not
+   sticky, so HowItWorks.tsx lets its arrows alone move it. */
 @media (width < 960px) and (height < 600px) {
   .stage {
     position: static;

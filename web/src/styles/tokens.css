@@ -55,6 +55,10 @@
   --space-64: 64px;
   --space-96: 96px;
   --space-128: 128px;
+  /* The public pages' header (PublicNav.css), and where a sticky part or a jumped-to anchor rests
+     below it. */
+  --public-header-height: 72px;
+  --anchor-offset: calc(var(--public-header-height) + var(--space-24));
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 24px;
