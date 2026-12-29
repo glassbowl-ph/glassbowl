@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Navigate, useParams } from 'react-router'
 
 import { ApiError, auditHead, type Batch, drawBatch, type EventSummary, getEvent, getRoundState, listRounds, type RoundState } from '../api'
-import { PlusIcon, ProjectorIcon } from '../components/icons'
+import { PlusIcon } from '../components/icons'
 import { EventLoadFailed, Skeleton } from '../components/PageStatus'
 import { isLateNumber, nextBatchOf } from '../components/draw/rules'
 import { Button } from '../components/ui/Button'
@@ -12,8 +12,8 @@ import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
 import { messageOf } from '../lib/errorMessages'
 import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { eventPath } from '../paths'
-import { openPresenter } from '../presenter/channel'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
@@ -22,11 +22,15 @@ import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
 import { STATUS_HEADING_ID } from './DrawCard'
 import { currentRound, latestBatch } from './progress'
 import { RoundList } from './RoundList'
+import { PresenterControl } from './PresenterControl'
 import { RoundPanel } from './RoundPanel'
 import { type StreamRecord, useEventStream } from './useEventStream'
 import { usePresenterLink } from './usePresenterLink'
 import { useRoundStates } from './useRoundStates'
 import './console.css'
+
+/** Where the console goes narrow (console.css): the top bar's actions move into the page. */
+const NARROW = '(max-width: 860px)'
 
 /** After a batch's random number is due, how long to wait for the stream before asking. */
 const LATE_RESULT_MS = 5000
@@ -77,6 +81,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   const [drawing, setDrawing] = useState(false)
   const presenterLink = usePresenterLink(eventId)
   const actionsSlot = useContext(TopbarActionsContext)
+  const narrow = useMediaQuery(NARROW)
 
   const current = currentRound(rounds)
   const shown = rounds.find((round) => round.number === (selected ?? current?.number)) ?? rounds.at(-1)
@@ -141,16 +146,21 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   return (
     <div className="console">
       {actionsSlot &&
+        !narrow &&
         createPortal(
           <>
             <PlanBadge event={event} withLimit />
-            <Button variant="secondary" size="small" onClick={() => openPresenter(eventId)}>
-              <ProjectorIcon />
-              Open presenter window
-            </Button>
+            <PresenterControl eventId={eventId} presenter={presenterLink.presenter} />
           </>,
           actionsSlot,
         )}
+      {narrow && (
+        // On a narrow screen the top bar has no room for these, so they head the page.
+        <div className="console__bar">
+          <PlanBadge event={event} withLimit />
+          <PresenterControl eventId={eventId} presenter={presenterLink.presenter} />
+        </div>
+      )}
       <RoundList
         rounds={rounds}
         current={current}

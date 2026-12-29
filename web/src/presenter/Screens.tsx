@@ -216,6 +216,7 @@ export function CountdownScreen(props: { eyebrow: string; drand: number; revealA
 export function WinnersScreen(props: {
   eyebrow: string
   drand: number | null
+  redraw: string | null
   winners: Winner[]
   from: number
   layout: WinnerLayout
@@ -230,6 +231,7 @@ export function WinnersScreen(props: {
         <span className="present-batchhead__round">{props.eyebrow}</span>
         {props.drand !== null && <span className="present-batchhead__drand">Public random number · {drandRound(props.drand)}</span>}
       </p>
+      {props.redraw && <p className="present-batchhead__redraw">{props.redraw}</p>}
       <div className={`present-winners present-winners--${layout}`} key={props.replay}>
         <ProjectorWinnerGrid
           winners={winners}

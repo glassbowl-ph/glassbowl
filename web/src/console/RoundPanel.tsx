@@ -99,9 +99,7 @@ export function RoundPanel(props: PanelProps) {
             : about.join(' · ')}
         </p>
       </div>
-      {first ? (
-        <FirstBatchChecks {...props} check={check} />
-      ) : (
+      {!first && (
         <div className="console__options">
           <RevealModePicker mode={mode} onMode={onMode} />
         </div>
@@ -111,6 +109,7 @@ export function RoundPanel(props: PanelProps) {
         bowl={draw.bowl}
         count={count}
         focusKey={first ? `${round.number}:ready` : `${round.number}:${latest?.commitment_hash ?? ''}:${latest?.status ?? ''}`}
+        lockedIn={latest?.status === 'COMMITTED' ? latest.commitment_hash : null}
       >
         {first ? (
           <ReadyBody round={round}>
@@ -126,13 +125,16 @@ export function RoundPanel(props: PanelProps) {
                   Lock in and draw batch 1
                 </Button>
               }
-            />
+            >
+              <CheckNote check={check} />
+            </CardActions>
           </ReadyBody>
         ) : (
           <DrawingBody {...props} draw={draw} due={due} />
         )}
       </DrawCard>
-      {!first && <DrawingNotes {...props} />}
+      {/* The card comes first, so it's in view on opening; the checks and options follow it. */}
+      {first ? <FirstBatchChecks {...props} check={check} /> : <DrawingNotes {...props} />}
     </>
   )
 }
@@ -194,6 +196,13 @@ function ProjectorThemePicker({ theme, onTheme }: { theme: Theme; onTheme: (them
   )
 }
 
+/** Beside the first lock-in, while the pre-draw check (under the card) holds it back. */
+function CheckNote({ check }: { check: PreDrawCheckState }) {
+  if (check.running) return <p className="small muted">Running the pre-draw check below…</p>
+  if (!canDraw(check.results)) return <p className="small muted">The pre-draw check below has to pass first.</p>
+  return null
+}
+
 function FailureAlert({ failure }: { failure: string | null }) {
   return failure ? (
     <p role="alert" className="alert">
@@ -213,8 +222,8 @@ function CardActions({ primary, children }: { primary: ReactNode; children?: Rea
   )
 }
 
-/** Screen 4.1: the pre-draw check before a round's first batch, and the projector's options; the
- * card below locks it in once the checks pass. */
+/** Screen 4.1: the pre-draw check before a round's first batch, and the projector's options, under
+ * the card, which locks it in once the checks pass. */
 function FirstBatchChecks({
   eventId,
   check,

@@ -336,6 +336,11 @@
   line-height: 1.2;
 }
 
+.present-batchhead__round,
+.present-batchhead__drand {
+  white-space: nowrap;
+}
+
 .present-batchhead__round {
   color: var(--text);
   letter-spacing: calc(3 * var(--u));
@@ -346,10 +351,23 @@
   color: var(--primary);
 }
 
-.present-batchhead__drand::before {
-  margin-right: calc(18 * var(--u));
+/* The separator ends the round's part, so if the heading wraps no line starts with it. */
+.present-batchhead__round:not(:last-child)::after {
+  margin-left: calc(18 * var(--u));
   color: var(--muted);
+  letter-spacing: 0;
   content: '·';
+}
+
+/* The newest redraw, on its own line under the heading. It takes no room of its own (the negative
+   margin cancels its height), so the tiles stay where they were, clear of the bowl. */
+.present-batchhead__redraw {
+  height: calc(28 * var(--u));
+  margin: calc(4 * var(--u)) 0 calc(-32 * var(--u));
+  color: var(--muted);
+  font-size: calc(24 * var(--u));
+  font-weight: 600;
+  line-height: calc(28 * var(--u));
 }
 
 .present-winners {
@@ -389,27 +407,36 @@
   }
 }
 
-/* The keyboard hint, over the bowl, for the first seconds. */
+/* The keyboard hint: on the stage's right, between the head and the QR card (whose top is at
+   about 676), clear of the bowl in the middle and of the facts at the bottom left. */
 .present-hint {
   position: fixed;
-  top: calc(50% + 150 * var(--px));
-  left: 50%;
+  top: calc(50% - 60 * var(--px));
+  right: calc(50% - 864 * var(--px));
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: calc(18 * var(--px));
+  gap: calc(12 * var(--px)) calc(22 * var(--px));
+  max-width: calc(500 * var(--px));
   margin: 0;
-  padding: calc(16 * var(--px)) calc(32 * var(--px));
+  padding: calc(16 * var(--px)) calc(28 * var(--px));
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-full);
+  border-radius: calc(24 * var(--px));
   background: var(--surface-raised);
   color: var(--muted);
   font-size: calc(24 * var(--px));
   line-height: 1.4;
-  white-space: nowrap;
-  transform: translateX(-50%);
   pointer-events: none;
   transition: opacity 600ms;
+}
+
+.present-hint__group {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(12 * var(--px));
+  white-space: nowrap;
 }
 
 .present-hint--off {

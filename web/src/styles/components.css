@@ -947,19 +947,28 @@
 }
 
 /* Progress pips: one ball per batch, with the words beside them. */
+/* The balls stay beside the words, level with their first line, however long the words get. */
 .pips {
   display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-8);
   color: var(--muted);
   font-size: 13px;
+  line-height: 1.4;
 }
 
 .pips__balls {
   display: inline-flex;
+  flex: none;
   flex-wrap: wrap;
+  align-items: center;
   gap: 5px;
+  max-width: 50%;
+  min-height: 1lh;
+}
+
+.pips__label {
+  min-width: 0;
 }
 
 .pip {

@@ -177,17 +177,24 @@ function Actions(props: { confirm: Confirm; busy: boolean; failure: string | nul
   )
 }
 
-/** The keyboard hint for the first seconds. */
+/** The keyboard hint for the first seconds, on the right above the QR card, clear of the bowl. */
 export function Hint({ visible, theme }: { visible: boolean; theme: Theme }) {
   return (
     <p className={`present-hint ${projectorClass(theme)}${visible ? '' : ' present-hint--off'}`} aria-hidden={!visible}>
-      <kbd>Space</kbd>
-      <kbd>→</kbd>
-      Next
-      <kbd>←</kbd>
-      Back
-      <kbd>F</kbd>
-      Full screen · or click anywhere
+      <span className="present-hint__group">
+        <kbd>Space</kbd>
+        <kbd>→</kbd>
+        Next
+      </span>
+      <span className="present-hint__group">
+        <kbd>←</kbd>
+        Back
+      </span>
+      <span className="present-hint__group">
+        <kbd>F</kbd>
+        Full screen
+      </span>
+      <span className="present-hint__group">or click anywhere</span>
     </p>
   )
 }

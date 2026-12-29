@@ -102,6 +102,38 @@
 }
 
 
+/* On a narrow screen, the plan and the presenter control, at the head of the page (the top bar has
+   no room for them). */
+.console__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-12) var(--space-16) 0;
+}
+
+/* The presenter control once a window answers: connected, and Bring to front. */
+.console-presenter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+.console-presenter__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--verified);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.console-presenter__state--lost {
+  color: var(--pending);
+}
+
 .console__main {
   display: flex;
   flex-direction: column;
@@ -711,6 +743,15 @@
 
   .draw-card__primary > * {
     flex: 1;
+  }
+
+  /* Nothing scrolled to (the card on lock-in, a focused control) ends up under the foot bar. */
+  html:has(.draw-card__primary) {
+    scroll-padding-bottom: 96px;
+  }
+
+  .draw-card {
+    scroll-margin-top: var(--space-12);
   }
 
   .winner-row {

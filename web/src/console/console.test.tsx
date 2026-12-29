@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 
 import { API_URL, type Batch, type RoundState } from '../api'
 import { BowlAnimator } from '../components/bowl/animator'
@@ -949,4 +949,67 @@ test('before the first batch, the whole list is in the bowl and nothing names th
   expect(screen.getByText('The bowl only shows the winners. They come from a public random number drawn after lock-in.')).toBeDefined()
   expect(screen.queryByText(/#12,483,281/)).toBeNull()
   expect(screen.getByText('3, for redraws')).toBeDefined() // reserves per batch
+})
+
+/** A narrow screen (the console's 860 px breakpoint), where the top bar has no room for its actions. */
+function narrowScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-width: 860px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+test('on a narrow screen, the plan and the presenter control head the page, not the top bar', async () => {
+  narrowScreen()
+  consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }))
+  open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  const topbar = document.querySelector('.topbar')!
+  expect(within(topbar as HTMLElement).queryByRole('button', { name: 'Open presenter window' })).toBeNull()
+  expect(within(topbar as HTMLElement).queryByText('Event Pass · up to 3,000')).toBeNull()
+  const bar = document.querySelector('.console__bar') as HTMLElement
+  expect(within(bar).getByRole('button', { name: 'Open presenter window' })).toBeDefined()
+  expect(within(bar).getByText('Event Pass · up to 3,000')).toBeDefined()
+})
+
+test('on a narrow screen, a lock-in scrolls the draw card into view above the foot bar', async () => {
+  narrowScreen()
+  const scrolled = vi.fn()
+  // jsdom has no scrollIntoView: lend it one for this test.
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true })
+  onTestFinished(() => void Reflect.deleteProperty(Element.prototype, 'scrollIntoView'))
+  let state: RoundState = { ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }
+  consoleApi(() => state)
+  open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  await streamOpened()
+  expect(scrolled).not.toHaveBeenCalled() // opening the page moves nothing
+  state = { ...state, batches: [REVEALED, batch({ batch: 2, commitment_hash: 'ef'.repeat(32) })] }
+  await act(async () => stream().send(8, 'draw.commit', { event: { type: 'commit', round: 1, batch: 2 } }))
+  await screen.findByRole('button', { name: 'Drawing batch 2…' })
+  expect(scrolled).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+  expect(scrolled.mock.contexts.at(-1)).toBe(document.querySelector('.draw-card'))
+})
+
+test('once the presenter window answers, the console says the projector is connected and can bring it to front', async () => {
+  consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }))
+  const focus = vi.fn()
+  const opened = vi.spyOn(window, 'open').mockReturnValue({ location: { href: 'http://localhost/events/e1/present' }, focus } as unknown as Window)
+  const presenter = new BroadcastChannel(channelName('e1'))
+  presenter.onmessage = ({ data }: MessageEvent<PresenterMessage>) => {
+    if (data.type === 'ping') presenter.postMessage({ type: 'status', online: true, showing: null, more: false, past: [] } satisfies PresenterMessage)
+  }
+  try {
+    open()
+    await screen.findByText('Projector connected')
+    expect(screen.queryByRole('button', { name: 'Open presenter window' })).toBeNull()
+    await press('Bring to front')
+    // An empty address finds the open window by name without reloading it.
+    expect(opened).toHaveBeenCalledWith('', 'glassbowl-presenter-e1', 'popup')
+    expect(focus).toHaveBeenCalled()
+  } finally {
+    presenter.close()
+  }
 })

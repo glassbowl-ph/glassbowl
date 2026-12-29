@@ -55,6 +55,7 @@ const winners = (replaced = 0): View => ({
   later: 0,
   replay: '',
   drand: 1,
+  redraw: null,
   fingerprint: '',
   layout: 'few',
 })

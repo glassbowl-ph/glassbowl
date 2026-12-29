@@ -377,7 +377,9 @@ test('a redraw says who replaced whom', async () => {
   const redrawn = result(6, { winners: ['GB-0001', 'GB-0009', 'GB-0003'], replacements: [{ entryId: 'GB-0002', replacedBy: 'GB-0009', reason: 'no-show' }] })
   publicApi(() => ({ version: 6, index: index(6, [redrawn]), results: [redrawn] }))
   open()
-  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners · GB-0009 replaces GB-0002')
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
+  // The redraw has its own line under the heading, which stays as it was.
+  expect(screen.getByText('GB-0009 replaces GB-0002').classList.contains('present-batchhead__redraw')).toBe(true)
 })
 
 test('the console’s nudge makes the window look at once, even when it has gone quiet', async () => {
