@@ -343,7 +343,8 @@ test('a wrong link says so', async () => {
   expect(screen.getByText('Public record')).toBeDefined()
   expect(screen.getByLabelText('Record link')).toBeDefined()
   expect(screen.getByRole('button', { name: 'Open the record' })).toBeDefined()
-  expect(screen.getByText('Not sure which link? Ask the organiser for the record link.')).toBeDefined()
+  // Said once, in the field's hint, not again under the card.
+  expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
   const elsewhere = screen.getByRole('navigation', { name: 'Or try' })
   expect(within(elsewhere).getAllByRole('link').map((link) => link.textContent)).toEqual(['Check a draw', 'How it works', 'Home'])
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
@@ -359,6 +360,7 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
   expect(screen.getByText(/The record is stored safely, and nothing in it can be changed or removed\./)).toBeDefined()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
   expect(screen.getByLabelText('Record link')).toBeDefined()
+  expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
 })
 
 test('the top bar links to how it works, and the ticket check comes right under the title', async () => {

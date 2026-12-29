@@ -256,15 +256,13 @@ const LOST_LINKS: readonly PageLink[] = [
   { label: 'Home', to: '/' },
 ]
 
-/** The record-link field on its card: paste another link. */
+/** The record-link field on its card: paste another link. Its hint already says to ask the
+ * organiser, so nothing under it says so again. */
 function RecordLinkCard() {
   return (
-    <>
-      <div className="record-link-card">
-        <RecordLinkForm label="Record link" />
-      </div>
-      <p className="audit-lost__ask">Not sure which link? Ask the organiser for the record link.</p>
-    </>
+    <div className="record-link-card">
+      <RecordLinkForm label="Record link" />
+    </div>
   )
 }
 

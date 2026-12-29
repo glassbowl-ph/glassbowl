@@ -999,12 +999,6 @@
   clip-path: inset(50%);
 }
 
-/* A record that isn't there, or didn't load: the 404 page's pattern. */
-.audit-lost__ask {
-  margin-top: 18px;
-  color: var(--muted);
-}
-
 /* Board 6.5: the record's shape while it loads. */
 .audit-loading {
   display: grid;
