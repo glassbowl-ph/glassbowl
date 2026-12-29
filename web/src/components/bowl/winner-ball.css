@@ -28,12 +28,7 @@
 }
 
 .winner-ball--landed {
-  background: radial-gradient(
-    circle at 32% 30%,
-    var(--gold-ball-light) 0,
-    var(--gold-ball-mid) 45%,
-    var(--gold-ball-deep) 100%
-  );
+  background: var(--gold-ball-fill);
   box-shadow:
     inset 0 0 0 1.5px var(--gold-ball-edge),
     0 0 0.6em var(--gold-ball-glow);
