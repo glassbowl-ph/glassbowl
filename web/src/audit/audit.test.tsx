@@ -457,6 +457,10 @@ test('when its number arrives, the waiting batch is drawn in place: its winners 
   const row = () => batchesOf(screen.getByRole('region', { name: 'Round 2 · Door prizes' }))[2]
   await screen.findByText(`Public random number (drand round #${soon.toLocaleString('en-US')}) is in`, {}, { timeout: 8000 })
   expect(row().classList).toContain('audit-batch--live') // still in place, not a second card
+  // Until every winner has landed, the badge says it's still being drawn, as the heading does.
+  expect(within(row()).getByText('Round 2 · Batch 2 · drawing')).toBeDefined()
+  expect(within(row()).getByText('Locked in · drawing', { selector: '.badge' })).toBeDefined()
+  expect(within(row()).queryByText('Drawn')).toBeNull()
   await within(row()).findByText('GB-0005, GB-0006, GB-0007 won, in locked-in order.', {}, { timeout: 8000 })
   expect(row().querySelectorAll('.winner-ball--landed')).toHaveLength(3)
   expect(within(row()).getByText('Drawn')).toBeDefined()

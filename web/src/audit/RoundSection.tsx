@@ -92,11 +92,13 @@ type BatchRowProps = {
   landed?: (index: number) => boolean
   /** A live row's expanded part: the bowl and its countdown. */
   live?: ReactNode
+  /** A live row revealed but with winners still to land: not "Drawn" until the last one has. */
+  drawing?: boolean
 }
 
 /** One batch as a ticket: the stub with its number, then when it was locked in, its public random
  * number, its winners and its status. */
-function BatchRow({ row, rows, check, ball, landed, live }: BatchRowProps) {
+function BatchRow({ row, rows, check, ball, landed, live, drawing = false }: BatchRowProps) {
   const status = displayStatus(row, check)
   const tag = batchTag(row, rows)
   const classes = ['audit-batch', `audit-batch--${status}`, live && 'audit-batch--live'].filter(Boolean).join(' ')
@@ -143,8 +145,12 @@ function BatchRow({ row, rows, check, ball, landed, live }: BatchRowProps) {
         </div>
       </dl>
       <div className="audit-batch__status">
-        <BatchStatusBadge status={status} redraws={row.replacements.length} />
-        {row.status === 'REVEALED' && stillChecked(row, check) && (
+        {drawing ? (
+          <BatchStatusBadge status="locked" detail="drawing" />
+        ) : (
+          <BatchStatusBadge status={status} redraws={row.replacements.length} />
+        )}
+        {!drawing && row.status === 'REVEALED' && stillChecked(row, check) && (
           <Badge kind="verified" size="small">
             Checked
           </Badge>
@@ -240,6 +246,7 @@ function LiveBatchRow({ row, rows, round, now, check, pool }: {
       check={check}
       ball={(index) => <WinnerBall ref={batch.refFor(index)} landed={batch.hasLanded(index)} size="small" />}
       landed={batch.hasLanded}
+      drawing={row.status === 'REVEALED' && batch.landed < row.winners.length}
       live={
         <div className="audit-live">
           <figure className="audit-live__figure">
