@@ -174,3 +174,10 @@ test('if that event doesn’t load, the list shows without the note', async () =
   await act(async () => {})
   expect(screen.queryByText(/live events on Free in use/)).toBeNull()
 })
+
+test('with no locked free event of your own, no slot is in use: no note and no extra request', async () => {
+  const calls = openEvents(ok([EVENTS[1], { ...EVENTS[2], plan: 'PASS' }]))
+  await screen.findByRole('list', { name: 'Your events' })
+  expect(screen.queryByText(/live events on Free in use/)).toBeNull()
+  expect(calls.some((call) => call.path.startsWith('/events/'))).toBe(false)
+})

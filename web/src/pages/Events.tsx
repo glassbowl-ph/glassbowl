@@ -38,10 +38,14 @@ export function Events() {
 }
 
 /** Free's live events, as the server works them out for one of the account's own free events not locked yet:
- * ``GET /events`` doesn't carry them, so that event is read once, when the list arrives. ``null`` without such an
- * event, while it loads, or if it doesn't. */
+ * ``GET /events`` doesn't carry them, so that event is read once, when the list arrives. A locked free event of
+ * the account's own is what takes a slot, so with none there is nothing to show and nothing is read. ``null``
+ * without such events, while it loads, or if it doesn't. */
 function useLiveEvents(events: EventSummary[] | null): LiveEvents | null {
-  const draft = events?.find((event) => event.role === 'owner' && event.plan === 'FREE' && event.frozen_at === null)?.id
+  const ownedFree = events?.filter((event) => event.role === 'owner' && event.plan === 'FREE')
+  const draft = ownedFree?.some((event) => event.frozen_at !== null)
+    ? ownedFree.find((event) => event.frozen_at === null)?.id
+    : undefined
   const [live, setLive] = useState<{ id: string; live: LiveEvents | null } | null>(null)
   useEffect(() => {
     if (!draft) return
@@ -152,7 +156,7 @@ function nextStep(event: EventSummary): { to: string; label: string; primary: bo
 
 /** The rounds as balls, with where the draw stands. The list says only whether an event has
  * finished, so a locked event's balls stay open until it has. */
-function progressOf(event: EventSummary): { pips: PipState[]; label: string } {
+function ticketProgress(event: EventSummary): { pips: PipState[]; label: string } {
   const rounds = event.round_count
   const pips = Array.from({ length: rounds }, (): PipState => (event.finished ? 'drawn' : 'next'))
   if (rounds === 0) return { pips, label: 'No rounds yet' }
@@ -163,7 +167,8 @@ function progressOf(event: EventSummary): { pips: PipState[]; label: string } {
 
 function EventTicket({ event, linkRef }: { event: EventSummary; linkRef?: Ref<HTMLAnchorElement> }) {
   const step = nextStep(event)
-  const progress = progressOf(event)
+  const progress = ticketProgress(event)
+  const details = about(event)
   // Every ticket's step says the same ("Open console"), so it points at the ticket's title for context.
   const titleId = `event-${event.id}-title`
   return (
@@ -179,7 +184,7 @@ function EventTicket({ event, linkRef }: { event: EventSummary; linkRef?: Ref<HT
             </h2>
             <PlanBadge event={event} />
           </div>
-          {about(event) && <p className="small muted">{about(event)}</p>}
+          {details && <p className="small muted">{details}</p>}
           {progress.pips.length > 0 ? (
             <ProgressPips pips={progress.pips} label={progress.label} />
           ) : (
