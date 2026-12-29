@@ -61,7 +61,7 @@ function StageBowl({ draw, theme, label }: { draw: DemoDraw; theme: Theme; label
   return (
     <div className={theme === 'light' ? 'projector projector--light preview__bowl-frame' : 'projector preview__bowl-frame'}>
       <div className="projector__stage">
-        <ProjectorWinnerGrid winners={WINNERS} landed={draw.reveal.landed} ballRef={draw.reveal.refFor} />
+        <ProjectorWinnerGrid winners={WINNERS} landed={(i) => i < draw.reveal.landed} ballRef={draw.reveal.refFor} />
         <Bowl
           size="stage"
           entries={ENTRIES}

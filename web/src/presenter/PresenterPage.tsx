@@ -15,8 +15,7 @@ import { projectorClass, savedProjectorTheme } from './channel'
 import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
-import { useBowlReveal } from '../components/bowl/useBowlReveal'
-import { bowlPhaseOf } from '../components/bowl/phase'
+import { type BatchBowlInput, useBatchBowl } from '../components/bowl/useBatchBowl'
 import { type RoundsSeen, stageCountOf } from './bowlCount'
 import {
   BetweenScreen,
@@ -24,7 +23,6 @@ import {
   DoneScreen,
   Message,
   Stage,
-  type StageBowl,
   type StageProof,
   UnlockedScreen,
   VoidScreen,
@@ -248,8 +246,15 @@ function Screen(props: {
 }) {
   const { missing, view, stage, seen, now } = props
   // A wrong link, or a list not locked in yet: the bowl stands still, with no count.
-  const { bowl, count, reveal } = useStageBowl(missing || props.unlocked ? STILL : view, seen, now)
-  const on = { ...stage, bowl, count }
+  const shown = missing || props.unlocked ? null : view
+  const reveal = useBatchBowl({
+    ...stageBatchOf(shown, seen),
+    due: view.kind === 'countdown' && now >= view.revealAt,
+    // The projector replays each batch it shows: the room sees every winner lifted.
+    replay: true,
+  })
+  const count = shown && stageCountOf(shown, seen, reveal.landed)
+  const on = { ...stage, bowl: reveal.bowl, count }
 
   if (missing) {
     return (
@@ -292,10 +297,10 @@ function Screen(props: {
         </Stage>
       )
     case 'winners': {
-      const later = reveal.landed >= view.from + view.winners.length ? view.later : 0
+      const later = view.winners.every((_, i) => reveal.hasLanded(view.from + i)) ? view.later : 0
       return (
         <Stage {...on} drand={view.drand} proof={lockedProof(view.fingerprint)} later={later}>
-          <WinnersScreen {...view} landed={reveal.landed} ballRef={reveal.refFor} />
+          <WinnersScreen {...view} landed={reveal.hasLanded} ballRef={reveal.refFor} />
         </Stage>
       )
     }
@@ -310,48 +315,29 @@ function Screen(props: {
 
 const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fingerprint })
 
-/** The bowl for what's on screen, the count under it, and its winners' landings. While a new
- * version loads, the bowl keeps what it had, so it doesn't refill for a moment. */
-function useStageBowl(view: View, seen: RoundsSeen, now: number) {
-  const key = drawKeyOf(view)
-  const entries = stageCountOf(view, seen, 0)?.inBowl ?? (seen.entries || UNKNOWN_POOL)
-  const [kept, setKept] = useState({ key: '', entries: UNKNOWN_POOL })
-  const pool = key === null ? kept : { key, entries }
-  if (pool.key !== kept.key || pool.entries !== kept.entries) setKept(pool)
-  const reveal = useBowlReveal(pool.key)
-  const bowl: StageBowl = {
-    entries: pool.entries,
-    phase: phaseOf(view, now),
-    drawKey: pool.key,
-    winners: view.kind === 'winners' ? view.lifted : NO_WINNERS,
-    targetOf: reveal.targetOf,
-    onLanded: reveal.onLanded,
-  }
-  return { bowl, count: stageCountOf(view, seen, reveal.landed), reveal }
-}
-
 const NO_WINNERS: readonly string[] = []
-const STILL: View = { kind: 'between', eyebrow: '', headline: '', next: null }
 
-/** Which pool the bowl holds: the batch on screen's, or the next one's between draws; ``null``
- * while loading. */
-function drawKeyOf(view: View): string | null {
-  switch (view.kind) {
+/** The batch the bowl is for and its pool: the batch on screen's, or the next one's between
+ * draws; ``null``: nothing to draw from yet (a wrong link, a list not locked in), so it stands still. */
+function stageBatchOf(view: View | null, seen: RoundsSeen): Omit<BatchBowlInput, 'due' | 'replay'> {
+  const pool = (view && stageCountOf(view, seen, 0)?.inBowl) ?? (seen.entries || UNKNOWN_POOL)
+  const still = { status: null, pool, winners: NO_WINNERS }
+  switch (view?.kind) {
+    case undefined:
+      return { ...still, drawKey: 'still' }
     case 'loading':
-      return null
+      return { ...still, drawKey: 'loading' }
     case 'between':
-      return view.next ? `next/${view.next.round}/${view.next.batch}` : 'between'
+      return { ...still, drawKey: view.next ? `next/${view.next.round}/${view.next.batch}` : 'between' }
     case 'done':
-      return 'done'
-    default:
-      return view.drawKey
+      return { ...still, drawKey: 'done' }
+    case 'countdown':
+      return { ...still, drawKey: view.drawKey, status: 'COMMITTED' }
+    case 'winners':
+      return { drawKey: view.drawKey, status: 'REVEALED', pool, winners: view.lifted }
+    case 'void':
+      return { ...still, drawKey: view.drawKey, status: 'VOIDED' }
   }
-}
-
-function phaseOf(view: View, now: number) {
-  if (view.kind === 'countdown') return bowlPhaseOf({ status: 'COMMITTED', revealAt: view.revealAt, now })
-  if (view.kind === 'winners') return bowlPhaseOf({ status: 'REVEALED', revealAt: 0, now })
-  return 'idle'
 }
 
 /** Whether to show the keyboard hint: for a while after the window opens, until it goes full

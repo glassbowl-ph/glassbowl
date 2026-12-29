@@ -45,16 +45,18 @@ export function ProjectorWinner({
 
 export const WINNERS_PER_SCREEN = 10
 
+const ALL_LANDED = () => true
+
 /** One screen of a whole-batch reveal, in committed order: up to three large in a row, more in
- * the 5 × 2 grid (at most 10). The first ``landed`` tiles show; ``ballRef(i)`` is where winner
+ * the 5 × 2 grid (at most 10). Tile ``i`` shows once ``landed(i)``; ``ballRef(i)`` is where winner
  * ``i``'s lift lands. */
 export function ProjectorWinnerGrid({
   winners,
-  landed = winners.length,
+  landed = ALL_LANDED,
   ballRef,
 }: {
   winners: readonly Winner[]
-  landed?: number
+  landed?: (index: number) => boolean
   ballRef?: (index: number) => Ref<HTMLSpanElement>
 }) {
   if (winners.length > WINNERS_PER_SCREEN) {
@@ -65,7 +67,7 @@ export function ProjectorWinnerGrid({
     <ol className={`projector-tiles projector-tiles--${size}`}>
       {winners.map((winner, i) => (
         <li key={winner.id}>
-          <ProjectorWinner winner={winner} size={size} order={i} landed={i < landed} ballRef={ballRef?.(i)} />
+          <ProjectorWinner winner={winner} size={size} order={i} landed={landed(i)} ballRef={ballRef?.(i)} />
         </li>
       ))}
     </ol>

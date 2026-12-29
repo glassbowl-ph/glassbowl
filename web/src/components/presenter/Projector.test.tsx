@@ -12,7 +12,7 @@ const WINNERS = [
 afterEach(cleanup)
 
 test('tiles not landed yet keep their place but are hidden from the accessibility tree', () => {
-  const { container } = render(<ProjectorWinnerGrid winners={WINNERS} landed={1} />)
+  const { container } = render(<ProjectorWinnerGrid winners={WINNERS} landed={(i) => i < 1} />)
   expect(screen.getByText('Santos family')).toBeDefined()
   expect(screen.queryByText('Booth 3')).not.toBeNull() // in the DOM, as the lift's target
   expect(screen.getAllByRole('paragraph', { hidden: false }).map((p) => p.textContent)).toEqual([

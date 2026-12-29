@@ -7,8 +7,13 @@
  *   a hidden tab, off screen, with reduced motion and without a canvas. Off screen or hidden, or
  *   in the `done` phase, pending winners land at once. With reduced motion they land at once and
  *   their targets fade in (CSS).
+ * - Winners are lifted by entry ID: a position whose ID the bowl hasn't lifted yet (a new winner,
+ *   or a redraw's replacement) gets a lift into its target. The pile is refilled only for a new
+ *   pool (`drawKey`, `size`, `seed`), or for a new ball count between draws, so it never refills
+ *   during a countdown, a reveal or a redraw.
  */
 import {
+  ballCount,
   bowlScale,
   type BowlPhase,
   type BowlSize,
@@ -45,17 +50,21 @@ type BowlInput = {
   seed: number
   drawKey: string
   phase: BowlPhase
-  winners: number
+  /** Entry IDs as they stand, in committed order. */
+  winners: readonly string[]
   reducedMotion: boolean
 }
 
 export type BowlCallbacks = {
   targetOf: (index: number) => Element | null
-  onLanded: (index: number) => void
+  onLanded: (index: number, id: string) => void
 }
 
 type PendingLift = {
+  /** Lifts land in the order they were lifted: `seq` counts them in this draw. */
+  seq: number
   index: number
+  id: string
   lift: Lift | null
   /** Engine time and wall time (ms) when it was lifted, to place it on its flight. */
   liftedAt: number
@@ -81,6 +90,19 @@ const SETTLE_MAX_MS = SETTLE_MAX * 1000
 const NO_TARGET_RISE = 160
 const NO_TARGET_GROWTH = 1.6
 
+function sameInput(a: BowlInput, b: BowlInput): boolean {
+  return (
+    a.entries === b.entries &&
+    a.size === b.size &&
+    a.seed === b.seed &&
+    a.drawKey === b.drawKey &&
+    a.phase === b.phase &&
+    a.reducedMotion === b.reducedMotion &&
+    a.winners.length === b.winners.length &&
+    a.winners.every((id, i) => id === b.winners[i])
+  )
+}
+
 function hashText(text: string): number {
   let hash = 0
   for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0
@@ -102,7 +124,9 @@ export class BowlAnimator {
 
   private input: BowlInput | null = null
   private state: BowlState | null = null
-  private lifted = 0
+  /** The entry IDs lifted in this draw, and how many lifts that took. */
+  private lifted = new Set<string>()
+  private lifts = 0
   private pending: PendingLift[] = []
   private awaitingRest = false
   private settleTimer: ReturnType<typeof setTimeout> | null = null
@@ -128,17 +152,24 @@ export class BowlAnimator {
 
   // ---- Commands from the component
 
-  /** Brings the bowl in line with its props: a new pool, a new phase, more winners. */
+  /** Brings the bowl in line with its props: a new pool, a new phase, new winners. */
   sync(next: BowlInput): void {
     const previous = this.input
+    if (previous && sameInput(previous, next)) return
     this.input = next
     const changed = (key: keyof BowlInput) => !previous || previous[key] !== next[key]
     if (changed('drawKey')) this.forgetLifts()
-    const newPool = changed('drawKey') || changed('entries') || changed('size') || changed('seed')
+    // Between draws, a count that arrives late refills; once a batch is locked in, its pool is
+    // fixed, so a count changing then (the round's dropping as winners leave) never does.
+    const recounted =
+      previous?.phase === 'idle' &&
+      next.phase === 'idle' &&
+      ballCount(previous.entries, previous.size) !== ballCount(next.entries, next.size)
+    const newPool = changed('drawKey') || changed('size') || changed('seed') || recounted
     if (newPool) this.refill(next)
     if (newPool || changed('phase') || changed('reducedMotion')) this.applyPhase()
     this.liftPending()
-    this.aimScale(bowlScale(next.size, next.phase, next.winners), !previous)
+    this.aimScale(bowlScale(next.size, next.phase, next.winners.length), !previous)
     this.refresh()
   }
 
@@ -219,19 +250,31 @@ export class BowlAnimator {
 
   // ---- Lifting and landing
 
+  /** The positions whose winner hasn't been lifted yet, in order. */
+  private unlifted(input: BowlInput): number[] {
+    const seen = new Set<string>()
+    const indices: number[] = []
+    input.winners.forEach((id, index) => {
+      if (!this.lifted.has(id) && !seen.has(id)) indices.push(index)
+      seen.add(id)
+    })
+    return indices
+  }
+
   /** Lifts the winners not lifted yet, once the pile is at rest (or at the latest after the settle cap). */
   private liftPending(force = false): void {
     const { state, input } = this
     if (!state || !input) return
     if (input.phase === 'done') this.landAllNow()
     if (input.phase !== 'revealing' && input.phase !== 'done') return
-    if (this.lifted >= input.winners) return
+    const indices = this.unlifted(input)
+    if (indices.length === 0) return
     const instant = input.phase === 'done' || !this.active || input.reducedMotion
     if (!instant && !force && this.canMove && !isAtRest(state)) {
       this.awaitRest()
       return
     }
-    this.beginLifts(state, input, instant)
+    this.beginLifts(state, input, indices, instant)
   }
 
   private awaitRest(): void {
@@ -249,16 +292,17 @@ export class BowlAnimator {
     this.settleTimer = null
   }
 
-  private beginLifts(state: BowlState, input: BowlInput, instant: boolean): void {
+  private beginLifts(state: BowlState, input: BowlInput, indices: readonly number[], instant: boolean): void {
     this.stopAwaitingRest()
-    const first = this.lifted
-    const count = input.winners - first
-    this.lifted = input.winners
-    const seed = (input.seed * 7919 + hashText(input.drawKey) + first * 104729) | 0
+    const count = indices.length
+    const seed = (input.seed * 7919 + hashText(input.drawKey) + this.lifts * 104729) | 0
+    const ids = indices.map((index) => input.winners[index])
+    for (const id of ids) this.lifted.add(id)
     if (instant) {
+      this.lifts += count
       liftWinners(state, { count, stagger: 0, duration: 0, seed })
       removeLanded(state, Infinity)
-      for (let i = first; i < input.winners; i++) this.land(i)
+      indices.forEach((index, k) => this.land(index, ids[k]))
       this.keepSettling()
       return
     }
@@ -266,29 +310,31 @@ export class BowlAnimator {
     const wallAt = performance.now()
     const { stagger, lift } = this.timings
     const fresh = liftWinners(state, { count, stagger: stagger / 1000, duration: lift / 1000, seed })
-    for (let k = 0; k < count; k++) {
-      const index = first + k
+    indices.forEach((index, k) => {
+      const seq = this.lifts++
       this.pending.push({
+        seq,
         index,
+        id: ids[k],
         lift: fresh[k] ?? null,
         liftedAt,
         wallAt,
         startsAt: wallAt + k * stagger,
-        timer: setTimeout(() => this.landThrough(index), k * stagger + lift),
+        timer: setTimeout(() => this.landThrough(seq), k * stagger + lift),
       })
-    }
+    })
     if (this.painter) this.flightLayer.show()
     this.forgetRects()
     this.watchLayout(true)
   }
 
-  /** Lands every pending winner up to `index`, in order. */
-  private landThrough(index: number): void {
-    while (this.pending.length > 0 && this.pending[0].index <= index) {
+  /** Lands every pending lift up to lift `seq`, in the order they were lifted. */
+  private landThrough(seq: number): void {
+    while (this.pending.length > 0 && this.pending[0].seq <= seq) {
       const landing = this.pending.shift() as PendingLift
       clearTimeout(landing.timer)
       if (landing.lift && this.state) removeLanded(this.state, landing.lift.startsAt + landing.lift.duration)
-      this.land(landing.index)
+      this.land(landing.index, landing.id)
     }
     this.forgetRects()
     if (this.pending.length === 0) {
@@ -301,18 +347,19 @@ export class BowlAnimator {
 
   private landAllNow(): void {
     const last = this.pending.at(-1)
-    if (last) this.landThrough(last.index)
+    if (last) this.landThrough(last.seq)
   }
 
-  private land(index: number): void {
-    if (!this.disposed) this.callbacks().onLanded(index)
+  private land(index: number, id: string): void {
+    if (!this.disposed) this.callbacks().onLanded(index, id)
   }
 
   /** A new draw: pending lifts are dropped without landing. */
   private forgetLifts(): void {
     for (const pending of this.pending) clearTimeout(pending.timer)
     this.pending = []
-    this.lifted = 0
+    this.lifted = new Set()
+    this.lifts = 0
     this.stopAwaitingRest()
     this.flightLayer.hide()
     this.watchLayout(false)

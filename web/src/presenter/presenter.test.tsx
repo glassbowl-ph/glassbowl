@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { API_URL, type RoundState } from '../api'
+import { BowlAnimator } from '../components/bowl/animator'
 import { routes } from '../routes'
 import { fakeApi, ok, type Reply } from '../test/fakeApi'
 import { channelName, type PresenterMessage } from './channel'
@@ -674,6 +675,30 @@ test('each tile shows once the bowl has lifted its winner into it, in the locked
   await vi.waitFor(() => expect(waiting()).toBe(2), { timeout: 4000 })
   expect(tiles()[0].classList.contains('projector-tile--waiting')).toBe(false)
   await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 4000 })
+})
+
+test('a redraw lifts one ball, into the redrawn winner’s tile, and the bowl isn’t refilled', async () => {
+  const refill = vi.spyOn(BowlAnimator.prototype as unknown as { refill: () => void }, 'refill')
+  const three = result(6, { commitment: { beaconRound: 12483281, batchSize: 3, poolSize: 9 } })
+  let state = { version: 6, index: index(6, [three]), results: [three] }
+  publicApi(() => state)
+  open()
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
+  await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 5000 })
+  const fills = refill.mock.calls.length
+
+  const redrawn = result(7, {
+    commitment: three.commitment,
+    winners: ['GB-0001', 'GB-0404', 'GB-0003'],
+    replacements: [{ entryId: 'GB-0002', replacedBy: 'GB-0404', reason: 'Not here' }],
+  })
+  state = { version: 7, index: index(7, [redrawn]), results: [redrawn] }
+  const tile = await screen.findByText('GB-0404', undefined, { timeout: 5000 })
+  expect(tile.closest('.projector-tile--waiting')).not.toBeNull()
+  expect(waiting()).toBe(1)
+  await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 4000 })
+  expect(refill.mock.calls.length).toBe(fills)
+  refill.mockRestore()
 })
 
 test('once a screen’s winners are up, the room is told how many more come on the next', async () => {

@@ -1,7 +1,7 @@
 import type { ReactNode, RefCallback } from 'react'
 
 import { Bowl } from '../components/bowl/Bowl'
-import type { BowlPhase } from '../components/bowl/engine'
+import type { BatchBowlProps } from '../components/bowl/useBatchBowl'
 import { BowlCount } from '../components/draw/BowlCount'
 import { Countdown } from '../components/draw/Countdown'
 import {
@@ -26,16 +26,6 @@ import { plural, type NextBatch, type WinnerLayout } from './view'
  * bottom left, the honesty caption under it, and the QR code for the public record at the bottom
  * right, on every screen. */
 
-/** What the bowl does on a screen: its pool, its phase and the winners it lifts. */
-export type StageBowl = {
-  entries: number
-  phase: BowlPhase
-  drawKey: string
-  winners: readonly string[]
-  targetOf: (index: number) => Element | null
-  onLanded: (index: number) => void
-}
-
 /** The facts at the bottom left, under the count. ``locked``: the batch on screen was locked in
  * before its random number existed; ``aside``: it was set aside. */
 export type StageProof = { kind: 'locked'; fingerprint: string } | { kind: 'aside' }
@@ -54,7 +44,8 @@ export function Stage(props: {
   /** Whether the draw is on: not before the list is locked in, nor once every round is done.
    * Off, the Live badge goes (Reconnecting… still shows). */
   live?: boolean
-  bowl: StageBowl
+  /** What the bowl does on the screen: its pool, its phase and the winners it lifts. */
+  bowl: BatchBowlProps
   /** Who's in the bowl, when it's known. */
   count?: BowlCountData | null
   /** The drand round the batch on screen is locked in to: the caption names it from lock-in on. */
@@ -92,17 +83,7 @@ export function Stage(props: {
             )}
           </span>
         </header>
-        <Bowl
-          size="stage"
-          className="present__bowl"
-          scheme={props.theme}
-          entries={props.bowl.entries}
-          phase={props.bowl.phase}
-          drawKey={props.bowl.drawKey}
-          winners={props.bowl.winners}
-          targetOf={props.bowl.targetOf}
-          onLanded={props.bowl.onLanded}
-        />
+        <Bowl size="stage" className="present__bowl" scheme={props.theme} {...props.bowl} />
         <main className="present__main">{props.children}</main>
         {props.later ? (
           <p className="present__cue">
@@ -223,8 +204,8 @@ export function CountdownScreen(props: { eyebrow: string; drand: number; left: n
 
 /** One screen of a revealed batch, in committed order: one winner alone (one at a time), up to
  * three large in a row, or the 5 × 2 grid. Each tile shows once the bowl's lift has landed on its
- * ball: ``landed`` counts the batch's winners landed so far, and ``ballRef(i)`` is where winner
- * ``i`` of the batch lands. ``replay`` starts the screen afresh when it changes. */
+ * ball: ``landed(i)`` says whether winner ``i`` of the batch has, and ``ballRef(i)`` is where it
+ * lands. ``replay`` starts the screen afresh when it changes. */
 export function WinnersScreen(props: {
   eyebrow: string
   drand: number | null
@@ -232,11 +213,10 @@ export function WinnersScreen(props: {
   from: number
   layout: WinnerLayout
   replay: string
-  landed: number
+  landed: (index: number) => boolean
   ballRef: (index: number) => RefCallback<Element>
 }) {
   const { winners, layout, from } = props
-  const landedHere = Math.max(0, Math.min(winners.length, props.landed - from))
   return (
     <>
       <p className="present-batchhead">
@@ -246,10 +226,10 @@ export function WinnersScreen(props: {
       <div className={`present-winners present-winners--${layout}`} key={props.replay}>
         {layout === 'one' && winners[0] ? (
           <div className="projector-tiles projector-tiles--one">
-            <ProjectorWinner winner={winners[0]} size="one" landed={landedHere > 0} ballRef={props.ballRef(from)} />
+            <ProjectorWinner winner={winners[0]} size="one" landed={props.landed(from)} ballRef={props.ballRef(from)} />
           </div>
         ) : (
-          <ProjectorWinnerGrid winners={winners} landed={landedHere} ballRef={(i) => props.ballRef(from + i)} />
+          <ProjectorWinnerGrid winners={winners} landed={(i) => props.landed(from + i)} ballRef={(i) => props.ballRef(from + i)} />
         )}
       </div>
     </>

@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { API_URL, type Batch, type RoundState } from '../api'
+import { BowlAnimator } from '../components/bowl/animator'
 import { channelName, type PresenterMessage } from '../presenter/channel'
 import { routes } from '../routes'
 import { fakeApi, ok, type Reply } from '../test/fakeApi'
@@ -276,6 +277,43 @@ test('a winner is redrawn with a reason, and the table shows who they were repla
   expect(within(table).getByText('GB-0251 redrawn: Not here, so the next in locked-in order won.')).toBeDefined()
   expect(within(table).getByText('1 redraw')).toBeDefined()
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('a redraw lifts one ball, into the redrawn winner’s row, and the bowl isn’t refilled', async () => {
+  const refill = vi.spyOn(BowlAnimator.prototype as unknown as { refill: () => void }, 'refill')
+  const redrawn: RoundState = {
+    ...ROUND,
+    winners: 6,
+    drawn: 3,
+    eligible: 405,
+    batches: [
+      {
+        ...REVEALED,
+        winners: [WINNERS[0], { id: 'GB-0402', label: 'Lou' }, WINNERS[2]],
+        replacements: [{ entry: WINNERS[1], replaced_by: { id: 'GB-0402', label: 'Lou' }, reason: 'Not here' }],
+      },
+    ],
+  }
+  consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }), {
+    'POST /events/e1/rounds/1/batches/1/redraws': () => ok(redrawn),
+  })
+  open()
+  const result = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
+  const rows = () => within(result).getAllByRole('listitem').map((row) => row.classList.contains('winner-row--landed'))
+  // Drawn before the console opened: every winner in place, and the count after them.
+  expect(rows()).toEqual([true, true, true])
+  expect(screen.getByText('406 in the bowl')).toBeDefined()
+  const fills = refill.mock.calls.length
+
+  await press('Redraw Tita Rosa, GB-0251')
+  const dialog = screen.getByRole('dialog', { name: 'Redraw a winner' })
+  fireEvent.click(within(dialog).getByLabelText('Not there when called'))
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0251' })))
+  await within(result).findByText('Lou')
+  expect(rows()).toEqual([true, false, true])
+  await vi.waitFor(() => expect(rows()).toEqual([true, true, true]), { timeout: 3000 })
+  expect(screen.getByText('405 in the bowl')).toBeDefined()
+  expect(refill.mock.calls.length).toBe(fills)
 })
 
 test('voiding needs a reason, which goes on the public record', async () => {

@@ -14,7 +14,9 @@ import { clock } from '../lib/time'
 import { useReducedMotion } from '../lib/useReducedMotion'
 import type { PresenterStatus } from '../presenter/channel'
 
-import { type DrawBowl, STATUS_HEADING_ID } from './useDrawBowl'
+import type { BatchBowl } from '../components/bowl/useBatchBowl'
+
+import { STATUS_HEADING_ID } from './statusFocus'
 import { batchesIn, counting, replacedBefore } from './progress'
 import { WinnerRow } from './WinnerRow'
 
@@ -160,7 +162,7 @@ export function ResultBody({
 }: {
   eventId: string
   batch: Batch
-  draw: DrawBowl
+  draw: BatchBowl
   /** How many more redraws the batch can take; ``null`` once it can't be redrawn at all. */
   reservesLeft: number | null
   /** Live view is off and the round isn't complete: the projector holds the winners. */
@@ -192,8 +194,8 @@ export function ResultBody({
             key={winner.id}
             winner={winner}
             replaced={replacedBefore(batch, winner.id)}
-            landed={draw.landed(i)}
-            ballRef={draw.ballRef(i)}
+            landed={draw.hasLanded(i)}
+            ballRef={draw.refFor(i)}
             onRedraw={canRedraw ? () => onRedraw(winner.id) : undefined}
           />
         ))}

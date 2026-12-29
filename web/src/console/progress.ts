@@ -110,3 +110,11 @@ export function bowlCountOf(round: RoundState, entries: number): BowlCountData {
   const { winners, redrawn, earlierWinners } = leftOutOf(round, entries)
   return { inBowl: round.eligible, winners: winners + earlierWinners, redrawn }
 }
+
+/** How many entries ``batch`` drew from: its commitment's pool size, or, for a batch without it,
+ * the round's count put back together (a revealed batch's winners and redrawn entries left it). */
+export function poolAtLockIn(round: RoundState, batch: Batch): number {
+  if (batch.commitment) return batch.commitment.poolSize
+  const out = batch.status === 'REVEALED' && batch === latestBatch(round) ? batch.winners.length + batch.replacements.length : 0
+  return round.eligible + out
+}

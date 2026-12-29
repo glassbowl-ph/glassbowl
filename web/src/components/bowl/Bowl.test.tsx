@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import bowlCss from './bowl.css?raw'
+import { BowlAnimator } from './animator'
 import { Bowl } from './Bowl'
 import { FISHBOWL } from './engine'
 import { DEFAULT_TIMINGS } from './timings'
@@ -20,6 +21,9 @@ function prefersReducedMotion(reduced: boolean) {
     removeEventListener: () => {},
   }))
 }
+
+/** Counts the animator's refills (a new pile). */
+const refills = () => vi.spyOn(BowlAnimator.prototype as unknown as { refill: () => void }, 'refill')
 
 function advance(ms: number) {
   act(() => {
@@ -47,11 +51,11 @@ describe('winners land on timers, with no canvas', () => {
     advance(lift - 1)
     expect(onLanded).not.toHaveBeenCalled()
     advance(1)
-    expect(onLanded.mock.calls).toEqual([[0]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088']])
     advance(stagger)
-    expect(onLanded.mock.calls).toEqual([[0], [1]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242']])
     advance(stagger)
-    expect(onLanded.mock.calls).toEqual([[0], [1], [2]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019']])
     advance(10_000)
     expect(onLanded).toHaveBeenCalledTimes(3)
   })
@@ -67,13 +71,13 @@ describe('winners land on timers, with no canvas', () => {
     prefersReducedMotion(true)
     const onLanded = vi.fn()
     render(<Bowl entries={409} phase="revealing" winners={WINNERS} onLanded={onLanded} />)
-    expect(onLanded.mock.calls).toEqual([[0], [1], [2]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019']])
   })
 
   test('at once and in order when the batch is already done', () => {
     const onLanded = vi.fn()
     render(<Bowl entries={409} phase="done" winners={WINNERS} onLanded={onLanded} />)
-    expect(onLanded.mock.calls).toEqual([[0], [1], [2]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019']])
   })
 
   test('only the new ones when more winners are revealed', () => {
@@ -82,7 +86,7 @@ describe('winners land on timers, with no canvas', () => {
     advance(lift)
     rerender(<Bowl entries={409} phase="revealing" winners={WINNERS} onLanded={onLanded} />)
     advance(lift + stagger)
-    expect(onLanded.mock.calls).toEqual([[0], [1], [2]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019']])
   })
 
   test('again for a new draw', () => {
@@ -93,7 +97,49 @@ describe('winners land on timers, with no canvas', () => {
     advance(lift + 2 * stagger)
     rerender(<Bowl entries={409} phase="revealing" winners={WINNERS} drawKey="batch-4" onLanded={onLanded} />)
     advance(lift + 2 * stagger)
-    expect(onLanded.mock.calls).toEqual([[0], [1], [2], [0], [1], [2]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019'], [0, 'GB-0088'], [1, 'GB-0242'], [2, 'GB-0019']])
+  })
+
+  test('a redraw lifts only the new ID, into the place it takes, without refilling the bowl', () => {
+    const onLanded = vi.fn()
+    const refill = refills()
+    const { rerender } = render(<Bowl entries={409} phase="revealing" winners={WINNERS} drawKey="batch-3" onLanded={onLanded} />)
+    advance(lift + 2 * stagger)
+    onLanded.mockClear()
+    // The round's count drops as winners leave; the same pool goes on.
+    const redrawn = [WINNERS[0], 'GB-0404', WINNERS[2]]
+    rerender(<Bowl entries={405} phase="revealing" winners={redrawn} drawKey="batch-3" onLanded={onLanded} />)
+    advance(lift - 1)
+    expect(onLanded).not.toHaveBeenCalled()
+    advance(1)
+    expect(onLanded.mock.calls).toEqual([[1, 'GB-0404']])
+    advance(10_000)
+    expect(onLanded).toHaveBeenCalledTimes(1)
+    expect(refill).toHaveBeenCalledTimes(1) // when it opened
+  })
+
+  test('between draws a count that arrives late refills the bowl; from lock-in, never', () => {
+    const refill = refills()
+    const { rerender } = render(<Bowl entries={40} phase="idle" drawKey="next" />)
+    rerender(<Bowl entries={100} phase="idle" drawKey="next" />)
+    expect(refill).toHaveBeenCalledTimes(2)
+    rerender(<Bowl entries={2000} phase="idle" drawKey="next" />) // the panel's cap: 120 balls
+    rerender(<Bowl entries={5000} phase="idle" drawKey="next" />) // still 120
+    expect(refill).toHaveBeenCalledTimes(3)
+    rerender(<Bowl entries={100} phase="waiting" drawKey="next" />)
+    rerender(<Bowl entries={100} phase="revealing" winners={WINNERS} drawKey="next" />)
+    advance(lift)
+    rerender(<Bowl entries={97} phase="revealing" winners={WINNERS} drawKey="next" />)
+    expect(refill).toHaveBeenCalledTimes(3)
+  })
+
+  test('the same IDs in a fresh array change nothing', () => {
+    const onLanded = vi.fn()
+    const { rerender } = render(<Bowl entries={409} phase="revealing" winners={WINNERS} onLanded={onLanded} />)
+    advance(lift + 2 * stagger)
+    rerender(<Bowl entries={409} phase="revealing" winners={[...WINNERS]} onLanded={onLanded} />)
+    advance(10_000)
+    expect(onLanded).toHaveBeenCalledTimes(3)
   })
 
   test('never after the bowl is gone', () => {
@@ -102,7 +148,7 @@ describe('winners land on timers, with no canvas', () => {
     advance(lift)
     unmount()
     advance(10_000)
-    expect(onLanded.mock.calls).toEqual([[0]])
+    expect(onLanded.mock.calls).toEqual([[0, 'GB-0088']])
   })
 })
 

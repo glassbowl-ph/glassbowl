@@ -14,12 +14,14 @@ export type BowlProps = {
    * settles; revealing: settles if needed, then lifts the winners not lifted yet; done: no flight,
    * landed winners gone. */
   phase: BowlPhase
-  /** Entry IDs in committed order: only revealed, real winners. */
+  /** Entry IDs as they stand, in committed order: only revealed, real winners. An ID the bowl
+   * hasn't lifted yet, new or in place of another (a redraw), lifts into its position. */
   winners?: readonly string[]
   /** Where winner `index` lands (its WinnerBall); null: it rises over the bowl instead. */
   targetOf?: (index: number) => Element | null
-  /** Once per winner, in order; guaranteed by timers even when nothing is drawn. */
-  onLanded?: (index: number) => void
+  /** Once per lift, in the order lifted, with the position and the ID landed there; guaranteed by
+   * timers even when nothing is drawn. */
+  onLanded?: (index: number, id: string) => void
   /** A new pool (a new batch, a demo loop): refill and forget what was lifted. */
   drawKey?: string
   /** 'stage' (projector: shrinks to make room), 'panel' (default), 'mark' (small, static). */
@@ -87,10 +89,10 @@ export function Bowl({
     }
   }, [])
 
-  const winnerCount = winners.length
+  // A fresh `winners` array with the same IDs changes nothing: the animator compares them.
   useEffect(() => {
-    animatorRef.current?.sync({ entries, size, seed, drawKey, phase, winners: winnerCount, reducedMotion })
-  }, [entries, size, seed, drawKey, phase, winnerCount, reducedMotion])
+    animatorRef.current?.sync({ entries, size, seed, drawKey, phase, winners, reducedMotion })
+  }, [entries, size, seed, drawKey, phase, winners, reducedMotion])
 
   useEffect(() => {
     animatorRef.current?.setPageVisible(pageVisible)

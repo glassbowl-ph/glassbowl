@@ -22,3 +22,23 @@ export function clock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
+
+/** Whether the time ``at`` (ms since the epoch, by a clock ``skew`` ms ahead of this one) has come:
+ * one timer, no ticking. ``null``: never. */
+export function useDue(at: number | null, skew = 0): boolean {
+  // Times already past when the page opened are due from the first render; later ones, by the timer.
+  const [opened] = useState(() => Date.now())
+  const [came, setCame] = useState<number | null>(null)
+  useEffect(() => {
+    if (at === null) return
+    const wait = at - skew - Date.now()
+    // Beyond setTimeout's reach (weeks away): not due while the page is open.
+    if (wait > MAX_TIMEOUT_MS) return
+    const timer = setTimeout(() => setCame(at), Math.max(0, wait))
+    return () => clearTimeout(timer)
+  }, [at, skew])
+  return at !== null && (came === at || at <= opened + skew)
+}
+
+/** setTimeout's longest wait (about 24.8 days); a longer one would fire at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
