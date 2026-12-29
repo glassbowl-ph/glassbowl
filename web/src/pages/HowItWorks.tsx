@@ -4,9 +4,11 @@ import { Link } from 'react-router'
 import { ChevronDownIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { useReducedMotion } from '../lib/useReducedMotion'
+import { useScrollSpy } from '../lib/useScrollSpy'
 import { ExternalLink } from './ExternalLink'
-import { HowItWorksStage, STAGE_STEPS } from './HowItWorksStage'
+import { HowItWorksStage, REVEAL_STEP, STAGE_STEPS } from './HowItWorksStage'
 import { SOURCES } from './sources'
 import './Explainer.css'
 
@@ -92,7 +94,6 @@ const READING_LINE = '-45% 0px -50% 0px'
 const ARROW_SCROLL_MS = 1200
 /** Replay shows the step before for a beat, so the bowl sees it, then this step again. */
 const REPLAY_BEAT_MS = 60
-const REVEAL_STEP = 3
 
 type Story = { step: number; pool: number }
 
@@ -112,39 +113,17 @@ function useStory() {
   const holdUntil = useRef(0)
   const replay = useRef<ReturnType<typeof setTimeout>>(undefined)
   const reducedMotion = useReducedMotion()
+  const sideBySide = useMediaQuery(SIDE_BY_SIDE)
 
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || !window.matchMedia) return
-    const media = window.matchMedia(SIDE_BY_SIDE)
-    let observer: IntersectionObserver | null = null
-    const watch = () => {
-      observer?.disconnect()
-      observer = null
-      if (!media.matches) return
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (performance.now() < holdUntil.current) return
-          for (const entry of entries) {
-            if (entry.isIntersecting) setStory((current) => moveTo(current, Number((entry.target as HTMLElement).dataset.step)))
-          }
-        },
-        { rootMargin: READING_LINE },
-      )
-      for (const step of steps.current) if (step) observer.observe(step)
-    }
-    watch()
-    media.addEventListener('change', watch)
-    return () => {
-      media.removeEventListener('change', watch)
-      observer?.disconnect()
-    }
-  }, [])
+  useScrollSpy(steps, READING_LINE, sideBySide, (step) => {
+    if (performance.now() >= holdUntil.current) setStory((current) => moveTo(current, step))
+  })
 
   useEffect(() => () => clearTimeout(replay.current), [])
 
   const goTo = (step: number) => {
     setStory((current) => moveTo(current, step))
-    if (!window.matchMedia?.(SIDE_BY_SIDE).matches) return
+    if (!sideBySide) return
     holdUntil.current = performance.now() + ARROW_SCROLL_MS
     steps.current[step]?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' })
   }

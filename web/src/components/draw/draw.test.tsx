@@ -5,6 +5,7 @@ import { BatchStatusBadge } from './BatchStatusBadge'
 import { BatchWinners } from './BatchWinners'
 import { BowlCount } from './BowlCount'
 import { Countdown } from './Countdown'
+import { DrawStatusLine, IllustrationTag } from './DrawStatusLine'
 
 afterEach(cleanup)
 
@@ -61,4 +62,24 @@ test('the bowl count says who is in the bowl, and who is left out', () => {
   expect(screen.getByText('10 winners and 1 redrawn entry left out')).toBeDefined()
   rerender(<BowlCount count={{ inBowl: 409, winners: 0, redrawn: 0 }} />)
   expect(screen.getByText('409 in the bowl').parentElement?.textContent).toBe('409 in the bowl')
+})
+
+test('an illustration\'s status line shows its state, pulses only while live, and can be a live region', () => {
+  const { rerender } = render(<DrawStatusLine state="waiting">Locked in</DrawStatusLine>)
+  const line = screen.getByText('Locked in').parentElement as HTMLElement
+  expect(line.dataset.state).toBe('waiting')
+  expect(line.dataset.live).toBeUndefined()
+  expect(screen.queryByRole('status')).toBeNull()
+  rerender(
+    <DrawStatusLine state="number" live status>
+      In
+    </DrawStatusLine>,
+  )
+  expect(screen.getByRole('status').dataset.state).toBe('number')
+  expect(screen.getByRole('status').dataset.live).toBe('true')
+})
+
+test('the illustration tag says it is not a real draw', () => {
+  render(<IllustrationTag />)
+  expect(screen.getByText('Illustration · not a real draw').className).toBe('illustration-tag')
 })

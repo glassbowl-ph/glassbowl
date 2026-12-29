@@ -14,6 +14,7 @@ export function Receipt({
   children,
   foot,
   print = 'still',
+  compact = false,
   ref,
   className,
 }: {
@@ -22,10 +23,12 @@ export function Receipt({
   children: ReactNode
   foot?: ReactNode
   print?: ReceiptPrint
+  /** Smaller, for a receipt inside an illustration (how it works' stage). */
+  compact?: boolean
   ref?: RefObject<HTMLElement | null>
   className?: string
 }) {
-  const classes = ['receipt', `receipt--${print}`, className].filter(Boolean).join(' ')
+  const classes = ['receipt', `receipt--${print}`, compact && 'receipt--compact', className].filter(Boolean).join(' ')
   return (
     <figure ref={ref} className={classes} aria-label={label}>
       <div className="receipt__head">
@@ -47,7 +50,7 @@ export function ReceiptChecks({ lines }: { lines: readonly string[] }) {
           <span className="receipt__tick">
             <TickIcon size={16} />
           </span>
-          {line}
+          <span className="receipt__line">{line}</span>
         </li>
       ))}
     </ol>

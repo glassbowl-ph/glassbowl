@@ -2,7 +2,8 @@ import { BatchStatusBadge } from '../../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../../components/draw/BatchWinners'
 import { BowlCount } from '../../components/draw/BowlCount'
 import { Countdown } from '../../components/draw/Countdown'
-import { bowlCaption, nextBatchLine, waitingLine } from '../../components/draw/words'
+import { DrawStatusLine, IllustrationTag } from '../../components/draw/DrawStatusLine'
+import { bowlCaption, nextBatchLine, numberInLine, waitingLine } from '../../components/draw/words'
 import { Group } from './Group'
 
 /** The shared draw pieces: countdown, batch status and winners, bowl count and the fixed words. */
@@ -39,6 +40,17 @@ export function DrawSection() {
         <BowlCount count={{ inBowl: 398, winners: 10, redrawn: 1 }} />
         <BowlCount count={{ inBowl: 408, winners: 1, redrawn: 0 }} />
         <BowlCount count={{ inBowl: 409, winners: 0, redrawn: 0 }} />
+      </Group>
+      <Group title="Illustration status line · rest, waiting (pulsing), number in, checked; and its tag">
+        <div className="preview__row">
+          <IllustrationTag />
+          <DrawStatusLine state="rest">{nextBatchLine({ batch: 4, winners: 3 })}</DrawStatusLine>
+          <DrawStatusLine state="waiting" live>
+            {waitingLine(24816120)}
+          </DrawStatusLine>
+          <DrawStatusLine state="number">{numberInLine(24816120)}</DrawStatusLine>
+          <DrawStatusLine state="checked">Re-run on this phone · same winners</DrawStatusLine>
+        </div>
       </Group>
       <Group title="Draw words">
         <p className="small">{nextBatchLine({ batch: 4, winners: 3 })}</p>

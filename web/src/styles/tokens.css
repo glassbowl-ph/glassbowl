@@ -208,6 +208,14 @@
   --bowl-ball-outline: light-dark(rgb(42 66 83 / 0.45), rgb(0 0 0 / 0.35));
   --bowl-ball-depth: light-dark(rgb(11 29 42 / 0.03), rgb(11 29 42 / 0.045)); /* added once per step back */
   --bowl-ball-glint: rgb(255 255 255 / 0.9);
+  /* An entry's ball drawn in CSS (NumberBall, how it works' reserves), shaded as render.ts draws it. */
+  --ball-shading: radial-gradient(
+    circle at 34% 30%,
+    var(--bowl-ball-light) 0,
+    var(--bowl-ball-mid) 45%,
+    var(--bowl-ball-shade) 88%,
+    var(--bowl-ball-edge) 100%
+  );
   --on-ball: var(--teal-600); /* a number on an off-white ball (NumberBall), light in both themes */
   --gold-ball-light: var(--gold-75);
   --gold-ball-mid: var(--gold-300);

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
 import {
+  arrivingLine,
   batchStatusLabel,
   bowlCaption,
   bowlCaptionParts,
@@ -8,6 +9,7 @@ import {
   drandRound,
   fingerprintLabel,
   nextBatchLine,
+  numberInLine,
   publicRandomNumber,
   redrawsLabel,
   waitingLine,
@@ -20,6 +22,9 @@ test.each([
   [waitingLine(24816120), 'Locked in · waiting for public random number #24,816,120'],
   [nextBatchLine({ batch: 4, winners: 3 }), 'Next: Batch 4 · 3 winners · not locked in yet'],
   [nextBatchLine({ batch: 1, winners: 1 }), 'Next: Batch 1 · 1 winner · not locked in yet'],
+  [nextBatchLine({ withRound: 2, batch: 3, winners: 3 }), 'Next: Round 2 · batch 3 · 3 winners · not locked in yet'],
+  [arrivingLine(24816120), 'Locked in · public random number #24,816,120 arriving now…'],
+  [numberInLine(24816120), 'Public random number (drand round #24,816,120) is in'],
   [batchStatusLabel('drawn'), 'Drawn'],
   [batchStatusLabel('locked'), 'Locked in'],
   [batchStatusLabel('aside'), 'Set aside'],

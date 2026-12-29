@@ -1,10 +1,15 @@
+import { useRef } from 'react'
+
+import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
-import type { BowlPhase } from '../components/bowl/engine'
-import { useBowlReveal } from '../components/bowl/useBowlReveal'
+import { useBatchBowl } from '../components/bowl/useBatchBowl'
 import { WinnerBall } from '../components/bowl/WinnerBall'
-import { publicRandomNumber, waitingLine } from '../components/draw/words'
+import { type DrawLineState, DrawStatusLine, IllustrationTag } from '../components/draw/DrawStatusLine'
+import { numberInLine, waitingLine } from '../components/draw/words'
 import { ChevronDownIcon, RedrawIcon } from '../components/icons'
-import { formatCount } from '../lib/counts'
+import { Receipt, ReceiptChecks } from '../components/public/Receipt'
+import { counted, formatCount } from '../lib/counts'
+import { useOnScreen } from '../lib/useOnScreen'
 
 /** The illustration's made-up batch: never a real event's. Public views show entry IDs only. */
 const ENTRIES = 240
@@ -12,36 +17,36 @@ const FINGERPRINT = '9f3a…c21e'
 const BEACON_ROUND = 24_815_903
 const WINNERS = ['GB-0217', 'GB-0034', 'GB-0388'] as const
 const RESERVES = ['GB-0189', 'GB-0012'] as const
+const SEED = 31
 
 export const STAGE_STEPS = 5
+/** The step whose winners lift: rewinding past it starts a fresh bowl. */
+export const REVEAL_STEP = 3
+const CHECK_STEP = 4
 
-type StageLine = { state: 'locked' | 'waiting' | 'number' | 'drawn' | 'checked'; text: string }
+type Stage = { state: DrawLineState; text: string; status: BatchStatus | null; due: boolean }
 
-/** What the stage says at each step. Nothing names the drand round before the batch is locked in. */
-const LINES: readonly StageLine[] = [
-  { state: 'locked', text: `List locked in · ${formatCount(ENTRIES)} entries · fingerprint ${FINGERPRINT}` },
-  { state: 'waiting', text: waitingLine(BEACON_ROUND) },
-  { state: 'number', text: `${capitalise(publicRandomNumber(BEACON_ROUND))} is in` },
-  { state: 'drawn', text: `${WINNERS.length} winners and ${RESERVES.length} reserves, in locked-in order` },
-  { state: 'checked', text: 'Re-run on this phone · same winners' },
+/** Each step: what the stage says, and the batch the bowl shows, by the motif rule (still, then
+ * shaking only while the batch waits for its number, settled once it's in, then only the lift).
+ * Nothing names the drand round before the batch is locked in. */
+const STAGES: readonly Stage[] = [
+  { state: 'locked', text: `List locked in · ${counted(ENTRIES, 'entry', 'entries')} · fingerprint ${FINGERPRINT}`, status: null, due: false },
+  { state: 'waiting', text: waitingLine(BEACON_ROUND), status: 'COMMITTED', due: false },
+  { state: 'number', text: numberInLine(BEACON_ROUND), status: 'COMMITTED', due: true },
+  {
+    state: 'drawn',
+    text: `${counted(WINNERS.length, 'winner', 'winners')} and ${counted(RESERVES.length, 'reserve', 'reserves')}, in locked-in order`,
+    status: 'REVEALED',
+    due: true,
+  },
+  { state: 'checked', text: 'Re-run on this phone · same winners', status: 'REVEALED', due: true },
 ]
-
-/** The bowl at each step, by the motif rule: still, then shaking only while the batch waits for its
- * number, settled once it's in, then only the lift. */
-const PHASES: readonly BowlPhase[] = ['idle', 'waiting', 'settling', 'revealing', 'revealing']
 
 const CHECKS = [
   'Same list: the fingerprint matches',
   'Same public random number, signed by drand',
-  `Same ${WINNERS.length} winners, in the same order`,
+  `Same ${formatCount(WINNERS.length)} winners, in the same order`,
 ] as const
-
-const REVEAL_STEP = 3
-const CHECK_STEP = 4
-
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
 
 /**
  * How it works' illustration of one made-up batch, at the step being read: the list locked in, the
@@ -62,15 +67,23 @@ export function HowItWorksStage({
   onStep: (step: number) => void
   onReplay: () => void
 }) {
-  const drawKey = `explainer-${pool}`
-  const reveal = useBowlReveal(drawKey)
+  const ref = useRef<HTMLElement>(null)
+  const onScreen = useOnScreen(ref) ?? false
+  const stage = STAGES[step]
   const lifted = step >= REVEAL_STEP
   const checked = step >= CHECK_STEP
-  const line = LINES[step]
+  const batch = useBatchBowl({
+    drawKey: `explainer-${pool}`,
+    status: stage.status,
+    due: stage.due,
+    pool: ENTRIES,
+    winners: lifted ? WINNERS : [],
+    replay: true,
+  })
   return (
-    <aside className="stage" data-step={step} aria-label="Illustration of a draw">
+    <aside ref={ref} className="stage" data-step={step} aria-label="Illustration of a draw">
       <div className="stage__top">
-        <span className="stage__tag">Illustration · not a real draw</span>
+        <IllustrationTag />
         <div className="stage__controls">
           <button
             type="button"
@@ -104,36 +117,26 @@ export function HowItWorksStage({
         </span>{' '}
         · {stepTitle}
       </p>
-      <p className="stage__line" data-state={line.state} role="status">
-        <span className="stage__dot" aria-hidden="true" />
-        <span>{line.text}</span>
-      </p>
+      <DrawStatusLine state={stage.state} live={onScreen} status className="stage__line">
+        {stage.text}
+      </DrawStatusLine>
       <div className="stage__bowl">
-        <Bowl
-          className="stage__fishbowl"
-          entries={ENTRIES}
-          phase={PHASES[step]}
-          winners={lifted ? WINNERS : []}
-          drawKey={drawKey}
-          targetOf={reveal.targetOf}
-          onLanded={reveal.onLanded}
-          seed={31}
-        />
+        <Bowl className="stage__fishbowl" {...batch.bowl} seed={SEED} />
       </div>
       <div className="stage__tray">
         <ol className="stage__winners" aria-label="Winners">
           {WINNERS.map((id, i) => {
-            const landed = lifted && i < reveal.landed
+            const landed = lifted && batch.hasLanded(i)
             return (
               <li key={id} className={landed ? 'stage-slot stage-slot--won' : 'stage-slot'}>
                 <span className="stage-slot__label">Winner {i + 1}</span>
-                <WinnerBall landed={landed} ref={reveal.refFor(i)} className="stage-slot__ball" />
+                <WinnerBall landed={landed} ref={batch.refFor(i)} className="stage-slot__ball" />
                 <span className="stage-slot__id mono">{landed ? id : ''}</span>
               </li>
             )
           })}
         </ol>
-        <div className={lifted && reveal.landed === WINNERS.length ? 'stage__reserves stage__reserves--shown' : 'stage__reserves'}>
+        <div className={lifted && batch.landed === WINNERS.length ? 'stage__reserves stage__reserves--shown' : 'stage__reserves'}>
           <span className="stage-slot__label">Reserves</span>
           <ol>
             {RESERVES.map((id, i) => (
@@ -147,22 +150,14 @@ export function HowItWorksStage({
           </ol>
         </div>
       </div>
-      <figure className="stage-receipt" aria-label="A check on a phone">
-        <figcaption className="stage-receipt__head">
-          <span>Re-run on this phone</span>
-          <span>{checked ? 'all match' : 'not run yet'}</span>
-        </figcaption>
-        <ol>
-          {CHECKS.map((check) => (
-            <li key={check} className={checked ? 'stage-receipt__line stage-receipt__line--on' : 'stage-receipt__line'}>
-              <span className="stage-receipt__tick" aria-hidden="true">
-                ✓
-              </span>
-              <span className="stage-receipt__text">{check}</span>
-            </li>
-          ))}
-        </ol>
-      </figure>
+      <Receipt
+        compact
+        label="A check on a phone"
+        head={['Re-run on this phone', checked ? 'all match' : 'not run yet']}
+        print={checked ? 'printing' : 'blank'}
+      >
+        <ReceiptChecks lines={CHECKS} />
+      </Receipt>
     </aside>
   )
 }

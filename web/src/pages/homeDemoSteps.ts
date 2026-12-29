@@ -2,45 +2,31 @@
 
 /** One example draw: a batch of the Spring Fair Raffle 2027, the demo event every page shows. */
 export type DemoDraw = {
-  /** "Round 1 · batch 1 · 1 winner". */
-  batch: string
-  /** The ticket's label: the prize, and which of the batch's winners this is. */
+  /** The raffle's round, its batch, and how many winners the batch draws. */
+  round: number
+  batch: number
+  winners: number
+  /** The round's prize, and which of the batch's winners lifts (counting from 1). */
   prize: string
+  place: number
   name: string
   id: string
   /** The batch's drand round. */
-  round: number
+  beaconRound: number
   /** Entries in the bowl: earlier winners, and an entry redrawn this round, are left out. */
   inBowl: number
 }
 
 /** Three batches, in the order they were drawn; one winner of each lifts. */
 export const DEMO_DRAWS: readonly DemoDraw[] = [
-  {
-    batch: 'Round 1 · batch 1 · 1 winner',
-    prize: 'Grand prize · winner',
-    name: 'Marco Dela Cruz',
-    id: 'GB-0067',
-    round: 24_815_201,
-    inBowl: 409,
-  },
-  {
-    batch: 'Round 2 · batch 2 · 3 winners',
-    prize: 'Door prizes · winner 3 of 3',
-    name: 'Grace Okonkwo',
-    id: 'GB-0329',
-    round: 24_815_520,
-    inBowl: 405,
-  },
-  {
-    batch: 'Round 2 · batch 3 · 3 winners',
-    prize: 'Door prizes · winner 2 of 3',
-    name: 'Isabel Cruz',
-    id: 'GB-0214',
-    round: 24_815_903,
-    inBowl: 401,
-  },
+  { round: 1, batch: 1, winners: 1, prize: 'Grand prize', place: 1, name: 'Marco Dela Cruz', id: 'GB-0067', beaconRound: 24_815_201, inBowl: 409 },
+  { round: 2, batch: 2, winners: 3, prize: 'Door prizes', place: 3, name: 'Grace Okonkwo', id: 'GB-0329', beaconRound: 24_815_520, inBowl: 405 },
+  { round: 2, batch: 3, winners: 3, prize: 'Door prizes', place: 2, name: 'Isabel Cruz', id: 'GB-0214', beaconRound: 24_815_903, inBowl: 401 },
 ]
+
+/** The ticket's label: "Grand prize · winner", "Door prizes · winner 3 of 3". */
+export const prizeLine = ({ prize, place, winners }: DemoDraw) =>
+  `${prize} · ${winners === 1 ? 'winner' : `winner ${place} of ${winners}`}`
 
 /** Plays this many draws, then stops (WCAG 2.2.2): one per batch above. */
 export const DEMO_LOOPS = DEMO_DRAWS.length

@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { PlusIcon } from '../components/icons'
@@ -6,6 +6,7 @@ import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
 import { buttonClass } from '../components/ui/buttonClass'
 import { Button } from '../components/ui/Button'
+import { useScrollSpy } from '../lib/useScrollSpy'
 import { ExternalLink } from './ExternalLink'
 import { FAQ_GROUPS } from './faqQuestions'
 import './Explainer.css'
@@ -19,32 +20,15 @@ const FIRST_OPEN = new Set(FAQ_GROUPS.map((group) => group.questions[0].question
 
 const slug = (title: string) => `faq-${title.toLowerCase().replaceAll(' ', '-')}`
 
-/** Which group is being read: the first until the reader scrolls (and on the server). */
-function useGroupInView(sections: RefObject<(HTMLElement | null)[]>) {
-  const [current, setCurrent] = useState(0)
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setCurrent(sections.current.indexOf(entry.target as HTMLElement))
-        }
-      },
-      { rootMargin: READING_LINE },
-    )
-    for (const section of sections.current) if (section) observer.observe(section)
-    return () => observer.disconnect()
-  }, [sections])
-  return current
-}
-
 /** Screens 12.1 and 12.2: short answers about the draw, as two groups of questions that open in
  * place, the first of each open, with a small index of the groups and a way to open them all.
  * Public, static and pre-rendered: it needs no server. */
 export function Faq() {
   const [open, setOpen] = useState<ReadonlySet<string>>(FIRST_OPEN)
   const sections = useRef<(HTMLElement | null)[]>([])
-  const current = useGroupInView(sections)
+  // Which group is being read: the first until the reader scrolls (and on the server).
+  const [current, setCurrent] = useState(0)
+  useScrollSpy(sections, READING_LINE, true, setCurrent)
   const allOpen = QUESTIONS.every((question) => open.has(question))
 
   const toggle = (question: string, isOpen: boolean) =>

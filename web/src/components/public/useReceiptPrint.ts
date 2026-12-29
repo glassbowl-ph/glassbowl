@@ -1,10 +1,22 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState, useSyncExternalStore } from 'react'
 
+import { useOnScreen } from '../../lib/useOnScreen'
 import { useReducedMotion } from '../../lib/useReducedMotion'
 
 /** How a receipt's lines show: all at once (``still``), hidden until it scrolls into view
- * (``waiting``), or printing one after another (``printing``, CSS only: no timers). */
-export type ReceiptPrint = 'still' | 'waiting' | 'printing'
+ * (``waiting``), printing one after another (``printing``, CSS only: no timers), or as empty
+ * outlines for a check not run yet (``blank``). */
+export type ReceiptPrint = 'still' | 'waiting' | 'printing' | 'blank'
+
+const NO_CHANGES = () => () => {}
+
+/** False on the server and while hydrating, true after: the pre-rendered page shows every line. */
+const useHydrated = () =>
+  useSyncExternalStore(
+    NO_CHANGES,
+    () => true,
+    () => false,
+  )
 
 /**
  * Prints a receipt once it's half in view, and again on ``replay``. Before hydrating, and with
@@ -19,25 +31,15 @@ export function useReceiptPrint(): {
 } {
   const ref = useRef<HTMLElement | null>(null)
   const reducedMotion = useReducedMotion()
-  const [state, setState] = useState<{ print: ReceiptPrint; key: number }>({ print: 'still', key: 0 })
-  const canPrint = !reducedMotion && typeof IntersectionObserver !== 'undefined'
+  const hydrated = useHydrated()
+  const [printed, setPrinted] = useState({ done: false, key: 0 })
+  const canPrint = hydrated && !reducedMotion && typeof IntersectionObserver !== 'undefined'
+  // Watches until the first print, then lets go.
+  const onScreen = useOnScreen(ref, { threshold: 0.5, enabled: canPrint && !printed.done })
+  if (canPrint && onScreen && !printed.done) setPrinted({ ...printed, done: true })
 
-  useEffect(() => {
-    const element = ref.current
-    if (!canPrint || !element) return
-    setState((current) => (current.print === 'still' ? { ...current, print: 'waiting' } : current))
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return
-        observer.disconnect()
-        setState((current) => (current.print === 'waiting' ? { ...current, print: 'printing' } : current))
-      },
-      { threshold: 0.5 },
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [canPrint])
-
-  const replay = () => setState((current) => ({ print: 'printing', key: current.key + 1 }))
-  return { ref, print: canPrint ? state.print : 'still', key: state.key, replay: canPrint ? replay : null }
+  const replay = () => setPrinted((current) => ({ done: true, key: current.key + 1 }))
+  let print: ReceiptPrint = 'still'
+  if (canPrint) print = printed.done || onScreen ? 'printing' : 'waiting'
+  return { ref, print, key: printed.key, replay: canPrint ? replay : null }
 }

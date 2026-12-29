@@ -46,12 +46,24 @@ export const lockedBeforeLine = 'Locked in before the public random number exist
 /** "Fingerprint 9f3a71c0…c21e": a batch's commitment, short, to compare with the public record. */
 export const fingerprintLabel = (fingerprint: string) => `Fingerprint ${fingerprint}`
 
-/** "Next: Batch 4 · 3 winners · not locked in yet". */
-export const nextBatchLine = ({ batch, winners }: { batch: number; winners: number }) =>
-  `Next: Batch ${batch} · ${counted(winners, 'winner', 'winners')} · not locked in yet`
+/** "Next: Batch 4 · 3 winners · not locked in yet"; naming its round (``withRound``), "Next: Round 2 ·
+ * batch 4 · 3 winners · not locked in yet". */
+export function nextBatchLine({ withRound, batch, winners }: { withRound?: number; batch: number; winners: number }): string {
+  const which = withRound === undefined ? `Batch ${batch}` : `Round ${withRound} · batch ${batch}`
+  return `Next: ${which} · ${counted(winners, 'winner', 'winners')} · not locked in yet`
+}
 
 /** "Locked in · waiting for public random number #24,816,120". */
 export const waitingLine = (beaconRound: number) => `Locked in · waiting for ${shortPublicRandomNumber(beaconRound)}`
+
+/** "Locked in · public random number #24,816,120 arriving now…": the countdown's last moment. */
+export const arrivingLine = (beaconRound: number) => `Locked in · ${shortPublicRandomNumber(beaconRound)} arriving now…`
+
+/** "Public random number (drand round #24,816,120) is in", at the start of a line. */
+export const numberInLine = (beaconRound: number) => `Public random number (${drandRound(beaconRound)}) is in`
+
+/** The label on every illustration of a draw (the home page's demo, how it works' stage). */
+export const ILLUSTRATION_TAG = 'Illustration · not a real draw'
 
 /** "Drawn", "Locked in", "Set aside", "Not drawn yet" or "Doesn’t match". */
 export const batchStatusLabel = (status: BatchDisplayStatus) => BATCH_STATUS_LABELS[status]

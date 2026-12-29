@@ -7,13 +7,7 @@
   width: var(--number-ball-size);
   height: var(--number-ball-size);
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 34% 30%,
-    var(--bowl-ball-light) 0,
-    var(--bowl-ball-mid) 45%,
-    var(--bowl-ball-shade) 88%,
-    var(--bowl-ball-edge) 100%
-  );
+  background: var(--ball-shading);
   box-shadow: 0 6px 16px var(--shadow-3);
   color: var(--on-ball);
   font-family: var(--font-display);

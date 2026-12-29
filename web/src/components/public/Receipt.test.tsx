@@ -91,3 +91,14 @@ test('with reduced motion every line shows at once, and there is nothing to repl
   expect(screen.getByRole('figure').classList.contains('receipt--still')).toBe(true)
   expect(screen.queryByRole('button', { name: 'Replay' })).toBeNull()
 })
+
+test('a check not run yet keeps its lines, drawn as empty outlines, and a compact receipt says so', () => {
+  render(
+    <Receipt compact print="blank" label="A check on a phone" head={['Re-run on this phone', 'not run yet']}>
+      <ReceiptChecks lines={['Same list']} />
+    </Receipt>,
+  )
+  const figure = screen.getByRole('figure', { name: 'A check on a phone' })
+  expect([...figure.classList]).toEqual(['receipt', 'receipt--blank', 'receipt--compact'])
+  expect(within(figure).getByRole('listitem').textContent).toBe('Same list')
+})
