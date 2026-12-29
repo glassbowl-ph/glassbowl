@@ -655,7 +655,7 @@
 
 /* The rounds. */
 .audit-more {
-  margin-top: var(--space-48);
+  margin-top: var(--space-12);
   font-size: 14px;
 }
 
@@ -666,10 +666,6 @@
 .audit-round {
   margin-top: var(--space-48);
   scroll-margin-top: 80px;
-}
-
-.audit-more + .audit-round {
-  margin-top: var(--space-24);
 }
 
 .audit-round__head {

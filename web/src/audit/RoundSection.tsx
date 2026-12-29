@@ -35,8 +35,10 @@ import type { BatchCheck } from './verify'
 /** A round of the record: its heading, rules and labelled pips, a ticket per batch (set-aside ones
  * included, tagged so a batch and the one locked in in its place aren't both just "Batch 3"), then
  * the reasons for any redraw or set-aside batch. */
-export function RoundSection({ record, first, now, checks, isLive, pool }: {
+export function RoundSection({ record, intro, first, now, checks, isLive, pool }: {
   record: RoundRecord
+  /** A line under the round's subtitle: the first round says how the batches are drawn. */
+  intro?: ReactNode
   first: boolean
   now: number
   /** The last check's result per batch, by index; ``null`` before one has run. */
@@ -60,6 +62,7 @@ export function RoundSection({ record, first, now, checks, isLive, pool }: {
         </div>
         <ProgressPips pips={pipsOf(rows, checks)} label={pipsLabel(rows)} />
       </div>
+      {intro}
       <ol className="audit-batches">
         {rows.map((row) =>
           isLive(row) ? (

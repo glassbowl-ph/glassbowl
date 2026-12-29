@@ -200,16 +200,19 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
         onFindId={findId}
       />
       {record === null && <RecordLoading />}
-      {drawn.length > 0 && (
-        <p className="audit-more">
-          Each batch is locked in first, then drawn from a public random number that didn’t exist yet.{' '}
-          <Link to={HOW_IT_WORKS}>How this works</Link>
-        </p>
-      )}
-      {drawn.map((round) => (
+      {drawn.map((round, i) => (
         <RoundSection
           key={round.round.round}
           record={round}
+          // Under the first round's subtitle, as audit.html has it, however many rounds there are.
+          intro={
+            i === 0 && (
+              <p className="audit-more">
+                Each batch is locked in first, then drawn from a public random number that didn’t exist yet.{' '}
+                <Link to={HOW_IT_WORKS}>How this works</Link>
+              </p>
+            )
+          }
           first={round.round.round === record?.rounds[0]?.round.round}
           now={now}
           checks={checks}

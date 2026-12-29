@@ -190,6 +190,11 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
     ),
   ).toBeDefined()
   expect(screen.getByText('Round 3 · Grand prize · 1 winner · not drawn yet')).toBeDefined()
+  // How the batches are drawn, once, under the first round's subtitle.
+  const how = within(screen.getByRole('region', { name: 'Round 1 · Raffle prizes' })).getByText(/^Each batch is locked in first/)
+  expect(how.previousElementSibling?.classList).toContain('audit-round__head')
+  expect(within(how).getByRole('link', { name: 'How this works' }).getAttribute('href')).toBe('/how-it-works')
+  expect(within(round2).queryByText(/^Each batch is locked in first/)).toBeNull()
 })
 
 test('a batch set aside, and the one locked in in its place, each say which is which, without alarm colours', async () => {
