@@ -153,6 +153,9 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   await screen.findByText('The presenter window isn’t open yet', undefined, { timeout: 3000 })
   expect(screen.getAllByRole('button', { name: 'Open presenter window' })).toHaveLength(2) // top bar and check
   expect(screen.getByText('Event Pass · up to 3,000')).toBeDefined()
+  // The draw card comes before the checks, so it's in view on opening.
+  const card = document.querySelector('.draw-card')!
+  expect(card.compareDocumentPosition(document.querySelector('.checks')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(stream().url).toContain('/events/e1/stream?after=7')
   // The projector's colours: dark by default, light for a bright room, remembered for the event.
   const colours = screen.getByRole('group', { name: 'Projector colours' })
