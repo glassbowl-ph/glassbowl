@@ -575,6 +575,45 @@ test('Continue setup resumes at the entries once there are rounds, then at the l
   expect(second.state.location.pathname).toBe('/events/e1/setup/lock')
 })
 
+test('the event page’s Rounds drawn shows a pip per batch for each round, with its words beside them', async () => {
+  const batch = (round: number, number: number, status: string, size: number) => ({
+    round,
+    batch: number,
+    status,
+    batch_size: size,
+    beacon_round: 24815000 + number,
+    reveal_at: '2027-04-12T05:00:00Z',
+    commitment_hash: 'aa'.repeat(32),
+    winners: [],
+    replacements: [],
+    void_reason: status === 'VOIDED' ? 'BeaconUnavailable' : null,
+  })
+  const doors = { ...ROUND, number: 2, prize: 'Door prizes', winners: 12, batch_size: 3 }
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(FROZEN),
+    'GET /events/e1/rounds': ok([ROUND, doors]),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 10, eligible: 3, batches: [batch(1, 1, 'REVEALED', 5), batch(1, 2, 'REVEALED', 5)] }),
+    'GET /events/e1/rounds/2': ok({
+      ...doors,
+      drawn: 3,
+      eligible: 3,
+      batches: [batch(2, 1, 'REVEALED', 3), batch(2, 2, 'VOIDED', 3)],
+    }),
+  })
+  open('/events/e1')
+  const rows = await screen.findAllByText(/^Round \d · /, { selector: '.event-rounds-progress__name' })
+  const pips = (row: HTMLElement) =>
+    [...(row.parentElement?.querySelectorAll('.pip') ?? [])].map((pip) => pip.className.replace('pip pip--', ''))
+  const label = (row: HTMLElement) => row.parentElement?.querySelector('.pips__label')?.textContent
+  expect(pips(rows[0])).toEqual(['drawn', 'drawn'])
+  expect(label(rows[0])).toBe('10 winners · complete')
+  // The set-aside batch takes no place: the batch drawn again does.
+  expect(pips(rows[1])).toEqual(['drawn', 'now', 'next', 'next'])
+  expect(label(rows[1])).toBe('Batch 1 of 4 · drawn · 1 set aside')
+})
+
 test('the event page says when private columns are deleted, and when they were', async () => {
   fakeApi({
     ...SIGNED_IN,
