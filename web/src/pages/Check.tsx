@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { PublicPage } from '../components/public/PublicPage'
 import { RecordLinkForm } from '../components/public/RecordLinkForm'
 import { ScanQrStub } from '../components/public/ScanQrStub'
+import { HOW_IT_WORKS } from '../components/public/sections'
 import './Check.css'
 
 /** "Check a draw" (check.html): one task, finding an event's public record. A pasted link opens
@@ -26,7 +27,7 @@ export function Check() {
           <ScanQrStub />
         </div>
         <p className="check__more">
-          <Link to="/how-it-works">How checking a draw works →</Link>
+          <Link to={HOW_IT_WORKS}>How checking a draw works →</Link>
         </p>
         <p className="check__free small muted">Checking is free for anyone, on every plan.</p>
       </div>

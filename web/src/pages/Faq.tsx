@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { PlusIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
 import { PublicPage } from '../components/public/PublicPage'
+import { HOW_IT_WORKS } from '../components/public/sections'
 import { buttonClass } from '../components/ui/buttonClass'
 import { Button } from '../components/ui/Button'
 import { useScrollSpy } from '../lib/useScrollSpy'
@@ -47,7 +48,7 @@ export function Faq() {
         <h1 className="hero explainer-hero__title">Questions about the draw</h1>
         <p className="lead-large explainer-hero__lead">Short answers to what people ask before they trust a raffle.</p>
         <p className="explainer-hero__link">
-          <Link to="/how-it-works">Read how the draw works →</Link>
+          <Link to={HOW_IT_WORKS}>Read how the draw works →</Link>
         </p>
       </header>
       <div className="faq">
@@ -118,7 +119,7 @@ export function Faq() {
           ))}
           <div className="faq-next">
             <span>Want the whole method?</span>
-            <Link to="/how-it-works" className={buttonClass('secondary')}>
+            <Link to={HOW_IT_WORKS} className={buttonClass('secondary')}>
               Read how it works →
             </Link>
           </div>
