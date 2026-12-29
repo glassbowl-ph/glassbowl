@@ -377,6 +377,8 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   })
   const router = open('/events/e1/setup/rounds')
   await heading('Set up the rounds')
+  // SPEC's words for the beacon's number.
+  screen.getByText('A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists.')
   await screen.findByRole('group', { name: 'Round 1' })
   // A first round has no earlier winners to leave out, and nothing to cancel back to.
   expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()

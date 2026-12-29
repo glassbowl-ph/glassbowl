@@ -77,7 +77,7 @@ export function RoundsStep() {
       step="rounds"
       eventId={event.id}
       title="Set up the rounds"
-      intro="A round is one prize category. Its winners are drawn in batches, each locked in before its random number exists."
+      intro="A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists."
       error={failure}
       continueDisabled={rounds === null}
       back={setupPath(event.id, 'details')}
