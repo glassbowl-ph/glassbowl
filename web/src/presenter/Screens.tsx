@@ -105,7 +105,7 @@ export function Stage(props: {
               </p>
             </>
           )}
-          {props.proof?.kind === 'aside' && <p className="present__proof">Nothing was drawn. The set-aside batch stays on the public record.</p>}
+          {props.proof?.kind === 'aside' && <p className="present__proof">{setAsideLine}</p>}
         </div>
         <Caption drand={props.drand ?? null} />
         {props.checkUrl && <RecordQr checkUrl={props.checkUrl} />}
@@ -113,6 +113,9 @@ export function Stage(props: {
     </div>
   )
 }
+
+/** The facts under a set-aside batch: true whether or not its winners were shown before the void. */
+export const setAsideLine = 'Set aside, not deleted: it stays on the public record with its reason.'
 
 /** The QR card, on screen in every state: scan it to open the draw's public record. */
 function RecordQr({ checkUrl }: { checkUrl: string }) {

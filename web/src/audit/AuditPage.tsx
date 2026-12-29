@@ -171,7 +171,7 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
           <p className="callout__strong">Who decides disqualifications</p>
           <p>
             The organiser decides who is disqualified, for example someone who isn’t there when called. Glassbowl doesn’t.
-            Every redraw and void is listed below with its reason, and a replacement is always the next in the locked-in
+            Every redraw and set-aside batch is listed below with its reason, and a replacement is always the next in the locked-in
             order, so nobody picks it.
           </p>
         </div>
@@ -270,7 +270,7 @@ function Stats({ record }: { record: EventRecord }) {
         <dd>{redraws}</dd>
       </div>
       <div className={voids > 0 ? 'audit-stat audit-stat--void' : 'audit-stat'}>
-        <dt>{voids === 1 ? 'voided batch' : 'voided batches'}</dt>
+        <dt>{voids === 1 ? 'set-aside batch' : 'set-aside batches'}</dt>
         <dd>
           {voids > 0 && <VoidIcon size={24} />}
           {voids}
@@ -427,10 +427,10 @@ function notesOf(row: Row): { text: string; void: boolean }[] {
   }))
   if (row.status === 'VOIDED') {
     const why = voidWords(row.voidReason)
-    const reason = why.by === 'owner' ? `the owner’s reason: “${why.text}”` : `${why.text}, so Glassbowl voided it`
+    const reason = why.by === 'owner' ? `the owner’s reason: “${why.text}”` : `${why.text}, so Glassbowl set it aside`
     const kept = row.winners.length > 0 ? ' Its winners stay listed above but don’t count.' : ' Nothing was drawn.'
     const again = row.lockedInAgain ? ` Batch ${row.batch} was locked in again, with a new random number.` : ''
-    notes.push({ text: `Batch ${row.batch} · Void (${reason}).${kept}${again}`, void: true })
+    notes.push({ text: `Batch ${row.batch} · Set aside (${reason}).${kept}${again}`, void: true })
   }
   return notes
 }

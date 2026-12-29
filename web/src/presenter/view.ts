@@ -129,7 +129,7 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   if (result.status === 'VOIDED') {
     const why = isLateNumber(result.voidReason) ? LATE_NUMBER_REASONS[result.voidReason as string] : null
     const view: View = { ...onStage, kind: 'void', eyebrow: `${roundLine} · ${batchLine}`, why }
-    return { view, screens: 1, showing: null, more: false, position: `Round ${result.round} · batch ${result.batch} void`, last: true }
+    return { view, screens: 1, showing: null, more: false, position: `Round ${result.round} · batch ${result.batch} set aside`, last: true }
   }
 
   const mode = modeOf(result.round)

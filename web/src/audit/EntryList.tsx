@@ -131,7 +131,7 @@ function standing(id: string, record: EventRecord | null): string {
     if (replaced) return `It was drawn in ${where(row)}, then redrawn: “${replaced.reason}”.`
   }
   const voided = rows.find((row) => row.status === 'VOIDED' && row.winners.includes(id))
-  if (voided) return `It was drawn in ${where(voided)}, which was voided (${voidWords(voided.voidReason).text}).`
+  if (voided) return `It was drawn in ${where(voided)}, which was set aside (${voidWords(voided.voidReason).text}).`
   return 'It hasn’t been drawn.'
 }
 

@@ -3,11 +3,20 @@ import { leftOutOf, nextBatchOf, nextBatchWinners } from '../components/draw/rul
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1â€“5.6 with the
- * same-screen controls): draw the round's next batch, start the next round, or finish. Rounds are
- * drawn in order, so it's always about the first round still short of winners. */
+ * same-screen controls): draw the round's next batch, lock in a set-aside batch again, start the
+ * next round, or finish. Rounds are drawn in order, so it's always about the first round still
+ * short of winners. */
 export type NextAction =
-  | { kind: 'start' | 'draw'; round: RoundState; batch: number }
+  | { kind: 'start' | 'draw' | 'again'; round: RoundState; batch: number }
   | { kind: 'finish' }
+
+/** The step that draws ``round``'s next batch: locking a set-aside batch in again (its newest
+ * batch was voided), starting the round, or drawing its next batch. */
+export function drawActionOf(round: RoundState): Extract<NextAction, { round: RoundState }> {
+  const batch = nextBatchOf(round)
+  if (round.batches.at(-1)?.status === 'VOIDED') return { kind: 'again', round, batch }
+  return { kind: batch === 1 ? 'start' : 'draw', round, batch }
+}
 
 /** ``null`` while nothing can be offered: no rounds yet, or a batch is still counting down. */
 export function nextAction(rounds: readonly RoundState[]): NextAction | null {
@@ -15,8 +24,7 @@ export function nextAction(rounds: readonly RoundState[]): NextAction | null {
   if (rounds.some((round) => round.batches.at(-1)?.status === 'COMMITTED')) return null
   const round = rounds.find((r) => r.drawn < r.winners)
   if (!round) return { kind: 'finish' }
-  const batch = nextBatchOf(round)
-  return { kind: batch === 1 ? 'start' : 'draw', round, batch }
+  return drawActionOf(round)
 }
 
 /** Whether two offers are the same step: the same round and batch, or both finishing. */
@@ -31,6 +39,7 @@ const roundName = (round: RoundState) => (round.prize ? `Round ${round.number} Â
 export function actionLabel(action: NextAction): string {
   if (action.kind === 'finish') return 'Finish the draw'
   if (action.kind === 'start') return `Start ${roundName(action.round).replace(/^Round/, 'round')}`
+  if (action.kind === 'again') return `Lock in batch ${action.batch} again`
   return `Draw batch ${action.batch}`
 }
 
@@ -47,7 +56,9 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
     }
   }
   const { round, batch } = action
-  const title = action.kind === 'start' ? `${actionLabel(action)}?` : `Draw batch ${batch} of round ${round.number}?`
+  let title = `Draw batch ${batch} of round ${round.number}?`
+  if (action.kind === 'start') title = `${actionLabel(action)}?`
+  else if (action.kind === 'again') title = `Lock in batch ${batch} of round ${round.number} again?`
   const count = nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn })
   let shown = ', shown together'
   if (mode === 'one') shown = ', revealed one at a time'

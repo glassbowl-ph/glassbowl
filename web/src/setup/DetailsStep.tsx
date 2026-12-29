@@ -128,7 +128,7 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
       step="details"
       eventId={event?.id}
       title="Name your event"
-      intro="This is what the audience sees on the projector and on the audit page."
+      intro="This is what the audience sees on the projector and on the public record."
       error={failure && !fieldFailures.some(Boolean) ? messageOf(failure) : null}
       busy={busy}
       back={eventsPath}
@@ -166,7 +166,7 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
           label="Organiser shown publicly"
           value={organiser}
           maxLength={200}
-          helper="Shown on the audit page so people know who ran the draw."
+          helper="Shown on the public record so people know who ran the draw."
           error={organiserError}
           onChange={(change) => setOrganiser(change.target.value)}
         />

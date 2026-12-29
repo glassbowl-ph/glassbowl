@@ -72,7 +72,7 @@ test('one click checks every batch, and each one is marked checked', async () =>
   expect(document.activeElement).toBe(heading)
   expect(screen.getAllByRole('status').some((status) => status.textContent === 'Everything checks out.')).toBe(true)
   expect(screen.getByText(/The audit log is complete and unbroken, up to record \d+/)).toBeDefined()
-  expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the voided batch\./)).toBeDefined()
+  expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the set-aside batch\./)).toBeDefined()
   expect(screen.getByText(/4 random numbers, all genuine and signed/)).toBeDefined()
   expect(within(round1()).getByText('Checked')).toBeDefined()
   const round2 = screen.getByRole('region', { name: /Round 2/ })

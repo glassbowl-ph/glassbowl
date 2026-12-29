@@ -230,7 +230,7 @@ function Passed({ verdict, at, eventId, eventName, stale, onStart, onFindId }: {
   onFindId: () => void
 }) {
   const { batches, winners, redraws, voids, beacons } = verdict.summary
-  const including = [redraws > 0 && (redraws === 1 ? 'the redraw' : 'the redraws'), voids > 0 && (voids === 1 ? 'the voided batch' : 'the voided batches')].filter(Boolean)
+  const including = [redraws > 0 && (redraws === 1 ? 'the redraw' : 'the redraws'), voids > 0 && (voids === 1 ? 'the set-aside batch' : 'the set-aside batches')].filter(Boolean)
   const all = batches === 1 ? 'The batch gives' : `All ${batches} batches give`
   const steps: Step[] = [
     { key: 'entries', state: 'done', text: 'The entry list matches its fingerprint' },

@@ -22,19 +22,19 @@ export function numberErrors(typed: RoundNumbers): Partial<Record<keyof RoundNum
   else if (winners !== null && batch > winners) errors.batch_size = 'Per batch can’t be more than the winners.'
   if (typed.alternates.trim() !== '') {
     const alternates = whole(typed.alternates)
-    if (alternates === null) errors.alternates = 'Alternates must be a whole number, 0 or more.'
-    else if (alternates > MAX_COUNT) errors.alternates = `Alternates can be at most ${MAX_TEXT}.`
+    if (alternates === null) errors.alternates = 'Reserves must be a whole number, 0 or more.'
+    else if (alternates > MAX_COUNT) errors.alternates = `Reserves can be at most ${MAX_TEXT}.`
   }
   return errors
 }
 
-/** "10 winners · batches of 5 · 2 alternates per batch · whole batch on screen" */
+/** "10 winners · batches of 5 · 2 reserves per batch · whole batch on screen" */
 export function roundSummary(round: RoundFields & { alternates: number | null; number?: number }): string {
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const parts = [
     plural(round.winners, 'winner', 'winners'),
     round.batch_size >= round.winners ? 'one batch' : `batches of ${round.batch_size}`,
-    `${plural(round.alternates ?? round.batch_size, 'alternate', 'alternates')} per batch`,
+    `${plural(round.alternates ?? round.batch_size, 'reserve', 'reserves')} per batch`,
     round.reveal_mode === 'one' ? 'one at a time on screen' : 'whole batch on screen',
   ]
   // Round 1 has no earlier winners, so the setting means nothing there.

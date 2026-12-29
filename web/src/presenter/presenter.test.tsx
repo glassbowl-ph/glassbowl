@@ -289,7 +289,7 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   expect(screen.queryByText('Live')).toBeNull()
 })
 
-test('before a round starts: what’s next, and the QR code for the audit page', async () => {
+test('before a round starts: what’s next, and the QR code for the public record', async () => {
   const empty = { version: 1, index: index(1, []), results: [] }
   publicApi(() => empty, { 'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 0 }) })
   open()
@@ -430,7 +430,8 @@ test('a void says what happened and what comes next', async () => {
   open()
   await screen.findByRole('heading', { name: 'Batch 1 set aside' })
   expect(screen.getByText('The random number didn’t arrive in time. We’ll lock in batch 1 again and draw in a moment.')).toBeDefined()
-  expect(screen.getByText('Nothing was drawn. The set-aside batch stays on the public record.')).toBeDefined()
+  expect(screen.getByText('Set aside, not deleted: it stays on the public record with its reason.')).toBeDefined()
+  expect(within(screen.getByRole('toolbar', { hidden: true })).getByText('Round 1 · batch 1 set aside')).toBeDefined()
   expect(screen.getByRole('img', { name: QR })).toBeDefined()
   // A set-aside batch's number isn't the winners' source: the caption doesn't name it.
   expect(caption()).toBe('The bowl only shows the winners. They come from a public random number drawn after lock-in.')
@@ -598,6 +599,14 @@ describe('the next step and its confirm card', () => {
     const later = nextAction([state({ drawn: 3, batches: [revealedBatch(1, ids(3)) as RoundState['batches'][number]], winners: 6 })])
     expect(later && actionLabel(later)).toBe('Draw batch 2')
     expect(nextAction([state({ drawn: 3 })])).toEqual({ kind: 'finish' })
+  })
+
+  test('after a void, the set-aside batch is locked in again, not the round started', () => {
+    const aside = { ...revealedBatch(1, ids(3)), status: 'VOIDED' } as RoundState['batches'][number]
+    const action = nextAction([state({ number: 2, prize: 'Door prizes', batches: [aside] })])
+    expect(action).toMatchObject({ kind: 'again', batch: 1 })
+    expect(action && actionLabel(action)).toBe('Lock in batch 1 again')
+    expect(action && confirmOf(action, 'batch', 55).title).toBe('Lock in batch 1 of round 2 again?')
   })
 
   test('nothing is offered while a batch counts down', () => {

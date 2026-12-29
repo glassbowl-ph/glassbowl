@@ -387,12 +387,12 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
 
   // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
-  type('Alternates per batch', '-1')
+  type('Reserves per batch', '-1')
   await press('Save round')
   expect(screen.getByText('Name the prize.')).toBeDefined()
   expect(screen.getByLabelText('Per batch').getAttribute('aria-invalid')).toBe('true')
   expect(screen.getByText('Per batch can’t be more than the winners.')).toBeDefined()
-  expect(screen.getByText('Alternates must be a whole number, 0 or more.')).toBeDefined()
+  expect(screen.getByText('Reserves must be a whole number, 0 or more.')).toBeDefined()
   type('Winners', '')
   expect(screen.getByText('Winners must be a whole number, at least 1.')).toBeDefined()
   expect(calls.some((c) => c.method === 'POST')).toBe(false)
@@ -401,14 +401,14 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   type('Prize', 'Raffle prizes')
   type('Winners', '10')
   type('Per batch', '5')
-  type('Alternates per batch', '2')
+  type('Reserves per batch', '2')
   await press('Save round')
-  expect(screen.getByLabelText('Alternates per batch').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByLabelText('Reserves per batch').getAttribute('aria-invalid')).toBe('true')
   expect(screen.getByText('Alternates can be at most 20,000.')).toBeDefined()
 
   // Enter in a field saves the round rather than continuing the step.
   fireEvent.click(screen.getByLabelText('One at a time'))
-  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates per batch'), { key: 'Enter' }))
+  await act(async () => fireEvent.keyDown(screen.getByLabelText('Reserves per batch'), { key: 'Enter' }))
   expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
@@ -419,7 +419,7 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     live_view: true,
     reveal_mode: 'one',
   })
-  await screen.findByText('10 winners · batches of 5 · 2 alternates per batch · one at a time on screen')
+  await screen.findByText('10 winners · batches of 5 · 2 reserves per batch · one at a time on screen')
 
   await press('Edit round 1')
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()

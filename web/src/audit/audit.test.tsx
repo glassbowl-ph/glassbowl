@@ -151,12 +151,12 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   expect(calls.some((call) => call.path === '/me')).toBe(false) // nobody's account is asked for
   expect(screen.getByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds · updated after every batch')).toBeDefined()
 
-  await screen.findByText('voided batch')
+  await screen.findByText('set-aside batch')
   const stat = (label: string) => screen.getByText(label).closest('div')!.querySelector('dd')!.textContent
   expect(stat('batches drawn')).toBe('3')
   expect(stat('winners')).toBe('6')
   expect(stat('redraw, with its reason')).toBe('1')
-  expect(stat('voided batch')).toBe('1')
+  expect(stat('set-aside batch')).toBe('1')
   expect(screen.getByText('Who decides disqualifications')).toBeDefined()
 
   const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
@@ -181,7 +181,7 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   ).toBeDefined()
   expect(
     within(round2).getByText(
-      'Batch 2 · Void (the owner’s reason: “wrong prizes”). Its winners stay listed above but don’t count. Batch 2 was locked in again, with a new random number.',
+      'Batch 2 · Set aside (the owner’s reason: “wrong prizes”). Its winners stay listed above but don’t count. Batch 2 was locked in again, with a new random number.',
     ),
   ).toBeDefined()
   expect(screen.getByText('Round 3 · Grand prize — not drawn yet.')).toBeDefined()
@@ -193,7 +193,7 @@ test('the full record downloads as a file, not a page of JSON', async () => {
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (blob: Blob) => (made.push(blob), 'blob:x'), revokeObjectURL: () => {} }))
   const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   open()
-  await screen.findByText('voided batch')
+  await screen.findByText('set-aside batch')
   await act(async () => fireEvent.click(screen.getByRole('button', { name: /Download the full record/ })))
   expect(calls.some((c) => c.path === '/public/events/e1/bundle')).toBe(true)
   expect(made).toHaveLength(1)
@@ -210,7 +210,7 @@ test('a batch voided before its reveal says its number wasn’t used', async () 
   expect(rows[1].textContent).toContain(`quicknet #${formatBeacon(8412907)} · not used`)
   expect(within(rows[1]).queryByRole('link')).toBeNull()
   expect(
-    within(round2).getByText(/the random number didn’t arrive in time, so Glassbowl voided it\)\. Nothing was drawn\./),
+    within(round2).getByText(/the random number didn’t arrive in time, so Glassbowl set it aside\). Nothing was drawn\./),
   ).toBeDefined()
 })
 
@@ -236,7 +236,7 @@ test('the details are asked for again after a failure, and once the list is lock
 test('find your ID: loads the list only when asked, and says whether it won', async () => {
   const calls = publicApi()
   open()
-  await screen.findByText('voided batch')
+  await screen.findByText('set-aside batch')
   expect(screen.getByText(/1,284 entries, locked in before the first draw on 14 March 2027 at 19:02/)).toBeDefined()
   expect(screen.getByText('sha256 9f3c 61d0 a2e8 … 7b14')).toBeDefined()
   expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false)
@@ -252,7 +252,7 @@ test('find your ID: loads the list only when asked, and says whether it won', as
   await find('GB-0251')
   expect(screen.getByText('GB-0251 is in the list. It was drawn in Round 2 · Batch 1, then redrawn: “not here”.')).toBeDefined()
   await find('GB-0340')
-  expect(screen.getByText('GB-0340 is in the list. It was drawn in Round 2 · Batch 2, which was voided (wrong prizes).')).toBeDefined()
+  expect(screen.getByText('GB-0340 is in the list. It was drawn in Round 2 · Batch 2, which was set aside (wrong prizes).')).toBeDefined()
   await find('GB-0999')
   expect(screen.getByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
   await find('GB-4242')

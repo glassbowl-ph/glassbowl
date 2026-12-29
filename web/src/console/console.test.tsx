@@ -338,7 +338,10 @@ test('voiding needs a reason, which goes on the public record', async () => {
   await screen.findByText(/Batch 1 was set aside: Wrong table/)
   expect(screen.getByRole('heading', { name: 'Ready to lock in batch 1 again' })).toBeDefined()
   expect(screen.getByRole('status').textContent).toBe('Set aside: batch 1.')
-  expect(screen.getByRole('button', { name: 'Lock in and draw batch 1' })).toBeDefined()
+  // Its confirm names locking the set-aside batch in again, as the card does, not starting the round.
+  await press('Lock in and draw batch 1')
+  const again = screen.getByRole('dialog', { name: 'Lock in batch 1 of round 1 again?' })
+  expect(within(again).getByRole('button', { name: 'Draw now' })).toBeDefined()
 })
 
 test('an operator draws, voids and adds rounds, as the owner does', async () => {
