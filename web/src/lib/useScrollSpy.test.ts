@@ -63,3 +63,18 @@ test('a jump to the top or the end marks the first or the last part, not the one
   act(() => scrollTo(0))
   expect(seen.at(-1)).toBe(0)
 })
+
+test('a reading line given in pixels by a function is read afresh on every scroll', () => {
+  const elements = { current: OFFSETS.map(part) }
+  const seen: number[] = []
+  let line = 100
+  const readingLine = () => line
+  renderHook(() => useScrollSpy(elements, readingLine, true, (index) => seen.push(index)))
+  expect(seen).toEqual([0])
+
+  act(() => scrollTo(1350)) // the second part's top is at 50, above the line at 100
+  expect(seen.at(-1)).toBe(1)
+  line = 20 // the line moves up, past the second part's top: the first is being read again
+  act(() => scrollTo(1350))
+  expect(seen.at(-1)).toBe(0)
+})

@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useRef } from 'react'
+import { type ReactNode, type Ref, type RefObject, useRef } from 'react'
 
 import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
@@ -63,22 +63,26 @@ const CHECKS = [
  * How it works' illustration of the demo event's batch, at the step being read: the list locked in, the
  * batch waiting (the bowl shakes), the number in (it settles), the winners lifted into gold slots
  * with the reserves beside them, and a phone's re-run. Labelled as not a real draw. Its own arrows
- * move between steps; `pool` changes when the page rewinds past the lift, for a fresh bowl.
+ * move between steps; `pool` changes when the page rewinds past the lift, for a fresh bowl. `ref`
+ * lets the page read where the stage is (a pinned stage's bottom is its reading line).
  */
 export function HowItWorksStage({
+  ref: pageRef,
   step,
   pool,
   stepTitle,
   onStep,
   onReplay,
 }: {
+  ref?: RefObject<HTMLElement | null>
   step: number
   pool: number
   stepTitle: string
   onStep: (step: number) => void
   onReplay: () => void
 }) {
-  const ref = useRef<HTMLElement>(null)
+  const ownRef = useRef<HTMLElement>(null)
+  const ref = pageRef ?? ownRef
   const onScreen = useOnScreen(ref) ?? false
   const stage = STAGES[step]
   const lifted = step >= REVEAL_STEP
@@ -213,8 +217,8 @@ const PICTURE_FIGURES: readonly (() => ReactNode)[] = [
 ]
 
 /**
- * A small, still copy of what the stage shows at `step`, for the step itself on screens where the
- * stage sits above the steps rather than beside them (Explainer.css shows it only there). Built
+ * A small, still copy of what the stage shows at `step`, for the step itself on short narrow
+ * screens, where the stage sits above the steps and isn't pinned (Explainer.css shows it only there). Built
  * from the stage's own pieces and words; decorative, as the step's text says the same, so it's
  * hidden from assistive technology. No bowl canvas and no motion: the waiting dot doesn't pulse.
  */

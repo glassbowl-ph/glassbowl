@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 
 import { routes } from '../routes'
 
@@ -80,7 +80,51 @@ test('the illustration is labelled as not a real draw and its arrows walk the st
   expect(stage.getByRole('list', { name: 'Winners' }).textContent).toBe('Winner 1GB-0151Winner 2GB-0214Winner 3GB-0301')
 })
 
-test('each step has its own still, decorative picture of what the stage shows there', async () => {
+/** A screen whose media queries match exactly ``matching`` (the page's own query strings). */
+function screenMatching(...matching: string[]) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: matching.includes(query),
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+}
+
+/** Opens how it works, presses the stage's Next, and says which step it scrolled to, and how. */
+async function nextScrolls() {
+  // jsdom has no scrollIntoView: lend it one for this test.
+  const scrolled = vi.fn()
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true })
+  onTestFinished(() => void Reflect.deleteProperty(Element.prototype, 'scrollIntoView'))
+  open('/how-it-works')
+  const stage = within(await screen.findByRole('complementary', { name: 'Illustration of a draw' }))
+  fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
+  const steps = within(screen.getByRole('region', { name: 'The draw, step by step' })).getAllByRole('listitem')
+  expect(steps[1].getAttribute('aria-current')).toBe('step')
+  return { scrolled, steps }
+}
+
+test('on a phone tall enough for the pinned stage, its arrows scroll the step to rest just below it', async () => {
+  screenMatching('(width < 960px) and (height >= 600px)')
+  const { scrolled, steps } = await nextScrolls()
+  expect(scrolled).toHaveBeenCalledOnce()
+  expect(scrolled.mock.contexts[0]).toBe(steps[1])
+  expect(scrolled.mock.calls[0][0]).toMatchObject({ block: 'start' })
+})
+
+test('side by side, the arrows scroll the step to the middle of the screen', async () => {
+  screenMatching('(width >= 960px)')
+  const { scrolled, steps } = await nextScrolls()
+  expect(scrolled.mock.contexts[0]).toBe(steps[1])
+  expect(scrolled.mock.calls[0][0]).toMatchObject({ block: 'center' })
+})
+
+test('on a short screen, where the stage isn’t pinned, the arrows move only the stage', async () => {
+  screenMatching()
+  const { scrolled } = await nextScrolls()
+  expect(scrolled).not.toHaveBeenCalled()
+})
+
+test('each step has its own still, decorative picture of what the stage shows there (shown on short screens only)', async () => {
   open('/how-it-works')
 
   await screen.findByRole('heading', { name: 'How the draw picks its winners', level: 1 })

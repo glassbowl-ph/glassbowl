@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ChevronDownIcon } from '../components/icons'
 import { MoreQuestions } from '../components/public/MoreQuestions'
@@ -85,12 +85,18 @@ const DETAIL_LINKS = [
   { label: 'drand', href: SOURCES.drand },
 ]
 
-/** The story's illustration follows the step crossing the middle of the screen, on screens wide
- * enough to keep the stage beside the steps; on phones the stage sits above them, not sticky, and
- * its arrows alone move it. */
+/** Where the story's illustration follows the step being read. Side by side, on wide screens, the
+ * stage stays in view beside the steps and the step crossing the middle of the screen drives it. */
 const SIDE_BY_SIDE = '(width >= 960px)'
-/** The step being read is the last whose top has passed the middle of the screen. */
+/** On phones and tablets tall enough for it, a compact stage is pinned under the header
+ * (Explainer.css) and the step crossing the line just below it drives it. On shorter screens (a
+ * phone held sideways) it sits above the steps, not pinned, and its arrows alone move it. */
+const PINNED = '(width < 960px) and (height >= 600px)'
+/** Side by side, the step being read is the last whose top has passed the middle of the screen. */
 const READING_LINE = 0.5
+/** Pinned, the line is this far below the stage: a step the arrows scroll to rests 16 px below it
+ * (the steps' `scroll-margin-top`), comfortably above the line. */
+const BELOW_STAGE_PX = 24
 /** After an arrow scrolls the page, the steps it passes don't take over for this long. */
 const ARROW_SCROLL_MS = 1200
 /** Replay shows the step before for a beat, so the bowl sees it, then this step again. */
@@ -106,17 +112,20 @@ function moveTo(story: Story, step: number): Story {
   return { step: next, pool: rewound ? story.pool + 1 : story.pool }
 }
 
-/** The step the story shows, and the ways to change it: the reader's scroll (side by side only),
- * the stage's arrows (which scroll that step into view there) and replay. */
+/** The step the story shows, and the ways to change it: the reader's scroll (side by side or
+ * pinned), the stage's arrows (which scroll that step to its line there) and replay. */
 function useStory() {
   const [story, setStory] = useState<Story>({ step: 0, pool: 0 })
   const steps = useRef<(HTMLLIElement | null)[]>([])
+  const stage = useRef<HTMLElement>(null)
   const holdUntil = useRef(0)
   const replay = useRef<ReturnType<typeof setTimeout>>(undefined)
   const reducedMotion = useReducedMotion()
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
+  const pinned = useMediaQuery(PINNED)
+  const belowStage = useCallback(() => (stage.current?.getBoundingClientRect().bottom ?? 0) + BELOW_STAGE_PX, [])
 
-  useScrollSpy(steps, READING_LINE, sideBySide, (step) => {
+  useScrollSpy(steps, sideBySide ? READING_LINE : belowStage, sideBySide || pinned, (step) => {
     if (performance.now() >= holdUntil.current) setStory((current) => moveTo(current, step))
   })
 
@@ -124,9 +133,12 @@ function useStory() {
 
   const goTo = (step: number) => {
     setStory((current) => moveTo(current, step))
-    if (!sideBySide) return
+    if (!sideBySide && !pinned) return
     holdUntil.current = performance.now() + ARROW_SCROLL_MS
-    steps.current[step]?.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' })
+    steps.current[step]?.scrollIntoView?.({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: sideBySide ? 'center' : 'start',
+    })
   }
 
   const replayStep = () => {
@@ -141,7 +153,7 @@ function useStory() {
     steps.current[index] = element
   }
 
-  return { ...story, goTo, replayStep, stepRef }
+  return { ...story, goTo, replayStep, stepRef, stage }
 }
 
 /** Screens 11.1 and 11.2: how the draw picks its winners, in five plain steps beside an
@@ -187,6 +199,7 @@ export function HowItWorks() {
           ))}
         </ol>
         <HowItWorksStage
+          ref={story.stage}
           step={story.step}
           pool={story.pool}
           stepTitle={STEPS[story.step].title}

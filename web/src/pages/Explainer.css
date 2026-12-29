@@ -280,8 +280,9 @@
   box-shadow: inset 0 0 0 1px var(--bowl-ball-outline);
 }
 
-/* Each step's own still picture of the stage (HowItWorksStepPicture): only where the stage sits
-   above the steps (the media query below), so steps 2–5 keep a picture once it has scrolled away. */
+/* Each step's own still picture of the stage (HowItWorksStepPicture): only on short narrow screens,
+   where the stage sits above the steps unpinned (the media query below), so steps 2–5 keep a picture
+   once it has scrolled away. */
 .step-picture {
   display: none;
 }
@@ -635,8 +636,8 @@
   }
 }
 
-/* Phones and tablets: one column. The stage comes first and isn't sticky (review M2), so it never
-   covers the steps; its caption names the step it shows, and its arrows move it. */
+/* Phones and tablets: one column, the stage first, its caption naming the step it shows. On screens
+   tall enough it's pinned under the header (below); on shorter ones it isn't (further below). */
 @media (width < 960px) {
   .story {
     grid-template-columns: minmax(0, 1fr);
@@ -644,10 +645,7 @@
   }
 
   .stage {
-    position: static;
     order: -1;
-    height: auto;
-    min-height: 0;
     padding: var(--space-16);
     gap: 10px;
     border-radius: var(--radius-lg);
@@ -655,11 +653,6 @@
 
   .stage__caption {
     display: block;
-  }
-
-  .stage__fishbowl {
-    height: auto;
-    width: min(100%, 260px);
   }
 
   .story-step {
@@ -678,17 +671,157 @@
     padding-bottom: var(--space-24);
   }
 
-  /* Without a stage beside them, every heading stays full colour. */
-  .story-step:not([aria-current='step']) .story-step__title {
-    color: var(--text);
-  }
-
   .story-step__ball {
     --number-ball-size: 44px;
   }
 
   .story-step__body {
     font-size: 16.5px;
+  }
+
+  .method__items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+  }
+
+  .faq-index {
+    position: static;
+  }
+
+  .faq-index ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+  }
+
+  .explainer .faq-index a {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .faq-index__count {
+    display: none;
+  }
+}
+
+/* Phones and tablets tall enough: a compact stage, at most 40% of the screen, stays pinned under the
+   header (72 px) while the steps scroll beneath it, to the end of the five steps. The step crossing
+   the line just below it drives it (HowItWorks.tsx), and its arrows scroll that step to rest there,
+   its heading clear of the stage. A band of page colour above the panel and the panel itself sit
+   behind the stage's content, so text passing under never shows through. */
+@media (width < 960px) and (height >= 600px) {
+  .story {
+    --stage-top: 72px;
+    --stage-height: min(40vh, 380px);
+    gap: 0;
+  }
+
+  .stage {
+    top: var(--stage-top);
+    z-index: 4;
+    height: var(--stage-height);
+    min-height: 0;
+    margin: 0 calc(-1 * var(--space-12)) var(--space-8);
+    padding: 10px var(--space-12) var(--space-12);
+    gap: 6px;
+    border: 0;
+    border-radius: 0 0 20px 20px;
+    background: transparent;
+  }
+
+  .stage::before {
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--space-12));
+    right: calc(-1 * var(--space-4));
+    left: calc(-1 * var(--space-4));
+    height: 40px;
+    background: var(--bg);
+    content: '';
+  }
+
+  .stage::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--surface);
+    box-shadow:
+      inset 0 0 0 var(--border-default) var(--border),
+      var(--elevation-2);
+    content: '';
+  }
+
+  .stage__top {
+    gap: var(--space-8);
+  }
+
+  .stage__count {
+    min-width: 36px;
+  }
+
+  /* One line: the step's own heading, just below, says it in full. */
+  .stage__caption {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .stage__line {
+    min-height: 28px;
+    padding: var(--space-4) var(--space-12);
+    font-size: 12.5px;
+  }
+
+  .stage__bowl {
+    min-height: 0;
+  }
+
+  /* No room for the receipt under the tray: it prints over the bowl at the check step only. */
+  .stage .receipt {
+    position: absolute;
+    z-index: 3;
+    top: 50px;
+    right: var(--space-12);
+    left: var(--space-12);
+    box-shadow:
+      inset 0 0 0 var(--border-default) var(--border),
+      var(--elevation-3);
+  }
+
+  .stage:not([data-step='4']) .receipt {
+    display: none;
+  }
+
+  .story-step {
+    scroll-margin-top: calc(var(--stage-top) + var(--stage-height) + var(--space-16));
+  }
+
+  .story-step:first-child {
+    padding-top: var(--space-16);
+  }
+}
+
+/* Short screens (a phone held sideways): no room to pin the stage, so it sits above the steps and
+   scrolls away, and each step carries its own still picture of what the stage shows there. */
+@media (width < 960px) and (height < 600px) {
+  .stage {
+    position: static;
+    height: auto;
+    min-height: 0;
+  }
+
+  .stage__fishbowl {
+    height: auto;
+    width: min(100%, 260px);
+  }
+
+  /* The stage doesn't follow the steps here, so every heading stays full colour. */
+  .story-step:not([aria-current='step']) .story-step__title {
+    color: var(--text);
   }
 
   .step-picture {
@@ -728,33 +861,6 @@
   .step-picture .receipt {
     align-self: stretch;
   }
-
-  .method__items {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .faq {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-24);
-  }
-
-  .faq-index {
-    position: static;
-  }
-
-  .faq-index ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-8);
-  }
-
-  .explainer .faq-index a {
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-
-  .faq-index__count {
-    display: none;
-  }
 }
 
 @media (width < 560px) {
@@ -763,7 +869,7 @@
   }
 
   .stage {
-    margin: 0 calc(-1 * var(--space-8));
+    margin-inline: calc(-1 * var(--space-8));
   }
 
   .stage .illustration-tag {
