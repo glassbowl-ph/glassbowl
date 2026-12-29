@@ -43,7 +43,8 @@ export type StageProof = { kind: 'locked'; fingerprint: string } | { kind: 'asid
 export function Stage(props: {
   name: string | null
   online: boolean
-  checkUrl: string
+  /** The public record's address, for the QR code; ``null`` when the link matches no event. */
+  checkUrl: string | null
   /** The organiser's logo, a full URL, in place of the Glassbowl mark (paid plans). */
   logo?: string | null
   /** "Powered by Glassbowl" beside Live (the Free plan). */
@@ -64,7 +65,6 @@ export function Stage(props: {
   children: ReactNode
 }) {
   const badge = props.online ? props.live !== false : true
-  const shown = props.checkUrl.replace(/^https?:\/\//, '')
   return (
     <div className={`present ${projectorClass(props.theme)}`}>
       <div className="present__stage">
@@ -123,15 +123,22 @@ export function Stage(props: {
           {props.proof?.kind === 'aside' && <p className="present__proof">Nothing was drawn. The set-aside batch stays on the public record.</p>}
         </div>
         <Caption drand={props.drand ?? null} />
-        <div className="present__qr">
-          <div className="present__qr-code">
-            <QrCode value={props.checkUrl} label="QR code for this draw’s public record" />
-          </div>
-          <p className="present__qr-title">Scan to check this draw</p>
-          {/* The whole address, on two lines: an event's UUID is never cut off. */}
-          <p className="present__qr-url">{shown}</p>
-        </div>
+        {props.checkUrl && <RecordQr checkUrl={props.checkUrl} />}
       </div>
+    </div>
+  )
+}
+
+/** The QR card, on screen in every state: scan it to open the draw's public record. */
+function RecordQr({ checkUrl }: { checkUrl: string }) {
+  return (
+    <div className="present__qr">
+      <div className="present__qr-code">
+        <QrCode value={checkUrl} label="QR code for this draw’s public record" />
+      </div>
+      <p className="present__qr-title">Scan to check this draw</p>
+      {/* The whole address, on two lines: an event's UUID is never cut off. */}
+      <p className="present__qr-url">{checkUrl.replace(/^https?:\/\//, '')}</p>
     </div>
   )
 }

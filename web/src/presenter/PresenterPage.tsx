@@ -253,7 +253,8 @@ function Screen(props: {
 
   if (missing) {
     return (
-      <Stage {...on}>
+      // No event at this link, so no public record for the QR code to open.
+      <Stage {...on} checkUrl={null}>
         <Message>This presenter link doesn’t match an event. Open it from the event’s console.</Message>
       </Stage>
     )

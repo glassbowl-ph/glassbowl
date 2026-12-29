@@ -434,6 +434,7 @@ test('a wrong link says so', async () => {
   publicApi(() => 'down', { 'GET /public/events/e1/version': { status: 404 } })
   open()
   await screen.findByText(/doesn’t match an event/)
+  expect(screen.queryByText('Scan to check this draw')).toBeNull()
 })
 
 test('the Free plan shows “Powered by Glassbowl”; a paid plan shows the organiser’s logo instead', async () => {
