@@ -161,8 +161,7 @@
   min-width: 0;
 }
 
-.audit-ticket__answer:not(:empty),
-.audit-find__answer:not(:empty) {
+.audit-id-answer:not(:empty) {
   margin-top: var(--space-12);
 }
 
@@ -988,8 +987,7 @@
 
 /* Live regions stay in the page while empty, so their first message is announced; they just take
    no room. */
-.audit-find__answer:empty,
-.audit-ticket__answer:empty,
+.audit-id-answer:empty,
 .audit-check__answer:empty,
 .audit-status:empty {
   position: absolute;

@@ -234,7 +234,7 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
           timeZone={about.timeZone}
           record={record}
           load={entries.load}
-          loaded={entries.loaded}
+          range={entries.range}
         />
       )}
     </>
