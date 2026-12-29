@@ -6,6 +6,7 @@ import { PlusIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
 import { Button } from '../components/ui/Button'
 import { ProgressPips } from '../components/ui/ProgressPips'
+import { batchesIn } from '../console/progress'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -18,7 +19,7 @@ import { paying, useCheckoutReturn } from './useCheckoutReturn'
 
 /** A round's batches as pips, none drawn yet: "2 batches". */
 function BatchPips({ round }: { round: Round }) {
-  const batches = Math.ceil(round.winners / round.batch_size)
+  const batches = batchesIn(round)
   return (
     <ProgressPips
       pips={Array.from({ length: batches }, () => 'next' as const)}

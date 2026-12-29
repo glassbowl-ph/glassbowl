@@ -13,7 +13,7 @@ export const isComplete = (round: RoundState) => round.drawn >= round.winners
 export const latestBatch = (round: RoundState): Batch | undefined => round.batches.at(-1)
 
 /** The first round still to finish: the one drawing happens in. Rounds are drawn in order. */
-export function currentRound(rounds: RoundState[]): RoundState | undefined {
+export function currentRound(rounds: readonly RoundState[]): RoundState | undefined {
   return rounds.find((round) => !isComplete(round))
 }
 

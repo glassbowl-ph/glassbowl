@@ -6,7 +6,6 @@ import {
   type EventSummary,
   getEvent,
   getRoundState,
-  listEntries,
   listRounds,
   type Round,
   type RoundState,
@@ -23,7 +22,7 @@ import { useCrumb } from '../layouts/crumb'
 import { counted, formatCount } from '../lib/counts'
 import { formatDayTime, formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
-import { currentRound } from '../console/progress'
+import { currentRound, isComplete } from '../console/progress'
 import { RoundProgress } from '../console/RoundProgress'
 import { auditPath, consolePath } from '../paths'
 import { PlanBadge } from '../setup/PlanBadge'
@@ -38,7 +37,7 @@ import { nextInConsole } from './nextInConsole'
 import '../setup/setup.css'
 import './EventPage.css'
 
-type Loaded = { event: EventSummary; rounds: Round[]; entries: number }
+type Loaded = { event: EventSummary; rounds: Round[] }
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -68,8 +67,7 @@ export function EventPage() {
     void version
     // The event first, so an event that can't be opened is one 404, not three.
     const event = await getEvent(eventId)
-    const [rounds, page] = await Promise.all([listRounds(eventId), listEntries(eventId, { limit: 1 })])
-    return { event, rounds, entries: page.total }
+    return { event, rounds: await listRounds(eventId) }
   }, [eventId, version])
   const { value: loaded, failed, error } = useLoaded(load)
   useCrumb(loaded?.event.name)
@@ -78,12 +76,13 @@ export function EventPage() {
   const tab = tabs.some((each) => each.id === asked) ? asked : 'overview'
   // Only a locked event shows them: one being set up goes back to setup.
   const showsRounds = loaded?.event.frozen_at != null && (tab === 'overview' || tab === 'rounds')
-  const states = useRoundStates(eventId, loaded?.rounds ?? null, showsRounds)
+  const states = useOverviewRoundStates(eventId, loaded?.rounds ?? null, showsRounds)
 
   if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <PageLoading>Loading the event…</PageLoading>
 
-  const { event, rounds, entries } = loaded
+  const { event, rounds } = loaded
+  const entries = event.entry_count
   const frozen = event.frozen_at !== null
   // During setup the owner and operators work in the setup steps; People is the one tab they can open here.
   if (!frozen && tab !== 'people') {
@@ -141,7 +140,7 @@ export function EventPage() {
 /** The round states, loaded once a tab that shows them is opened, and kept while the page is. */
 type States = { value: RoundState[] | null; failed: boolean }
 
-function useRoundStates(eventId: string, rounds: Round[] | null, wanted: boolean): States {
+function useOverviewRoundStates(eventId: string, rounds: Round[] | null, wanted: boolean): States {
   const [started, setStarted] = useState(false)
   if (wanted && rounds && !started) setStarted(true)
   // Keyed by the round numbers, not the array: loading the event again keeps what's loaded.
@@ -197,9 +196,9 @@ function EventHero({ event, entries }: { event: EventSummary; entries: number })
 /** Where the event stands: the list, how far the draw has got, the console and the public record. */
 function Overview({ event, rounds, entries, states }: { event: EventSummary; rounds: Round[]; entries: number; states: States }) {
   const frozen = event.frozen_at !== null
-  const drawn = states.value?.filter((state) => state.drawn >= state.winners).length
-  const next = states.value && nextInConsole(states.value)
+  const drawn = states.value?.filter(isComplete).length
   const current = states.value ? currentRound(states.value) : undefined
+  const next = states.value && nextInConsole(current)
   return (
     <section className="event-page__section" aria-label="Overview">
       <div className="event-stats">

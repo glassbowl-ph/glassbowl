@@ -260,13 +260,12 @@ test('the owner can open People while still setting the event up', async () => {
 test('the overview shows how far the draw has got and links to the public record', async () => {
   const round = { prize: 'Hamper', winners: 2, batch_size: 2, alternates: 2, prior_winners: 'EXCLUDE', live_view: true, reveal_mode: 'batch' }
   openEvent(
-    EVENT,
+    { ...EVENT, entry_count: 1500 },
     {
       'GET /events/e1/rounds': ok([
         { ...round, number: 1 },
         { ...round, number: 2 },
       ]),
-      'GET /events/e1/entries': ok({ total: 1500, frozen: true, entries: [] }),
       'GET /events/e1/rounds/1': ok({ ...round, number: 1, drawn: 2, eligible: 10, batches: [] }),
       'GET /events/e1/rounds/2': ok({ ...round, number: 2, drawn: 0, eligible: 8, batches: [] }),
     },
@@ -285,7 +284,7 @@ test('the overview shows how far the draw has got and links to the public record
 
 test('the delete-private-data dialog opens on Cancel, so a second Enter deletes nothing', async () => {
   const calls = openEvent(
-    EVENT,
+    { ...EVENT, entry_count: 2 },
     { 'GET /events/e1/entries': ok({ total: 2, frozen: true, entries: [{ position: 0, id: 'GB-0001', label: 'Ana', row: 2 }] }) },
     '/events/e1?tab=entries',
   )
@@ -307,8 +306,8 @@ test('the remove-operator dialog opens on Cancel too', async () => {
 
 test('the hero ticket shows the count against the plan, the lock-in and the fingerprint', async () => {
   openEvent(
-    { ...EVENT, time_zone: 'Asia/Manila', date: '2027-03-06', organiser: 'Northfield PTA', frozen_at: '2027-03-06T04:40:00Z' },
-    { 'GET /events/e1/entries': ok({ total: 409, frozen: true, entries: [] }) },
+    { ...EVENT, time_zone: 'Asia/Manila', date: '2027-03-06', organiser: 'Northfield PTA', frozen_at: '2027-03-06T04:40:00Z', entry_count: 409 },
+    {},
     '/events/e1?tab=rounds',
   )
   const hero = (await screen.findByRole('heading', { level: 1, name: 'Spring Fair' })).closest('section') as HTMLElement

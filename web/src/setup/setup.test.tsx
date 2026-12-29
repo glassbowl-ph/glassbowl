@@ -480,7 +480,7 @@ const OPERATING = { ...PASS, role: 'operator' }
 test('an operator sets the event up too, from the step to do next', async () => {
   fakeApi({
     ...SIGNED_IN,
-    'GET /events/e1': ok(OPERATING),
+    'GET /events/e1': ok({ ...OPERATING, entry_count: 3 }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
@@ -566,7 +566,7 @@ test('Continue setup resumes at the entries once there are rounds, then at the l
 
   fakeApi({
     ...SIGNED_IN,
-    'GET /events/e1': ok(EVENT),
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3 }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
@@ -644,7 +644,11 @@ test('the owner can delete the private columns now, after confirming', async () 
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': () =>
-      ok(deleted ? { ...FROZEN, private_deleted_at: '2027-04-20T08:00:00Z', private_deletion_due: null } : FROZEN),
+      ok({
+        ...FROZEN,
+        entry_count: 3,
+        ...(deleted ? { private_deleted_at: '2027-04-20T08:00:00Z', private_deletion_due: null } : {}),
+      }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': () =>
       ok(deleted ? { ...ENTRIES, entries: ENTRIES.entries.map((e) => ({ ...e, label: null })) } : ENTRIES),
