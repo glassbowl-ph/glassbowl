@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from 'react'
 
-import type { RevealMode, RoundState } from '../api'
+import type { Batch, RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
 import { batchPool, bowlCountFor, nextBatchOf } from '../components/draw/rules'
 import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon } from '../components/icons'
@@ -9,6 +9,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { counted } from '../lib/counts'
 import { useDue } from '../lib/time'
 import type { PresenterStatus } from '../presenter/channel'
+import { formatRound } from '../public/drand'
 import { REVEAL_OPTIONS } from '../setup/reveal'
 import type { Theme } from '../theme/theme'
 
@@ -84,6 +85,10 @@ export function RoundPanel(props: PanelProps) {
 
   return (
     <>
+      {/* One live region, always present, with a short line per change: not the ticking clock. */}
+      <p className="visually-hidden" role="status">
+        {announcement(!props.offline, latest, draw.landed)}
+      </p>
       <div className="console__heading">
         <h1 className="heading-1">
           Round {round.number} · {round.prize}
@@ -133,6 +138,20 @@ export function RoundPanel(props: PanelProps) {
 }
 
 const NO_WINNERS: readonly string[] = []
+
+/** The live region's line for the batch: locked in, set aside, or drawn, read out only once its
+ * ``landed`` winners are all in their rows, so it never names a winner before it appears. */
+function announcement(connected: boolean, latest: Batch | undefined, landed: number): string {
+  if (!connected) return 'Connection lost. Reconnecting.'
+  if (!latest) return ''
+  if (latest.status === 'COMMITTED') {
+    return `Batch ${latest.batch} locked in. Waiting for public random number #${formatRound(latest.beacon_round)}, published in a few seconds.`
+  }
+  if (latest.status === 'VOIDED') return `Set aside: batch ${latest.batch}.`
+  if (landed < latest.winners.length) return `Batch ${latest.batch}: the public random number is in.`
+  const winners = latest.winners.map((winner) => winner.id).join(', ')
+  return `Batch ${latest.batch} drawn: ${winners}.`
+}
 
 /** The bowl beside the round's newest batch, or before it, the round's next. */
 function useRoundBowl(round: RoundState, due: boolean): BatchBowl {
@@ -229,6 +248,9 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
   const complete = isComplete(round)
+  // The round is complete once its last winners are in their rows: until then the rows are still
+  // filling, so neither the completion nor Finish says so ahead of them.
+  const finished = complete && revealed !== undefined && draw.landed >= revealed.winners.length
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
   const voidable = latest !== undefined && latest.status !== 'VOIDED' && props.amendable && !(waiting && due)
 
@@ -281,13 +303,13 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
       onPresenterNext={props.onPresenterNext}
       onRedraw={props.onRedraw}
     >
-      {complete && (
+      {finished && (
         <p className="draw-card__complete">
           <strong>Round {round.number} complete.</strong> {counted(round.winners, 'winner', 'winners')} drawn. The public
           record has every batch.
         </p>
       )}
-      <CardActions primary={complete ? <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}>
+      <CardActions primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}>
         {voidButton}
       </CardActions>
     </ResultBody>

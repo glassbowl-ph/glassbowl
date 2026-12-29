@@ -186,8 +186,56 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   expect(within(result).getByText('GB-0251')).toBeDefined()
   expect(within(result).getByText('Tita Rosa')).toBeDefined()
   expect(within(result).getByText('drand round #12,483,281')).toBeDefined()
-  expect(screen.getByText('Every round is drawn.')).toBeDefined()
+  // While the rows fill, nothing says the round is complete and the live region names nobody yet.
+  expect(within(result).getAllByRole('listitem').some((row) => !row.classList.contains('winner-row--landed'))).toBe(true)
+  expect(screen.queryByText('Every round is drawn.')).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Batch 1: the public random number is in.')
+  // Once every winner has landed, both say so.
+  await screen.findByText('Every round is drawn.', undefined, { timeout: 4000 })
+  expect(screen.getByRole('status').textContent).toBe('Batch 1 drawn: GB-0088, GB-0251, GB-0399.')
   expect(screen.getByRole('button', { name: /3 winners · complete/ })).toBeDefined()
+})
+
+test('the round’s completion and Finish wait for its last winner to land', async () => {
+  const two = { ...ROUND, number: 2, prize: 'Hampers', batches: [] }
+  let state: RoundState = { ...ROUND, batches: [batch()] }
+  consoleApi(() => state, { 'GET /events/e1/rounds': () => ok([state, two]), 'GET /events/e1/rounds/2': ok(two) })
+  open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await streamOpened()
+  state = { ...ROUND, drawn: 3, batches: [REVEALED] }
+  await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  expect(screen.queryByText('Round 1 complete.')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Finish round 1' })).toBeNull()
+  await screen.findByRole('button', { name: 'Finish round 1' }, { timeout: 4000 })
+  expect(screen.getByText('Round 1 complete.')).toBeDefined()
+})
+
+test('after a redraw, focus goes to the draw card’s status heading', async () => {
+  const two: RoundState = { ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }
+  consoleApi(() => two, {
+    'POST /events/e1/rounds/1/batches/1/redraws': () =>
+      ok({
+        ...two,
+        batches: [
+          {
+            ...REVEALED,
+            winners: [WINNERS[0], { id: 'GB-0402', label: 'Lou' }, WINNERS[2]],
+            replacements: [{ entry: WINNERS[1], replaced_by: { id: 'GB-0402', label: 'Lou' }, reason: 'Not here' }],
+          },
+        ],
+      }),
+  })
+  open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  screen.getByRole('button', { name: 'Redraw Tita Rosa, GB-0251' }).focus()
+  await press('Redraw Tita Rosa, GB-0251')
+  const dialog = screen.getByRole('dialog', { name: 'Redraw a winner' })
+  fireEvent.click(within(dialog).getByLabelText('Not there when called'))
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0251' })))
+  await vi.waitFor(() => expect(document.activeElement?.id).toBe('draw-status'))
+  expect(document.activeElement?.textContent).toBe('Batch 1 · drawn')
 })
 
 test('a revealed batch links to its winners as CSV', async () => {

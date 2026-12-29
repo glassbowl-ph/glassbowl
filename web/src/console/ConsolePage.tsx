@@ -14,12 +14,12 @@ import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { eventPath } from '../paths'
 import { openPresenter } from '../presenter/channel'
-import { formatRound } from '../public/drand'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
 
 import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
+import { STATUS_HEADING_ID } from './DrawCard'
 import { currentRound, latestBatch } from './progress'
 import { RoundList } from './RoundList'
 import { RoundPanel } from './RoundPanel'
@@ -162,10 +162,12 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
       />
 
       <main className="console__main">
-        {/* One live region, always present, with a short line per change: not the ticking clock. */}
-        <p className="visually-hidden" role="status">
-          {announcement(connected, latest)}
-        </p>
+        {/* The round panel has the live region; without a round, only the connection has news. */}
+        {!shown && (
+          <p className="visually-hidden" role="status">
+            {connected ? '' : 'Connection lost. Reconnecting.'}
+          </p>
+        )}
         {shown ? (
           <RoundPanel
             eventId={eventId}
@@ -218,6 +220,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           onDone={(state) => {
             applyRound(state)
             setDialog(null)
+            // The row whose Redraw opened the dialog is replaced, so focus would fall to the page:
+            // it goes to the status heading, as after a lock-in or a reveal.
+            focusStatusSoon()
           }}
           onClose={closeDialog}
         />
@@ -282,15 +287,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   )
 }
 
-function announcement(connected: boolean, latest: Batch | undefined): string {
-  if (!connected) return 'Connection lost. Reconnecting.'
-  if (!latest) return ''
-  if (latest.status === 'COMMITTED') {
-    return `Batch ${latest.batch} locked in. Waiting for public random number #${formatRound(latest.beacon_round)}, published in a few seconds.`
-  }
-  if (latest.status === 'VOIDED') return `Set aside: batch ${latest.batch}.`
-  const winners = latest.winners.map((winner) => winner.id).join(', ')
-  return `Batch ${latest.batch} drawn: ${winners}.`
+/** Once the dialog has closed (its focus hand-back has run), moves focus to the draw card's status heading. */
+function focusStatusSoon() {
+  requestAnimationFrame(() => document.getElementById(STATUS_HEADING_ID)?.focus())
 }
 
 /** While ``round``'s result is late, asks for it now and then every ``LATE_RESULT_MS``. */
