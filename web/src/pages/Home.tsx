@@ -13,11 +13,16 @@ import {
   UploadIcon,
   VerifiedIcon,
 } from '../components/icons'
-import { PoolBand } from '../components/PoolMotif'
+import { PlanTicket } from '../components/public/PlanTicket'
+import { LARGER_EVENTS, PLANS } from '../components/public/plans'
 import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { Receipt, ReceiptChecks } from '../components/public/Receipt'
+import { useReceiptPrint } from '../components/public/useReceiptPrint'
+import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
-import { EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES } from '../setup/plan'
-import { HomePreview } from './HomePreview'
+import { Button } from '../components/ui/Button'
+import { FREE_ENTRIES } from '../setup/plan'
+import { HomeDemo } from './HomeDemo'
 import './Home.css'
 
 const count = (n: number) => n.toLocaleString('en-US')
@@ -54,12 +59,12 @@ const FEATURES = [
   {
     icon: <RedrawIcon size={24} />,
     title: 'Fair redraws',
-    body: 'Someone not there? The next in the locked-in order wins, so nobody picks the replacement. Every redraw is recorded with its reason.',
+    body: 'Someone not there? The next reserve in the locked-in order wins, so nobody picks the replacement. Every redraw is recorded with its reason.',
   },
   {
     icon: <QrIcon size={24} />,
     title: 'A public record',
-    body: 'Each event gets a page anyone can open from a QR code: every round, batch, redraw and void, updated as you go.',
+    body: 'Each event gets a page anyone can open from a QR code: every round, batch and redraw, and any batch set aside, updated as you go.',
   },
   {
     icon: <UploadIcon size={24} />,
@@ -73,7 +78,12 @@ const FEATURES = [
   },
 ]
 
-const CHECKED = ['The entry list matches its fingerprint', '6 random numbers, all genuine and signed', '17 winners, in the same order']
+/** The example check: the demo event's lines, as a phone shows them. */
+const CHECKED = [
+  'The entry list matches its fingerprint (9f3c…7b14)',
+  '6 public random numbers from drand, all genuine and signed',
+  '13 winners, in the same order',
+]
 
 /** Scrolls to the section the address names (``/#how-it-works``), which the router leaves alone. */
 function useHashScroll() {
@@ -93,10 +103,10 @@ export function Home() {
       <PublicNav />
       <main id="main">
         <section className="home-hero" aria-labelledby="home-title">
-          <div className="home-hero__pitch home-in">
-            <p className="home__eyebrow">Raffle draws for events</p>
-            <h1 id="home-title" className="home-hero__title">
-              Draw winners everyone can check.
+          <div className="home-hero__pitch">
+            <p className="page-eyebrow">Raffle draws for events</p>
+            <h1 id="home-title" className="hero home-hero__title">
+              Draw winners <em>everyone</em> can check.
             </h1>
             <p className="home-hero__lead">
               Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
@@ -112,24 +122,24 @@ export function Home() {
             </div>
             <p className="home-hero__note">Free up to {count(FREE_ENTRIES)} entries. No card needed.</p>
           </div>
-          <HomePreview />
+          <HomeDemo />
         </section>
 
-        <section id="how-it-works" className="home-band home-band--surface" aria-labelledby="how-title">
+        <section id="how-it-works" className="home-band home-band--tinted" aria-labelledby="how-title">
           <div className="home__inner">
-            <p className="home__eyebrow">How it works</p>
-            <h2 id="how-title" className="home__heading">
+            <p className="page-eyebrow">How it works</p>
+            <h2 id="how-title" className="display home__heading">
               Fair by design, not by promise.
             </h2>
             <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
             <ol className="home-steps">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="home-step home-reveal">
+                <li key={step.title} className="home-step">
                   <p className="home-step__label">
                     <span className="home-step__icon">{step.icon}</span>
                     Step {i + 1}
                   </p>
-                  <h3 className="home-step__title">{step.title}</h3>
+                  <h3 className="heading-3 home-step__title">{step.title}</h3>
                   <p className="home-step__body">{step.body}</p>
                 </li>
               ))}
@@ -139,15 +149,15 @@ export function Home() {
 
         <section className="home-band" aria-labelledby="features-title">
           <div className="home__inner">
-            <p className="home__eyebrow">What you get</p>
-            <h2 id="features-title" className="home__heading">
+            <p className="page-eyebrow">What you get</p>
+            <h2 id="features-title" className="display home__heading">
               Everything for the night itself.
             </h2>
             <ul className="home-features">
               {FEATURES.map((feature) => (
-                <li key={feature.title} className="home-feature home-reveal">
+                <li key={feature.title} className="home-feature">
                   <span className="home-feature__icon">{feature.icon}</span>
-                  <h3 className="home-feature__title">{feature.title}</h3>
+                  <h3 className="heading-3 home-feature__title">{feature.title}</h3>
                   <p className="home-feature__body">{feature.body}</p>
                 </li>
               ))}
@@ -155,43 +165,20 @@ export function Home() {
           </div>
         </section>
 
-        <section id="check-a-draw" className="home-band home-band--tint" aria-labelledby="check-title">
-          <div className="home__inner home-proof">
-            <div>
-              <p className="home__eyebrow">Don’t take our word for it</p>
-              <h2 id="check-title" className="home__heading">
-                The audience checks the draw themselves.
-              </h2>
-              <p className="home-proof__text">
-                Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
-                phone and compares it with the winners you announced. If anything differs, it says exactly where.
-              </p>
-            </div>
-            <figure className="home-result home-reveal" aria-label="A check on a phone">
-              <div className="home-result__verdict">
-                <VerifiedIcon size={28} />
-                <p className="home-result__title">Everything checks out</p>
-                <p>All 6 batches give exactly the published winners.</p>
-              </div>
-              <ul className="home-result__lines">
-                {CHECKED.map((line) => (
-                  <li key={line}>
-                    <TickIcon size={16} />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </figure>
-          </div>
-        </section>
+        <CheckSection />
 
         <section className="home-closing" aria-labelledby="closing-title">
-          <h2 id="closing-title" className="home-closing__title">
+          <h2 id="closing-title" className="display home__heading">
             Ready for your next draw?
           </h2>
-          <p className="home__sub">
-            Free up to {count(FREE_ENTRIES)} entries. Up to {count(EVENT_PASS_ENTRIES)}: {EVENT_PASS_PRICE} per event,
-            paid once.
+          <p className="home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
+          <ul className="home-plans" aria-label="Plans">
+            {PLANS.map((plan) => (
+              <PlanTicket key={plan.name} as="li" plan={plan} layout="short" nameAs="p" />
+            ))}
+          </ul>
+          <p className="home-plans__later">
+            {LARGER_EVENTS.question} {LARGER_EVENTS.answer}
           </p>
           <div className="home__actions home__actions--centre">
             <Link to="/sign-in" className={buttonClass('primary', 'large')}>
@@ -203,8 +190,61 @@ export function Home() {
           </div>
         </section>
       </main>
-      <PoolBand className="home__pool" />
       <PublicFooter />
     </div>
+  )
+}
+
+/** "Don't take our word for it": what the audience's check says, printed as a receipt when it
+ * scrolls into view. The nav's "Check a draw" lands here. */
+function CheckSection() {
+  const { ref, print, key, replay } = useReceiptPrint()
+  return (
+    <section id="check-a-draw" className="home-band home-band--tinted" aria-labelledby="check-title">
+      <div className="home__inner home-proof">
+        <div>
+          <p className="page-eyebrow">Don’t take our word for it</p>
+          <h2 id="check-title" className="display home__heading">
+            The audience checks the draw themselves.
+          </h2>
+          <p className="home__sub">
+            Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
+            phone and compares it with the winners you announced. If anything differs, it says exactly where.
+          </p>
+          {replay && (
+            <div className="home__actions home-proof__actions">
+              <Button variant="secondary" onClick={replay}>
+                Replay the example
+              </Button>
+            </div>
+          )}
+        </div>
+        <Receipt
+          key={key}
+          ref={ref}
+          print={print}
+          label="Example: a check on a phone"
+          head={[
+            <>
+              Spring Fair Raffle 2027 <Badge kind="neutral" size="small">Example</Badge>
+            </>,
+            'Re-run on this phone',
+          ]}
+          foot={
+            <div className="home-verdict">
+              <span className="home-verdict__seal">
+                <TickIcon size={28} />
+              </span>
+              <p>
+                <strong>Everything checks out</strong>
+                Every batch drawn so far gives exactly the published winners.
+              </p>
+            </div>
+          }
+        >
+          <ReceiptChecks lines={CHECKED} />
+        </Receipt>
+      </div>
+    </section>
   )
 }

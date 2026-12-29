@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
 import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -81,12 +81,13 @@ test('the offers in the pricing data match the pricing page', () => {
     ['Free', '0', 'USD'],
     ['Event Pass', '9', 'USD'],
   ])
+  const plans = within(screen.getByRole('list', { name: 'Plans' }))
   for (const offer of offers) {
-    expect(screen.getByRole('heading', { name: offer.name, level: 2 })).toBeDefined()
-    expect(screen.getByText(`$${offer.price}`)).toBeDefined()
+    expect(plans.getByRole('heading', { name: offer.name, level: 2 })).toBeDefined()
+    expect(plans.getByText(`$${offer.price}`)).toBeDefined()
   }
-  expect(screen.getByText(`Up to ${FREE_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
-  expect(screen.getByText(`Up to ${EVENT_PASS_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
+  expect(plans.getByText(`Up to ${FREE_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
+  expect(plans.getByText(`Up to ${EVENT_PASS_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
 })
 
 test('the FAQ data holds every question and answer the FAQ page shows', () => {
@@ -141,8 +142,8 @@ test.each(PUBLIC_PAGES)('$path hydrates without a mismatch', async (page) => {
 test.each(PUBLIC_PAGES)('$path hydrates without a mismatch for someone who prefers reduced motion', async (page) => {
   const { container, onRecoverableError, unmount } = await hydrate(page, [DARK, REDUCED_MOTION])
   expect(onRecoverableError).not.toHaveBeenCalled()
-  // Then the home preview stands still, with nothing to play or pause.
-  expect(container.querySelector('.home-preview__replay')).toBeNull()
+  // Then the home page's demo draw stands still, with nothing to play or pause.
+  expect(container.querySelector('.home-demo__control')).toBeNull()
   unmount()
 })
 

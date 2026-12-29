@@ -1,120 +1,135 @@
 import { Link } from 'react-router'
 
-import { TickIcon, TicketIcon } from '../components/icons'
-import { PoolBand } from '../components/PoolMotif'
+import { TickIcon } from '../components/icons'
+import { PlanTicket } from '../components/public/PlanTicket'
+import { EVENT_PASS_PLAN, FREE_PLAN, LARGER_EVENTS, PLAN_COMPARISON } from '../components/public/plans'
 import { PublicFooter, PublicNav } from '../components/public/PublicNav'
+import { Receipt, ReceiptRows } from '../components/public/Receipt'
 import { buttonClass } from '../components/ui/buttonClass'
-import { EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES, FREE_LIVE_EVENTS, FREE_ROUNDS } from '../setup/plan'
 import './Pricing.css'
 
-const count = (n: number) => n.toLocaleString('en-US')
+/** What checking a draw costs: nothing, line by line. */
+const CHECK_COSTS = [
+  ['Re-run every batch', '$0.00'],
+  ['Check every random number', '$0.00'],
+  ['Compare the winners', '$0.00'],
+] as const
 
-type Plan = {
-  name: string
-  ticket?: boolean
-  price: string
-  per?: string
-  features: string[]
-  /** No ``to``: not available yet, so a muted price and a disabled button. */
-  action: { label: string; to?: string; primary?: boolean }
-  featured?: boolean
-}
-
-const PLANS: Plan[] = [
-  {
-    name: 'Free',
-    price: '$0',
-    per: `up to ${count(FREE_ENTRIES)} entries`,
-    features: [
-      `Up to ${count(FREE_ENTRIES)} entries`,
-      `Up to ${FREE_ROUNDS} rounds`,
-      `${FREE_LIVE_EVENTS} live events at a time`,
-      'Anyone can check every draw',
-      '“Powered by Glassbowl” on screen',
-    ],
-    action: { label: 'Start free', to: '/sign-in' },
-  },
-  {
-    name: 'Event Pass',
-    ticket: true,
-    price: EVENT_PASS_PRICE,
-    per: 'per event',
-    features: [
-      `Up to ${count(EVENT_PASS_ENTRIES)} entries`,
-      'Unlimited rounds',
-      'Invite helpers to run the draw',
-      'Your logo on the projector',
-      'Everything in Free',
-    ],
-    action: { label: `Buy Event Pass · ${EVENT_PASS_PRICE}`, to: '/sign-in', primary: true },
-    featured: true,
-  },
-  {
-    // Custom plans come back once designed (#50): shown, but nothing to click.
-    name: 'Larger events',
-    ticket: true,
-    price: 'Coming soon',
-    features: [
-      `More than ${count(EVENT_PASS_ENTRIES)} entries`,
-      'Unlimited rounds',
-      'Invite helpers to run the draw',
-      'Your logo on the projector',
-      'Everything in Free',
-    ],
-    action: { label: 'Not available yet' },
-  },
-]
-
-/** Screen 7.1: what each plan costs and allows. Public, and needs no server. */
+/** Screen 7.1: what each plan costs and allows (pricing.html). Public, and needs no server. There's
+ * no plan above the Event Pass yet (#74, #50): one quiet line says so, with nothing to click. */
 export function Pricing() {
   return (
     <div className="pricing">
       <PublicNav />
       <main id="main">
         <header className="pricing__hero">
-          <p className="pricing__eyebrow">Pricing</p>
-          <h1 className="pricing__headline">Pay per event. Small ones are free.</h1>
+          <p className="page-eyebrow">Pricing</p>
+          <h1 className="hero pricing__headline">
+            Pay per event. <em>Small ones are free.</em>
+          </h1>
           <p className="pricing__lead">
             No subscription. Checking a draw is never paywalled: anyone can check any draw, on every plan.
           </p>
         </header>
-        <ul className="pricing__plans">
-          {PLANS.map((plan) => (
-            <li key={plan.name} className={plan.featured ? 'plan plan--featured' : 'plan'}>
-              <h2 className="plan__name">
-                {plan.ticket && <TicketIcon size={20} />}
-                {plan.name}
-              </h2>
-              <p className="plan__price">
-                <span className={plan.action.to ? 'plan__amount' : 'plan__amount plan__amount--soon'}>{plan.price}</span>
-                {plan.per && <span className="plan__per"> {plan.per}</span>}
-              </p>
-              <ul className="plan__features">
-                {plan.features.map((feature) => (
-                  <li key={feature}>
-                    <TickIcon size={20} />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              {plan.action.to ? (
-                <Link to={plan.action.to} className={buttonClass(plan.action.primary ? undefined : 'secondary')}>
-                  {plan.action.label}
+        <div className="pricing__inner">
+          <ul className="pricing__plans" aria-label="Plans">
+            <PlanTicket
+              as="li"
+              plan={FREE_PLAN}
+              nameAs="h2"
+              action={
+                <Link to="/sign-in" className={buttonClass('secondary')}>
+                  Start free
                 </Link>
-              ) : (
-                <button type="button" className={buttonClass('secondary')} disabled>
-                  {plan.action.label}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="pricing__footnote">
-          Prices in US$. Polar (polar.sh), our reseller and the merchant of record, adds any VAT or sales tax due where
-          you are, and handles payments and refunds. A pass belongs to one event once its list is locked in.
+              }
+            />
+            <PlanTicket
+              as="li"
+              plan={EVENT_PASS_PLAN}
+              nameAs="h2"
+              action={
+                <Link to="/sign-in" className={buttonClass('primary')}>
+                  Buy Event Pass · {EVENT_PASS_PLAN.price}
+                </Link>
+              }
+            />
+          </ul>
+          <p className="pricing__later">
+            <strong>{LARGER_EVENTS.question}</strong> {LARGER_EVENTS.answer}
+          </p>
+          <p className="pricing__footnote">
+            Prices in US$. Polar (polar.sh), our reseller and the merchant of record, adds any VAT or sales tax due where
+            you are, and handles payments and refunds. A pass belongs to one event once its list is locked in.
+          </p>
+        </div>
+
+        <section className="pricing__section" aria-labelledby="compare-title">
+          <div className="pricing__inner">
+            <p className="page-eyebrow">Side by side</p>
+            <h2 id="compare-title" className="display pricing__heading">
+              What each plan allows
+            </h2>
+            <div className="pricing-compare" role="region" aria-labelledby="compare-title" tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span className="visually-hidden">What</span>
+                    </th>
+                    <th scope="col">{FREE_PLAN.name}</th>
+                    <th scope="col" className="pricing-compare__pass">
+                      {EVENT_PASS_PLAN.name}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PLAN_COMPARISON.map(({ what, free, pass }) => (
+                    <tr key={what}>
+                      <th scope="row">{what}</th>
+                      <td>{free}</td>
+                      <td className="pricing-compare__pass">{pass}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section className="pricing__section pricing__section--band" aria-labelledby="free-title">
+          <div className="pricing__inner pricing-free">
+            <div>
+              <p className="page-eyebrow">Never paywalled</p>
+              <h2 id="free-title" className="display pricing__heading">
+                Checking a draw costs nothing. Ever.
+              </h2>
+              <p className="pricing__lead">
+                Anyone can check any draw, on every plan, free: scan the QR code on the projector and re-run every draw
+                on their own phone.
+              </p>
+            </div>
+            <Receipt
+              label="What a check costs"
+              head={['Check a draw', 'Any plan']}
+              foot={
+                <p className="pricing-free__total">
+                  <span>Total</span>
+                  <strong>
+                    <TickIcon size={20} />
+                    Free
+                  </strong>
+                </p>
+              }
+            >
+              <ReceiptRows rows={CHECK_COSTS} />
+            </Receipt>
+          </div>
+        </section>
+
+        <p className="pricing__more">
+          More questions? <Link to="/faq">Read the FAQ →</Link>
         </p>
       </main>
-      <PoolBand className="pricing__pool" />
       <PublicFooter />
     </div>
   )
