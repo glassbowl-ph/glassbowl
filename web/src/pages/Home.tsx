@@ -119,12 +119,12 @@ export function Home() {
           <p className="lead home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
           <div className="home-steps">
             <svg className="home-steps__path" viewBox="0 0 1136 110" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M28 28 C 200 -20, 300 110, 422 76 S 660 -20, 817 28" />
+              <path d="M36 36 C 208 -12, 308 118, 431 84 S 668 -12, 825 36" />
             </svg>
             <ol className="home-steps__list">
               {STEPS.map((step, i) => (
                 <li key={step.title} className="home-step">
-                  <NumberBall n={i + 1} size="large" className="home-step__ball" />
+                  <NumberBall n={i + 1} size="xlarge" className="home-step__ball" />
                   <h3 className="heading-3 home-step__title">{step.title}</h3>
                   <p className="home-step__body">{step.body}</p>
                 </li>

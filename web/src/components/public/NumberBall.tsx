@@ -1,6 +1,6 @@
 import './NumberBall.css'
 
-type NumberBallSize = 'small' | 'medium' | 'large'
+type NumberBallSize = 'small' | 'medium' | 'large' | 'xlarge'
 
 /** An off-white ball from the bowl with a number on it: a step's or a group's number on the public
  * pages. Decorative, since the heading beside it says the same; ``current`` rings it in the brand

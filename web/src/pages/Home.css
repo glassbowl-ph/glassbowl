@@ -155,7 +155,7 @@
 .home-steps {
   position: relative;
   margin-top: var(--space-64);
-  --home-step-ball: 56px; /* NumberBall's large size */
+  --home-step-ball: 72px; /* NumberBall's xlarge size */
 }
 
 .home-steps__list {

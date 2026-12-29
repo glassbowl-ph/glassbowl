@@ -60,6 +60,7 @@ export function PublicSection() {
           <NumberBall n={2} />
           <NumberBall n={3} size="large" />
           <NumberBall n={4} size="large" current />
+          <NumberBall n={5} size="xlarge" />
         </div>
       </Group>
       <Group title="Plan tickets · full (pricing) and short (home)">
