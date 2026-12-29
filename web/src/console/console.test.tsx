@@ -787,14 +787,21 @@ test('the winners lift into their rows in locked-in order, and a batch drawn bef
   open()
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
   await streamOpened()
-  state = { ...ROUND, drawn: 3, batches: [REVEALED] }
+  expect(screen.getByText('409 in the bowl')).toBeDefined()
+  state = { ...ROUND, drawn: 3, eligible: 406, batches: [REVEALED] }
   await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
   const result = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
   const rows = () => within(result).getAllByRole('listitem').map((row) => row.classList.contains('winner-row--landed'))
-  // Every row starts as an empty slot; the balls land one by one, first winner first.
+  // Every row starts as an empty slot; the balls land one by one, first winner first, and each
+  // leaves the bowl's count as it lands, as on the projector.
   expect(rows()).toEqual([false, false, false])
+  expect(screen.getByText('409 in the bowl')).toBeDefined()
   await vi.waitFor(() => expect(rows()).toEqual([true, false, false]), { timeout: 3000 })
+  expect(screen.getByText('408 in the bowl')).toBeDefined()
+  expect(screen.getByText('1 winner left out')).toBeDefined()
   await vi.waitFor(() => expect(rows()).toEqual([true, true, true]), { timeout: 3000 })
+  expect(screen.getByText('406 in the bowl')).toBeDefined()
+  expect(screen.getByText('3 winners left out')).toBeDefined()
   cleanup()
 
   consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }))

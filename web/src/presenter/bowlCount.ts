@@ -1,10 +1,27 @@
 import type { RoundState } from '../api'
+import { bowlCountOf, countAtLockIn, drawingCount } from '../components/draw/rules'
 import type { BowlCountData } from '../components/draw/words'
-import { bowlCountOf } from '../console/progress'
 import type { OnStage, View } from './view'
 
 /** What the operator's session tells the projector about the rounds; ``denied`` without one. */
 export type RoundsSeen = { rounds: readonly RoundState[]; entries: number; denied: boolean }
+
+/** How many entries the bowl holds for what's on screen: the next batch's pool between draws (from
+ * the operator's rounds), the batch's from lock-in; ``null`` when nobody has said. */
+export function stagePoolOf(view: View, seen: RoundsSeen): number | null {
+  switch (view.kind) {
+    case 'between': {
+      const round = view.next && roundOf(seen, view.next.round)
+      return round ? round.eligible : null
+    }
+    case 'countdown':
+    case 'winners':
+    case 'void':
+      return view.poolSize ?? committedPool(roundOf(seen, view.round), view.batch)
+    default:
+      return null
+  }
+}
 
 /**
  * The bowl count under the projector's bowl: "398 in the bowl · 10 winners and 1 redrawn entry
@@ -24,14 +41,13 @@ export function stageCountOf(view: View, seen: RoundsSeen, landed: number): Bowl
     }
     case 'countdown':
     case 'void':
-      return poolOf(view, seen)
+      return atLockInOf(view, seen)
     case 'winners': {
-      const pool = poolOf(view, seen)
-      if (!pool) return null
-      const inBowl = Math.max(0, pool.inBowl - landed - view.replaced)
+      const atLockIn = atLockInOf(view, seen)
+      if (!atLockIn) return null
+      const count = drawingCount(atLockIn, landed, view.replaced)
       // Who's left out is said only with the operator's rounds, which know the round so far.
-      if (!roundOf(seen, view.round)) return { inBowl, winners: 0, redrawn: 0 }
-      return { inBowl, winners: pool.winners + landed, redrawn: pool.redrawn + view.replaced }
+      return roundOf(seen, view.round) ? count : { inBowl: count.inBowl, winners: 0, redrawn: 0 }
     }
     default:
       return null
@@ -39,14 +55,11 @@ export function stageCountOf(view: View, seen: RoundsSeen, landed: number): Bowl
 }
 
 /** Who was in the bowl when the batch on screen was locked in, and who was left out. */
-function poolOf(batch: OnStage, seen: RoundsSeen): BowlCountData | null {
+function atLockInOf(batch: OnStage, seen: RoundsSeen): BowlCountData | null {
   const round = roundOf(seen, batch.round)
-  const poolSize = batch.poolSize ?? committedPool(round, batch.batch)
-  if (poolSize === null) return null
-  if (!round) return { inBowl: poolSize, winners: 0, redrawn: 0 }
-  // The round as it stood at lock-in: its batches before this one, and this batch's pool.
-  const before = round.batches.filter((b) => b.batch < batch.batch)
-  return bowlCountOf({ ...round, eligible: poolSize, batches: before }, seen.entries)
+  const pool = batch.poolSize ?? committedPool(round, batch.batch)
+  if (pool === null) return null
+  return round ? countAtLockIn(round, batch.batch, pool, seen.entries) : { inBowl: pool, winners: 0, redrawn: 0 }
 }
 
 function roundOf(seen: RoundsSeen, number: number): RoundState | null {

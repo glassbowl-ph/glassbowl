@@ -5,6 +5,7 @@ import { Navigate, useParams } from 'react-router'
 import { ApiError, auditHead, type Batch, drawBatch, type EventSummary, getEvent, getRoundState, listRounds, type RoundState } from '../api'
 import { PlusIcon, ProjectorIcon } from '../components/icons'
 import { EventLoadFailed, Skeleton } from '../components/PageStatus'
+import { isLateNumber, nextBatchOf } from '../components/draw/rules'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
@@ -18,9 +19,8 @@ import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
 
-import { LATE_NUMBER_REASONS } from './BatchViews'
 import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
-import { counting, currentRound, latestBatch } from './progress'
+import { currentRound, latestBatch } from './progress'
 import { RoundList } from './RoundList'
 import { RoundPanel } from './RoundPanel'
 import { type StreamRecord, useEventStream } from './useEventStream'
@@ -108,7 +108,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     setDrawing(true)
     setFailure(null)
     try {
-      const batch = await drawBatch(eventId, round.number, counting(round).length + 1)
+      const batch = await drawBatch(eventId, round.number, nextBatchOf(round))
       setLockedAt((all) => ({ ...all, [`${batch.round}/${batch.batch}`]: Date.now() }))
       await reloadRound(round.number)
       return true
@@ -320,7 +320,7 @@ function useRelockAfterLateNumber(
   const seenWaiting = useRef(new Set<string>())
   const tried = useRef(new Set<string>())
   const key = latest ? `${latest.round}/${latest.batch}` : ''
-  const late = latest?.status === 'VOIDED' && amendable && LATE_NUMBER_REASONS.has(latest.void_reason ?? '')
+  const late = latest?.status === 'VOIDED' && amendable && isLateNumber(latest.void_reason)
   useEffect(() => {
     if (latest?.status === 'COMMITTED') seenWaiting.current.add(key)
     if (!late || !seenWaiting.current.has(key) || tried.current.has(key)) return

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { type Batch, type RoundState, winnersExportUrl } from '../api'
 import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../components/draw/BatchWinners'
+import { isLateNumber, nextBatchOf, nextBatchWinners, replacedBefore } from '../components/draw/rules'
 import { Countdown } from '../components/draw/Countdown'
 import { bowlCaption, drandRound, nextBatchLine, waitingLine } from '../components/draw/words'
 import { LockIcon, ProjectorIcon } from '../components/icons'
@@ -17,11 +18,8 @@ import type { PresenterStatus } from '../presenter/channel'
 import type { BatchBowl } from '../components/bowl/useBatchBowl'
 
 import { STATUS_HEADING_ID } from './statusFocus'
-import { batchesIn, counting, replacedBefore } from './progress'
+import { batchesIn } from './progress'
 import { WinnerRow } from './WinnerRow'
-
-/** Why the server sets a batch aside when its random number never came (see docs/product/draws.md). */
-export const LATE_NUMBER_REASONS = new Set(['BeaconUnavailable', 'BeaconSignatureInvalid'])
 
 const timeOfDay = (at: number) =>
   new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(at)
@@ -29,11 +27,8 @@ const timeOfDay = (at: number) =>
 /** A set-aside batch's reason in words: the server's codes for a late number, or the operator's own. */
 function voidReasonText(batch: Batch): string | null {
   if (batch.void_reason === null) return null
-  return LATE_NUMBER_REASONS.has(batch.void_reason) ? 'The public random number didn’t arrive in time' : batch.void_reason
+  return isLateNumber(batch.void_reason) ? 'The public random number didn’t arrive in time' : batch.void_reason
 }
-
-/** How many winners the round's batch ``n`` draws: a full batch, or what's left. */
-const batchWinners = (round: RoundState, n: number) => Math.min(round.batch_size, round.winners - (n - 1) * round.batch_size)
 
 /** The draw card's status heading: it takes focus (by script only) as the batch moves on. */
 function StatusHeading({ waiting = false, children }: { waiting?: boolean; children: ReactNode }) {
@@ -70,12 +65,12 @@ function RoundSetup({ round }: { round: RoundState }) {
 /** Before the round's next batch is locked in; ``setAside`` is the batch voided in its place, to be
  * locked in again. Nothing names the random number yet. */
 export function ReadyBody({ round, setAside, children }: { round: RoundState; setAside?: Batch; children: ReactNode }) {
-  const n = counting(round).length + 1
+  const n = nextBatchOf(round)
   const reason = setAside ? voidReasonText(setAside) : null
   return (
     <>
       <p className="draw-card__label">
-        {nextBatchLine({ batch: n, winners: batchWinners(round, n) })}
+        {nextBatchLine({ batch: n, winners: nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn }) })}
         {setAside && <Badge kind="aside" size="small" />}
       </p>
       <StatusHeading>{setAside ? `Ready to lock in batch ${n} again` : `Ready to draw batch ${n}`}</StatusHeading>
@@ -244,7 +239,8 @@ function presenterNote(batch: Batch, held: boolean, presenter: PresenterStatus |
 /** Every batch of the round, with what became of it, then the batches still to draw. */
 export function BatchTable({ eventId, round, now }: { eventId: string; round: RoundState; now: number }) {
   const { batches } = round
-  const toCome = Array.from({ length: Math.max(0, batchesIn(round) - counting(round).length) }, (_, i) => counting(round).length + 1 + i)
+  const next = nextBatchOf(round)
+  const toCome = Array.from({ length: Math.max(0, batchesIn(round) - next + 1) }, (_, i) => next + i)
   return (
     <section className="batches" aria-labelledby="batches-heading">
       <h2 id="batches-heading" className="label muted">

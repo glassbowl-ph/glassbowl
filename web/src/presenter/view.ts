@@ -1,4 +1,5 @@
 import type { RevealMode } from '../api'
+import { isLateNumber, LATE_NUMBER_REASONS, nextBatchWinners } from '../components/draw/rules'
 import type { Winner } from '../components/ui/cards'
 import { shortHash } from '../components/ui/shortHash'
 import { roundTime } from '../public/drand'
@@ -92,11 +93,6 @@ export type Shown = {
   last: boolean
 }
 
-const VOID_WHY: Record<string, string> = {
-  BeaconUnavailable: 'The random number didn’t arrive in time.',
-  BeaconSignatureInvalid: 'The random number didn’t check out.',
-}
-
 export function viewOf({ index, results, show, modeOf, labels, finished = false }: ViewInput): Shown {
   const loading: Shown = { view: { kind: 'loading' }, screens: 1, showing: null, more: false, position: '', last: false }
   if (!index) return loading
@@ -134,7 +130,7 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   }
 
   if (result.status === 'VOIDED') {
-    const why = result.voidReason ? (VOID_WHY[result.voidReason] ?? null) : null
+    const why = isLateNumber(result.voidReason) ? LATE_NUMBER_REASONS[result.voidReason as string] : null
     const view: View = { ...onStage, kind: 'void', eyebrow: `${roundLine} · ${batchLine}`, why }
     return { view, screens: 1, showing: null, more: false, position: `Round ${result.round} · batch ${result.batch} void`, last: true }
   }
@@ -222,7 +218,7 @@ function between(rounds: PublicRound[], latest: Map<BatchKey, PublicResult>): { 
     kind: 'between',
     eyebrow,
     headline: 'Starts in a moment',
-    next: { round: next.round, batch, winners: Math.min(next.batchSize, next.winners - so) },
+    next: { round: next.round, batch, winners: nextBatchWinners({ batchSize: next.batchSize, winners: next.winners, drawn: so }) },
   }
   return { view, position }
 }

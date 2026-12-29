@@ -1,5 +1,5 @@
 import type { RevealMode, RoundState } from '../api'
-import { counting, leftOutOf } from '../console/progress'
+import { leftOutOf, nextBatchOf, nextBatchWinners } from '../components/draw/rules'
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1–5.6 with the
@@ -15,7 +15,7 @@ export function nextAction(rounds: readonly RoundState[]): NextAction | null {
   if (rounds.some((round) => round.batches.at(-1)?.status === 'COMMITTED')) return null
   const round = rounds.find((r) => r.drawn < r.winners)
   if (!round) return { kind: 'finish' }
-  const batch = counting(round).length + 1
+  const batch = nextBatchOf(round)
   return { kind: batch === 1 ? 'start' : 'draw', round, batch }
 }
 
@@ -48,7 +48,7 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
   }
   const { round, batch } = action
   const title = action.kind === 'start' ? `${actionLabel(action)}?` : `Draw batch ${batch} of round ${round.number}?`
-  const count = Math.min(round.batch_size, round.winners - round.drawn)
+  const count = nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn })
   let shown = ', shown together'
   if (mode === 'one') shown = ', revealed one at a time'
   else if (count > 10) shown = ', shown 10 at a time'

@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from 'react'
 
 import { type Batch, type RevealMode, type RoundState, redrawWinner, voidBatch } from '../api'
+import { nextBatchOf } from '../components/draw/rules'
 import { CheckIcon, LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { Callout } from '../components/ui/controls'
@@ -9,7 +10,7 @@ import { SelectField, TextField } from '../components/ui/TextField'
 import { fieldError, messageOf } from '../lib/errorMessages'
 import { confirmOf } from '../presenter/nextAction'
 
-import { counting, ordinal } from './progress'
+import { ordinal } from './progress'
 
 type Props = {
   eventId: string
@@ -207,7 +208,7 @@ export function DrawDialog({ round, mode, entries, onDraw, onClose }: {
   onDraw: () => void
   onClose: () => void
 }) {
-  const batch = counting(round).length + 1
+  const batch = nextBatchOf(round)
   const confirm = confirmOf({ kind: batch === 1 ? 'start' : 'draw', round, batch }, mode, entries)
   return (
     <Dialog title={confirm.title} icon={<LockIcon size={24} />} onClose={onClose}>

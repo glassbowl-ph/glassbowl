@@ -16,7 +16,7 @@ import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
 import { type BatchBowlInput, useBatchBowl } from '../components/bowl/useBatchBowl'
-import { type RoundsSeen, stageCountOf } from './bowlCount'
+import { type RoundsSeen, stageCountOf, stagePoolOf } from './bowlCount'
 import {
   BetweenScreen,
   CountdownScreen,
@@ -247,8 +247,9 @@ function Screen(props: {
   const { missing, view, stage, seen, now } = props
   // A wrong link, or a list not locked in yet: the bowl stands still, with no count.
   const shown = missing || props.unlocked ? null : view
+  const pool = (shown && stagePoolOf(shown, seen)) ?? (seen.entries || UNKNOWN_POOL)
   const reveal = useBatchBowl({
-    ...stageBatchOf(shown, seen),
+    ...stageBatchOf(shown, pool),
     due: view.kind === 'countdown' && now >= view.revealAt,
     // The projector replays each batch it shows: the room sees every winner lifted.
     replay: true,
@@ -317,10 +318,9 @@ const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fing
 
 const NO_WINNERS: readonly string[] = []
 
-/** The batch the bowl is for and its pool: the batch on screen's, or the next one's between
- * draws; ``null``: nothing to draw from yet (a wrong link, a list not locked in), so it stands still. */
-function stageBatchOf(view: View | null, seen: RoundsSeen): Omit<BatchBowlInput, 'due' | 'replay'> {
-  const pool = (view && stageCountOf(view, seen, 0)?.inBowl) ?? (seen.entries || UNKNOWN_POOL)
+/** The batch the bowl is for, holding ``pool``: the batch on screen, or the next one between draws;
+ * ``null``: nothing to draw from yet (a wrong link, a list not locked in), so it stands still. */
+function stageBatchOf(view: View | null, pool: number): Omit<BatchBowlInput, 'due' | 'replay'> {
   const still = { status: null, pool, winners: NO_WINNERS }
   switch (view?.kind) {
     case undefined:

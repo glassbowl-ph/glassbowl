@@ -2,6 +2,8 @@ import { type ReactNode, useMemo } from 'react'
 
 import type { RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
+import { batchPool, bowlCountFor, nextBatchOf } from '../components/draw/rules'
+import type { BowlCountData } from '../components/draw/words'
 import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -15,7 +17,7 @@ import { canDraw, usePreDrawCheck } from './checks'
 import { DrawCard } from './DrawCard'
 import { useStatusFocus } from './statusFocus'
 import { PreDrawCheck } from './PreDrawCheck'
-import { alternatesLeft, batchesIn, counting, isComplete, latestBatch, poolAtLockIn } from './progress'
+import { alternatesLeft, batchesIn, isComplete, latestBatch } from './progress'
 
 const PROJECTOR_THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
@@ -79,6 +81,7 @@ export function RoundPanel(props: PanelProps) {
   const latest = latestBatch(round)
   useStatusFocus(first ? `${round.number}:ready` : `${round.number}:${latest?.commitment_hash ?? ''}:${latest?.status ?? ''}`)
   const draw = useRoundBowl(round)
+  const count = bowlCountFor(round, props.entries, latest, draw.landed)
 
   return (
     <>
@@ -93,13 +96,13 @@ export function RoundPanel(props: PanelProps) {
         </p>
       </div>
       {first ? (
-        <FirstBatch {...props} draw={draw} />
+        <FirstBatch {...props} draw={draw} count={count} />
       ) : (
         <>
           <div className="console__options">
             <RevealModePicker mode={mode} onMode={onMode} />
           </div>
-          <Drawing {...props} draw={draw} />
+          <Drawing {...props} draw={draw} count={count} />
         </>
       )}
     </>
@@ -120,7 +123,7 @@ function useRoundBowl(round: RoundState): BatchBowl {
     drawKey: latest?.commitment_hash ?? `round-${round.number}`,
     status: latest?.status ?? null,
     due,
-    pool: latest ? poolAtLockIn(round, latest) : round.eligible,
+    pool: batchPool(round, latest),
     winners,
     replay: false,
   })
@@ -170,8 +173,10 @@ function CardActions({ primary, children }: { primary: ReactNode; children?: Rea
 }
 
 /** Screen 4.1: the pre-draw check before a round's first batch, then the card to lock it in. */
-function FirstBatch(props: PanelProps & { draw: BatchBowl }) {
-  const { eventId, round, entries, draw, drawing, failure, onDraw, mode, onMode, projectorTheme, onProjectorTheme } = props
+type CardProps = PanelProps & { draw: BatchBowl; count: BowlCountData }
+
+function FirstBatch(props: CardProps) {
+  const { eventId, round, draw, count, drawing, failure, onDraw, mode, onMode, projectorTheme, onProjectorTheme } = props
   const { results, running, run } = usePreDrawCheck(eventId)
   return (
     <>
@@ -187,7 +192,7 @@ function FirstBatch(props: PanelProps & { draw: BatchBowl }) {
         <RevealModePicker mode={mode} onMode={onMode} />
       </div>
       <FailureAlert failure={failure} />
-      <DrawCard draw={draw} round={round} entries={entries}>
+      <DrawCard draw={draw} count={count}>
         <ReadyBody round={round}>
           <CardActions
             primary={
@@ -211,13 +216,13 @@ function FirstBatch(props: PanelProps & { draw: BatchBowl }) {
 /** Screens 4.2–4.7: drawing the round's batches. The card shows the newest batch: ready to lock in,
  * waiting for its random number, or drawn, with what can be done next; the notes about a late
  * random number or a lost connection follow it, and every batch so far comes last. */
-function Drawing(props: PanelProps & { draw: BatchBowl }) {
-  const { round, current, entries, lockedAt, now, presenter, drawing, failure, draw } = props
+function Drawing(props: CardProps) {
+  const { round, current, lockedAt, now, presenter, drawing, failure, draw, count } = props
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
   const complete = isComplete(round)
-  const nextBatch = counting(round).length + 1
+  const nextBatch = nextBatchOf(round)
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
   const next = props.nextRound
   const left = revealed ? alternatesLeft(revealed, round.alternates) : 0
@@ -299,7 +304,7 @@ function Drawing(props: PanelProps & { draw: BatchBowl }) {
   return (
     <>
       <FailureAlert failure={failure} />
-      <DrawCard draw={draw} round={round} entries={entries}>
+      <DrawCard draw={draw} count={count}>
         {body}
       </DrawCard>
       {props.relocked && waiting && (
