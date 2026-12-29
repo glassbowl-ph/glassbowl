@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { Lockup } from '../components/Logo'
 import type { Theme } from '../theme/theme'
 import { BowlProjectors, BowlSection } from './design/BowlSection'
+import { ConsoleStrip } from './design/ConsoleStrip'
 import { DrawSection } from './design/DrawSection'
 import { Foundations } from './design/Foundations'
 import { PiecesSection } from './design/PiecesSection'
@@ -45,6 +46,7 @@ export function DesignPreview() {
       </div>
       <ProjectorStrip />
       <BowlProjectors />
+      <ConsoleStrip />
     </main>
   )
 }
