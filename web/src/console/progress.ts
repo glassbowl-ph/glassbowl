@@ -1,5 +1,7 @@
 import type { Batch, RoundState } from '../api'
 import type { BowlCountData } from '../components/draw/words'
+import type { PipState } from '../components/ui/ProgressPips'
+import { counted } from '../lib/counts'
 
 /** How many batches a round takes when every batch is full. */
 export const batchesIn = (round: { winners: number; batch_size: number }) =>
@@ -32,6 +34,37 @@ export function progressOf(round: RoundState, current: RoundState | undefined): 
   if (latest) return { kind: latest.status === 'COMMITTED' ? 'drawing' : 'drawn', batch: latest.batch, of }
   return round.number === current?.number ? { kind: 'ready', of } : { kind: 'waiting' }
 }
+
+/** The sidebar's words for where a round stands: "Batch 2 of 4 · drawn", "3 winners · complete". */
+export function progressLabel(progress: RoundProgress): string {
+  switch (progress.kind) {
+    case 'complete':
+      return `${counted(progress.winners, 'winner', 'winners')} · complete`
+    case 'drawing':
+      return `Batch ${progress.batch} of ${progress.of} · locked in`
+    case 'drawn':
+      return `Batch ${progress.batch} of ${progress.of} · drawn`
+    case 'ready':
+      return `Batch 1 of ${progress.of} · ready`
+    default:
+      return 'Not started'
+  }
+}
+
+/** A ball per batch the round takes: drawn, locked in, the current round's next (``now``) or still
+ * to come. Set-aside batches don't take a place: the batch locked in again does. */
+export function pipsOf(round: RoundState, current: RoundState | undefined): PipState[] {
+  const batches = counting(round)
+  const isCurrent = round.number === current?.number
+  return Array.from({ length: batchesIn(round) }, (_, i): PipState => {
+    const batch = batches.at(i)
+    if (batch) return batch.status === 'COMMITTED' ? 'locked' : 'drawn'
+    return isCurrent && i === batches.length ? 'now' : 'next'
+  })
+}
+
+/** How many of the round's batches were set aside (voided). */
+export const setAsideIn = (round: RoundState) => round.batches.filter((batch) => batch.status === 'VOIDED').length
 
 /** The entries redrawn before ``id`` in its place, the first winner first. */
 export function replacedBefore(batch: Batch, id: string): string[] {

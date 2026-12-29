@@ -128,10 +128,13 @@ beforeEach(() => {
   vi.unstubAllGlobals()
   FakeEventSource.instances = []
   vi.stubGlobal('EventSource', FakeEventSource)
+  // jsdom has no canvas: the bowl draws nothing, and its winners land on timers.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
 })
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
 })
 
 test('the pre-draw check runs, then a batch is locked in, counts down and is revealed', async () => {
@@ -167,7 +170,8 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   await act(async () => fireEvent.click(within(confirm).getByRole('button', { name: 'Draw now' })))
   expect(calls.some((c) => c.method === 'POST' && c.path === '/events/e1/rounds/1/batches')).toBe(true)
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
-  expect(screen.getByText(/The random number arrives in about \d+ seconds/)).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Locked in · waiting for public random number #12,483,281' })).toBeDefined()
+  expect(screen.getByText(/^0:\d\d$/)).toBeDefined()
   expect(screen.getByText('Locked in')).toBeDefined() // in the batch table
 
   state = { ...ROUND, drawn: 3, batches: [REVEALED] }
@@ -176,9 +180,9 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   const result = screen.getByRole('region', { name: 'Batch 1 · drawn' })
   expect(within(result).getByText('GB-0251')).toBeDefined()
   expect(within(result).getByText('Tita Rosa')).toBeDefined()
-  expect(within(result).getByText('random number 12,483,281')).toBeDefined()
+  expect(within(result).getByText('drand round #12,483,281')).toBeDefined()
   expect(screen.getByText('Every round is drawn.')).toBeDefined()
-  expect(screen.getByRole('button', { name: /3 winners · checked/ })).toBeDefined()
+  expect(screen.getByRole('button', { name: /3 winners · complete/ })).toBeDefined()
 })
 
 test('a revealed batch links to its winners as CSV', async () => {
@@ -255,18 +259,22 @@ test('a winner is redrawn with a reason, and the table shows who they were repla
   await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
   expect(screen.getByRole('button', { name: 'Lock in and draw batch 2' })).toBeDefined()
 
-  await press('Redraw a no-show')
+  // Each winner's row has its own Redraw, which picks that winner in the dialog.
+  await press('Redraw Tita Rosa, GB-0251')
   const dialog = screen.getByRole('dialog', { name: 'Redraw a winner' })
-  fireEvent.change(within(dialog).getByLabelText('Winner who can’t take the prize'), { target: { value: 'GB-0251' } })
+  expect((within(dialog).getByLabelText('Winner who can’t take the prize') as HTMLSelectElement).value).toBe('GB-0251')
   await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0251' })))
-  expect(within(dialog).getByText('Say why, for the public record.')).toBeDefined()
-  expect(within(dialog).getByText(/GB-0251 can’t win again this round/)).toBeDefined()
+  expect(within(dialog).getByText('Pick a reason. It goes on the public record.')).toBeDefined()
+  expect(within(dialog).getByText(/GB-0251 stays listed, struck through, and can’t win again this round/)).toBeDefined()
 
-  fireEvent.change(within(dialog).getByLabelText('Reason (required)'), { target: { value: ' Not here ' } })
+  fireEvent.click(within(dialog).getByLabelText('Other'))
+  fireEvent.change(within(dialog).getByLabelText('Reason, in a few words (required)'), { target: { value: ' Not here ' } })
   await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0251' })))
   expect(calls.find((c) => c.path.endsWith('/redraws'))?.body).toEqual({ entry_id: 'GB-0251', reason: 'Not here' })
-  await screen.findByText('GB-0088 · GB-0402 (for GB-0251) · GB-0399')
-  expect(screen.getByText('1 redraw')).toBeDefined()
+  const table = screen.getByRole('region', { name: 'Batches' })
+  await vi.waitFor(() => expect(within(table).getAllByRole('row')[1].textContent).toContain('GB-0088GB-0251 redrawn, replaced by →GB-0402GB-0399'))
+  expect(within(table).getByText('GB-0251 redrawn: Not here, so the next in locked-in order won.')).toBeDefined()
+  expect(within(table).getByText('1 redraw')).toBeDefined()
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -279,12 +287,15 @@ test('voiding needs a reason, which goes on the public record', async () => {
   open()
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
   await press('Void batch 1')
-  const dialog = screen.getByRole('dialog', { name: 'Void batch 1?' })
-  expect(within(dialog).getByText('Voids are counted publicly. This would be the first in this event.')).toBeDefined()
-  fireEvent.change(within(dialog).getByLabelText('Reason (required)'), { target: { value: 'Wrong table' } })
+  const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
+  expect(within(dialog).getByText('Voids are counted publicly, with the reason. This would be the first in this event.')).toBeDefined()
+  fireEvent.click(within(dialog).getByLabelText('Other'))
+  fireEvent.change(within(dialog).getByLabelText('Reason, in a few words (required)'), { target: { value: 'Wrong table' } })
   await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Void batch 1' })))
   expect(calls.find((c) => c.path.endsWith('/void'))?.body).toEqual({ reason: 'Wrong table' })
-  await screen.findByText(/Batch 1 was voided: Wrong table/)
+  await screen.findByText(/Batch 1 was set aside: Wrong table/)
+  expect(screen.getByRole('heading', { name: 'Ready to lock in batch 1 again' })).toBeDefined()
+  expect(screen.getByRole('status').textContent).toBe('Set aside: batch 1.')
   expect(screen.getByRole('button', { name: 'Lock in and draw batch 1' })).toBeDefined()
 })
 
@@ -301,7 +312,7 @@ test('an operator draws, voids and adds rounds, as the owner does', async () => 
   expect(screen.getByRole('button', { name: 'Void batch 1' })).toBeDefined()
   expect(screen.getByRole('button', { name: 'Add round' })).toBeDefined()
   await press('Void batch 1')
-  const dialog = screen.getByRole('dialog', { name: 'Void batch 1?' })
+  const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
   expect(dialog.textContent).not.toMatch(/owner/)
 })
 
@@ -506,8 +517,8 @@ test('a batch whose random number never came is locked in again, naming the batc
   const draws = calls.filter((c) => c.method === 'POST' && c.path === '/events/e1/rounds/1/batches')
   expect(draws).toHaveLength(1)
   expect(draws[0].body).toEqual({ batch: 1 })
-  expect(screen.getByText(/Locked in again · batch 1/)).toBeDefined()
-  expect(screen.getByText(/The new random number arrives in about/)).toBeDefined()
+  expect(screen.getByText(/Batch 1 · locked in again/)).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Locked in · waiting for public random number #12,483,281' })).toBeDefined()
 })
 
 test('an old late-number void found on opening the console is not locked in again by itself', async () => {
@@ -541,7 +552,7 @@ test('a round says how many entries can win, and a drawn winner shows name then 
   await screen.findByText('3 winners per batch · 2 batches · earlier winners left out · 409 entries can win')
   const result = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
   const first = within(result).getAllByRole('listitem')[0]
-  expect(first.textContent).toBe('Booth 12GB-0088')
+  expect(first.textContent).toBe('Booth 12GB-0088Redraw…')
 })
 
 test('“Not yet” closes the confirm without drawing', async () => {
@@ -566,8 +577,11 @@ test('a batch voided and locked in again: both rows stay, the second says so, an
     await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
     const rows = within(screen.getByRole('region', { name: 'Batches' })).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(2)
-    expect(rows[0].textContent).toContain('12,483,281 · not used')
-    expect(rows[1].textContent).toMatch(/^Batch 1 · locked in again/)
+    expect(rows[0].textContent).toMatch(/^Batch 1 \(set aside\)/)
+    expect(rows[0].textContent).toContain('drand round #12,483,281Not used')
+    expect(rows[0].textContent).toContain('Wrong table, so it was set aside and locked in again. No winners were shown.')
+    expect(within(rows[0]).getByText('Set aside')).toBeDefined()
+    expect(rows[1].textContent).toMatch(/^Batch 1 \(locked in again\)/)
     expect(rows[1].textContent).toContain('12,483,300')
     expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/)
   } finally {
@@ -588,17 +602,20 @@ test('a redraw of a redraw shows the whole chain in the batch table', async () =
   }
   consoleApi(() => ({ ...ROUND, drawn: 3, batches: [twice] }))
   open()
-  await screen.findByText('GB-0088 · GB-0777 (for GB-0251 → GB-0402) · GB-0399')
-  expect(screen.getByText('2 redraws')).toBeDefined()
+  const table = await screen.findByRole('region', { name: 'Batches' })
+  expect(within(table).getAllByRole('row')[1].textContent).toContain(
+    'GB-0251 redrawn, replaced by →GB-0402 redrawn, replaced by →GB-0777',
+  )
+  expect(within(table).getByText('2 redraws')).toBeDefined()
 })
 
-test('the result says how many alternates are left, and with none, Redraw is off and says why', async () => {
+test('the result says how many reserves are left, and with none, Redraw is off and says why', async () => {
   const commitment = { poolSize: 409, batchSize: 3, alternates: 1 }
   let state: RoundState = { ...ROUND, winners: 6, drawn: 3, batches: [{ ...REVEALED, commitment }] }
   consoleApi(() => state)
   open()
-  await screen.findByText('1 alternate left for redraws')
-  expect(screen.getByRole('button', { name: 'Redraw a no-show' })).toHaveProperty('disabled', false)
+  await screen.findByText('1 reserve left')
+  expect(screen.getAllByRole('button', { name: /^Redraw / })).toHaveLength(3)
 
   state = {
     ...state,
@@ -606,10 +623,9 @@ test('the result says how many alternates are left, and with none, Redraw is off
   }
   await streamOpened()
   await act(async () => stream().send(8, 'draw.redraw', { event: { type: 'redraw', round: 1, batch: 1 } }))
-  await screen.findByText('No alternates left')
-  const redraw = screen.getByRole('button', { name: 'Redraw a no-show' })
-  expect(redraw).toHaveProperty('disabled', true)
-  expect(screen.getByText(/Batch 1 has no alternates left, so no one can be redrawn. Void it to draw it again./)).toBeDefined()
+  await screen.findByText('No reserves left')
+  expect(screen.queryByRole('button', { name: /^Redraw / })).toBeNull()
+  expect(screen.getByText(/Batch 1 has no reserves left, so no one can be redrawn. Void it to draw it again./)).toBeDefined()
   expect(screen.getByRole('button', { name: 'Void batch 1' })).toBeDefined()
 })
 
@@ -687,4 +703,150 @@ test('with live view off, the console says the projector holds the winners until
   } finally {
     presenter.close()
   }
+})
+
+test('focus moves to the status heading on lock-in and on reveal, so keyboard users keep their place', async () => {
+  let state = ROUND
+  consoleApi(() => state, {
+    'POST /events/e1/rounds/1/batches': () => {
+      state = { ...ROUND, batches: [batch()] }
+      return { status: 201, body: batch() }
+    },
+  })
+  open()
+  const lock = await screen.findByRole('button', { name: 'Lock in and draw batch 1' })
+  await vi.waitFor(() => expect(lock).toHaveProperty('disabled', false), { timeout: 3000 })
+  lock.focus()
+  await press('Lock in and draw batch 1')
+  await press('Draw now')
+  const waiting = await screen.findByRole('heading', { name: 'Locked in · waiting for public random number #12,483,281' })
+  await vi.waitFor(() => expect(document.activeElement).toBe(waiting))
+  expect(waiting.getAttribute('tabindex')).toBe('-1')
+
+  state = { ...ROUND, drawn: 3, batches: [REVEALED] }
+  await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
+  const drawn = await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  await vi.waitFor(() => expect(document.activeElement).toBe(drawn))
+})
+
+test('focus stays where it is when the batch moves on while the operator is elsewhere', async () => {
+  let state: RoundState = { ...ROUND, batches: [batch()] }
+  consoleApi(() => state)
+  open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  const roundButton = screen.getByRole('button', { name: /^Round 1 · Door prizes/ })
+  roundButton.focus()
+  await streamOpened()
+  state = { ...ROUND, drawn: 3, batches: [REVEALED] }
+  await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  expect(document.activeElement).toBe(roundButton)
+})
+
+test('the winners lift into their rows in locked-in order, and a batch drawn before the console opened is shown at once', async () => {
+  let state: RoundState = { ...ROUND, batches: [batch()] }
+  consoleApi(() => state)
+  open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await streamOpened()
+  state = { ...ROUND, drawn: 3, batches: [REVEALED] }
+  await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
+  const result = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
+  const rows = () => within(result).getAllByRole('listitem').map((row) => row.classList.contains('winner-row--landed'))
+  // Every row starts as an empty slot; the balls land one by one, first winner first.
+  expect(rows()).toEqual([false, false, false])
+  await vi.waitFor(() => expect(rows()).toEqual([true, false, false]), { timeout: 3000 })
+  await vi.waitFor(() => expect(rows()).toEqual([true, true, true]), { timeout: 3000 })
+  cleanup()
+
+  consoleApi(() => ({ ...ROUND, drawn: 3, batches: [REVEALED] }))
+  open()
+  const opened = await screen.findByRole('region', { name: 'Batch 1 · drawn' })
+  await vi.waitFor(() =>
+    expect(within(opened).getAllByRole('listitem').every((row) => row.classList.contains('winner-row--landed'))).toBe(true),
+  )
+})
+
+test('a redraw’s reason can be a preset with details, and Other needs words', async () => {
+  const calls = consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }), {
+    'POST /events/e1/rounds/1/batches/1/redraws': () => ok({ ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }),
+  })
+  open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  await press('Redraw Front desk, GB-0399')
+  const dialog = screen.getByRole('dialog', { name: 'Redraw a winner' })
+  const presets = within(dialog).getByRole('group', { name: 'Reason (required)' })
+  expect(within(presets).getAllByRole('radio').map((radio) => radio.parentElement?.textContent)).toEqual([
+    'Not there when called',
+    'Not eligible',
+    'Asked to withdraw',
+    'Other',
+  ])
+  expect(within(dialog).getByText('Don’t name anyone: the reason is public.')).toBeDefined()
+  fireEvent.click(within(dialog).getByLabelText('Other'))
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0399' })))
+  expect(within(dialog).getByText('Say why, in a few words. It goes on the public record.')).toBeDefined()
+  expect(calls.some((c) => c.path.endsWith('/redraws'))).toBe(false)
+
+  fireEvent.click(within(dialog).getByLabelText('Not there when called'))
+  fireEvent.change(within(dialog).getByLabelText('Details (optional)'), { target: { value: 'Called three times' } })
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0399' })))
+  expect(calls.find((c) => c.path.endsWith('/redraws'))?.body).toEqual({
+    entry_id: 'GB-0399',
+    reason: 'Not there when called: Called three times',
+  })
+})
+
+test('a void’s reason can be a preset alone', async () => {
+  const drawing: RoundState = { ...ROUND, batches: [batch()] }
+  const calls = consoleApi(() => drawing, {
+    'POST /events/e1/rounds/1/batches/1/void': () =>
+      ok({ ...drawing, batches: [batch({ status: 'VOIDED', void_reason: 'Wrong round settings' })] }),
+  })
+  open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await press('Void batch 1')
+  const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
+  fireEvent.click(within(dialog).getByLabelText('Wrong round settings'))
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Void batch 1' })))
+  expect(calls.find((c) => c.path.endsWith('/void'))?.body).toEqual({ reason: 'Wrong round settings' })
+})
+
+test('the sidebar shows each round’s batches as pips, with words beside them', async () => {
+  const round2: RoundState = { ...ROUND, number: 2, prize: 'Grand prize', winners: 1, batch_size: 1 }
+  const voided = batch({ status: 'VOIDED', void_reason: 'Wrong table', commitment_hash: 'aa'.repeat(32) })
+  consoleApi(() => ({ ...ROUND, winners: 9, drawn: 3, batches: [voided, REVEALED] }), {
+    'GET /events/e1/rounds': () => ok([{ ...ROUND, winners: 9, drawn: 3, batches: [voided, REVEALED] }, round2]),
+    'GET /events/e1/rounds/2': () => ok(round2),
+  })
+  open()
+  const first = await screen.findByRole('button', { name: /^Round 1 · Door prizes/ })
+  expect(first.textContent).toContain('Batch 1 of 3 · drawn · 1 set aside')
+  expect([...first.querySelectorAll('.pip')].map((pip) => pip.className)).toEqual(['pip pip--drawn', 'pip pip--now', 'pip pip--next'])
+  const second = screen.getByRole('button', { name: /^Round 2 · Grand prize/ })
+  expect(second.textContent).toContain('Not started')
+  expect([...second.querySelectorAll('.pip')].map((pip) => pip.className)).toEqual(['pip pip--next'])
+})
+
+test('the bowl says who is in it, and the batches table lists the batches still to draw', async () => {
+  consoleApi(() => ({ ...ROUND, winners: 9, drawn: 3, eligible: 405, batches: [{ ...REVEALED, replacements: [{ entry: { id: 'GB-0007', label: '' }, replaced_by: WINNERS[1], reason: 'Not here' }] }] }))
+  open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  expect(screen.getByText('405 in the bowl')).toBeDefined()
+  expect(screen.getByText('3 winners and 1 redrawn entry left out')).toBeDefined()
+  const rows = within(screen.getByRole('region', { name: 'Batches' })).getAllByRole('row').slice(1)
+  expect(rows.map((row) => (row as HTMLTableRowElement).cells[0].textContent)).toEqual(['Batch 1', 'Batch 2', 'Batch 3'])
+  expect(within(rows[1]).getByText('Not drawn yet')).toBeDefined()
+  expect(within(rows[2]).getByText('Not drawn yet')).toBeDefined()
+})
+
+test('before the first batch, the whole list is in the bowl and nothing names the random number', async () => {
+  consoleApi(() => ROUND)
+  open()
+  await screen.findByRole('heading', { name: 'Ready to draw batch 1' })
+  expect(screen.getByText('409 in the bowl')).toBeDefined()
+  expect(screen.getByText('Next: Batch 1 · 3 winners · not locked in yet')).toBeDefined()
+  expect(screen.getByText('The bowl only shows the winners. They come from a public random number drawn after lock-in.')).toBeDefined()
+  expect(screen.queryByText(/#12,483,281/)).toBeNull()
+  expect(screen.getByText('3, for redraws')).toBeDefined() // reserves per batch
 })
