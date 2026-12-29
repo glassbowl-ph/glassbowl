@@ -1,14 +1,15 @@
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, Outlet, useParams } from 'react-router'
 
-import { type EventSummary, getEvent } from '../api'
+import { type EventSummary, getEvent, type ImportSummary } from '../api'
 import { EventLoadFailed, PageLoading } from '../components/PageStatus'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
-import type { ListSummary } from '../events/listSummary'
+import { fetchListSummary, type ListSummary } from '../events/listSummary'
 import { eventPath } from '../paths'
 
+import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
 
 /** The setup steps of one event. Holds what the steps share (the event, a file being mapped) and
@@ -26,6 +27,7 @@ function EventSetup({ eventId }: { eventId: string }) {
   const [upload, setUpload] = useState<Upload | null>(null)
   const [autoIds, setAutoIds] = useState<boolean | null>(null)
   const [list, setList] = useState<ListSummary | null>(null)
+  const [listFailed, setListFailed] = useState(false)
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
 
@@ -39,6 +41,30 @@ function EventSetup({ eventId }: { eventId: string }) {
     }
   }, [eventId])
 
+  // The list's size and first and last IDs come from the server once, for all the steps: on a direct
+  // load, and again after an import that kept the file's IDs (the answer doesn't say them).
+  const total = list?.total ?? event?.entry_count ?? 0
+  const needsIds = event !== null && (list === null || (total > 0 && list.first === null))
+  useEffect(() => {
+    if (!needsIds) return
+    let current = true
+    fetchListSummary(eventId)
+      .then((found) => {
+        if (!current) return
+        setList(found)
+        setListFailed(false)
+      })
+      .catch(() => current && setListFailed(true))
+    return () => {
+      current = false
+    }
+  }, [eventId, needsIds, total])
+
+  const recordImport = useCallback((summary: Pick<ImportSummary, 'count' | 'auto_ids'>) => {
+    setAutoIds(summary.auto_ids)
+    setList(importedList(summary))
+  }, [])
+
   const setup = useMemo<Setup | null>(
     () =>
       event && {
@@ -47,12 +73,13 @@ function EventSetup({ eventId }: { eventId: string }) {
         upload,
         setUpload,
         autoIds,
-        setAutoIds,
         // Until a step hears more, the size the event came with.
         list: list ?? { total: event.entry_count, first: null, last: null },
-        setList,
+        listReady: !needsIds,
+        listFailed,
+        recordImport,
       },
-    [event, upload, autoIds, list],
+    [event, upload, autoIds, list, needsIds, listFailed, recordImport],
   )
 
   if (failure) return <EventLoadFailed error={failure} />

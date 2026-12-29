@@ -4,12 +4,11 @@ import { useNavigate } from 'react-router'
 import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent, listRounds, type Round } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
-import { useListSummary } from '../events/listSummary'
 import { formatShortDay } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
 import { eventPath } from '../paths'
 
-import { useSetup } from './context'
+import { useList, useSetup } from './context'
 import { idRange } from './ids'
 import { LiveEventsNote } from './LiveEventsNote'
 import { LockSeal } from './LockSeal'
@@ -40,16 +39,13 @@ const sealText = (name: string, total: number | null) =>
 
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
-  const { event, setEvent , setList } = useSetup()
+  const { event, setEvent } = useSetup()
   const navigate = useNavigate()
   const checkout = useCheckoutReturn(event, setEvent)
   const [limit, setLimit] = useState<Limit | null>(null)
   // The event a refusal was answered for: a fresher read of it decides Free's live events instead.
   const [refusedFor, setRefusedFor] = useState<EventSummary | null>(null)
-  const { summary, failed } = useListSummary(event.id)
-  useEffect(() => {
-    if (summary) setList(summary)
-  }, [summary, setList])
+  const { summary, failed } = useList()
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [checked, setChecked] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)

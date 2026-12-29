@@ -1229,3 +1229,13 @@ test('a list already loaded over the free plan is flagged at the entries step to
     await screen.findByText('That’s 2,500 over Free’s limit of 1,000 entries. Use a smaller file to continue.'),
   ).toBeDefined()
 })
+
+test('the list summary is read once for the steps, not again on each step', async () => {
+  const calls = openLock(null)
+  await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  const summaryReads = calls.filter((c) => /\/entries\?.*limit=1(&|$)/.test(c.path))
+  expect(summaryReads.length).toBe(2) // the first and the last entry, once
+})

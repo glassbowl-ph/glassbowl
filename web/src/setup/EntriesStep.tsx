@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { type EventSummary, importPaste, importUpload, inspectUpload, listEntries } from '../api'
+import { type EventSummary, importPaste, importUpload, inspectUpload } from '../api'
 import { InfoIcon, WarningIcon } from '../components/icons'
 import { DropZone } from '../components/ui/controls'
 import { pastedLines } from '../components/ui/pasted'
@@ -9,7 +9,7 @@ import { PasteBox } from '../components/ui/TextField'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
-import { autoIdRange, importedList } from './ids'
+import { autoIdRange } from './ids'
 import { overPlan, passCovers, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
@@ -28,23 +28,13 @@ function loadedOverWords(event: EventSummary, total: number): string {
 
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
-  const { event, setUpload, setAutoIds, setList } = useSetup()
+  const { event, setUpload, list, recordImport } = useSetup()
+  const loaded = list.total
   const navigate = useNavigate()
   const [text, setText] = useState('')
-  const [loaded, setLoaded] = useState<number | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [pasteFailure, setPasteFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    let current = true
-    listEntries(event.id, { limit: 1 })
-      .then((page) => current && setLoaded(page.total))
-      .catch(() => current && setLoaded(null))
-    return () => {
-      current = false
-    }
-  }, [event.id])
 
   const chooseFile = async (file: File) => {
     setBusy(true)
@@ -55,8 +45,7 @@ export function EntriesStep() {
         // One entry per line: there are no columns to choose.
         const summary = await importUpload(event.id, file, { id_column: null, label_column: null, sheet: null })
         setUpload(null)
-        setAutoIds(summary.auto_ids)
-        setList(importedList(summary))
+        recordImport(summary)
         navigate(setupPath(event.id, 'check'))
         return
       }
@@ -80,8 +69,7 @@ export function EntriesStep() {
     try {
       const summary = await importPaste(event.id, text)
       setUpload(null) // the paste replaced any file's entries
-      setAutoIds(summary.auto_ids)
-      setList(importedList(summary))
+      recordImport(summary)
       navigate(setupPath(event.id, 'check'))
     } catch (error) {
       setPasteFailure(messageOf(error))

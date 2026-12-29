@@ -1,13 +1,11 @@
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 
 import { entriesExportUrl } from '../api'
 import { DownloadIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { buttonClass } from '../components/ui/buttonClass'
 import { StatCard } from '../components/ui/controls'
-import { useListSummary } from '../events/listSummary'
 
-import { useSetup } from './context'
+import { useList, useSetup } from './context'
 import { EntryStubs } from './EntryStubs'
 import { IdRange } from './IdRange'
 import { overPlan, passCovers, planName } from './plan'
@@ -19,12 +17,9 @@ import { paying as payingNow, useCheckoutReturn } from './useCheckoutReturn'
 
 /** Screen 3.5: the list the draw will use, with the ID-to-row download. */
 export function CheckStep() {
-  const { event, setEvent, upload, autoIds , setList } = useSetup()
+  const { event, setEvent, upload, autoIds } = useSetup()
   const navigate = useNavigate()
-  const { summary, failed } = useListSummary(event.id)
-  useEffect(() => {
-    if (summary) setList(summary)
-  }, [summary, setList])
+  const { summary, failed } = useList()
   const checkout = useCheckoutReturn(event, setEvent)
   const empty = summary?.total === 0
   const over = summary !== null && overPlan(event, summary.total)
