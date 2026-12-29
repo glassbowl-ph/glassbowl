@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useCallback, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { Bowl } from '../components/bowl/Bowl'
@@ -55,6 +55,17 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
 }) {
   const { round, rows } = record
   const title = round.prize ? `Round ${round.round} · ${round.prize}` : `Round ${round.round}`
+  // The live rows that have their winners but not yet every ball landed: locked in, as their badge says.
+  const [drawing, setDrawing] = useState<ReadonlySet<number>>(new Set())
+  const markDrawing = useCallback((index: number, now: boolean) => {
+    setDrawing((was) => {
+      if (was.has(index) === now) return was
+      const next = new Set(was)
+      if (now) next.add(index)
+      else next.delete(index)
+      return next
+    })
+  }, [])
   const notes = rows.flatMap((row) => notesOf(row))
   return (
     <section className="audit-round" aria-labelledby={`round-${round.round}`}>
@@ -65,7 +76,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
           </h2>
           <p className="audit-round__summary">{roundSummary(record, first)}</p>
         </div>
-        <ProgressPips pips={pipsOf(rows, checks)} label={pipsLabel(rows)} />
+        <ProgressPips pips={pipsOf(rows, checks, drawing)} label={pipsLabel(rows, drawing)} />
       </div>
       {isFirst && (
         <p className="audit-more">
@@ -76,7 +87,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
       <ol className="audit-batches">
         {rows.map((row) =>
           isLive(row) ? (
-            <LiveBatchRow key={row.index} row={row} round={round} skew={skew} check={checks?.[row.index]} pool={pool} />
+            <LiveBatchRow key={row.index} row={row} round={round} skew={skew} check={checks?.[row.index]} pool={pool} onDrawing={markDrawing} />
           ) : (
             <BatchRow key={row.index} row={row} check={checks?.[row.index]} />
           ),
@@ -233,12 +244,14 @@ function Winners({ row, ball, landed }: { row: Row; ball?: LiveParts['ball']; la
 
 /** A batch shown live, in place on its own row (review M4): the bowl shakes while it waits for its
  * public random number, a big countdown beside it, then its winners lift into the row's places. */
-function LiveBatchRow({ row, round, skew, check, pool }: {
+function LiveBatchRow({ row, round, skew, check, pool, onDrawing }: {
   row: Row
   round: PublicRound
   skew: number
   check: BatchCheck | undefined
   pool: number
+  /** Tells the round whether this batch is still being drawn, for its pips. */
+  onDrawing: (index: number, drawing: boolean) => void
 }) {
   // Only a live row ticks, and only while it waits: the rest of the page stays still.
   const now = useNow(row.status === 'COMMITTED') + skew
@@ -251,6 +264,12 @@ function LiveBatchRow({ row, round, skew, check, pool }: {
     winners: row.winners,
     replay: false,
   })
+  const drawing = row.status === 'REVEALED' && batch.landed < row.winners.length
+  // Before paint, so the pips never show the batch as drawn for a frame.
+  useLayoutEffect(() => {
+    onDrawing(row.index, drawing)
+    return () => onDrawing(row.index, false)
+  }, [onDrawing, row.index, drawing])
   return (
     <BatchRow
       row={row}
@@ -258,7 +277,7 @@ function LiveBatchRow({ row, round, skew, check, pool }: {
       live={{
         ball: (index) => <WinnerBall ref={batch.refFor(index)} landed={batch.hasLanded(index)} size="small" />,
         landed: batch.hasLanded,
-        drawing: row.status === 'REVEALED' && batch.landed < row.winners.length,
+        drawing,
         panel: (
           <div className="audit-live">
             <figure className="audit-live__figure">

@@ -189,16 +189,19 @@ export function displayStatus(row: Row, check: BatchCheck | undefined): BatchDis
   return 'drawn'
 }
 
-/** A round's batches as pips, one per commitment, set-aside ones included. */
-export const pipsOf = (rows: readonly Row[], checks: readonly BatchCheck[] | null): PipState[] =>
-  rows.map((row) => displayStatus(row, checks?.[row.index]))
+const NONE: ReadonlySet<number> = new Set()
+
+/** A round's batches as pips, one per commitment, set-aside ones included. A batch still being
+ * drawn live (``drawing``: its indexes) counts as locked in until its last winner lands. */
+export const pipsOf = (rows: readonly Row[], checks: readonly BatchCheck[] | null, drawing: ReadonlySet<number> = NONE): PipState[] =>
+  rows.map((row) => (drawing.has(row.index) ? 'locked' : displayStatus(row, checks?.[row.index])))
 
 /** The pips' words for the public: "4 batches drawn · 1 set aside · 1 locked in". */
-export function pipsLabel(rows: readonly Row[]): string {
-  const count = (status: PublicBatchStatus) => rows.filter((row) => row.status === status).length
+export function pipsLabel(rows: readonly Row[], drawing: ReadonlySet<number> = NONE): string {
+  const count = (status: PublicBatchStatus) => rows.filter((row) => row.status === status && !drawing.has(row.index)).length
   const drawn = count('REVEALED')
   const aside = count('VOIDED')
-  const locked = count('COMMITTED')
+  const locked = count('COMMITTED') + rows.filter((row) => drawing.has(row.index)).length
   return [
     drawn > 0 && `${counted(drawn, 'batch', 'batches')} drawn`,
     aside > 0 && `${aside} set aside`,

@@ -516,7 +516,12 @@ test('when its number arrives, the waiting batch is drawn in place: its winners 
   expect(within(row()).getByText('Round 2 · Batch 2 · drawing')).toBeDefined()
   expect(within(row()).getByText('Locked in · drawing', { selector: '.badge' })).toBeDefined()
   expect(within(row()).queryByText('Drawn')).toBeNull()
+  // The round's pips count it as locked in too, not drawn, until the last ball lands.
+  const pips = () => screen.getByRole('region', { name: 'Round 2 · Door prizes' }).querySelector('.pips__label')?.textContent
+  expect(pips()).toBe('1 batch drawn · 1 set aside · 1 locked in')
+  expect(screen.getByRole('region', { name: 'Round 2 · Door prizes' }).querySelectorAll('.pip--locked')).toHaveLength(1)
   await within(row()).findByText('GB-0005, GB-0006, GB-0007 won, in locked-in order.', {}, { timeout: 8000 })
   expect(row().querySelectorAll('.winner-ball--landed')).toHaveLength(3)
   expect(within(row()).getByText('Drawn')).toBeDefined()
+  expect(pips()).toBe('2 batches drawn · 1 set aside')
 }, 20_000)
