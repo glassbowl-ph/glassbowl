@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import type { BatchStatus } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
@@ -24,13 +24,23 @@ export const STAGE_STEPS = 5
 export const REVEAL_STEP = 3
 const CHECK_STEP = 4
 
-type Stage = { state: DrawLineState; text: string; status: BatchStatus | null; due: boolean }
+type Stage = { state: DrawLineState; text: ReactNode; status: BatchStatus | null; due: boolean }
 
 /** Each step: what the stage says, and the batch the bowl shows, by the motif rule (still, then
  * shaking only while the batch waits for its number, settled once it's in, then only the lift).
  * Nothing names the drand round before the batch is locked in. */
 const STAGES: readonly Stage[] = [
-  { state: 'locked', text: `List locked in · ${counted(ENTRIES, 'entry', 'entries')} · fingerprint ${FINGERPRINT}`, status: null, due: false },
+  {
+    state: 'locked',
+    // The fingerprint never breaks across lines.
+    text: (
+      <>
+        List locked in · {counted(ENTRIES, 'entry', 'entries')} · fingerprint <span className="nowrap">{FINGERPRINT}</span>
+      </>
+    ),
+    status: null,
+    due: false,
+  },
   { state: 'waiting', text: waitingLine(BEACON_ROUND), status: 'COMMITTED', due: false },
   { state: 'number', text: numberInLine(BEACON_ROUND), status: 'COMMITTED', due: true },
   {

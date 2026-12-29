@@ -227,7 +227,7 @@
 }
 
 .stage-slot--won .stage-slot__label {
-  color: var(--accent-strong);
+  color: var(--text); /* gold is the winner ball's alone */
 }
 
 .stage-slot__id {
@@ -412,8 +412,9 @@
   color: var(--primary);
 }
 
-.explainer-next {
-  margin: var(--space-48) 0 var(--space-32);
+/* After .method > p, which zeroes its paragraphs' margins. */
+.method > .explainer-next {
+  margin: var(--space-32) 0 0;
 }
 
 /* ---- FAQ: a small index of the groups, and the questions ---- */
