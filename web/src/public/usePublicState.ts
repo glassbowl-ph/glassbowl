@@ -18,6 +18,11 @@ const FIRST_BACKOFF_MS = 2000
 const MAX_BACKOFF_MS = 15000
 /** Results fetched at once, when opening or catching up on a long event. */
 const CONCURRENCY = 4
+/** After a poke, while the version hasn't moved, ask again this often, for ``EAGER_FOR_MS``: the
+ * server holds each event's version in memory for up to a second (``GB_LIVE_VERSION_CACHE_TTL``),
+ * so the first answer after a draw can still be the old one. Those answers come from memory. */
+const EAGER_MS = 250
+const EAGER_FOR_MS = 1500
 /** Clock differences smaller than this are the ``Date`` header's own rounding: ignored. */
 const SKEW_NOISE_MS = 1000
 
@@ -61,6 +66,9 @@ export function usePublicState(
     let movedAt = Date.now()
     let polling = false
     let asleep = false
+    // Asked to look while a poll was already out: look again as soon as it's back.
+    let again = false
+    let eagerUntil = 0
 
     const poll = async () => {
       timer = undefined
@@ -76,6 +84,7 @@ export function usePublicState(
           results = { ...results, ...Object.fromEntries(wanted.map((path, i) => [path, loaded[i]])) }
           known = moved.version
           movedAt = Date.now()
+          eagerUntil = 0
           setState((was) => ({ ...was, online: true, index, results, skew: skewOf(skew, was.skew) }))
         } else if (failures > 0 || skew !== null) {
           setState((was) => {
@@ -96,6 +105,11 @@ export function usePublicState(
       } finally {
         polling = false
       }
+      if (again && !stopped) {
+        again = false
+        timer = setTimeout(() => void poll(), 0)
+        return
+      }
       schedule()
     }
 
@@ -104,6 +118,8 @@ export function usePublicState(
       let wait: number
       if (failures > 0) {
         wait = Math.min(FIRST_BACKOFF_MS * 2 ** (failures - 1), MAX_BACKOFF_MS)
+      } else if (Date.now() < eagerUntil) {
+        wait = EAGER_MS
       } else if (fastRef.current || Date.now() - movedAt < ACTIVE_MS) {
         quiet = 0
         wait = POLL_MS
@@ -120,7 +136,11 @@ export function usePublicState(
 
     // Ask now rather than wait: back from hidden, back online, or nudged.
     const now = () => {
-      if (document.hidden || stopped || polling) return
+      if (document.hidden || stopped) return
+      if (polling) {
+        again = true
+        return
+      }
       clearTimeout(timer)
       quiet = 0
       if (asleep) {
@@ -132,6 +152,7 @@ export function usePublicState(
     }
     pokeRef.current = () => {
       movedAt = Date.now() // something is happening: poll quickly for a while
+      eagerUntil = Date.now() + EAGER_FOR_MS
       now()
     }
     // Asleep, any use of the page wakes it; awake, these don't need to ask.

@@ -194,7 +194,7 @@ const EVENT = { id: 'e1', name: 'Spring Fair Raffle 2027', role: 'owner', entry_
 
 /** The public views, from a state the test changes, for someone signed in on the event. The
  * operator's own reads default to the event and ``ROUND`` (no batches, so no labels). */
-function publicApi(state: () => Public, more: Record<string, Reply> = {}) {
+function publicApi(state: () => Public, more: Record<string, Reply | (() => Reply)> = {}) {
   return fakeApi({
     'GET /health': ok({ status: 'ok' }),
     'GET /me': ok({ id: 'a1', email: 'jo@example.com' }),
@@ -390,6 +390,29 @@ test('the console’s nudge makes the window look at once, even when it has gone
   const before = asked()
   listener.postMessage({ type: 'nudge' } satisfies PresenterMessage)
   await vi.waitFor(() => expect(asked()).toBeGreaterThan(before), { timeout: 1000 })
+})
+
+test('after a nudge, a version the server still holds from before is asked again soon, not a poll later', async () => {
+  const first = result(1, { status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: 99999999, batchSize: 3 } })
+  const revealed = result(2)
+  let state = { version: 1, index: index(1, [first]), results: [first] }
+  // The server's in-memory version lags the draw by up to a second: the first answers are stale.
+  let stale = 0
+  const calls = publicApi(() => state, {
+    'GET /public/events/e1/version': () =>
+      stale-- > 0 ? { status: 304 } : ok({ version: state.version, index: `/public/events/e1/versions/${state.version}` }),
+  })
+  open()
+  await screen.findByText(CLOCK)
+  await new Promise((resolve) => setTimeout(resolve, 100)) // the countdown's own first polls are done
+  const asked = () => calls.filter((c) => c.path === '/public/events/e1/version').length
+  const before = asked()
+  state = { version: 2, index: index(2, [revealed]), results: [revealed] }
+  stale = 2
+  listener.postMessage({ type: 'nudge' } satisfies PresenterMessage)
+  // Well inside the 1.5 s poll: the stale answers are followed up at once.
+  await screen.findByText('GB-0002', undefined, { timeout: 1200 })
+  expect(asked() - before).toBeGreaterThanOrEqual(3)
 })
 
 test('during a countdown the console is told nothing is on screen to step through', async () => {
