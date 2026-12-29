@@ -74,9 +74,24 @@ test('one click checks every batch, and each one is marked checked', async () =>
   const heading = await screen.findByRole('heading', { name: 'Everything checks out' }, { timeout: 5000 })
   expect(document.activeElement).toBe(heading)
   expect(screen.getAllByRole('status').some((status) => status.textContent === 'Everything checks out.')).toBe(true)
-  expect(screen.getByText(/The audit log is complete and unbroken, up to record \d+/)).toBeDefined()
   expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the set-aside batch\./)).toBeDefined()
-  expect(screen.getByText(/4 random numbers, all genuine and signed/)).toBeDefined()
+  // The finished slip keeps its heading, a full bar and a line per batch, as audit.html prints it.
+  expect(screen.getByRole('heading', { name: 'Checked on this device' })).toBeDefined()
+  const bar = screen.getByRole('progressbar', { name: 'Batches checked' })
+  expect(bar.getAttribute('aria-valuenow')).toBe(bar.getAttribute('aria-valuemax'))
+  expect(screen.getByText('4 of 4 batches')).toBeDefined()
+  expect(screen.getByText('The audit log is complete and unbroken')).toBeDefined()
+  expect(screen.getByText(/^Round 1 · Batch 1 gives the same \d+ winners?$/)).toBeDefined()
+  expect(screen.getByText(/^Round \d · Batch \d \(set aside\) matches$/)).toBeDefined()
+  // Then the totals, each with what the check found.
+  const total = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling!.textContent
+  expect(total('Entry list')).toBe('matches its fingerprint')
+  expect(total('Random numbers')).toBe('4, all genuine and signed')
+  expect(total('Batches')).toMatch(/^4, \d+ winners, the same order$/)
+  expect(total('Audit log')).toMatch(/^complete, up to record \d+$/)
+  // And the head checked, to compare with a copy taken earlier.
+  const head = bundle().audit.at(-1)!.hash
+  expect(screen.getByText(`${head.slice(0, 4)}…${head.slice(-4)}`).getAttribute('title')).toBe(head)
   // "Checked" is the check's own result, beside the batch's status, which stays "Drawn".
   expect(within(round1()).getByText('Checked').classList).toContain('badge--verified')
   expect(within(round1()).getByText('Drawn')).toBeDefined()

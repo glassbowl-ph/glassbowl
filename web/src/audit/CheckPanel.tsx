@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { DownloadIcon, DrawIcon, SearchIcon, ShareIcon, TickIcon, VerifiedIcon, WarningIcon } from '../components/icons'
-import { Receipt, ReceiptChecks } from '../components/public/Receipt'
+import { Receipt } from '../components/public/Receipt'
 import { Button } from '../components/ui/Button'
+import { shortHash } from '../components/ui/shortHash'
+import { counted } from '../lib/counts'
 import { SOURCES } from '../pages/sources'
 import { bundleAt, publicBundle } from '../public/publicApi'
 import type { Row } from './record'
 import { saveFile } from './save'
 import type { CheckState } from './useCheck'
-import type { Progress, Verdict } from './verify'
+import type { BatchCheck, Progress, Verdict } from './verify'
 
 /** The one-click check (boards 6.1–6.4), as a receipt that prints (audit.html's "Check the draws
  * yourself"): the button beside a short blank slip, then the check running on this device line by
@@ -91,7 +93,7 @@ export function CheckPanel({ eventId, eventName, rows, state, stale, onStart, on
                 </>
               )}
               {state.phase === 'done' && state.verdict.ok && (
-                <Passed verdict={state.verdict} at={state.at} eventId={eventId} eventName={eventName} stale={stale} onStart={onStart} onFindId={onFindId} />
+                <Passed verdict={state.verdict} at={state.at} eventId={eventId} eventName={eventName} rows={rows} stale={stale} onStart={onStart} onFindId={onFindId} />
               )}
               {state.phase === 'done' && state.verdict.inconclusive && <Inconclusive verdict={state.verdict} onStart={onStart} />}
               {state.phase === 'done' && !state.verdict.ok && !state.verdict.inconclusive && (
@@ -176,21 +178,39 @@ function Running({ rows, progress }: { rows: Row[]; progress: Progress | null })
   ]
   return (
     <>
-      <h3 id="verify-heading" tabIndex={-1} className="audit-verify__title">
-        Checking on this {deviceWord()}
+      <CheckHead title={`Checking on this ${deviceWord()}`} focus done={done} total={total} known={known} />
+      <Steps steps={steps} />
+    </>
+  )
+}
+
+/** The receipt's top, running and finished alike: what it is, that nothing leaves the device, and
+ * how many batches are checked. ``focus`` makes the heading the one focus moves to (while running;
+ * once finished, focus goes to the verdict). */
+function CheckHead({ title, focus = false, done, total, known = true }: {
+  title: string
+  focus?: boolean
+  done: number
+  total: number
+  /** Whether the number of batches is known yet (the bar's values are left out until it is). */
+  known?: boolean
+}) {
+  return (
+    <>
+      <h3 {...(focus ? { id: 'verify-heading', tabIndex: -1 } : {})} className="audit-verify__title">
+        {title}
       </h3>
       <p className="muted">
         Nothing is sent anywhere. Your {deviceWord()} fetches the record and the random numbers, and re-runs every draw itself.
       </p>
       <div className="audit-verify__progress">
         <div className="audit-verify__bar" role="progressbar" aria-label="Batches checked" {...(known ? { 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': done } : {})}>
-          <span style={{ width: total ? `${(done / total) * 100}%` : '0%' }} />
+          <span style={{ width: total ? `${(done / total) * 100}%` : known ? '100%' : '0%' }} />
         </div>
         <span className="muted">
-          {done} of {total} {total === 1 ? 'batch' : 'batches'}
+          {done} of {counted(total, 'batch', 'batches')}
         </span>
       </div>
-      <Steps steps={steps} />
     </>
   )
 }
@@ -251,8 +271,9 @@ function Steps({ steps }: { steps: Step[] }) {
 
 const time = (at: Date) => at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-function Passed({ verdict, at, eventId, eventName, stale, onStart, onFindId }: {
+function Passed({ verdict, at, eventId, eventName, rows, stale, onStart, onFindId }: {
   verdict: Verdict
+  rows: Row[]
   at: Date
   eventId: string
   eventName: string
@@ -260,29 +281,20 @@ function Passed({ verdict, at, eventId, eventName, stale, onStart, onFindId }: {
   onStart: () => void
   onFindId: () => void
 }) {
-  const { batches, winners, redraws, voids, beacons } = verdict.summary
+  const { batches, winners, redraws, voids } = verdict.summary
   const including = [redraws > 0 && (redraws === 1 ? 'the redraw' : 'the redraws'), voids > 0 && (voids === 1 ? 'the set-aside batch' : 'the set-aside batches')].filter(Boolean)
   const all = batches === 1 ? 'The batch gives' : `All ${batches} batches give`
   const steps: Step[] = [
+    { key: 'audit', state: 'done', text: 'The audit log is complete and unbroken' },
     { key: 'entries', state: 'done', text: 'The entry list matches its fingerprint' },
-    {
-      key: 'beacons',
-      state: 'done',
-      text:
-        `${beacons} random ${beacons === 1 ? 'number' : 'numbers'}, ` +
-        (verdict.beacons === 'bundle'
-          ? 'signed by drand (drand couldn’t be reached, so the record’s signatures were checked)'
-          : verdict.beacons === 'mixed'
-            ? 'signed by drand (some fetched from drand, the rest checked from the record’s signatures)'
-            : 'all genuine and signed'),
-    },
-    { key: 'batches', state: 'done', text: `${batches} ${batches === 1 ? 'batch' : 'batches'}, ${winners} ${winners === 1 ? 'winner' : 'winners'}, the same order` },
-    { key: 'audit', state: 'done', text: `The audit log is complete and unbroken, up to record ${verdict.upto}` },
+    { key: 'beacons', state: 'done', text: 'The random numbers are genuine drand quicknet rounds, signature checked' },
+    ...checkedSteps(verdict.batches, rows),
   ]
   const share = `I checked “${eventName}” on Glassbowl at ${time(at)}: everything checks out. ${all} exactly the published winners.${headNote(verdict)}`
   return (
     <>
-      <ReceiptChecks lines={steps.map((step) => step.text)} />
+      <CheckHead title={`Checked on this ${deviceWord()}`} done={verdict.batches.length} total={verdict.batches.length} />
+      <Steps steps={steps} />
       <div className="audit-verdict">
         <span className="audit-verdict__seal">
           <TickIcon size={26} />
@@ -292,11 +304,41 @@ function Passed({ verdict, at, eventId, eventName, stale, onStart, onFindId }: {
             Everything checks out
           </h3>
           <p>
-            Re-run on this device at {time(at)}. {all} exactly the published winners
-            {including.length > 0 ? `, including ${including.join(' and ')}` : ''}.
+            Re-run on this {deviceWord()} at {time(at)}.{' '}
+            {batches === 0
+              ? 'Nothing has been drawn yet, so there are no winners to compare.'
+              : `${all} exactly the published winners${including.length > 0 ? `, including ${including.join(' and ')}` : ''}.`}
           </p>
         </div>
       </div>
+      <dl className="audit-totals">
+        <div>
+          <dt>Entry list</dt>
+          <dd>matches its fingerprint</dd>
+        </div>
+        <div>
+          <dt>Random numbers</dt>
+          <dd>{beaconTotal(verdict)}</dd>
+        </div>
+        <div>
+          <dt>Batches</dt>
+          <dd>{batches === 0 ? 'none drawn yet' : `${batches}, ${counted(winners, 'winner', 'winners')}, the same order`}</dd>
+        </div>
+        <div>
+          <dt>Audit log</dt>
+          <dd>complete, up to record {verdict.upto}</dd>
+        </div>
+      </dl>
+      {(verdict.beacons === 'bundle' || verdict.beacons === 'mixed') && <p className="audit-verify__note">{beaconSource(verdict)}.</p>}
+      {verdict.head && (
+        <p className="audit-verify__note">
+          Last record’s hash{' '}
+          <code className="audit-verify__hash" title={verdict.head}>
+            {shortHash(verdict.head, 4, 4)}
+          </code>
+          : if a copy taken earlier shows the same hash, nothing was rewritten.
+        </p>
+      )}
       {stale && <Stale onStart={onStart} />}
       <div className="audit-verify__actions">
         <Button onClick={onFindId}>
@@ -307,6 +349,37 @@ function Passed({ verdict, at, eventId, eventName, stale, onStart, onFindId }: {
       </div>
     </>
   )
+}
+
+/** Each batch the finished check matched, one line each as audit.html prints them: "Round 2 ·
+ * Batch 1 gives the same 3 winners", "Round 2 · Batch 3 (set aside) matches". A long record keeps
+ * the running check's lines, a run of batches to a line, so the slip stays readable. */
+function checkedSteps(batches: readonly BatchCheck[], rows: Row[]): Step[] {
+  if (batches.length > MAX_BATCH_LINES) return batchSteps(rows.slice(0, batches.length), batches.length)
+  return batches.map((b, i) => {
+    const name = `Round ${b.round} · Batch ${b.batch}`
+    const text =
+      b.status === 'VOIDED'
+        ? `${name} (set aside) matches`
+        : b.status === 'REVEALED' && b.winners.length > 0
+          ? `${name} gives the same ${counted(b.winners.length, 'winner', 'winners')}`
+          : b.status === 'COMMITTED'
+            ? `${name} (locked in) matches`
+            : `${name} matches`
+    return { key: `checked-${i}`, state: 'done', text }
+  })
+}
+
+/** Past this many batches, the finished check prints a run of batches to a line. */
+const MAX_BATCH_LINES = 12
+
+/** The random numbers' line in the totals: how many, and where their signatures were checked. */
+function beaconTotal(verdict: Verdict): string {
+  const n = verdict.summary.beacons
+  if (n === 0) return 'none used yet'
+  if (verdict.beacons === 'bundle') return `${n}, signed (checked from the record)`
+  if (verdict.beacons === 'mixed') return `${n}, signed (some checked from the record)`
+  return `${n}, all genuine and signed`
 }
 
 function Failed({ verdict, at, eventId, eventName, rows, stale, onStart }: {

@@ -497,6 +497,50 @@
   }
 }
 
+/* What the finished check found, as dotted leaders: "Batches ........ 6, 13 winners". */
+.audit-totals {
+  display: grid;
+  margin: 0;
+  font: var(--type-mono);
+  font-size: 13px;
+}
+
+.audit-totals div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: 3px 0;
+}
+
+.audit-totals dt {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-8);
+  color: var(--muted);
+}
+
+.audit-totals dt::after {
+  flex: 1;
+  border-bottom: 1.5px dotted var(--border-strong);
+  content: '';
+  transform: translateY(-3px);
+}
+
+.audit-totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.audit-verify__note {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.audit-verify__note code {
+  color: var(--muted);
+}
+
 /* The first difference, side by side. */
 .audit-verify__difference {
   display: grid;
