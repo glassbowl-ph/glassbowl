@@ -44,3 +44,12 @@ test('the stub sits before the body only at the start', () => {
   expect(start.textContent).toBe('SA')
   expect(foot.textContent).toBe('BS')
 })
+
+test('a start stub can stack on top on a phone', () => {
+  const { container } = render(
+    <TicketStub stub="409" stubAt="start" stackNarrow>
+      Spring Fair
+    </TicketStub>,
+  )
+  expect(container.firstElementChild?.className).toContain('ticket--stack-narrow')
+})

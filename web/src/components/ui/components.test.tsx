@@ -7,6 +7,7 @@ import { Badge } from './Badge'
 import { Button } from './Button'
 import { buttonClass } from './buttonClass'
 import { BatchResultCard, CountdownCard } from './cards'
+import { Dialog } from './Dialog'
 import { FingerprintChip } from './FingerprintChip'
 import { pastedLines } from './pasted'
 import { SegmentedControl } from './SegmentedControl'
@@ -134,4 +135,20 @@ test('a presenter screen holds at most 10 winners', () => {
   expect(() => render(<ProjectorWinnerGrid winners={winners.slice(0, 10)} />)).not.toThrow()
   cleanup()
   expect(() => render(<ProjectorWinnerGrid winners={winners} />)).toThrow('at most 10')
+})
+
+test('a dialog starts focus on the child marked data-autofocus', () => {
+  render(
+    <Dialog title="Delete it?" tone="danger" onClose={() => {}}>
+      <Button variant="danger">Delete</Button>
+      <Button variant="ghost" data-autofocus>
+        Cancel
+      </Button>
+    </Dialog>,
+  )
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+})
+
+test('the danger outline is a button variant of its own', () => {
+  expect(buttonClass('danger-outline')).toBe('button button--danger-outline')
 })

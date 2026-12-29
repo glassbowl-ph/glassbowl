@@ -151,6 +151,18 @@
   background: var(--danger-hover);
 }
 
+/* A destructive action on a page that opens its confirmation (delete private data): red outline,
+   filled only in the dialog that confirms it. */
+.button--danger-outline {
+  background: var(--bg);
+  border-color: var(--void);
+  color: var(--void);
+}
+
+.button--danger-outline:hover {
+  background: var(--void-tint);
+}
+
 /* A destructive action that isn't the main one on screen: red text, no fill. */
 .button--danger-ghost {
   background: none;
@@ -321,6 +333,22 @@
   color: var(--void);
   font-size: 14px;
   font-weight: 500;
+}
+
+/* An alert in its own tinted box, with its way out (Retry) beside the words. */
+.alert--panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+  padding: var(--space-12) var(--space-16) var(--space-12) var(--space-24);
+  border-radius: var(--radius-lg);
+  background: var(--void-tint);
+}
+
+.alert--panel > p {
+  margin: 0;
 }
 
 /* Badges: a pill with a dot (the dot is the badge's colour). Gold is for winners only, so a
@@ -914,6 +942,34 @@
 .ticket--stub-foot .ticket__stub::after {
   right: -8px;
   clip-path: inset(0 50% 0 0);
+}
+
+/* A start stub that goes on top on a phone: the perforation runs across, notched at both ends. */
+@media (width < 560px) {
+  .ticket--stack-narrow.ticket--stub-start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket--stack-narrow.ticket--stub-start .ticket__stub {
+    border-inline-end: 0;
+    border-bottom: 2px dashed var(--ticket-perforation);
+  }
+
+  .ticket--stack-narrow.ticket--stub-start .ticket__stub::before,
+  .ticket--stack-narrow.ticket--stub-start .ticket__stub::after {
+    top: auto;
+    bottom: -9px;
+  }
+
+  .ticket--stack-narrow.ticket--stub-start .ticket__stub::before {
+    inset-inline: -8px auto;
+    clip-path: inset(0 0 0 50%);
+  }
+
+  .ticket--stack-narrow.ticket--stub-start .ticket__stub::after {
+    inset-inline: auto -8px;
+    clip-path: inset(0 50% 0 0);
+  }
 }
 
 /* Progress pips: one ball per batch, with the words beside them. */

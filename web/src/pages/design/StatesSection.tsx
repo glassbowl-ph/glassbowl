@@ -79,6 +79,14 @@ export function StatesSection() {
           Create an event, upload your list of entries, and run a draw anyone can check. Free up to 1,000 entries.
         </EmptyState>
       </Group>
+      <Group title="Alert with a way out · a list that didn’t load">
+        <div className="alert alert--panel">
+          <p>Your events didn’t load. Check your connection, then try again.</p>
+          <Button variant="secondary" size="small">
+            Retry
+          </Button>
+        </div>
+      </Group>
     </>
   )
 }

@@ -1,4 +1,4 @@
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'danger-ghost'
 export type ButtonSize = 'default' | 'small' | 'large'
 
 /** The classes for a button, also for links that look like one (``<Link className=…>``). */

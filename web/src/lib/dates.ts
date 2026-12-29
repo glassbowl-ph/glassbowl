@@ -52,3 +52,17 @@ export function formatUntil(iso: string, timeZone: string | null): string {
 
 /** "19:02": a moment's clock time on this device, as the check's receipt prints it. */
 export const formatClockTime = (at: Date) => at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+/** "6 Mar, 12:40": a moment as the clock read in ``timeZone`` (the event's), such as when its list was locked in.
+ * Without a time zone, in UTC, saying so. */
+export function formatDayTime(iso: string, timeZone: string | null): string {
+  const text = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: timeZone ?? 'UTC',
+  }).format(new Date(iso))
+  return timeZone ? text : `${text} UTC`
+}

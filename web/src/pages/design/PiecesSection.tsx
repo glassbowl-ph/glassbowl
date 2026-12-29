@@ -60,6 +60,10 @@ function Tickets() {
         <p className="heading-3">Autumn Fair Raffle 2027</p>
         <p className="small muted">Stub at the start · plain</p>
       </TicketStub>
+      <TicketStub stubAt="start" stackNarrow stub={<EntryCount />}>
+        <p className="heading-3">Spring Fair Raffle 2027</p>
+        <p className="small muted">Stub at the start, on top on a phone (the event page’s hero)</p>
+      </TicketStub>
       <TicketStub tone="primary" stub={<span className="label">PASS</span>}>
         <p className="heading-3">Event Pass</p>
         <p className="small muted">Stub at the end · primary</p>

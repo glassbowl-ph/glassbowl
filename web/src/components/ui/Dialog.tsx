@@ -3,7 +3,9 @@ import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { CloseIcon } from '../icons'
 
 /** A modal dialog (the native ``<dialog>``, so focus stays inside and Escape closes it). Render
- * it to open it; ``onClose`` runs on Escape, the close button or a click on the backdrop. */
+ * it to open it; ``onClose`` runs on Escape, the close button or a click on the backdrop. Focus
+ * starts on the child marked ``data-autofocus``, when there is one: a destructive dialog marks its
+ * Cancel, so a second Enter never confirms. */
 export function Dialog({
   title,
   icon,
@@ -27,6 +29,7 @@ export function Dialog({
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (typeof dialog.showModal === 'function') dialog.showModal()
     else dialog.setAttribute('open', '') // jsdom
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     return () => {
       if (typeof dialog.close === 'function') dialog.close()
       if (opener?.isConnected) opener.focus()

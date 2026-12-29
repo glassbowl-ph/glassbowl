@@ -3,18 +3,9 @@ import { memo } from 'react'
 import type { RoundState } from '../api'
 import { PlusIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
-import { ProgressPips } from '../components/ui/ProgressPips'
 import { SelectField } from '../components/ui/TextField'
 
-import { pipsOf, progressLabel, progressOf, setAsideIn } from './progress'
-
-/** The round's place in the draw, as a row of batch balls with its words beside them: "Batch 2 of
- * 4 · drawn · 1 set aside". */
-function RoundProgress({ round, current }: { round: RoundState; current: RoundState | undefined }) {
-  const aside = setAsideIn(round)
-  const label = progressLabel(progressOf(round, current)) + (aside > 0 ? ` · ${aside} set aside` : '')
-  return <ProgressPips pips={pipsOf(round, current)} label={label} />
-}
+import { RoundProgress } from './RoundProgress'
 
 /** The console's rounds: a list beside the panel, or on a narrow screen a select above it. A round
  * that hasn't started (no batch, not even a voided one) can still be edited (#90). Memoised: the

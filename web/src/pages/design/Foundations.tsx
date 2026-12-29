@@ -100,6 +100,7 @@ function Buttons({ theme }: { theme: string }) {
         <Button variant="secondary">Download ID list</Button>
         <Button variant="ghost">Cancel</Button>
         <Button variant="danger">Void batch</Button>
+        <Button variant="danger-outline">Delete private data now</Button>
         <Button disabled>Draw batch 3</Button>
       </div>
       <div className="preview__row">
