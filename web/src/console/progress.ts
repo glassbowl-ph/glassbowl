@@ -1,4 +1,5 @@
 import type { Batch, RoundState } from '../api'
+import type { BowlCountData } from '../components/draw/words'
 
 /** How many batches a round takes when every batch is full. */
 export const batchesIn = (round: { winners: number; batch_size: number }) =>
@@ -53,4 +54,26 @@ export function alternatesLeft(batch: Batch, fallback: number): number {
 export function ordinal(n: number): string {
   const words = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
   return words[n - 1] ?? `${n}th`
+}
+
+/** Who the round's next batch can't draw, by the server's pool rule: its winners so far, the
+ * no-shows redrawn in it, and, when the round leaves them out, earlier rounds' winners. */
+export type LeftOut = { winners: number; redrawn: number; earlierWinners: number }
+
+/** What the round's ``eligible`` count leaves out of its ``entries``, split by why. */
+export function leftOutOf(round: RoundState, entries: number): LeftOut {
+  const left = entries - round.eligible
+  if (left <= 0) return { winners: 0, redrawn: 0, earlierWinners: 0 }
+  const batches = counting(round)
+  const winners = batches.reduce((sum, batch) => sum + batch.winners.length, 0)
+  const redrawn = batches.reduce((sum, batch) => sum + batch.replacements.length, 0)
+  const earlierWinners = round.number > 1 && round.prior_winners === 'EXCLUDE' ? Math.max(0, left - winners - redrawn) : 0
+  return { winners, redrawn, earlierWinners }
+}
+
+/** The bowl count for the round's next batch: "398 in the bowl · 10 winners and 1 redrawn entry
+ * left out". Earlier rounds' winners count as winners left out. */
+export function bowlCountOf(round: RoundState, entries: number): BowlCountData {
+  const { winners, redrawn, earlierWinners } = leftOutOf(round, entries)
+  return { inBowl: round.eligible, winners: winners + earlierWinners, redrawn }
 }

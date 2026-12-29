@@ -1,5 +1,5 @@
 import type { RevealMode, RoundState } from '../api'
-import { counting } from '../console/progress'
+import { counting, leftOutOf } from '../console/progress'
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1–5.6 with the
@@ -70,10 +70,7 @@ function poolLine(round: RoundState, entries: number): string {
       ? `From all ${all} entries: earlier winners can win again, as set for this round`
       : `From all ${all} entries`
   }
-  const batches = counting(round)
-  const winners = batches.reduce((sum, batch) => sum + batch.winners.length, 0)
-  const noShows = batches.reduce((sum, batch) => sum + batch.replacements.length, 0)
-  const earlier = round.number > 1 && round.prior_winners === 'EXCLUDE' ? Math.max(0, left - winners - noShows) : 0
+  const { winners, redrawn: noShows, earlierWinners: earlier } = leftOutOf(round, entries)
   const parts = [
     winners > 0 && `this round’s ${plural(winners, 'winner')}`,
     noShows > 0 && `${plural(noShows, 'redrawn no-show')}`,
