@@ -34,9 +34,9 @@ function voidReasonText(batch: Batch): string | null {
 const batchWinners = (round: RoundState, n: number) => Math.min(round.batch_size, round.winners - (n - 1) * round.batch_size)
 
 /** The draw card's status heading: it takes focus (by script only) as the batch moves on. */
-function StatusHeading({ children }: { children: ReactNode }) {
+function StatusHeading({ waiting = false, children }: { waiting?: boolean; children: ReactNode }) {
   return (
-    <h2 id={STATUS_HEADING_ID} className="draw-card__status" tabIndex={-1}>
+    <h2 id={STATUS_HEADING_ID} className={waiting ? 'draw-card__status draw-card__status--waiting' : 'draw-card__status'} tabIndex={-1}>
       {children}
     </h2>
   )
@@ -129,7 +129,7 @@ export function WaitingBody({
         <LockIcon />
         Batch {batch.batch} · {lockedAt ? `${locked} at ${timeOfDay(lockedAt)}` : locked}
       </p>
-      <StatusHeading>{waitingLine(batch.beacon_round)}</StatusHeading>
+      <StatusHeading waiting>{waitingLine(batch.beacon_round)}</StatusHeading>
       <Countdown secondsLeft={(Date.parse(batch.reveal_at) - now) / 1000} size="panel" />
       <p className="draw-card__help">
         The winners now depend only on this number. drand publishes it in a few seconds, and everyone sees the result at

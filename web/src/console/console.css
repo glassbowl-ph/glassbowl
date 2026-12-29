@@ -10,8 +10,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-8);
-  padding: var(--space-32) var(--space-24);
-  background: var(--surface);
+  padding: 28px 20px;
+  border-right: var(--border-default) solid var(--border);
 }
 
 .console__rounds ul {
@@ -65,9 +65,9 @@
   display: grid;
   gap: var(--space-4);
   width: 100%;
-  padding: var(--space-12);
+  padding: 14px var(--space-16);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--text);
   font: inherit;
@@ -76,21 +76,21 @@
 }
 
 .round-link:hover {
-  background: var(--bg);
+  background: var(--well);
 }
 
+/* The selected round: a raised card on the page. */
 .round-link[aria-current='true'] {
-  background: var(--primary-tint);
-  box-shadow: inset 3px 0 0 var(--primary); /* the selected round's bar */
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-1);
 }
 
 .round-link__name {
-  font-weight: 500;
-}
-
-.round-link[aria-current='true'] .round-link__name {
-  color: var(--primary);
-  font-weight: 600;
+  font: var(--type-heading-3);
+  font-size: 16px;
+  line-height: 1.25;
 }
 
 .round-link__status {
@@ -98,17 +98,9 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
 }
 
-.round-link__status--done {
-  color: var(--verified);
-}
-
-.round-link__status--active {
-  color: var(--primary);
-}
 
 .console__main {
   display: flex;
@@ -321,6 +313,11 @@
 }
 
 /* The status heading takes focus by script only (tabindex=-1): no ring on a heading that isn't a control. */
+.draw-card__status--waiting {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
 .draw-card__status:focus {
   outline: none;
 }
@@ -612,10 +609,11 @@
   }
 
   .console__rounds {
+    border-right: 0;
     border-bottom: var(--border-default) solid var(--border);
   }
 
-  .console__round-list {
+  .console__rounds .console__round-list {
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 
@@ -655,14 +653,23 @@
   }
 
   .console__rounds > h2,
-  .console__round-list {
+  .console__rounds .console__round-list {
     display: none;
   }
 
   .console__round-select {
     display: grid;
     grid-column: 1;
+    justify-items: start;
     gap: var(--space-8);
+    min-width: 0;
+  }
+
+  .console__round-select .field,
+  .console__round-select .field__select,
+  .console__round-select select {
+    justify-self: stretch;
+    width: 100%;
   }
 
   .console__add {
