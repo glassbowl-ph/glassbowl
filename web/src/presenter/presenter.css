@@ -46,7 +46,8 @@
   min-width: 0;
 }
 
-.present__event img {
+.present__event img,
+.present__event > .symbol {
   flex: none;
   width: calc(56 * var(--u));
   height: calc(56 * var(--u));
