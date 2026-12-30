@@ -1,18 +1,47 @@
-import type { ReactNode } from 'react'
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 
-import { Symbol } from '../components/Logo'
-import { useServerAwake } from './useServerAwake'
 import { PageMain } from '../components/PageMain'
+import { useServerAwake } from './useServerAwake'
+import './WakeGate.css'
 
+/** How long the server has to wake before the screen says it's still waking. */
+const SLOW_WAKE_MS = 10_000
+
+// Lazy: the gate is in the entry chunk, which must never download the bowl (routeChunks.ts).
+const StillBowl = lazy(async () => ({ default: (await import('../components/public/StillBowl')).StillBowl }))
+
+/** Holds the app until the API answers (it sleeps when idle, and the first visit wakes it). It asks
+ * nothing more than ``useServerAwake`` does: the second line is only a timer. */
 export function WakeGate({ children }: { children: ReactNode }) {
   const awake = useServerAwake()
-  if (!awake) {
-    return (
-      <PageMain className="centered" aria-busy="true">
-        <Symbol size={48} />
-        <p className="lead">Waking up the server…</p>
-      </PageMain>
-    )
-  }
-  return children
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (awake) return
+    const timer = setTimeout(() => setSlow(true), SLOW_WAKE_MS)
+    return () => clearTimeout(timer)
+  }, [awake])
+  if (awake) return children
+  return (
+    <PageMain className="centered" aria-busy="true">
+      <WakingUp slow={slow} />
+    </PageMain>
+  )
+}
+
+/** The holding screen's content: the still bowl, what's happening, and once it has taken a while
+ * (``slow``), that it still is. The bowl's box keeps its size before the bowl arrives. */
+export function WakingUp({ slow }: { slow: boolean }) {
+  return (
+    <div className="waking-up">
+      <div className="waking-up__figure">
+        <Suspense fallback={null}>
+          <StillBowl />
+        </Suspense>
+      </div>
+      <p className="lead">Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.</p>
+      <p className="muted" role="status">
+        {slow && 'Still waking up: Glassbowl’s server sleeps when it’s quiet, and this page opens as soon as it answers.'}
+      </p>
+    </div>
+  )
 }

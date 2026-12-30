@@ -253,11 +253,33 @@ test('nothing shows until the server is awake', async () => {
   )
   vi.useFakeTimers()
   await open('/sign-in')
-  expect(screen.getByText('Waking up the server…')).toBeDefined()
+  expect(screen.getByText('Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.')).toBeDefined()
   awake = true
   await act(() => vi.advanceTimersByTimeAsync(2_000))
   vi.useRealTimers()
   await signInHeading()
+})
+
+test('waking up takes a while: after 10 seconds it says it still is, asking only for /health meanwhile', async () => {
+  fakeApi({ 'GET /me': SIGNED_OUT })
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (url: string) => {
+    asked.push(url)
+    return new Response(null, { status: 503 })
+  })
+  vi.useFakeTimers()
+  try {
+    await open('/sign-in')
+    const still = /^Still waking up/
+    await act(() => vi.advanceTimersByTimeAsync(9_000))
+    expect(screen.queryByText(still)).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
+    expect(screen.getByRole('status').textContent).toMatch(still)
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.every((url) => url.endsWith('/health'))).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('the start page lists the events with their plan, role and status', async () => {
