@@ -328,6 +328,14 @@ test('before a round starts: what’s next, and the QR code for the public recor
   expect(screen.getByRole('button', { name: 'Start round 1 · Door prizes' })).toBeDefined()
 })
 
+test('the tab is titled as the event’s projector', async () => {
+  const empty = { version: 1, index: index(1, []), results: [] }
+  publicApi(() => empty, { 'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 0 }) })
+  await open()
+  await screen.findByRole('heading', { name: 'Starts in a moment' })
+  await vi.waitFor(() => expect(document.title).toBe('Projector · Spring Fair Raffle 2027 · Glassbowl'))
+})
+
 test('signed out, the presenter sends you to sign in', async () => {
   publicApi(() => TWELVE, { 'GET /me': { status: 401, body: { error: { code: 'unauthenticated', message: 'Sign in' } } } })
   const router = await open()

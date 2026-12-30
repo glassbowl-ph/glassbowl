@@ -10,6 +10,7 @@ import { useMediaQuery } from '../lib/useMediaQuery'
 import { auditPath } from '../paths'
 import { type PublicIndex, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
+import { usePageTitle } from '../seo/title'
 import { setupPath } from '../setup/steps'
 
 import { projectorClass, savedProjectorTheme } from './channel'
@@ -47,7 +48,9 @@ const LABEL_WAIT_MS = 2000
 export function PresenterPage() {
   const { eventId = '' } = useParams()
   const load = useCallback(() => getEvent(eventId), [eventId])
-  const { failed, error } = useLoaded(load)
+  const { value: event, failed, error } = useLoaded(load)
+  // Titled here, so an event that won't open is still titled; the name once it has loaded.
+  usePageTitle('Projector', event?.name)
   // Only a refusal replaces the projector; a dropped connection shows as Reconnecting on it.
   if (failed && isRefusal(error)) return <PresenterUnavailable />
   return <Presenter key={eventId} eventId={eventId} />

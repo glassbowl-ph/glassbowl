@@ -15,6 +15,7 @@ import { formatDay } from '../lib/dates'
 import { useDue } from '../lib/time'
 import { MissingEvent, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
+import { usePageTitle } from '../seo/title'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
@@ -96,6 +97,9 @@ function AuditEvent({ eventId }: { eventId: string }) {
   const check = useCheck(eventId, published)
   const gone = live.missing || missing
   const unavailable = !gone && !live.online && record === null
+  // The event's name, once it's known and there's a record to go with it.
+  const eventName = about && !gone && !unavailable ? about.name : null
+  usePageTitle(...(eventName ? [eventName, 'public record'] : ['Public record']))
 
   return (
     <div className="audit">
@@ -105,12 +109,12 @@ function AuditEvent({ eventId }: { eventId: string }) {
             <Symbol size={24} />
             <span className="audit-top__word">glassbowl</span>
           </Link>
-          {about && !gone && !unavailable && (
+          {eventName && (
             <>
               <span className="audit-top__slash" aria-hidden="true">
                 /
               </span>
-              <span className="audit-top__event">{about.name}</span>
+              <span className="audit-top__event">{eventName}</span>
             </>
           )}
           <Link to={HOW_IT_WORKS} className="audit-top__how">

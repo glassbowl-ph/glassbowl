@@ -15,6 +15,7 @@ import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { eventPath } from '../paths'
+import { usePageTitle } from '../seo/title'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
@@ -55,6 +56,7 @@ export function ConsolePage() {
   }, [eventId])
   const { value: loaded, failed, error } = useLoaded(load)
   useCrumb(loaded?.event.name)
+  usePageTitle('Console', loaded?.event.name)
 
   if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <ConsoleLoading />

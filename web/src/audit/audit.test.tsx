@@ -181,6 +181,7 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   await open()
   await screen.findByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
   expect(calls.some((call) => call.path === '/me')).toBe(false) // nobody's account is asked for
+  expect(document.title).toBe('Spring Fair Raffle 2027 · public record · Glassbowl')
   expect(screen.getByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds · updated after every batch')).toBeDefined()
 
   await screen.findByText('batch set aside')
@@ -498,6 +499,7 @@ test('a wrong link says so', async () => {
   })
   await open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
+  expect(document.title).toBe('Public record · Glassbowl')
   expect(screen.getByText('Public record')).toBeDefined()
   expect(document.querySelector('.missed-ball')).not.toBeNull()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw

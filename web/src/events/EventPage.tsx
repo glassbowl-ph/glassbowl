@@ -19,6 +19,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 import { FingerprintChip } from '../components/ui/FingerprintChip'
 import { TicketStub } from '../components/ui/TicketStub'
 import { useCrumb } from '../layouts/crumb'
+import { usePageTitle } from '../seo/title'
 import { counted, formatCount } from '../lib/counts'
 import { formatDayTime, formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
@@ -72,6 +73,7 @@ export function EventPage() {
   }, [eventId, version])
   const { value: loaded, failed, error } = useLoaded(load)
   useCrumb(loaded?.event.name)
+  usePageTitle(loaded?.event.name)
   const asked = tabOf(params.get('tab'))
   const tabs = loaded ? TABS.filter((each) => each.id !== 'people' || hasPeople(loaded.event)) : TABS
   const tab = tabs.some((each) => each.id === asked) ? asked : 'overview'
