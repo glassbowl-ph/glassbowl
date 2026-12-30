@@ -1104,6 +1104,22 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
   vi.unstubAllGlobals()
 })
 
+test('with a round too large and no slot left, the lock names the round first and offers no Event Pass', async () => {
+  const calls = await openLock({ ...LIVE, others: [AUTUMN, WINTER] }, { 'GET /events/e1/rounds': ok([ROUND]) })
+  await screen.findByText('Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries.', { exact: false })
+
+  fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
+
+  expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
+  expect(
+    screen.getByText('Lock opens once every round fits the list, then when a slot frees up or with an Event Pass.'),
+  ).toBeDefined()
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull()
+  expect(screen.queryByText(/This will use/)).toBeNull()
+  expect(calls.some((c) => c.path === '/events/e1/checkout')).toBe(false)
+})
+
 test('a paid event’s lock step says nothing about live events', async () => {
   fakeApi({
     ...SIGNED_IN,

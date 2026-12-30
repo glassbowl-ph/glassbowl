@@ -41,6 +41,15 @@ const liveEventsOf = (event: EventSummary) => (event.plan === 'FREE' ? (event.li
 const sealText = (name: string, total: number | null) =>
   `${total === null ? '' : `${counted(total, 'entry', 'entries').toUpperCase()} · `}${name.toUpperCase().slice(0, 26)} · `
 
+/** Why the lock is off, the round first: until every round fits, a free slot or the Event Pass
+ * wouldn't open it. */
+function lockFootnote(oversized: boolean, noSlot: boolean): string | null {
+  if (oversized && noSlot) return 'Lock opens once every round fits the list, then when a slot frees up or with an Event Pass.'
+  if (oversized) return 'Lock opens once every round fits the list.'
+  if (noSlot) return 'Lock opens when a slot frees up, or with an Event Pass.'
+  return null
+}
+
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
   const { event, setEvent } = useSetup()
@@ -107,11 +116,7 @@ export function LockStep() {
       continueIcon={<LockIcon />}
       continueDisabled={!ready || !checked || liveLimit !== null || oversized.length > 0}
       back={setupPath(event.id, 'check')}
-      footnote={
-        liveLimit
-          ? 'Lock opens when a slot frees up, or with an Event Pass.'
-          : oversized.length > 0 && 'Lock opens once every round fits the list.'
-      }
+      footnote={lockFootnote(oversized.length > 0, liveLimit !== null)}
       onContinue={() => void lock()}
     >
       <CheckoutNote status={checkout} />
@@ -161,8 +166,9 @@ export function LockStep() {
         </div>
       </dl>
       <OversizedRounds eventId={event.id} oversized={oversized} />
+      {/* While a round doesn't fit, the Event Pass wouldn't open the lock: it isn't offered. */}
       {liveLimit
-        ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
+        ? oversized.length === 0 && <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}
       <div className="lock-moment">
         <div className="lock-points">

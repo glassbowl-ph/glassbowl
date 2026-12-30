@@ -9,7 +9,7 @@ import { setupPath } from './steps'
  * rounds: the lock refuses them. */
 export function OversizedRounds({ eventId, oversized }: { eventId: string; oversized: readonly Oversized[] }) {
   return oversized.map((round) => (
-    <p key={round.number} className="callout callout--warning" role="status">
+    <p key={round.number} className="callout callout--warning oversized-round" role="status">
       <WarningIcon />
       <span>
         {oversizedWords(round)} <Link to={setupPath(eventId, 'rounds')}>Edit rounds</Link>
