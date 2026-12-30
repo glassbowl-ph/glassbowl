@@ -38,7 +38,7 @@ export function Stepper({
           return (
             <li
               key={step.path}
-              className={`stepper__step stepper__step--${state}`}
+              className={`stepper__step stepper__step--${state}${index === at && index < done ? ' stepper__step--line-done' : ''}`}
               aria-current={index === at ? 'step' : undefined}
             >
               {isDone && eventId && !complete ? <Link to={setupPath(eventId, step.path)}>{marker}</Link> : marker}

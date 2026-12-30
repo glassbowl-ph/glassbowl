@@ -47,4 +47,7 @@ test('steps done beyond the current one stay marked done and link back', () => {
   expect(within(rounds).getByRole('link', { name: /^Rounds\s?\(done\)$/ }).getAttribute('href')).toBe('/events/e1/setup/rounds')
   expect(within(entries).getByRole('link').textContent).toContain('(done)')
   expect(within(columns).queryByRole('link')).toBeNull()
+  // The line on from the current step is drawn done, as the next step is.
+  expect(event.classList.contains('stepper__step--line-done')).toBe(true)
+  expect(rounds.classList.contains('stepper__step--line-done')).toBe(false)
 })
