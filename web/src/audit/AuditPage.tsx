@@ -6,7 +6,7 @@ import { Symbol } from '../components/Logo'
 import { PageMain } from '../components/PageMain'
 import { ErrorPage, type PageLink, Skeleton } from '../components/PageStatus'
 import { RecordLinkForm } from '../components/public/RecordLinkForm'
-import { CHECK_A_DRAW, HOW_IT_WORKS } from '../components/public/sections'
+import { HOW_IT_WORKS } from '../components/public/sections'
 import { Button } from '../components/ui/Button'
 import { counted, formatCount, plural } from '../lib/counts'
 import { formatDay } from '../lib/dates'
@@ -255,17 +255,17 @@ function useLiveRows(rows: readonly Row[]): (row: Row) => boolean {
 
 /** Somewhere else to go from a record that isn't there. */
 const LOST_LINKS: readonly PageLink[] = [
-  { label: 'Check a draw', to: CHECK_A_DRAW },
   { label: 'How it works', to: HOW_IT_WORKS },
   { label: 'Home', to: '/' },
 ]
 
 /** The record-link field on its card: paste another link. Its hint already says to ask the
- * organiser, so nothing under it says so again. */
+ * organiser, so nothing under it says so again, and it is Check a draw's own form, labelled as
+ * there, so the links under it don't offer Check a draw again. */
 function RecordLinkCard() {
   return (
     <div className="record-link-card">
-      <RecordLinkForm label="Record link" />
+      <RecordLinkForm />
     </div>
   )
 }

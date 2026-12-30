@@ -32,8 +32,9 @@ test('a short ticket says the plan in one line, its stub decorative', () => {
 })
 
 test('the plans say exactly what the product allows', () => {
+  // The entries are said beside the price, not again in the list.
+  expect(FREE_PLAN.per).toBe('up to 1,000 entries')
   expect(FREE_PLAN.features).toEqual([
-    'Up to 1,000 entries',
     'Up to 3 rounds',
     'Just you, the owner',
     '2 live free events at a time',

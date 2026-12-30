@@ -23,10 +23,13 @@
   padding: var(--space-24);
 }
 
+/* As tall as the Event Pass's ticket icon whether or not it has one, so the two tickets' names
+   and prices line up side by side. */
 .plan-ticket__name {
   display: flex;
   align-items: center;
   gap: var(--space-8);
+  min-height: 20px;
   margin: 0;
   color: var(--muted);
   font: var(--type-label);
@@ -34,7 +37,6 @@
   text-transform: uppercase;
 }
 
-.ticket--primary .plan-ticket__name,
 .plan-ticket__price {
   display: flex;
   flex-wrap: wrap;

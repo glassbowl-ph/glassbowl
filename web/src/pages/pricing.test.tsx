@@ -27,7 +27,9 @@ test('the pricing page shows each plan, needs no server, and says checking is fr
   const [free, pass] = plans.map((plan) => within(plan))
   expect(free.getByRole('heading', { name: 'Free' })).toBeDefined()
   expect(free.getByText('$0')).toBeDefined()
-  expect(free.getByText('Up to 1,000 entries')).toBeDefined()
+  // Said once, beside the price, not again in the list.
+  expect(free.getByText('up to 1,000 entries')).toBeDefined()
+  expect(free.queryByText('Up to 1,000 entries')).toBeNull()
   expect(free.getByText('Up to 3 rounds')).toBeDefined()
   expect(free.getByText('Just you, the owner')).toBeDefined()
   expect(free.getByText('2 live free events at a time')).toBeDefined()

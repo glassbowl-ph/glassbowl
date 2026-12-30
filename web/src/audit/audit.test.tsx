@@ -300,8 +300,9 @@ test('find your ID: loads the list only when asked, and says whether it won', as
   expect(screen.getByText('sha256 9f3c 61d0 a2e8 … 7b14')).toBeDefined()
   expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false)
 
-  const field = screen.getByLabelText('Find your ID')
-  expect(field.getAttribute('placeholder')).toBe('The ID on your ticket') // no example in another event's format
+  // Worded apart from Check your ticket at the top, so the two don't read as the same box twice.
+  const field = screen.getByLabelText('Find an ID in the list')
+  expect(field.getAttribute('placeholder')).toBe('Any entry’s ID') // no example in another event's format
   const find = async (id: string) => {
     fireEvent.change(field, { target: { value: id } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Find' })))
@@ -375,12 +376,12 @@ test('a wrong link says so', async () => {
   open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
   expect(screen.getByText('Public record')).toBeDefined()
-  expect(screen.getByLabelText('Record link')).toBeDefined()
+  expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getByRole('button', { name: 'Open the record' })).toBeDefined()
   // Said once, in the field's hint, not again under the card.
   expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
   const elsewhere = screen.getByRole('navigation', { name: 'Or try' })
-  expect(within(elsewhere).getAllByRole('link').map((link) => link.textContent)).toEqual(['Check a draw', 'How it works', 'Home'])
+  expect(within(elsewhere).getAllByRole('link').map((link) => link.textContent)).toEqual(['How it works', 'Home']) // not Check a draw: its form is right above
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
 })
 
@@ -393,7 +394,7 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
   expect(await screen.findByRole('heading', { name: 'We couldn’t load this record', level: 1 }, { timeout: 4000 })).toBeDefined()
   expect(screen.getByText(/The record is stored safely, and nothing in it can be changed or removed\./)).toBeDefined()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
-  expect(screen.getByLabelText('Record link')).toBeDefined()
+  expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
 })
 
@@ -412,7 +413,7 @@ test('the top bar links to how it works, and the ticket check comes right under 
   // No example, and no list, until the person shows intent.
   const field = within(ticket).getByLabelText('Your ticket ID')
   expect(within(ticket).getByText('Type the ID on your ticket. Capitals, spaces and leading zeros don’t matter.')).toBeDefined()
-  expect(field.getAttribute('placeholder')).toBe('The ID on your ticket')
+  expect(field.getAttribute('placeholder')).toBe('Ticket ID') // fits a phone's field
   expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false)
   // Focus starts the load; the example is then the first ID on the list, never a winner.
   await act(async () => fireEvent.focus(field))

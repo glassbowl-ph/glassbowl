@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type FocusEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 
 import { useSignedInHint } from '../../auth/signedInHint'
@@ -27,12 +27,19 @@ function SectionLinks({ onFollow }: { onFollow?: () => void }) {
 /** The top of the public pages: the lockup, their sections, the theme toggle and the way in
  * (Sign in and Start free; left out with ``wayIn={false}``, on the sign-in page itself). When the
  * nav itself is narrow (a container query, so /design can show it in a phone frame), the sections
- * and the way in fold behind a round menu button: a disclosure below the bar, not a modal. */
+ * and the way in fold behind a round menu button: a disclosure below the bar, not a modal. While
+ * open it dims the page under it; a click there, Esc, following a link, or focus leaving the nav
+ * (Tab past its last link) closes it, so the keyboard never lands on content hidden under it. */
 export function PublicNav({ wayIn: showWayIn = true }: { wayIn?: boolean }) {
   const [open, setOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const menuId = useId()
   const close = () => setOpen(false)
+  // Focus moving somewhere outside the nav, not just away from the window (no related target).
+  const closeOnLeave = (event: FocusEvent<HTMLElement>) => {
+    const to = event.relatedTarget
+    if (open && to instanceof Node && !event.currentTarget.contains(to)) setOpen(false)
+  }
   // From a flag in localStorage, never a request: these pages mustn't wake the API.
   const signedIn = useSignedInHint()
   const wayIn = signedIn ? eventsPath : '/sign-in'
@@ -50,7 +57,7 @@ export function PublicNav({ wayIn: showWayIn = true }: { wayIn?: boolean }) {
   }, [open])
 
   return (
-    <nav className="public-nav" aria-label="Glassbowl">
+    <nav className="public-nav" aria-label="Glassbowl" onBlur={closeOnLeave}>
       <div className="public-nav__bar">
         <Lockup />
         <ul className="public-nav__links">
@@ -97,6 +104,9 @@ export function PublicNav({ wayIn: showWayIn = true }: { wayIn?: boolean }) {
           </div>
         )}
       </div>
+      {/* The dimmed page under the open menu; a click on it closes the menu. Not a control of its own
+          (Esc and the menu button do the same for the keyboard). */}
+      {open && <div className="public-menu-scrim" aria-hidden="true" onClick={close} />}
     </nav>
   )
 }

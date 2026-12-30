@@ -80,11 +80,12 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
       <form className="audit-find" onSubmit={(event) => void lookup.submit(event)}>
         <SearchField
           id="find-id"
-          label="Find your ID"
+          // Not worded as Check your ticket at the top: this one looks up any ID on the list below.
+          label="Find an ID in the list"
           value={lookup.query}
           onChange={(event) => lookup.change(event.target.value)}
           // Not an example ID: events use their own (T001, GB-0001…), shown in the tables above.
-          placeholder="The ID on your ticket"
+          placeholder="Any entry’s ID"
           autoComplete="off"
           enterKeyHint="search"
         />

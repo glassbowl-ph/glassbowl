@@ -37,8 +37,8 @@ export const FREE_PLAN: PlanCopy = {
   price: '$0',
   per: `up to ${formatCount(FREE_ENTRIES)} entries`,
   summary: `Up to ${formatCount(FREE_ENTRIES)} entries · ${FREE_ROUNDS} rounds · just you`,
+  // The entries are said beside the price ("up to 1,000 entries"), so the list starts at the rounds.
   features: [
-    `Up to ${formatCount(FREE_ENTRIES)} entries`,
     `Up to ${FREE_ROUNDS} rounds`,
     'Just you, the owner',
     `${FREE_LIVE_EVENTS} live free events at a time`,

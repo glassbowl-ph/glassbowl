@@ -7,12 +7,11 @@ import { type InvalidRecordLink, RECORD_LINK_MESSAGES, recordIdFrom } from './re
 import './RecordLinkForm.css'
 
 /** A field for a pasted public record link, opening the record it names. It only reads the link:
- * an ID with no event behind it lands on the record's own "no record here" state. */
+ * an ID with no event behind it lands on the record's own "no record here" state. Labelled the same
+ * wherever it appears (Check a draw, a record that isn't there). */
 export function RecordLinkForm({
-  label = 'Public record link',
   onOpen,
 }: {
-  label?: string
   /** Where a valid link goes; the record's own page by default. */
   onOpen?: (eventId: string) => void
 }) {
@@ -36,7 +35,7 @@ export function RecordLinkForm({
 
   return (
     <form className="record-link field" noValidate onSubmit={submit}>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>Public record link</label>
       <p id={`${id}-hint`} className="field__helper">
         Scan the QR code on the projector, or ask the organiser for the link. It looks like{' '}
         <span className="mono">glassbowl.app/v/</span> followed by a long ID.

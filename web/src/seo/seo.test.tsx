@@ -96,7 +96,8 @@ test('the offers in the pricing data match the pricing page', () => {
     expect(plans.getByRole('heading', { name: offer.name, level: 2 })).toBeDefined()
     expect(plans.getByText(`$${offer.price}`)).toBeDefined()
   }
-  expect(plans.getByText(`Up to ${FREE_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
+  // Free's limit is said beside its price, the Event Pass's in its list.
+  expect(plans.getByText(`up to ${FREE_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
   expect(plans.getByText(`Up to ${EVENT_PASS_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
 })
 

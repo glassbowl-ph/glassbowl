@@ -42,7 +42,8 @@ export function TicketCheck({ record, example, load }: {
           label="Your ticket ID"
           hideLabel
           value={lookup.query}
-          placeholder={example ?? 'The ID on your ticket'}
+          // Short enough for a phone's field; the hint above says where the ID is.
+          placeholder={example ?? 'Ticket ID'}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}

@@ -103,7 +103,7 @@ test('one click checks every batch, and each one is marked checked', async () =>
   expect(screen.getByRole('figure', { name: 'Your check' })).toBeDefined() // printed as a receipt
   expect(screen.getByRole('button', { name: /Share this result/ })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: /Find your ID/ }))
-  expect(document.activeElement).toBe(screen.getByLabelText('Find your ID'))
+  expect(document.activeElement).toBe(screen.getByLabelText('Find an ID in the list'))
 })
 
 test('a published winner that doesn’t follow from the draw is shown side by side', async () => {

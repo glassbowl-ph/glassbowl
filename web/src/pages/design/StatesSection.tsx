@@ -14,7 +14,7 @@ const stayHere = () => {}
 /** The record link on its card, under a public record that isn't there. */
 const recordLinkCard = (
   <div className="record-link-card">
-    <RecordLinkForm label="Record link" onOpen={stayHere} />
+    <RecordLinkForm onOpen={stayHere} />
   </div>
 )
 

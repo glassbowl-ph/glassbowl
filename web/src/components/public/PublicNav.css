@@ -74,10 +74,16 @@
   display: none;
   gap: var(--space-12);
   padding: var(--space-8) var(--space-16) var(--space-24);
-  border-bottom: var(--border-default) solid var(--border);
+  border-bottom: var(--border-default) solid var(--border-strong);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--surface-raised);
   box-shadow: var(--elevation-3);
+}
+
+/* The page under the open menu, dimmed so the panel's edge stands off it (the panel is white on
+   white cards in light mode). Only drawn while the menu is open and folded. */
+.public-menu-scrim {
+  display: none;
 }
 
 .public-menu__links {
@@ -134,6 +140,20 @@
   .public-menu:not([hidden]) {
     display: grid;
   }
+
+  /* Absolute, not fixed: the nav's backdrop filter makes it the containing block. Under the bar, to
+     the foot of the window, behind the panel. */
+  .public-menu-scrim {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: -1;
+    height: 100dvh;
+    display: block;
+    background: var(--scrim);
+    opacity: 0.5;
+  }
 }
 
 /* The footer: the ring motif, then a hairline across the 1200 px width, the year and the links in
@@ -183,9 +203,27 @@
   list-style: none;
 }
 
+/* Each link's tap area is taller than its text: 24 px, and a full 44 px on a phone, where the rows
+   close up so the footer reads the same. */
+.public-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
 /* The header's phone gutter, at the width the header folds (and .public-inner narrows). */
 @media (width < 1000px) {
   .public-footer__inner {
     padding-inline: 20px;
+  }
+}
+
+@media (width < 560px) {
+  .public-footer__links {
+    row-gap: 0;
+  }
+
+  .public-footer__links a {
+    min-height: var(--target-min);
   }
 }

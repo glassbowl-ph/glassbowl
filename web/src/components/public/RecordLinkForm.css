@@ -6,14 +6,10 @@
   margin-top: var(--space-4);
 }
 
-/* A pill filled with the sunken surface and edged with the border, as check.html's field (an error's
-   red edge, from .field, wins). */
+/* The field keeps .field's rectangle, as sign-in's, the record's and the app's do; it takes the
+   row's room beside its button. */
 .record-link__row input {
   flex: 1;
-  padding-inline: 19px; /* 20 px with the border */
-  border-color: var(--border);
-  border-radius: var(--radius-full);
-  background: var(--well);
 }
 
 .record-link__row .button {

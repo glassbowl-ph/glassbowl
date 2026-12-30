@@ -87,6 +87,35 @@ test('Esc closes the menu and puts focus back on its button', () => {
   expect(focus).toHaveBeenCalled()
 })
 
+test('focus leaving the nav closes the menu, so Tab never lands on the page hidden under it', () => {
+  renderAt('/faq')
+  const outside = document.createElement('button')
+  document.body.append(outside)
+  fireEvent.click(menuButton())
+  const links = menu().getAllByRole('link', { hidden: true })
+  // Within the nav (back to the button, or to the next link), the menu stays open.
+  fireEvent.blur(links[0]!, { relatedTarget: links[1] })
+  fireEvent.blur(links[0]!, { relatedTarget: menuButton() })
+  // Away from the window altogether (no related target), it stays open too.
+  fireEvent.blur(links.at(-1)!, { relatedTarget: null })
+  expect(menuButton().getAttribute('aria-expanded')).toBe('true')
+  // Tab past its last link, into the page: closed.
+  fireEvent.blur(links.at(-1)!, { relatedTarget: outside })
+  expect(menuButton().getAttribute('aria-expanded')).toBe('false')
+  outside.remove()
+})
+
+test('the open menu dims the page under it, and a click there closes it', () => {
+  renderAt('/faq')
+  const scrim = () => document.querySelector('.public-menu-scrim')
+  expect(scrim()).toBeNull()
+  fireEvent.click(menuButton())
+  expect(scrim()?.getAttribute('aria-hidden')).toBe('true')
+  fireEvent.click(scrim()!)
+  expect(menuButton().getAttribute('aria-expanded')).toBe('false')
+  expect(scrim()).toBeNull()
+})
+
 test('following a link from the menu closes it', async () => {
   const router = renderAt('/faq')
   fireEvent.click(menuButton())
