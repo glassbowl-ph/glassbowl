@@ -1,10 +1,6 @@
-/* The public record (audit.html): a 1,000 px reading column under its own top bar. Layout only;
-   the pieces (ticket stub, pips, badges, receipt, bowl, error page) bring their own styles. */
-
-.audit {
-  --audit-width: 1000px;
-  --audit-gutter: var(--space-24);
-}
+/* The public record (audit.html): the public pages' column (.public-inner) under its own top bar,
+   then the public footer. Layout only; the pieces (ticket stub, pips, badges, receipt, bowl, error
+   page) bring their own styles. */
 
 /* The top bar: the mark, the event, "How this works" and the theme toggle. */
 .audit-top {
@@ -19,10 +15,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  max-width: calc(var(--audit-width) + 2 * var(--audit-gutter));
   height: 60px;
-  margin: 0 auto;
-  padding-inline: var(--audit-gutter);
 }
 
 .audit-top__place {
@@ -76,9 +69,7 @@
 .audit__content {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  max-width: calc(var(--audit-width) + 2 * var(--audit-gutter));
-  margin: 0 auto;
-  padding: 46px var(--audit-gutter) 120px;
+  padding-block: 46px 64px;
 }
 
 /* The head: eyebrow, title, facts, and the live link. */
@@ -1018,10 +1009,6 @@
 }
 
 @media (width < 560px) {
-  .audit {
-    --audit-gutter: var(--space-16);
-  }
-
   .audit__content {
     padding-top: 40px;
   }

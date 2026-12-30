@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { InfoIcon } from '../components/icons'
-import { Symbol } from '../components/Logo'
-import { PageMain } from '../components/PageMain'
 import { ErrorPage, type PageLink, Skeleton } from '../components/PageStatus'
 import { MissedBall } from '../components/public/MissedBall'
+import { PublicPage } from '../components/public/PublicPage'
 import { RecordLinkForm } from '../components/public/RecordLinkForm'
 import { HOW_IT_WORKS } from '../components/public/sections'
 import { StillBowl } from '../components/public/StillBowl'
@@ -16,12 +15,12 @@ import { useDue } from '../lib/time'
 import { MissingEvent, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
 import { usePageTitle } from '../seo/title'
-import { ThemeToggle } from '../theme/ThemeToggle'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
 import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
 import { DetailsFailed, type DetailsRetry, RecordTitle, TicketCheckLoading } from './RecordDetails'
+import { RecordTopBar } from './RecordTopBar'
 import { RoundSection } from './RoundSection'
 import { TicketCheck } from './TicketCheck'
 import { type CheckState, useCheck } from './useCheck'
@@ -102,48 +101,25 @@ function AuditEvent({ eventId }: { eventId: string }) {
   usePageTitle(...(eventName ? [eventName, 'public record'] : ['Public record']))
 
   return (
-    <div className="audit">
-      <header className="audit-top">
-        <div className="audit-top__inner">
-          <Link to="/" className="audit-top__place" aria-label="Glassbowl home">
-            <Symbol size={24} />
-            <span className="audit-top__word">glassbowl</span>
-          </Link>
-          {eventName && (
-            <>
-              <span className="audit-top__slash" aria-hidden="true">
-                /
-              </span>
-              <span className="audit-top__event">{eventName}</span>
-            </>
-          )}
-          <Link to={HOW_IT_WORKS} className="audit-top__how">
-            <InfoIcon size={16} />
-            How this works
-          </Link>
-          <ThemeToggle />
-        </div>
-      </header>
-      <PageMain className="audit__content">
-        {gone ? (
-          <RecordMissing />
-        ) : unavailable ? (
-          <RecordUnavailable />
-        ) : (
-          <Record
-            eventId={eventId}
-            about={about}
-            record={record}
-            online={live.online}
-            asleep={live.asleep}
-            skew={live.skew}
-            check={check.state}
-            onCheck={() => void check.start()}
-            detailsRetry={details === 'ok' ? null : { retry: retryDetails, retrying: details === 'retrying' }}
-          />
-        )}
-      </PageMain>
-    </div>
+    <PublicPage header={<RecordTopBar eventName={eventName} />} className="public-inner audit__content">
+      {gone ? (
+        <RecordMissing />
+      ) : unavailable ? (
+        <RecordUnavailable />
+      ) : (
+        <Record
+          eventId={eventId}
+          about={about}
+          record={record}
+          online={live.online}
+          asleep={live.asleep}
+          skew={live.skew}
+          check={check.state}
+          onCheck={() => void check.start()}
+          detailsRetry={details === 'ok' ? null : { retry: retryDetails, retrying: details === 'retrying' }}
+        />
+      )}
+    </PublicPage>
   )
 }
 
