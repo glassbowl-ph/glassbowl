@@ -498,6 +498,20 @@ test.each(['/events/not-a-uuid', '/events/not-a-uuid/console', '/events/not-a-uu
   },
 )
 
+test.each(['/events/e1', '/events/e1/setup/details'])('%s loads in its own shape, with skeletons, not a line of text', async (path) => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+  const fetchStub = globalThis.fetch
+  // The event never answers, so the page stays loading.
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.endsWith('/events/e1') ? new Promise<Response>(() => {}) : fetchStub(url, init),
+  )
+  await open(path)
+  const main = await screen.findByRole('main', { name: 'Loading the event' })
+  expect(main.getAttribute('aria-busy')).toBe('true')
+  expect(main.querySelector('.skeleton')).not.toBeNull()
+  expect(screen.queryByText('Loading the event…')).toBeNull()
+})
+
 const HINT = 'glassbowl-signed-in'
 
 test('the logo goes home from the signed-in pages', async () => {
