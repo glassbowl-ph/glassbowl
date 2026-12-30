@@ -361,7 +361,8 @@ test('an event the server fails to load shows its support reference', async () =
     'GET /events/e1/entries': { status: 200, body: { total: 0, frozen: false, entries: [] } },
   })
   open('/events/e1')
-  await screen.findByRole('heading', { name: 'Something went wrong on our side' })
+  await screen.findByRole('heading', { level: 1, name: 'Something went wrong on our side' })
+  expect(screen.getAllByText(/Something went wrong/)).toHaveLength(1)
   expect(screen.getByText('Error 500')).toBeDefined()
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
 })
@@ -369,7 +370,7 @@ test('an event the server fails to load shows its support reference', async () =
 test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
   open('/events/e9')
-  await screen.findByRole('heading', { name: 'Event unavailable' })
+  await screen.findByRole('heading', { name: 'This event isn’t available' })
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })

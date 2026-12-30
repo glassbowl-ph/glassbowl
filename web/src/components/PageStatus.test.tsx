@@ -43,8 +43,13 @@ test('an error page without the new parts is as before', () => {
       <EventUnavailable />
     </MemoryRouter>,
   )
-  expect(screen.getByRole('heading', { level: 1, name: 'Event unavailable' })).toBeDefined()
-  expect(screen.getByRole('alert', { name: 'This event isn’t available' })).toBeDefined()
+  // Said once: the heading names the alert, with no second heading or subtitle repeating it.
+  expect(screen.getByRole('heading', { level: 1, name: 'This event isn’t available' })).toBeDefined()
+  expect(screen.getAllByRole('heading')).toHaveLength(1)
+  const alert = screen.getByRole('alert', { name: 'This event isn’t available' })
+  expect(alert.textContent).toBe(
+    'Its organiser may have deleted it, or your account isn’t one of its owners or operators. Public draw records stay open at their link.',
+  )
   expect(screen.queryByRole('navigation', { name: 'Or try' })).toBeNull()
 })
 

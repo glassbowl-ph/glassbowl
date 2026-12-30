@@ -21,7 +21,6 @@ type ErrorPageProps = {
   /** A small line above the heading, such as "Error 404" or "Public record". */
   eyebrow?: string
   heading: string
-  sub?: string
   /** The message's own heading, when it has one; without it the message reads as the lead. */
   title?: string
   children: ReactNode
@@ -40,14 +39,13 @@ type ErrorPageProps = {
 /** Screens 2.7–2.9 and 6.6 in the 404 page's pattern: a large title, the message inline, then
  * one way on and somewhere else to try. Content only: the page around it supplies the ``<main>``
  * and its container (``AppErrorPage`` in the app's frame, ``PublicPage`` for the 404). */
-export function ErrorPage({ eyebrow, heading, sub, title, children, action, aside, links, figure, sample = false }: ErrorPageProps) {
+export function ErrorPage({ eyebrow, heading, title, children, action, aside, links, figure, sample = false }: ErrorPageProps) {
   const Heading = sample ? 'h2' : 'h1'
   return (
     <div className={figure ? 'error-page error-page--figure' : 'error-page'}>
       <div className="error-page__message">
         {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
         <Heading className="hero">{heading}</Heading>
-        {sub && <p className="muted">{sub}</p>}
         <section className="error-page__panel" role={sample ? undefined : 'alert'} aria-label={title ?? heading}>
           {title && <h2 className="heading-3">{title}</h2>}
           <p className="error-page__lead">{children}</p>
@@ -109,13 +107,11 @@ export function EmptyState({
 }
 
 /** Screen 2.8: an event this account can't open. Tenancy shows as not found, so it never says
- * whether the event exists. */
+ * whether the event exists. Said once: the heading, then why it may be so. */
 export function EventUnavailable() {
   return (
     <AppErrorPage
-      heading="Event unavailable"
-      sub="Deleted, or not yours to open."
-      title="This event isn’t available"
+      heading="This event isn’t available"
       action={
         <Link to={eventsPath} className={buttonClass('secondary')}>
           Go to your events
@@ -141,9 +137,8 @@ export function SomethingWentWrong({ error, onRetry }: { error: unknown; onRetry
   const reference = referenceOf(error)
   return (
     <AppErrorPage
-      heading="Something went wrong"
-      sub={error instanceof ApiError ? `Error ${error.status}` : undefined}
-      title="Something went wrong on our side"
+      eyebrow={error instanceof ApiError ? `Error ${error.status}` : undefined}
+      heading="Something went wrong on our side"
       action={
         <>
           <Button variant="secondary" onClick={onRetry ?? (() => window.location.reload())}>
@@ -165,8 +160,7 @@ export function EventLoadFailed({ error }: { error: unknown }) {
   if (error instanceof ApiError && error.status >= 500) return <SomethingWentWrong error={error} />
   return (
     <AppErrorPage
-      heading="Couldn’t load"
-      title="This didn’t load"
+      heading="This didn’t load"
       action={
         <Button variant="secondary" onClick={() => window.location.reload()}>
           Try again
