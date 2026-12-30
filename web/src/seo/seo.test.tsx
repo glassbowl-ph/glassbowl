@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
-import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router'
+import { matchRoutes, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import shell from '../../index.html?raw'
@@ -10,6 +10,7 @@ import robots from '../../public/robots.txt?raw'
 import { FAQ_GROUPS } from '../pages/faqQuestions'
 import { prerender, renderPage } from '../prerender'
 import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { EVENT_PASS_ENTRIES, FREE_ENTRIES } from '../setup/plan'
 import { faqPage, PUBLIC_PAGES, type PublicPage, publicPage, SITE_URL, softwareApplication } from './site'
 
@@ -84,8 +85,8 @@ test('the home page carries Organization and WebSite data', () => {
   expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite'])
 })
 
-test('the offers in the pricing data match the pricing page', () => {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/pricing'] })} />)
+test('the offers in the pricing data match the pricing page', async () => {
+  render(<RouterProvider router={await routerAt('/pricing')} />)
   const offers = softwareApplication().offers as { name: string; price: string; priceCurrency: string }[]
   expect(offers.map(({ name, price, priceCurrency }) => [name, price, priceCurrency])).toEqual([
     ['Free', '0', 'USD'],
@@ -101,8 +102,8 @@ test('the offers in the pricing data match the pricing page', () => {
   expect(plans.getByText(`Up to ${EVENT_PASS_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
 })
 
-test('the FAQ data holds every question and answer the FAQ page shows', () => {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/faq'] })} />)
+test('the FAQ data holds every question and answer the FAQ page shows', async () => {
+  render(<RouterProvider router={await routerAt('/faq')} />)
   const shown = [...document.querySelectorAll('.faq-item')].map((item) => [
     item.querySelector('summary')?.textContent,
     item.querySelector('.faq-item__answer p')?.textContent,
@@ -132,7 +133,7 @@ async function hydrate(page: PublicPage, matching: string[], at = page.path) {
   document.body.append(container)
   const onRecoverableError = vi.fn()
   const root = await act(async () =>
-    hydrateRoot(container, <RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />, {
+    hydrateRoot(container, <RouterProvider router={await routerAt(at)} />, {
       onRecoverableError,
     }),
   )

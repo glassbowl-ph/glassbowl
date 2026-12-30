@@ -1,14 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { initials } from './layouts/initials'
-import { routes } from './routes'
+import { routerAt } from './test/router'
 import { fakeApi } from './test/fakeApi'
 
-function open(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+async function open(path: string) {
+  const router = await routerAt(path)
   // StrictMode as in main.tsx: effects run twice, so a one-use link spent twice would show.
   render(
     <StrictMode>
@@ -62,7 +62,7 @@ afterEach(() => {
 
 test('a signed-out visitor is sent to sign in and can ask for a code', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT, 'POST /auth/sign-in': { status: 202 } })
-  const router = open('/events')
+  const router = await open('/events')
   await signInHeading()
   expect(router.state.location.pathname).toBe('/sign-in')
 
@@ -88,7 +88,7 @@ test('too many links asked for says how long to wait', async () => {
       body: { error: { code: 'rate_limited', message: 'too many sign-in links', details: { limit: 'sign-in links', retry_after: 610 } } },
     },
   })
-  open('/sign-in')
+  await open('/sign-in')
   await signInHeading()
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'org@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in code' }))
@@ -103,7 +103,7 @@ test('the link signs in once and lands on the start page, then signing out works
     'POST /auth/sign-out': { status: 204 },
     'GET /events': EVENTS,
   })
-  const router = open('/sign-in?token=abc')
+  const router = await open('/sign-in?token=abc')
   await screen.findByRole('heading', { name: 'Your events' })
   expect(router.state.location.pathname).toBe('/events')
   expect(router.state.location.search).toBe('') // the token is out of the address bar
@@ -121,7 +121,7 @@ test('deleting your account needs your email typed, then signs you out onto the 
     'GET /events': EVENTS,
     'DELETE /me': { status: 204 },
   })
-  const router = open('/events')
+  const router = await open('/events')
   await screen.findByRole('heading', { name: 'Your events' })
 
   fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
@@ -151,7 +151,7 @@ test('a used or expired link says so', async () => {
       body: { error: { code: 'invalid_sign_in_link', message: 'expired' } },
     },
   })
-  open('/sign-in?token=old')
+  await open('/sign-in?token=old')
   await screen.findByText('This sign-in link has expired or was already used.')
 })
 
@@ -163,7 +163,7 @@ test('nothing shows until the server is awake', async () => {
     url.endsWith('/health') ? new Response(null, { status: awake ? 200 : 503 }) : fetchStub(url, init),
   )
   vi.useFakeTimers()
-  open('/sign-in')
+  await open('/sign-in')
   expect(screen.getByText('Waking up the server…')).toBeDefined()
   awake = true
   await act(() => vi.advanceTimersByTimeAsync(2_000))
@@ -173,7 +173,7 @@ test('nothing shows until the server is awake', async () => {
 
 test('the start page lists the events with their plan, role and status', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
-  open('/events')
+  await open('/events')
   const spring = (await screen.findByText('Spring Fair Raffle 2027')).closest('li')
   const bazaar = screen.getByText('Parish Bazaar Draw').closest('li')
   expect(spring?.querySelector('.badge--pass')?.textContent).toBe('Event Pass')
@@ -192,7 +192,7 @@ test('the start page lists the events with their plan, role and status', async (
 
 test('a start page with no events says so, with the way to make one', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': { status: 200, body: [] } })
-  open('/events')
+  await open('/events')
   await screen.findByText('No events yet')
   expect(screen.getAllByRole('link', { name: 'New event' })).toHaveLength(1) // the empty state's, not the header's too
 })
@@ -204,7 +204,7 @@ test('a finished event says so and links to its record', async () => {
     'GET /me': { status: 200, body: ACCOUNT },
     'GET /events': { status: 200, body: [{ ...spring, finished: true }] },
   })
-  open('/events')
+  await open('/events')
   const card = (await screen.findByText('Spring Fair Raffle 2027')).closest('li')
   expect(card?.textContent).toContain('Finished')
   expect(card?.textContent).not.toContain('checked') // "Checked" is only ever a verify result
@@ -216,7 +216,7 @@ test('a finished event says so and links to its record', async () => {
 
 test('an address that matches no page says so, without waking the API', async () => {
   const calls = fakeApi({})
-  open('/no-such-page')
+  await open('/no-such-page')
   await screen.findByRole('heading', { name: 'Page not found' })
   expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe('/')
   expect(calls).toHaveLength(0)
@@ -224,7 +224,7 @@ test('an address that matches no page says so, without waking the API', async ()
 
 test('the not-found page has the public header and footer, the record link, other pages to try and a still bowl', async () => {
   fakeApi({})
-  open('/no-such-page')
+  await open('/no-such-page')
   await screen.findByRole('heading', { name: 'Page not found' })
   expect(screen.getByText('Error 404')).toBeDefined()
   expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
@@ -255,7 +255,7 @@ test.each(['/', '/pricing', '/how-it-works', '/check', '/faq', '/privacy', '/ter
   '%s starts with the skip link, and has one main for it to jump to',
   async (path) => {
     fakeApi({})
-    open(path)
+    await open(path)
     await screen.findByRole('main')
     expect(document.body.querySelector('a')?.textContent).toBe('Skip to content')
     expect(document.querySelectorAll('main')).toHaveLength(1)
@@ -272,7 +272,7 @@ test('a new page opens at its top, or at its #hash, and Back returns to where th
   let y = 0
   const scrollY = vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y)
   try {
-    const router = open('/')
+    const router = await open('/')
     await screen.findByRole('main')
     y = 303
     scrollTo.mockClear()
@@ -297,14 +297,14 @@ test('a new page opens at its top, or at its #hash, and Back returns to where th
 
 test('the sign-in page and the app pages have one main for the skip link too', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
-  open('/sign-in')
+  await open('/sign-in')
   await signInHeading()
   expect(document.querySelectorAll('main')).toHaveLength(1)
   expect(screen.getByRole('main').id).toBe('main')
   cleanup()
 
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
-  open('/events')
+  await open('/events')
   await screen.findByRole('heading', { name: 'Your events' })
   expect(document.querySelectorAll('main')).toHaveLength(1)
   expect(screen.getByRole('main').id).toBe('main')
@@ -316,7 +316,7 @@ test('a session that ends while signed in goes back to sign-in', async () => {
     'GET /me': { status: 200, body: ACCOUNT },
     'GET /events': { status: 401, body: { error: { code: 'unauthenticated', message: 'expired' } } },
   })
-  const router = open('/events')
+  const router = await open('/events')
   await signInHeading()
   expect(router.state.location.pathname).toBe('/sign-in')
 })
@@ -328,7 +328,7 @@ test('when checking the session fails, it offers to try again instead of signing
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
     url.endsWith('/me') && !up ? new Response(null, { status: 502 }) : fetchStub(url, init),
   )
-  open('/sign-in')
+  await open('/sign-in')
   await screen.findByText('Glassbowl didn’t answer')
   up = true
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -337,7 +337,7 @@ test('when checking the session fails, it offers to try again instead of signing
 
 test('the design preview renders without an account or server', async () => {
   fakeApi({})
-  open('/design')
+  await open('/design')
   await screen.findByRole('heading', { name: 'Design system', level: 1 }, { timeout: 5000 })
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
@@ -360,7 +360,7 @@ test('an event the server fails to load shows its support reference', async () =
     'GET /events/e1/rounds': { status: 200, body: [] },
     'GET /events/e1/entries': { status: 200, body: { total: 0, frozen: false, entries: [] } },
   })
-  open('/events/e1')
+  await open('/events/e1')
   await screen.findByRole('heading', { level: 1, name: 'Something went wrong on our side' })
   expect(screen.getAllByText(/Something went wrong/)).toHaveLength(1)
   expect(screen.getByText('Error 500')).toBeDefined()
@@ -369,7 +369,7 @@ test('an event the server fails to load shows its support reference', async () =
 
 test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
-  open('/events/e9')
+  await open('/events/e9')
   await screen.findByRole('heading', { name: 'This event isn’t available' })
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
@@ -379,7 +379,7 @@ const HINT = 'glassbowl-signed-in'
 
 test('the logo goes home from the signed-in pages', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
-  open('/events')
+  await open('/events')
   await screen.findByRole('heading', { name: 'Your events' })
   const logos = screen.getAllByRole('link').filter((link) => link.querySelector('svg, img') && link.getAttribute('href') === '/')
   expect(logos.length).toBeGreaterThan(0)
@@ -393,7 +393,7 @@ test('the account menu leads back to the events list', async () => {
     'GET /events': EVENTS,
     'GET /events/e1': { status: 404, body: { error: { code: 'not_found', message: 'no such event' } } },
   })
-  const router = open('/events/e1')
+  const router = await open('/events/e1')
   fireEvent.click(await screen.findByRole('button', { name: `Account: ${ACCOUNT.email}` }))
   fireEvent.click(screen.getByRole('link', { name: 'Your events' }))
   await screen.findByRole('heading', { name: 'Your events' })
@@ -414,7 +414,7 @@ test('the top bar names the open event after Your events, with the setup step', 
     private_deletion_due: '2027-05-12T16:00:00Z',
   }
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events/e2': { status: 200, body: event } })
-  open('/events/e2/setup/details')
+  await open('/events/e2/setup/details')
   const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' })
   await within(crumbs).findByText('Parish Bazaar Draw')
   expect(within(crumbs).getByRole('link', { name: 'Your events' }).getAttribute('href')).toBe('/events')
@@ -426,14 +426,14 @@ test('the public nav shows Sign in, or Your events once the browser has signed i
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
   localStorage.removeItem(HINT)
-  open('/pricing')
+  await open('/pricing')
   const nav = () => within(screen.getByRole('navigation', { name: 'Glassbowl' }))
   await screen.findByRole('link', { name: 'Sign in' })
   expect(nav().queryByRole('link', { name: 'Your events' })).toBeNull()
   cleanup()
 
   localStorage.setItem(HINT, '1')
-  open('/pricing')
+  await open('/pricing')
   // Desktop and phone menu both.
   const links = await screen.findAllByRole('link', { name: 'Your events', hidden: true })
   expect(links).toHaveLength(2)
@@ -452,7 +452,7 @@ test('signing in sets the hint; signing out, deleting the account and a 401 clea
     'POST /auth/sign-out': { status: 204 },
     'GET /events': EVENTS,
   })
-  open('/sign-in?token=abc')
+  await open('/sign-in?token=abc')
   await screen.findByRole('heading', { name: 'Your events' })
   expect(localStorage.getItem(HINT)).toBe('1')
   fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
@@ -468,14 +468,14 @@ test('signing in sets the hint; signing out, deleting the account and a 401 clea
     'GET /me': { status: 200, body: ACCOUNT },
     'GET /events': { status: 401, body: { error: { code: 'unauthenticated', message: 'expired' } } },
   })
-  open('/events')
+  await open('/events')
   await signInHeading()
   expect(localStorage.getItem(HINT)).toBeNull()
   cleanup()
 
   localStorage.setItem(HINT, '1')
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS, 'DELETE /me': { status: 204 } })
-  open('/events')
+  await open('/events')
   await screen.findByRole('heading', { name: 'Your events' })
   fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
   fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))

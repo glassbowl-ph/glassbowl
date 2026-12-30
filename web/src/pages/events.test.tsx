@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies, type Reply } from '../test/fakeApi'
 
 const SIGNED_IN = { 'GET /health': ok({ status: 'ok' }), 'GET /me': ok({ id: 'a1', email: 'jo@example.com' }) }
@@ -34,9 +34,9 @@ const EVENTS = [
   event('e3', 'Christmas Raffle', { frozen_at: '2026-12-19T04:00:00Z', entry_count: 212, round_count: 3, finished: true }),
 ]
 
-function openEvents(events: Reply | (() => Reply), more: Replies = {}) {
+async function openEvents(events: Reply | (() => Reply), more: Replies = {}) {
   const calls = fakeApi({ ...SIGNED_IN, 'GET /events': events, ...more })
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/events'] })} />)
+  render(<RouterProvider router={await routerAt('/events')} />)
   return calls
 }
 
@@ -49,7 +49,7 @@ afterEach(() => {
 })
 
 test('every ticket has its status and one next step in the same place, after the title', async () => {
-  openEvents(ok(EVENTS))
+  await openEvents(ok(EVENTS))
   const list = await screen.findByRole('list', { name: 'Your events' })
   const tickets = within(list).getAllByRole('listitem')
   expect(tickets).toHaveLength(3)
@@ -77,7 +77,7 @@ test('every ticket has its status and one next step in the same place, after the
 })
 
 test('each ticket’s step keeps its words as its name and is described by the ticket’s title', async () => {
-  openEvents(ok([...EVENTS, event('e4', 'Harvest Raffle', { frozen_at: '2026-11-01T04:00:00Z', round_count: 1, finished: true })]))
+  await openEvents(ok([...EVENTS, event('e4', 'Harvest Raffle', { frozen_at: '2026-11-01T04:00:00Z', round_count: 1, finished: true })]))
   await screen.findByRole('list', { name: 'Your events' })
   // What a screen reader reads after the link's name: the text of the elements aria-describedby names.
   const description = (link: HTMLElement) =>
@@ -94,7 +94,7 @@ test('each ticket’s step keeps its words as its name and is described by the t
 })
 
 test('with no events, the empty state shows the still bowl and the one New event', async () => {
-  openEvents(ok([]))
+  await openEvents(ok([]))
   const empty = await screen.findByRole('region', { name: 'No events yet' })
   expect(empty.querySelector('.bowl--mark')).not.toBeNull()
   expect(within(empty).getByRole('link', { name: 'New event' }).getAttribute('href')).toBe('/events/new')
@@ -103,7 +103,7 @@ test('with no events, the empty state shows the still bowl and the one New event
 
 test('a list that didn’t load offers Retry, which loads it again and moves focus to the first event', async () => {
   let answers = 0
-  openEvents(() => (answers++ === 0 ? { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } } : ok(EVENTS)))
+  await openEvents(() => (answers++ === 0 ? { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } } : ok(EVENTS)))
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toContain('Your events didn’t load.')
   await act(async () => fireEvent.click(within(alert).getByRole('button', { name: 'Retry' })))
@@ -114,7 +114,7 @@ test('a list that didn’t load offers Retry, which loads it again and moves foc
 })
 
 test('while loading, placeholder tickets keep the list’s shape', async () => {
-  openEvents(ok(EVENTS))
+  await openEvents(ok(EVENTS))
   // The list never answers, so the page stays loading.
   const answer = globalThis.fetch
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
@@ -132,7 +132,7 @@ const LIVE = (others: { name: string; live_until: string }[]) => ({
 })
 
 test('an owner with a free event not locked yet sees Free’s live events in use, read once from that event', async () => {
-  const calls = openEvents(ok(EVENTS), {
+  const calls = await openEvents(ok(EVENTS), {
     'GET /events/e2': ok({ ...EVENTS[1], live_events: LIVE([{ name: 'Youth Club Bingo', live_until: '2027-01-09T16:00:00Z' }]) }),
   })
   const note = (await screen.findByText('1 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
@@ -145,7 +145,7 @@ test('an owner with a free event not locked yet sees Free’s live events in use
 })
 
 test('with every live slot in use, the note says no other free event can be locked until one ends', async () => {
-  openEvents(ok(EVENTS), {
+  await openEvents(ok(EVENTS), {
     'GET /events/e2': ok({
       ...EVENTS[1],
       live_events: LIVE([
@@ -162,7 +162,7 @@ test('with every live slot in use, the note says no other free event can be lock
 })
 
 test('without a free event of your own still being set up, there is no live events note and no extra request', async () => {
-  const calls = openEvents(
+  const calls = await openEvents(
     ok([EVENTS[0], EVENTS[2], event('e4', 'Rotary Gala', { role: 'operator' }), event('e5', 'Paid draft', { plan: 'PASS' })]),
   )
   await screen.findByRole('list', { name: 'Your events' })
@@ -171,14 +171,14 @@ test('without a free event of your own still being set up, there is no live even
 })
 
 test('if that event doesn’t load, the list shows without the note', async () => {
-  openEvents(ok(EVENTS), { 'GET /events/e2': { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } } })
+  await openEvents(ok(EVENTS), { 'GET /events/e2': { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } } })
   await screen.findByRole('list', { name: 'Your events' })
   await act(async () => {})
   expect(screen.queryByText(/live events on Free in use/)).toBeNull()
 })
 
 test('with no locked free event of your own, no slot is in use: no note and no extra request', async () => {
-  const calls = openEvents(ok([EVENTS[1], { ...EVENTS[2], plan: 'PASS' }]))
+  const calls = await openEvents(ok([EVENTS[1], { ...EVENTS[2], plan: 'PASS' }]))
   await screen.findByRole('list', { name: 'Your events' })
   expect(screen.queryByText(/live events on Free in use/)).toBeNull()
   expect(calls.some((call) => call.path.startsWith('/events/'))).toBe(false)

@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { API_URL } from '../api'
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 
 import { POLL_MS } from './useCheckoutReturn'
@@ -49,8 +49,8 @@ const ROUND = {
   reveal_mode: 'batch',
 }
 
-function open(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+async function open(path: string) {
+  const router = await routerAt(path)
   render(<RouterProvider router={router} />)
   return router
 }
@@ -77,7 +77,7 @@ test('a new event is created from its details, then asks for the rounds', async 
     'GET /events/e1': ok(EVENT),
     'GET /events/e1/rounds': ok([]),
   })
-  const router = open('/events/new')
+  const router = await open('/events/new')
   await heading('Name your event')
   expect(screen.getByRole('navigation', { name: 'Setup steps' }).textContent).toContain('Lock in')
 
@@ -112,7 +112,7 @@ test('a field the API refuses shows its message on that field', async () => {
       body: { detail: [{ loc: ['body', 'time_zone'], msg: 'Value error, unknown time zone', type: 'value_error' }] },
     },
   })
-  open('/events/new')
+  await open('/events/new')
   await heading('Name your event')
   type('Event name', 'Spring Fair')
   await press('Continue')
@@ -129,7 +129,7 @@ test('a new date can’t be in the past, but an event already dated in the past 
     'PATCH /events/e1': ({ body }) => ok({ ...EVENT, date: '2020-01-01', ...(body as object) }),
     'GET /events/e1/rounds': ok([]),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   const date = screen.getByLabelText('Date')
   expect(date.getAttribute('min')).toBeNull() // the saved date stands
@@ -149,7 +149,7 @@ test('a new date can’t be in the past, but an event already dated in the past 
 
 test('cancelling a new event goes back to your events', async () => {
   fakeApi({ ...SIGNED_IN })
-  open('/events/new')
+  await open('/events/new')
   await heading('Name your event')
   expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/events')
 })
@@ -161,7 +161,7 @@ test('changing the details sends only what changed', async () => {
     'PATCH /events/e1': ok({ ...EVENT, organiser: null }),
     'GET /events/e1/rounds': ok([]),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   expect(screen.getByLabelText('Event name')).toHaveProperty('value', 'Spring Fair')
   type('Organiser shown publicly', '')
@@ -185,7 +185,7 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
       return ok({ format: 'paste', count: 3, auto_ids: true })
     },
   })
-  const router = open('/events/e1/setup/entries')
+  const router = await open('/events/e1/setup/entries')
   await heading('Add your entries')
 
   await press('Continue')
@@ -257,7 +257,7 @@ test('an uploaded file has its columns chosen, and blank and duplicate IDs are l
           }
         : ok({ format: 'csv', count: 3, auto_ids: true }),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   await screen.findByText(/3 entries are loaded already/)
 
@@ -305,7 +305,7 @@ test('the upload box names the event’s plan, and a file over it is flagged at 
       sheet: null,
     }),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(screen.getByText(/Event Pass: up to 3,000 entries/)).toBeDefined()
 
@@ -335,7 +335,7 @@ test('a public ID column that looks like it holds people’s details is warned a
       sheet: null,
     }),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   const file = new File(['Code,Contact,Full name\n'], 'list.csv', { type: 'text/csv' })
   await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
@@ -354,7 +354,7 @@ test('a public ID column that looks like it holds people’s details is warned a
 
 test('the columns step without a file goes back to the entries step', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES) })
-  const router = open('/events/e1/setup/columns')
+  const router = await open('/events/e1/setup/columns')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
 })
@@ -375,7 +375,7 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     'PUT /events/e1/rounds/1': ({ body }) => ok({ ...ROUND, ...(body as object), alternates: 2 }),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  const router = open('/events/e1/setup/rounds')
+  const router = await open('/events/e1/setup/rounds')
   await heading('Set up the rounds')
   // SPEC's words for the beacon's number.
   screen.getByText('A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists.')
@@ -448,7 +448,7 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
       return ok({ count: 3, pool_root: FROZEN.pool_root })
     },
   })
-  const router = open('/events/e1/setup/lock')
+  const router = await open('/events/e1/setup/lock')
   await heading('Lock in the list')
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   expect(screen.getByText('Spring Fair · Mon 12 Apr 2027')).toBeDefined()
@@ -470,7 +470,7 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
 
   // The setup steps are closed once it's locked in.
   cleanup()
-  const again = open('/events/e1/setup/entries')
+  const again = await open('/events/e1/setup/entries')
   await screen.findByText('List locked in')
   expect(again.state.location.pathname).toBe('/events/e1')
 })
@@ -484,13 +484,13 @@ test('an operator sets the event up too, from the step to do next', async () => 
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  const router = open('/events/e1')
+  const router = await open('/events/e1')
   await heading('Lock in the list')
   expect(router.state.location.pathname).toBe('/events/e1/setup/lock')
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toBeDefined()
   for (const step of ['rounds', 'entries', 'check'] as const) {
     cleanup()
-    const at = open(`/events/e1/setup/${step}`)
+    const at = await open(`/events/e1/setup/${step}`)
     await screen.findByRole('navigation', { name: 'Setup steps' })
     expect(at.state.location.pathname).toBe(`/events/e1/setup/${step}`)
   }
@@ -502,7 +502,7 @@ test('your events offer Continue setup on an event you operate, as on one you ow
     ...SIGNED_IN,
     'GET /events': ok([EVENT, { ...OPERATING, id: 'e2', name: 'Autumn Fair' }]),
   })
-  open('/events')
+  await open('/events')
   await heading('Your events')
   const links = await screen.findAllByRole('link', { name: 'Continue setup' })
   expect(links.map((link) => link.getAttribute('href'))).toEqual(['/events/e1', '/events/e2'])
@@ -514,7 +514,7 @@ test('an operator sees the event’s details read-only, and Continue goes on to 
     'GET /events/e1': ok(OPERATING),
     'GET /events/e1/rounds': ok([ROUND]),
   })
-  const router = open('/events/e1/setup/details')
+  const router = await open('/events/e1/setup/details')
   await heading('The event')
   expect(screen.getByText('Only the event’s owner can change these details. You can set up the rounds and the list.')).toBeDefined()
   expect(screen.getByText('Parish Council')).toBeDefined()
@@ -532,7 +532,7 @@ test('an operator over the plan is told only the owner can buy the Event Pass', 
     'GET /events/e1': ok({ ...EVENT, role: 'operator' }), // a pass refunded back to Free keeps its operators
     'GET /events/e1/entries': ok(listOf(1500)),
   })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
   const callout = await screen.findByRole('region', { name: /This list has 1,500 entries/ })
   expect(within(callout).getByText('Only the event’s owner can buy an Event Pass.')).toBeDefined()
   expect(within(callout).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
@@ -547,7 +547,7 @@ test('an owner opening an event still being set up goes to the next step to do',
     'GET /events/e1/rounds': ok([]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  const router = open('/events/e1')
+  const router = await open('/events/e1')
   await heading('Set up the rounds')
   expect(router.state.location.pathname).toBe('/events/e1/setup/rounds')
 })
@@ -559,7 +559,7 @@ test('Continue setup resumes at the entries once there are rounds, then at the l
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(NO_ENTRIES),
   })
-  const router = open('/events/e1')
+  const router = await open('/events/e1')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
   cleanup()
@@ -570,7 +570,7 @@ test('Continue setup resumes at the entries once there are rounds, then at the l
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  const second = open('/events/e1')
+  const second = await open('/events/e1')
   await heading('Lock in the list')
   expect(second.state.location.pathname).toBe('/events/e1/setup/lock')
 })
@@ -602,7 +602,7 @@ test('the event page’s Rounds drawn shows a pip per batch for each round, with
       batches: [batch(2, 1, 'REVEALED', 3), batch(2, 2, 'VOIDED', 3)],
     }),
   })
-  open('/events/e1')
+  await open('/events/e1')
   const rows = await screen.findAllByText(/^Round \d · /, { selector: '.event-rounds-progress__name' })
   const pips = (row: HTMLElement) =>
     [...(row.parentElement?.querySelectorAll('.pip') ?? [])].map((pip) => pip.className.replace('pip pip--', ''))
@@ -621,7 +621,7 @@ test('the event page says when private columns are deleted, and when they were',
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   // Midnight in Manila is 16:00 UTC the day before.
   await screen.findByText(
     'Names and other private columns are deleted on 27 April 2027, 14 days after the event. IDs, fingerprints and the record stay.',
@@ -634,7 +634,7 @@ test('the event page says when private columns are deleted, and when they were',
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   // 16:30 UTC is past midnight in Manila: the day is the event's.
   await screen.findByText('Names and other private columns were deleted on 13 May 2027. Entries show their IDs.')
 })
@@ -657,7 +657,7 @@ test('the owner can delete the private columns now, after confirming', async () 
       return ok({ entries: 3 })
     },
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   await screen.findByText('Ana Cruz')
   fireEvent.click(await screen.findByRole('button', { name: 'Delete private data now' }))
   expect(screen.getByRole('dialog', { name: 'Delete the private data now?' }).textContent).toContain(
@@ -679,7 +679,7 @@ test('an owner isn’t offered to delete the private columns of an empty list', 
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(NO_ENTRIES),
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   await screen.findByText(/Names and other private columns are deleted on/)
   expect(screen.queryByRole('button', { name: 'Delete private data now' })).toBeNull()
 })
@@ -691,7 +691,7 @@ test('an operator sees when private columns go, but can’t delete them', async 
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   await screen.findByText(/Names and other private columns are deleted on/)
   expect(screen.queryByRole('button', { name: 'Delete private data now' })).toBeNull()
 })
@@ -705,7 +705,7 @@ test('a shorter retention that deletes the names at once has to be confirmed', a
     'PATCH /events/e1': ok({ ...EVENT, retention_days: 7 }),
     'GET /events/e1/rounds': ok([]),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   type('Keep names and other private columns', '14') // due 28 April: already past
   await press('Continue')
@@ -725,7 +725,7 @@ test('a shorter retention still in the future saves at once', async () => {
     'PATCH /events/e1': ok({ ...EVENT, retention_days: 14 }),
     'GET /events/e1/rounds': ok([]),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   type('Keep names and other private columns', '7')
   await press('Continue')
@@ -740,7 +740,7 @@ test('the retention setting can’t change once the columns are gone', async () 
     'GET /events/e1': ok({ ...EVENT, private_deleted_at: '2027-05-12T16:30:00Z' }),
     'GET /events/e1/entries': ok(NO_ENTRIES),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   expect(screen.getByLabelText('Keep names and other private columns')).toHaveProperty('disabled', true)
 })
@@ -753,7 +753,7 @@ test('searching the list asks the API', async () => {
     'GET /events/e1/entries': ({ path }) =>
       ok(path.includes('q=ben') ? { ...ENTRIES, total: 1, entries: [ENTRIES.entries[1]] } : ENTRIES),
   })
-  open('/events/e1?tab=entries')
+  await open('/events/e1?tab=entries')
   await screen.findByText('Cara Lim')
   type('Search entries', 'ben')
   await screen.findByText('Showing 1 of 1 matching “ben”')
@@ -772,7 +772,7 @@ test('a list over the free plan offers the Event Pass, paid on Polar’s page', 
     'GET /events/e1/entries': ok(listOf(1500)),
     'POST /events/e1/checkout': ok({ url: 'https://sandbox.polar.sh/checkout/polar_c_test_1' }),
   })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
   await heading('Check the IDs')
 
   const callout = await screen.findByRole('region', { name: /This list has 1,500 entries\. Free covers up to 1,000\./ })
@@ -791,7 +791,7 @@ test('a list over the free plan offers the Event Pass, paid on Polar’s page', 
 
 test('a list over the Event Pass hears it is the largest plan, with nothing to buy or contact', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(listOf(3001)) })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
   const callout = await screen.findByRole('region', { name: /This list has 3,001 entries/ })
 
   expect(within(callout).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
@@ -804,7 +804,7 @@ test('a list over the Event Pass hears it is the largest plan, with nothing to b
 
 test('a list within the plan has no upgrade prompt', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES) })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
   await screen.findByText('Free plan: up to 1,000')
   expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
@@ -818,7 +818,7 @@ test('back from Polar, the step waits for the payment to land, then carries on',
     'GET /events/e1': () => ok(++gets <= 2 ? EVENT : PASS), // the webhook lands on the third look
     'GET /events/e1/entries': ok(listOf(1500)),
   })
-  const router = open('/events/e1/setup/check?checkout=done')
+  const router = await open('/events/e1/setup/check?checkout=done')
   expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
   // The limit stays in view while the pass is on its way, with nothing to buy twice.
   const pending = await screen.findByRole('region', { name: /This list has 1,500 entries/ })
@@ -837,7 +837,7 @@ test('a reload while the payment is on its way keeps waiting, with no second Buy
   vi.useFakeTimers({ shouldAdvanceTime: true })
   sessionStorage.setItem('glassbowl:checkout:e1', '1')
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(listOf(1500)) })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
 
   expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
   await screen.findByText('Over the Free limit of 1,000')
@@ -850,7 +850,7 @@ test('while a payment is on its way, the rounds step keeps the Free limit and no
   sessionStorage.setItem('glassbowl:checkout:e1', '1')
   const three = [1, 2, 3].map((number) => ({ ...ROUND, number }))
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/rounds': ok(three) })
-  open('/events/e1/setup/rounds')
+  await open('/events/e1/setup/rounds')
 
   expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
   const pending = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
@@ -861,7 +861,7 @@ test('while a payment is on its way, the rounds step keeps the Free limit and no
 
 test('back from Polar without paying says nothing was charged', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(listOf(1500)) })
-  open('/events/e1/setup/check?checkout=cancelled')
+  await open('/events/e1/setup/check?checkout=cancelled')
   expect(await screen.findByText('Payment cancelled. Nothing was charged.')).toBeDefined()
   expect(await screen.findByRole('button', { name: 'Buy Event Pass · $9' })).toBeDefined()
 })
@@ -873,7 +873,7 @@ test('the lock step shows the event’s plan', async () => {
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/rounds': ok([ROUND]),
   })
-  open('/events/e1/setup/lock')
+  await open('/events/e1/setup/lock')
   expect(await screen.findByText('Event Pass · up to 3,000 entries')).toBeDefined()
 })
 
@@ -888,7 +888,7 @@ test('the rounds step offers the Event Pass at the Free plan’s third round, an
     'GET /events/e1/rounds': ok(three),
     'POST /events/e1/checkout': ok({ url: 'https://sandbox.polar.sh/checkout/polar_c_test_1' }),
   })
-  open('/events/e1/setup/rounds')
+  await open('/events/e1/setup/rounds')
   const callout = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
   expect(screen.queryByRole('button', { name: 'Add a round' })).toBeNull()
   expect(within(callout).getByRole('link', { name: 'Compare plans' }).getAttribute('href')).toBe('/pricing')
@@ -910,7 +910,7 @@ const inTurn = (...states: unknown[]) => {
 const WINTER = { name: 'Winter Fete', live_until: '2027-04-04T16:00:00Z' }
 
 test('going back to an earlier step keeps the later steps done, and they still link', async () => {
-  openLock(null)
+  await openLock(null)
   await heading('Lock in the list')
   const stepper = () => within(screen.getByRole('navigation', { name: 'Setup steps' }))
   fireEvent.click(stepper().getByRole('link', { name: /^Event\s?\(done\)$/ }))
@@ -937,14 +937,14 @@ test('an event with rounds but no list yet has its rounds done from the start', 
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok({ total: 0, frozen: false, entries: [] }),
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   const stepper = within(screen.getByRole('navigation', { name: 'Setup steps' }))
   expect(stepper.getByRole('link', { name: /^Rounds\s?\(done\)$/ })).toBeDefined()
   expect(stepper.queryByRole('link', { name: /^Entries/ })).toBeNull()
 })
 
-function openLock(liveEvents: unknown, more: Replies = {}) {
+async function openLock(liveEvents: unknown, more: Replies = {}) {
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': ok({ ...EVENT, live_events: liveEvents }),
@@ -953,12 +953,12 @@ function openLock(liveEvents: unknown, more: Replies = {}) {
     'GET /events/e1/rounds': ok([ROUND]),
     ...more,
   })
-  open('/events/e1/setup/lock')
+  await open('/events/e1/setup/lock')
   return calls
 }
 
 test('on Free with slots left, the lock step says what locking uses and until when, in the event’s time zone', async () => {
-  openLock(LIVE)
+  await openLock(LIVE)
   expect(await screen.findByText('This will use 1 of your 2 live events on Free.')).toBeDefined()
   expect(
     screen.getByText(
@@ -979,7 +979,7 @@ test('for an event whose date has passed, the lock step says why it stays live p
     'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
     'GET /events/e1/rounds': ok([ROUND]),
   })
-  open('/events/e1/setup/lock')
+  await open('/events/e1/setup/lock')
   expect(await screen.findByText('Spring Fair · Wed 1 Jan 2020 (passed)')).toBeDefined()
   expect(
     screen.getByText(
@@ -989,7 +989,7 @@ test('for an event whose date has passed, the lock step says why it stays live p
 })
 
 test('on Free with the last slot, the lock step warns and names the other live event', async () => {
-  openLock({ ...LIVE, others: [AUTUMN] })
+  await openLock({ ...LIVE, others: [AUTUMN] })
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
   expect(
     screen.getByText(
@@ -1007,7 +1007,7 @@ test('on Free with the last slot, the lock step warns and names the other live e
 test('on Free with no slot left, the lock is disabled up front and the Event Pass offered', async () => {
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
-  const calls = openLock(
+  const calls = await openLock(
     { ...LIVE, others: [AUTUMN, WINTER] },
     { 'POST /events/e1/checkout': ok({ url: 'https://sandbox.polar.sh/checkout/polar_c_test_3' }) },
   )
@@ -1037,7 +1037,7 @@ test('a paid event’s lock step says nothing about live events', async () => {
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/rounds': ok([ROUND]),
   })
-  open('/events/e1/setup/lock')
+  await open('/events/e1/setup/lock')
   await screen.findByText('Event Pass · up to 3,000 entries')
   expect(screen.queryByText(/live event/)).toBeNull()
 })
@@ -1046,7 +1046,7 @@ test('a lock refused by Free’s live events says when a slot frees up, offers t
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
   // Locked meanwhile in another tab: the step thought a slot was left.
-  const calls = openLock(
+  const calls = await openLock(
     { ...LIVE, others: [AUTUMN] },
     {
       'GET /events/e1': inTurn({ ...LIVE, others: [AUTUMN] }, { ...LIVE, others: [AUTUMN] }, { ...LIVE, others: [AUTUMN, WINTER] }),
@@ -1084,20 +1084,20 @@ test('a lock refused by Free’s live events says when a slot frees up, offers t
 })
 
 test('other events’ ends show as the moment they come in this event’s time zone', async () => {
-  openLock({ ...LIVE, others: [HARVEST] })
+  await openLock({ ...LIVE, others: [HARVEST] })
   expect(
     await screen.findByText(
       'Harvest Supper holds a live slot until 7:00 AM on Sat 3 Apr. This one would hold the last slot until the end of Mon 12 Apr.',
     ),
   ).toBeDefined()
   cleanup()
-  openLock({ ...LIVE, others: [HARVEST, AUTUMN] })
+  await openLock({ ...LIVE, others: [HARVEST, AUTUMN] })
   const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
   expect(within(callout).getByText(/The next slot frees up at 7:00 AM on Sat 3 Apr, when Harvest Supper releases it\./)).toBeDefined()
 })
 
 test('the lock step reads Free’s live events again, so a slot freed since setup opened unlocks it', async () => {
-  const calls = openLock(null, { 'GET /events/e1': inTurn({ ...LIVE, others: [AUTUMN, WINTER] }, { ...LIVE, others: [WINTER] }) })
+  const calls = await openLock(null, { 'GET /events/e1': inTurn({ ...LIVE, others: [AUTUMN, WINTER] }, { ...LIVE, others: [WINTER] }) })
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
   expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull()
   expect(calls.filter((c) => c.path === '/events/e1').length).toBe(2)
@@ -1108,7 +1108,7 @@ test('the lock step reads Free’s live events again, so a slot freed since setu
 
 test('a live events refusal gives way when a fresh read shows a slot free', async () => {
   const last = { ...LIVE, others: [AUTUMN] }
-  openLock(null, {
+  await openLock(null, {
     'GET /events/e1': inTurn(last, last, last), // the other tab's event ended meanwhile
     'POST /events/e1/entries/freeze': {
       status: 402,
@@ -1139,14 +1139,14 @@ test('a paid event adds rounds past three', async () => {
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/rounds': ok([1, 2, 3].map((number) => ({ ...ROUND, number }))),
   })
-  open('/events/e1/setup/rounds')
+  await open('/events/e1/setup/rounds')
   expect(await screen.findByRole('button', { name: 'Add a round' })).toBeDefined()
   expect(screen.queryByRole('region', { name: /covers up to/ })).toBeNull()
 })
 
 test('on Free, the details step says the projector shows the badge and offers the pass', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok({ ...EVENT, logo: null }), 'GET /events/e1/entries': ok(NO_ENTRIES) })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   const callout = await screen.findByRole('region', { name: 'On Free, the projector shows “Powered by Glassbowl”.' })
   expect(within(callout).getByRole('button', { name: 'Buy Event Pass · $9' })).toBeDefined()
@@ -1160,7 +1160,7 @@ test('a paid event uploads, shows and removes its logo', async () => {
     'PUT /events/e1/logo': ok({ url: '/public/events/e1/logo/ab12' }),
     'DELETE /events/e1/logo': { status: 204 },
   })
-  open('/events/e1/setup/details')
+  await open('/events/e1/setup/details')
   await heading('Name your event')
   const file = new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'logo.svg', { type: 'image/svg+xml' })
   const input = document.querySelector('.logo-section input[type="file"]') as HTMLInputElement
@@ -1177,7 +1177,7 @@ test('a paid event uploads, shows and removes its logo', async () => {
 test('the date is read back in words, in the event’s time zone, as it’s picked', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-23T08:00:00Z') })
   fakeApi({ ...SIGNED_IN })
-  open('/events/new')
+  await open('/events/new')
   await heading('Name your event')
   expect(screen.queryByText(/Saturday/)).toBeNull()
   type('Date', '2027-01-09')
@@ -1192,7 +1192,7 @@ const yourBowl = () => within(screen.getByRole('complementary', { name: 'Your bo
 
 test('“Your bowl” starts empty on Free, then counts the list against the plan', async () => {
   fakeApi({ ...SIGNED_IN })
-  open('/events/new')
+  await open('/events/new')
   await heading('Name your event')
   expect(yourBowl().getByText('Empty for now. Your entries go in at step 3.')).toBeDefined()
   expect(yourBowl().getByText('0 of 1,000')).toBeDefined()
@@ -1205,7 +1205,7 @@ test('“Your bowl” starts empty on Free, then counts the list against the pla
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
   })
-  open('/events/e1/setup/check')
+  await open('/events/e1/setup/check')
   await heading('Check the IDs')
   expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
   expect(yourBowl().getByText('3 of 1,000')).toBeDefined()
@@ -1226,7 +1226,7 @@ test('“Your bowl” counts a file read but not imported yet, and says how far 
       sheet: null,
     }),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   const file = new File(['Name\n'], 'all-tickets.csv', { type: 'text/csv' })
   await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
@@ -1248,7 +1248,7 @@ test('a list already loaded over the free plan is flagged at the entries step to
     'GET /events/e1': ok({ ...EVENT, entry_count: 1240 }),
     'GET /events/e1/entries': ok(listOf(1240)),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(
     await screen.findByText(
@@ -1262,7 +1262,7 @@ test('a list already loaded over the free plan is flagged at the entries step to
     'GET /events/e1': ok({ ...EVENT, entry_count: 3500 }),
     'GET /events/e1/entries': ok(listOf(3500)),
   })
-  open('/events/e1/setup/entries')
+  await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(
     await screen.findByText('That’s 2,500 over Free’s limit of 1,000 entries. Use a smaller file to continue.'),
@@ -1270,7 +1270,7 @@ test('a list already loaded over the free plan is flagged at the entries step to
 })
 
 test('the list summary is read once for the steps, not again on each step', async () => {
-  const calls = openLock(null)
+  const calls = await openLock(null)
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByRole('link', { name: 'Back' }))
   await heading('Check the IDs')
@@ -1281,7 +1281,7 @@ test('the list summary is read once for the steps, not again on each step', asyn
 
 test('a list summary that failed to load is read again on the next step', async () => {
   let failures = 1
-  openLock(null, {
+  await openLock(null, {
     'GET /events/e1/entries': () =>
       failures-- > 0 ? { status: 500, body: { error: { code: 'internal_error', message: 'down', details: {} } } } : ok(ENTRIES),
   })

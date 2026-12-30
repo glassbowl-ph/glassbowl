@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { RECORD_LINK_MESSAGES } from '../components/public/recordLink'
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 
 afterEach(() => {
   cleanup()
@@ -17,7 +17,7 @@ const ID = '3f2b8c1e-9a4d-4e7f-b6c2-1d5e8f9a0b3c'
 async function renderCheck() {
   const fetch = vi.fn(() => new Promise<Response>(() => {}))
   vi.stubGlobal('fetch', fetch)
-  const router = createMemoryRouter(routes, { initialEntries: ['/check'] })
+  const router = await routerAt('/check')
   render(<RouterProvider router={router} />)
   await screen.findByRole('heading', { name: 'Find an event’s public record', level: 1 })
   return { router, fetch }

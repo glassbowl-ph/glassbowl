@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import type { PublicIndex, PublicResult, PublicRound } from '../public/publicApi'
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 import raw from '../../../vectors/bundles/real.json?raw'
 import { CHAIN_HASH } from './beacons'
@@ -59,7 +59,7 @@ const batchesOf = (round: HTMLElement) => Array.from(round.querySelectorAll<HTML
 
 async function openAndCheck(replies: Replies) {
   fakeApi(replies)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/v/${bundle().event}`] })} />)
+  render(<RouterProvider router={await routerAt(`/v/${bundle().event}`)} />)
   const button = await screen.findByRole('button', { name: /Check every batch on this device/ })
   await screen.findByRole('region', { name: /Round 2/ })
   await act(async () => fireEvent.click(button))
@@ -130,7 +130,7 @@ test('a published winner that doesn’t follow from the draw is shown side by si
 
 test('before any check, a drawn batch is only drawn, not checked', async () => {
   fakeApi(views(bundle()))
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/v/${bundle().event}`] })} />)
+  render(<RouterProvider router={await routerAt(`/v/${bundle().event}`)} />)
   const round1 = await screen.findByRole('region', { name: /Round 1/ })
   expect(within(round1).getByText('Drawn')).toBeDefined()
   expect(within(round1).queryByText('Checked')).toBeNull()

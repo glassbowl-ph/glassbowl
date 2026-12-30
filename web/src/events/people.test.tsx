@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 
 const SIGNED_IN = { 'GET /health': ok({ status: 'ok' }), 'GET /me': ok({ id: 'a1', email: 'jo@example.com' }) }
@@ -28,7 +28,7 @@ const JO = { account_id: 'a1', email: 'jo@example.com', role: 'owner', signed_in
 const CY = { account_id: 'a2', email: 'cy@example.org', role: 'operator', signed_in: true, invite_email_failed: false }
 const INVITED = { ...CY, account_id: 'a3', email: 'mo@example.org', signed_in: false }
 
-function openEvent(event: object, replies: Replies, path = '/events/e1?tab=people') {
+async function openEvent(event: object, replies: Replies, path = '/events/e1?tab=people') {
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': ok(event),
@@ -36,7 +36,7 @@ function openEvent(event: object, replies: Replies, path = '/events/e1?tab=peopl
     'GET /events/e1/entries': ok({ total: 0, frozen: true, entries: [] }),
     ...replies,
   })
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+  render(<RouterProvider router={await routerAt(path)} />)
   return calls
 }
 
@@ -53,7 +53,7 @@ afterEach(() => {
 })
 
 test('the owner removes an operator after confirming who', async () => {
-  const calls = openEvent(EVENT, {
+  const calls = await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, CY]),
     'DELETE /events/e1/operators/a2': { status: 204 },
   })
@@ -70,7 +70,7 @@ test('the owner removes an operator after confirming who', async () => {
 })
 
 test('cancelling the dialog removes nobody', async () => {
-  const calls = openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY]) })
+  const calls = await openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY]) })
   await press('Remove cy@example.org', await people())
   await press('Cancel', screen.getByRole('dialog'))
   expect(calls.some((c) => c.method === 'DELETE')).toBe(false)
@@ -78,7 +78,7 @@ test('cancelling the dialog removes nobody', async () => {
 })
 
 test('the owner adds an operator by email', async () => {
-  const calls = openEvent(EVENT, {
+  const calls = await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO]),
     'POST /events/e1/operators': ok(CY),
   })
@@ -91,7 +91,7 @@ test('the owner adds an operator by email', async () => {
 })
 
 test('an operator removed already, from another tab, leaves the list', async () => {
-  openEvent(EVENT, {
+  await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, CY]),
     'DELETE /events/e1/operators/a2': { status: 404, body: { error: { code: 'not_found', message: 'gone' } } },
   })
@@ -103,7 +103,7 @@ test('an operator removed already, from another tab, leaves the list', async () 
 })
 
 test('an operator sees who is on the event but can change nothing', async () => {
-  openEvent({ ...EVENT, role: 'operator' }, { 'GET /events/e1/members': ok([JO, CY]) })
+  await openEvent({ ...EVENT, role: 'operator' }, { 'GET /events/e1/members': ok([JO, CY]) })
   const list = await people()
   expect(within(list).getByText('jo@example.com')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
@@ -113,7 +113,7 @@ test('an operator sees who is on the event but can change nothing', async () => 
 })
 
 test('the list counts people, marks the owner as you and an invite not yet used', async () => {
-  openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY, INVITED]) })
+  await openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY, INVITED]) })
   const list = await people()
   expect(screen.getByText('3 people · 1 owner, 2 operators')).toBeTruthy()
   expect(within(list).getByText('Owner (you)')).toBeTruthy()
@@ -123,7 +123,7 @@ test('the list counts people, marks the owner as you and an invite not yet used'
 })
 
 test('with only the owner, it says there are no operators yet, and what operators can do', async () => {
-  openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) })
+  await openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) })
   await people()
   expect(screen.getByText('1 person')).toBeTruthy()
   expect(screen.getByText('No operators yet')).toBeTruthy()
@@ -137,14 +137,14 @@ test('people whose addresses start alike get avatars of different tones', async 
     email: `${name}@example.com`,
     role: n === 0 ? 'owner' : 'operator',
   }))
-  openEvent(EVENT, { 'GET /events/e1/members': ok(alike) })
+  await openEvent(EVENT, { 'GET /events/e1/members': ok(alike) })
   const list = await people()
   const avatars = within(list).getAllByText('QO')
   expect(new Set(avatars.map((avatar) => avatar.className)).size).toBe(3)
 })
 
 test('an invite not used yet can be resent', async () => {
-  const calls = openEvent(EVENT, {
+  const calls = await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, CY, INVITED]),
     'POST /events/e1/operators/a3/invite': ok(INVITED),
   })
@@ -156,7 +156,7 @@ test('an invite not used yet can be resent', async () => {
 })
 
 test('an invite for someone already on the event keeps their address as typed', async () => {
-  openEvent(EVENT, {
+  await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, CY]),
     'POST /events/e1/operators': {
       status: 409,
@@ -170,7 +170,7 @@ test('an invite for someone already on the event keeps their address as typed', 
 })
 
 test('an address that is not one is refused before anything is sent', async () => {
-  const calls = openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) })
+  const calls = await openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) })
   await people()
   fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'mo@example' } })
   await press('Send invite')
@@ -180,7 +180,7 @@ test('an address that is not one is refused before anything is sent', async () =
 
 test('an invite whose email failed says so and can be sent again', async () => {
   const failed = { ...INVITED, invite_email_failed: true }
-  const calls = openEvent(EVENT, {
+  const calls = await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, failed]),
     'POST /events/e1/operators/a3/invite': ok(INVITED),
   })
@@ -195,7 +195,7 @@ test('an invite whose email failed says so and can be sent again', async () => {
 
 test('send again for an operator removed meanwhile drops the row instead of blaming the email', async () => {
   const failed = { ...INVITED, invite_email_failed: true }
-  openEvent(EVENT, {
+  await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, failed]),
     'POST /events/e1/operators/a3/invite': { status: 404, body: { error: { code: 'not_found', message: 'gone' } } },
   })
@@ -206,7 +206,7 @@ test('send again for an operator removed meanwhile drops the row instead of blam
 
 test('send again that never reaches the server says so and changes nothing', async () => {
   const failed = { ...INVITED, invite_email_failed: true }
-  openEvent(EVENT, {
+  await openEvent(EVENT, {
     'GET /events/e1/members': ok([JO, failed]),
     'POST /events/e1/operators/a3/invite': { status: 500, body: { error: { code: 'internal_error', message: 'oops' } } },
   })
@@ -218,7 +218,7 @@ test('send again that never reaches the server says so and changes nothing', asy
 
 test('at the plan’s limit the invite card says so instead of the field', async () => {
   const more = [2, 3, 4].map((n) => ({ ...CY, account_id: `a${n}`, email: `op${n}@example.org` }))
-  openEvent(EVENT, { 'GET /events/e1/members': ok([JO, ...more]) })
+  await openEvent(EVENT, { 'GET /events/e1/members': ok([JO, ...more]) })
   await people()
   expect(screen.getByRole('heading', { name: '3 of 3 operators' })).toBeTruthy()
   expect(screen.queryByLabelText('Email address')).toBeNull()
@@ -226,7 +226,7 @@ test('at the plan’s limit the invite card says so instead of the field', async
 
 test('a list that did not load says so, and Try again loads it', async () => {
   let fail = true
-  openEvent(EVENT, {
+  await openEvent(EVENT, {
     'GET /events/e1/members': () =>
       fail ? { status: 500, body: { error: { code: 'internal_error', message: 'down' } } } : ok([JO]),
   })
@@ -238,7 +238,7 @@ test('a list that did not load says so, and Try again loads it', async () => {
 })
 
 test('the event page has tabs, and People only on a plan with operators', async () => {
-  openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) }, '/events/e1')
+  await openEvent(EVENT, { 'GET /events/e1/members': ok([JO]) }, '/events/e1')
   const tabs = await screen.findByRole('navigation', { name: 'Event' })
   expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Entries', 'Rounds', 'People'])
   expect(within(tabs).getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBe('page')
@@ -246,20 +246,20 @@ test('the event page has tabs, and People only on a plan with operators', async 
   expect(screen.getByRole('heading', { name: 'Entries' })).toBeTruthy()
   cleanup()
 
-  openEvent({ ...EVENT, plan: 'FREE', limits: { ...EVENT.limits, operators: false, max_operators: 0 } }, {}, '/events/e1')
+  await openEvent({ ...EVENT, plan: 'FREE', limits: { ...EVENT.limits, operators: false, max_operators: 0 } }, {}, '/events/e1')
   const freeTabs = await screen.findByRole('navigation', { name: 'Event' })
   expect(within(freeTabs).queryByRole('link', { name: 'People' })).toBeNull()
 })
 
 test('the owner can open People while still setting the event up', async () => {
-  openEvent({ ...EVENT, frozen_at: null, pool_root: null }, { 'GET /events/e1/members': ok([JO]) })
+  await openEvent({ ...EVENT, frozen_at: null, pool_root: null }, { 'GET /events/e1/members': ok([JO]) })
   expect(await people()).toBeTruthy()
   expect(screen.getByLabelText('Email address')).toBeTruthy()
 })
 
 test('the overview shows how far the draw has got and links to the public record', async () => {
   const round = { prize: 'Hamper', winners: 2, batch_size: 2, alternates: 2, prior_winners: 'EXCLUDE', live_view: true, reveal_mode: 'batch' }
-  openEvent(
+  await openEvent(
     { ...EVENT, entry_count: 1500 },
     {
       'GET /events/e1/rounds': ok([
@@ -283,7 +283,7 @@ test('the overview shows how far the draw has got and links to the public record
 })
 
 test('the delete-private-data dialog opens on Cancel, so a second Enter deletes nothing', async () => {
-  const calls = openEvent(
+  const calls = await openEvent(
     { ...EVENT, entry_count: 2 },
     { 'GET /events/e1/entries': ok({ total: 2, frozen: true, entries: [{ position: 0, id: 'GB-0001', label: 'Ana', row: 2 }] }) },
     '/events/e1?tab=entries',
@@ -298,14 +298,14 @@ test('the delete-private-data dialog opens on Cancel, so a second Enter deletes 
 })
 
 test('the remove-operator dialog opens on Cancel too', async () => {
-  openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY]) })
+  await openEvent(EVENT, { 'GET /events/e1/members': ok([JO, CY]) })
   await press('Remove cy@example.org', await people())
   const dialog = screen.getByRole('dialog', { name: 'Remove cy@example.org?' })
   expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Cancel' }))
 })
 
 test('the hero ticket shows the count against the plan, the lock-in and the fingerprint', async () => {
-  openEvent(
+  await openEvent(
     { ...EVENT, time_zone: 'Asia/Manila', date: '2027-03-06', organiser: 'Northfield PTA', frozen_at: '2027-03-06T04:40:00Z', entry_count: 409 },
     {},
     '/events/e1?tab=rounds',
@@ -318,7 +318,7 @@ test('the hero ticket shows the count against the plan, the lock-in and the fing
 })
 
 test('the entries table sets each ID in the mono type, like every other ID', async () => {
-  openEvent(
+  await openEvent(
     EVENT,
     { 'GET /events/e1/entries': ok({ total: 1, frozen: true, entries: [{ position: 0, id: 'GB-0001', label: 'Ana', row: 2 }] }) },
     '/events/e1?tab=entries',

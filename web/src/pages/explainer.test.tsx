@@ -1,23 +1,23 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, expect, onTestFinished, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
 
-function open(path: string) {
+async function open(path: string) {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+  render(<RouterProvider router={await routerAt(path)} />)
   return fetch
 }
 
 test('how it works walks through five steps, keeps the method folded away, and needs no server', async () => {
-  const fetch = open('/how-it-works')
+  const fetch = await open('/how-it-works')
 
   await screen.findByRole('heading', { name: 'How the draw picks its winners', level: 1 })
   const story = within(screen.getByRole('region', { name: 'The draw, step by step' }))
@@ -50,7 +50,7 @@ test('how it works walks through five steps, keeps the method folded away, and n
 })
 
 test('the illustration is labelled as not a real draw and its arrows walk the steps', async () => {
-  open('/how-it-works')
+  await open('/how-it-works')
 
   const stage = within(await screen.findByRole('complementary', { name: 'Illustration of a draw' }))
   expect(stage.getByText('Illustration · not a real draw')).toBeDefined()
@@ -105,7 +105,7 @@ async function nextScrolls() {
   const scrolled = vi.fn()
   Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true })
   onTestFinished(() => void Reflect.deleteProperty(Element.prototype, 'scrollIntoView'))
-  open('/how-it-works')
+  await open('/how-it-works')
   const stage = within(await screen.findByRole('complementary', { name: 'Illustration of a draw' }))
   fireEvent.click(stage.getByRole('button', { name: 'Next step' }))
   const steps = within(screen.getByRole('region', { name: 'The draw, step by step' })).getAllByRole('listitem')
@@ -138,7 +138,7 @@ test('on a short screen, where the stage isn’t pinned, the arrows move only th
 })
 
 test('each step has its own still, decorative picture of what the stage shows there (shown on short screens only)', async () => {
-  open('/how-it-works')
+  await open('/how-it-works')
 
   await screen.findByRole('heading', { name: 'How the draw picks its winners', level: 1 })
   const steps = [...screen.getByRole('region', { name: 'The draw, step by step' }).querySelectorAll('.story-step')]
@@ -167,7 +167,7 @@ test('each step has its own still, decorative picture of what the stage shows th
 })
 
 test('the FAQ has two groups of questions that open in place, the first of each open, and needs no server', async () => {
-  const fetch = open('/faq')
+  const fetch = await open('/faq')
 
   await screen.findByRole('heading', { name: 'Questions about the draw', level: 1 })
   const draw = within(screen.getByRole('region', { name: 'The draw' }))
@@ -191,7 +191,7 @@ test('the FAQ has two groups of questions that open in place, the first of each 
 })
 
 test('the FAQ indexes its groups and opens or closes every question at once', async () => {
-  open('/faq')
+  await open('/faq')
 
   const index = within(await screen.findByRole('navigation', { name: 'Groups of questions' }))
   expect(index.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
@@ -210,7 +210,7 @@ test('the FAQ indexes its groups and opens or closes every question at once', as
 })
 
 test('the public nav links to the pages in order and marks the current one', async () => {
-  open('/faq')
+  await open('/faq')
 
   const nav = within(await screen.findByRole('navigation', { name: 'Glassbowl' }))
   const links = nav.getAllByRole('list')[0]
@@ -229,7 +229,7 @@ const phoneMenu = () =>
   within(document.getElementById(screen.getAllByLabelText('Menu')[0].getAttribute('aria-controls') ?? '') as HTMLElement)
 
 test('on phones the sections fold behind a menu that Esc closes, returning focus to its button', async () => {
-  open('/faq')
+  await open('/faq')
 
   const menu = (await screen.findAllByLabelText('Menu'))[0]
   expect(document.getElementById(menu.getAttribute('aria-controls') ?? '')?.className).toBe('public-menu')
@@ -253,7 +253,7 @@ test('on phones the sections fold behind a menu that Esc closes, returning focus
 })
 
 test('following a link from the phone menu closes it', async () => {
-  open('/faq')
+  await open('/faq')
 
   fireEvent.click((await screen.findAllByLabelText('Menu'))[0])
   fireEvent.click(phoneMenu().getByRole('link', { name: 'How it works', hidden: true }))

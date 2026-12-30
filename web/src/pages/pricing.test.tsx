@@ -1,8 +1,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 
 afterEach(() => {
   cleanup()
@@ -12,7 +12,7 @@ afterEach(() => {
 async function renderPricing() {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/pricing'] })} />)
+  render(<RouterProvider router={await routerAt('/pricing')} />)
   await screen.findByRole('heading', { name: 'Pay per event. Small ones are free.', level: 1 })
   return fetch
 }
