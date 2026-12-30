@@ -44,16 +44,21 @@ const HINT_MS = 8000
 const LABEL_WAIT_MS = 2000
 
 /** The presenter window (issue #21): what the room sees on the projector, for someone signed in
- * on the event. An event they can't open shows as unavailable (2.8), on the stage. */
+ * on the event. An event they can't open shows as unavailable (2.8), on the stage. Keyed by event,
+ * so nothing (its title included) carries over from another. */
 export function PresenterPage() {
   const { eventId = '' } = useParams()
+  return <PresenterEvent key={eventId} eventId={eventId} />
+}
+
+function PresenterEvent({ eventId }: { eventId: string }) {
   const load = useCallback(() => getEvent(eventId), [eventId])
   const { value: event, failed, error } = useLoaded(load)
   // Titled here, so an event that won't open is still titled; the name once it has loaded.
   usePageTitle('Projector', event?.name)
   // Only a refusal replaces the projector; a dropped connection shows as Reconnecting on it.
   if (failed && isRefusal(error)) return <PresenterUnavailable />
-  return <Presenter key={eventId} eventId={eventId} />
+  return <Presenter eventId={eventId} />
 }
 
 /** Whether the event won't open for this account: not found (or an ID that isn't one), or forbidden. */

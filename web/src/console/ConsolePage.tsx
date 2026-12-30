@@ -44,9 +44,14 @@ type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }
  * it), void the newest batch, or add a round. */
 type OpenDialog = { kind: 'draw' } | { kind: 'redraw'; entryId: string } | { kind: 'void' } | { kind: 'add' }
 
-/** Screens 4.1–4.5: where the operator draws the event's batches, round by round. */
+/** Screens 4.1–4.5: where the operator draws the event's batches, round by round. Keyed by event,
+ * so another event's name never stands in its title or crumb while it loads, or if it fails to. */
 export function ConsolePage() {
   const { eventId = '' } = useParams()
+  return <ConsoleEvent key={eventId} eventId={eventId} />
+}
+
+function ConsoleEvent({ eventId }: { eventId: string }) {
   const load = useCallback(async (): Promise<Loaded> => {
     // The head first: the stream starts after it, so nothing committed while loading is missed.
     const head = await auditHead(eventId)

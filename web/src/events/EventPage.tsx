@@ -59,9 +59,14 @@ const hasPeople = (event: EventSummary) => event.limits.max_operators > 0
 
 /** An event's page. While the event is still being set up, it sends its owner or operator back into
  * setup; once the list is locked in, it shows the event as a ticket, then the list and the rounds,
- * read-only. */
+ * read-only. Keyed by event, so another event's name never stands in its title or crumb while it
+ * loads, or if it fails to. */
 export function EventPage() {
   const { eventId = '' } = useParams()
+  return <EventView key={eventId} eventId={eventId} />
+}
+
+function EventView({ eventId }: { eventId: string }) {
   const [params] = useSearchParams()
   // Bumped to load the event again, after its private columns are deleted.
   const [version, setVersion] = useState(0)

@@ -261,6 +261,15 @@ test('the tab is titled with the console and the event’s name', async () => {
   expect(document.title).toBe('Console · Spring Fair · Glassbowl')
 })
 
+test('moving to an event that fails to load drops the last event’s name from the tab', async () => {
+  consoleApi(() => ROUND, { 'GET /events/e2/audit/head': { status: 404, body: { error: { code: 'not_found', message: 'no such event' } } } })
+  const router = await open()
+  await screen.findByRole('heading', { name: 'Round 1 · Door prizes', level: 1 })
+  await act(() => router.navigate('/events/e2/console'))
+  await screen.findByRole('heading', { name: 'This event isn’t available' })
+  expect(document.title).toBe('Console · Glassbowl')
+})
+
 test('a voided or waiting batch has no winners link', async () => {
   const voided = batch({ batch: 1, status: 'VOIDED', void_reason: 'test' })
   consoleApi(() => ({ ...ROUND, batches: [voided, batch({ batch: 2 })] }))
