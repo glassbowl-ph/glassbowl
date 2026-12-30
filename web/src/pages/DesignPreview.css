@@ -117,6 +117,8 @@
 }
 
 .preview__screen {
+  /* The presenter's screens size by --u, the stage's unit (presenter.css). */
+  --u: var(--px);
   position: relative;
   display: grid;
   align-content: center;

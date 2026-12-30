@@ -474,6 +474,29 @@ test('the design preview renders without an account or server', async () => {
   expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
 })
 
+test('the design preview shows the error, loading and waking states in both themes, and the presenter’s on its stage', async () => {
+  fakeApi({})
+  await open('/design')
+  await screen.findByRole('heading', { name: 'Design system', level: 1 }, { timeout: 5000 })
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  for (const name of ['Light theme', 'Dark theme']) {
+    const column = within(screen.getByRole('region', { name }))
+    for (const heading of [
+      'This event isn’t available',
+      'Something went wrong on our side',
+      'No record at this address',
+      'We couldn’t load this record',
+      'Raffle record',
+    ])
+      expect(column.getByRole('heading', { level: 2, name: heading })).toBeDefined()
+    expect(column.getByText('Some of this record didn’t load.')).toBeDefined()
+    expect(column.getByLabelText('Loading the ticket check')).toBeDefined()
+    expect(column.getByText(/^Still waking up/)).toBeDefined()
+  }
+  const presenter = within(screen.getByRole('region', { name: 'Presenter, large display' }))
+  expect(presenter.getByRole('heading', { level: 2, name: 'This event isn’t available.' })).toBeDefined()
+})
+
 test('initials come from the email', () => {
   expect(initials('jo.smith@example.com')).toBe('JS')
   expect(initials('organiser@example.com')).toBe('O')

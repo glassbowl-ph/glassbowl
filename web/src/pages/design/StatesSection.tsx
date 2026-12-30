@@ -1,11 +1,17 @@
+import { ApiError } from '../../api'
+import { DetailsFailed, TicketCheckLoading } from '../../audit/RecordDetails'
 import { Bowl } from '../../components/bowl/Bowl'
+import { EventUnavailable, SomethingWentWrong } from '../../components/EventLoadFailed'
 import { PlusIcon } from '../../components/icons'
-import { EmptyState, ErrorPage } from '../../components/PageStatus'
+import { EmptyState, ErrorPage, Skeleton } from '../../components/PageStatus'
 import { MissedBall } from '../../components/public/MissedBall'
 import { OTHER_PAGES } from '../../components/public/sections'
 import { RecordLinkForm } from '../../components/public/RecordLinkForm'
+import { StillBowl } from '../../components/public/StillBowl'
 import { Button } from '../../components/ui/Button'
+import { WakingUp } from '../../wake/WakeGate'
 import { Group } from './Group'
+import '../../audit/audit.css'
 import './frames.css'
 
 /** Where a sample record-link form goes: nowhere, as this page is a catalogue. */
@@ -18,8 +24,11 @@ const recordLinkCard = (
   </div>
 )
 
-/** The whole-page states: an address with no page, a record that isn't there or didn't load, and
- * an empty list. */
+/** A server failure as the API sends one, with its support reference. */
+const SERVER_FAILURE = new ApiError(500, 'internal_error', 'something went wrong on our side', { reference: '7f3a-21c0' })
+
+/** The whole-page states: an address with no page, an event that won't open, a record that isn't
+ * there, didn't load or loaded only in part, waking the server, and an empty list. */
 export function StatesSection() {
   return (
     <>
@@ -43,9 +52,25 @@ export function StatesSection() {
           </ErrorPage>
         </div>
       </Group>
+      <Group title="Error page · event not available">
+        <div className="design-frame">
+          <EventUnavailable sample />
+        </div>
+      </Group>
+      <Group title="Error page · something went wrong">
+        <div className="design-frame">
+          <SomethingWentWrong sample error={SERVER_FAILURE} onRetry={stayHere} />
+        </div>
+      </Group>
       <Group title="Error page · no record here">
         <div className="design-frame">
-          <ErrorPage sample eyebrow="Public record" heading="No record at this address" aside={recordLinkCard}>
+          <ErrorPage
+            sample
+            eyebrow="Public record"
+            heading="No record at this address"
+            aside={recordLinkCard}
+            figure={<MissedBall />}
+          >
             The link may be mistyped, cut short, or from an old QR code. Paste the record link again, or scan the QR code on
             the projector.
           </ErrorPage>
@@ -59,10 +84,31 @@ export function StatesSection() {
             heading="We couldn’t load this record"
             action={<Button size="large">Try again</Button>}
             aside={recordLinkCard}
+            figure={<StillBowl />}
           >
             Glassbowl can’t be reached right now. The record is stored safely, and nothing in it can be changed or removed. Try
             again in a moment.
           </ErrorPage>
+        </div>
+      </Group>
+      <Group title="Public record · details didn’t load">
+        <div className="design-frame design-frame--padded">
+          <div className="audit-head">
+            <p className="page-eyebrow">Public record</p>
+            <h2 className="hero audit-title">
+              <span className="visually-hidden">Raffle record</span>
+              <Skeleton width="60%" height={48} />
+            </h2>
+          </div>
+          <TicketCheckLoading />
+          <div className="audit-status">
+            <DetailsFailed onRetry={stayHere} />
+          </div>
+        </div>
+      </Group>
+      <Group title="Waking up · after 10 seconds">
+        <div className="design-frame design-frame--padded">
+          <WakingUp slow />
         </div>
       </Group>
       <Group title="Empty state">
