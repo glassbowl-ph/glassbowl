@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { initials } from './layouts/initials'
 import { routes } from './routes'
-import { routerAt } from './test/router'
+import { routerAt, slowRouterAt } from './test/router'
 import { fakeApi } from './test/fakeApi'
 
 async function open(path: string) {
@@ -139,6 +139,86 @@ test('deleting your account needs your email typed, then signs you out onto the 
   await act(async () => fireEvent.click(confirm))
 
   expect(calls.find((c) => c.method === 'DELETE')).toMatchObject({ path: '/me', body: { confirm: 'Jo.Smith@example.com' } })
+  await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })
+  expect(router.state.location.pathname).toBe('/')
+})
+
+/** Opens ``path`` with the page at ``slowPath`` held back until ``finish()`` (#133). */
+async function openSlow(path: string, slowPath: string) {
+  const { router, finish } = await slowRouterAt(path, slowPath)
+  render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>,
+  )
+  return { router, finish }
+}
+
+/** Waits until the router is waiting for the held-back page, then checks a page is still shown. */
+async function whileLoading(router: Awaited<ReturnType<typeof openSlow>>['router']) {
+  await waitFor(() => expect(router.state.navigation.state).toBe('loading'))
+  expect(document.querySelector('main')).not.toBeNull()
+}
+
+test('signing in with the link keeps "Signing you in…" up until the events page has loaded', async () => {
+  const calls = fakeApi({
+    'GET /health': HEALTHY,
+    'GET /me': SIGNED_OUT,
+    'POST /auth/sign-in/complete': { status: 200, body: ACCOUNT },
+    'GET /events': EVENTS,
+  })
+  const { router, finish } = await openSlow('/sign-in?token=abc', '/events')
+  await whileLoading(router)
+  expect(screen.getByRole('heading', { name: 'Signing you in…' })).toBeDefined()
+  await act(async () => finish())
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(router.state.location.pathname).toBe('/events')
+  expect(calls.filter((c) => c.path === '/auth/sign-in/complete')).toHaveLength(1)
+})
+
+test('signing out says it is taking you to sign in until the sign-in page has loaded', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS, 'POST /auth/sign-out': { status: 204 } })
+  const { router, finish } = await openSlow('/events', '/sign-in')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })))
+  await whileLoading(router)
+  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  await act(async () => finish())
+  await signInHeading()
+  expect(router.state.location.pathname).toBe('/sign-in')
+})
+
+test('a session that ends says it is taking you to sign in until the sign-in page has loaded', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': SIGNED_OUT })
+  const { router, finish } = await openSlow('/events', '/sign-in')
+  await whileLoading(router)
+  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  await act(async () => finish())
+  await signInHeading()
+})
+
+test('a signed-out visit to an app page never opens it, and says where it is going', async () => {
+  const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT, 'GET /events': EVENTS })
+  const { router, finish } = await openSlow('/events', '/sign-in')
+  await whileLoading(router)
+  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  await act(async () => finish())
+  await signInHeading()
+  expect(calls.some((c) => c.path === '/events')).toBe(false)
+})
+
+test('deleting your account keeps the events page up while home loads, then lands on home', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS, 'DELETE /me': { status: 204 } })
+  const { router, finish } = await openSlow('/events', '/')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+  fireEvent.change(screen.getByLabelText('Type jo.smith@example.com to confirm'), { target: { value: 'jo.smith@example.com' } })
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete my account' })))
+  await whileLoading(router)
+  expect(screen.queryByText('Taking you to sign in…')).toBeNull()
+  await act(async () => finish())
   await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })
   expect(router.state.location.pathname).toBe('/')
 })

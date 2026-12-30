@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { type Account, ApiError, completeSignIn, requestSignIn, signInWithCode } from '../api'
 import { useAuth } from '../auth/context'
@@ -10,11 +10,16 @@ import { emptyCode } from '../components/ui/code'
 import { CodeField } from '../components/ui/CodeField'
 import { TextField } from '../components/ui/TextField'
 import { AuthLayout } from '../layouts/AuthLayout'
+import { useRedirect } from '../lib/useRedirect'
 import { eventsPath } from '../paths'
 
 /** ``/sign-in``: ask for a sign-in email, then enter its code; ``/sign-in?token=…`` (the email's
  * link) completes sign-in directly. */
 export function SignIn() {
+  const { account } = useAuth()
+  // Signed in here, by any route (the code, the link, or arriving signed in): go to your events.
+  // The screen stays up until the events page has loaded (#133).
+  useRedirect(account ? eventsPath : null)
   const [params] = useSearchParams()
   const token = params.get('token')
   return <AuthLayout>{token ? <CompleteSignIn key={token} token={token} /> : <RequestLink />}</AuthLayout>
@@ -41,12 +46,9 @@ function failureOf(error: unknown): string {
 
 /** Screen 2.1, then the code screen once the email is on its way. */
 function RequestLink() {
-  const { account } = useAuth()
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [failure, setFailure] = useState(TRY_AGAIN)
-
-  if (account) return <Navigate to={eventsPath} replace />
 
   const send = async () => {
     setState('sending')
@@ -153,7 +155,6 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * in the same email still signs in on its own. */
 function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
   const { setAccount } = useAuth()
-  const navigate = useNavigate()
   const [code, setCode] = useState(emptyCode)
   const [problem, setProblem] = useState<CodeProblem | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -178,11 +179,9 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
       // A refused code is cleared, so typing it again signs in once the last box is filled.
       if (found.kind !== 'other') setCode(emptyCode())
     }
-    setSubmitting(false)
-    if (account) {
-      setAccount(account)
-      navigate(eventsPath, { replace: true })
-    }
+    // Signed in, the button stays off while ``SignIn`` takes you to your events.
+    if (account) setAccount(account)
+    else setSubmitting(false)
   }
 
   const sendNew = async () => {
@@ -254,7 +253,6 @@ function EnterCode({ email, onChangeEmail }: { email: string; onChangeEmail: () 
 
 function CompleteSignIn({ token }: { token: string }) {
   const { setAccount } = useAuth()
-  const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const started = useRef(false)
 
@@ -262,10 +260,7 @@ function CompleteSignIn({ token }: { token: string }) {
     if (started.current) return // a link works once: don't spend it twice in StrictMode
     started.current = true
     completeSignIn(token)
-      .then((account) => {
-        setAccount(account)
-        navigate(eventsPath, { replace: true })
-      })
+      .then(setAccount)
       .catch((caught: unknown) => {
         setError(
           caught instanceof ApiError && caught.code === 'invalid_sign_in_link'
@@ -273,7 +268,7 @@ function CompleteSignIn({ token }: { token: string }) {
             : "Signing in didn't work. Try again in a moment.",
         )
       })
-  }, [token, setAccount, navigate])
+  }, [token, setAccount])
 
   if (!error) {
     return (
