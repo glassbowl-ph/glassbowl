@@ -38,7 +38,7 @@ flowchart LR
 
 - **Nothing on a timer may query Postgres while idle**, or Neon never sleeps and the compute budget runs out. The resolver polls only while batches are pending, the retention sweep runs only on requests that already use the database, the SSE `LISTEN` connection is open only while a console is connected, and rate limits count in memory. `/health` (GET and HEAD) answers without touching Postgres and is never cached; `/health/database` checks Postgres on demand, and nothing pings it on a schedule.
 - **The API may restart at any time**, mid-draw included: the resolver is idempotent and resumes pending batches on boot, and SSE clients reconnect.
-- **Cold starts** of about a minute: the web app shows "Waking up the server…" until `/health` answers, and payment webhooks are retried by Polar and handled idempotently.
+- **Cold starts** of about a minute: the web app shows a holding screen ("Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.", and after 10 seconds that it is still waking) until `/health` answers, and payment webhooks are retried by Polar and handled idempotently.
 
 ## Deploying
 

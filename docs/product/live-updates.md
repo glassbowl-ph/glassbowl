@@ -34,6 +34,6 @@ Live view off keeps results off the projector and phones; it doesn't make them s
 
 ## Keeping the API awake
 
-The API runs on a free instance that sleeps after 15 minutes without traffic and takes about a minute to wake. A Cloudflare Worker pings `GET /health` every 10 minutes, and the web app pings it on load ("Waking up the server…") and every 10 minutes while a tab is visible.
+The API runs on a free instance that sleeps after 15 minutes without traffic and takes about a minute to wake. A Cloudflare Worker pings `GET /health` every 10 minutes, and the web app pings it on load (showing "Waking up Glassbowl…" with a still bowl until it answers) and every 10 minutes while a tab is visible.
 
 The keep-alive must not keep the database awake, so `/health` answers without querying Postgres; `/health/database` checks Postgres on demand only.
