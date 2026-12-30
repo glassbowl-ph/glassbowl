@@ -150,15 +150,10 @@ class LiveService:
         self.replays = replays
 
     async def version(self, event_id: uuid.UUID) -> int:
-        cached = self.versions.get(event_id)
-        if cached is not None:
-            return cached
-        return await self.versions.flights.run(event_id, lambda: self._read_version(event_id))
+        return await self.versions.get_or_read(event_id, lambda: self._read_version(event_id))
 
     async def _read_version(self, event_id: uuid.UUID) -> int:
-        version = (await self._log(event_id)).publication.version
-        self.versions.put(event_id, version)
-        return version
+        return (await self._log(event_id)).publication.version
 
     async def index(self, event_id: uuid.UUID, version: int) -> bytes:
         """The public state as of ``version``: round settings and each batch's latest result."""

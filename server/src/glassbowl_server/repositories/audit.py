@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from glassbowl_draw.canonical import CanonicalValue
 from glassbowl_server.audit.chain import GENESIS_HASH, AuditRecord, chain_hash, record_body
+from glassbowl_server.db import note_logged
 from glassbowl_server.live.broker import CHANNEL, notification
 from glassbowl_server.models import AuditEvent, Event
 
@@ -62,10 +63,12 @@ class AuditRepository:
         )
         self.session.add(row)
         await self.session.flush()
-        # Delivered when the transaction commits, never if it rolls back: live streams wake up.
+        # Delivered when the transaction commits, never if it rolls back: live streams wake up,
+        # and this process forgets the event's cached public version.
         await self.session.execute(
             select(func.pg_notify(CHANNEL, notification(self.event_id, seq)))
         )
+        note_logged(self.session, self.event_id)
         return _record(row)
 
     async def head(self) -> AuditRecord | None:
