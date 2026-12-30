@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent, listRounds, type Round } from '../api'
+import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
 import { counted, formatCount } from '../lib/counts'
@@ -13,12 +13,15 @@ import { useList, useSetup } from './context'
 import { idRange } from './ids'
 import { LiveEventsNote } from './LiveEventsNote'
 import { LockSeal } from './LockSeal'
+import { OversizedRounds } from './OversizedRounds'
 import { FREE_LIVE_EVENTS, planSummary } from './plan'
+import { oversizedRounds } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { todayIn } from './timeZones'
 import { CheckoutNote, type Limit, UpgradeCallout } from './UpgradeCallout'
 import { paying, useCheckoutReturn } from './useCheckoutReturn'
+import { useRounds } from './useRounds'
 
 /** The plan limit a refused lock ran into, if the wizard can offer a way past it. Limits checked
  * earlier can still be hit here, for instance after a refund put the event back on Free. */
@@ -47,7 +50,7 @@ export function LockStep() {
   // The event a refusal was answered for: a fresher read of it decides Free's live events instead.
   const [refusedFor, setRefusedFor] = useState<EventSummary | null>(null)
   const { summary, failed } = useList()
-  const [rounds, setRounds] = useState<Round[] | null>(null)
+  const { rounds, failure: roundsFailure } = useRounds(event.id)
   const [checked, setChecked] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -62,16 +65,6 @@ export function LockStep() {
       current = false
     }
   }, [event.id, setEvent])
-
-  useEffect(() => {
-    let current = true
-    listRounds(event.id)
-      .then((found) => current && setRounds(found))
-      .catch((error: unknown) => current && setFailure(messageOf(error)))
-    return () => {
-      current = false
-    }
-  }, [event.id])
 
   const lock = async () => {
     setBusy(true)
@@ -94,6 +87,7 @@ export function LockStep() {
   const missing =
     summary?.total === 0 ? 'Add your entries first.' : rounds?.length === 0 ? 'Add at least one round first.' : null
   const ready = summary !== null && rounds !== null && !missing
+  const oversized = ready ? oversizedRounds(summary.total, rounds) : []
   // With no live event left on Free, the lock is offered only with the Event Pass, before trying.
   const live = liveEventsOf(event)
   const full = live !== null && live.others.length >= live.cap
@@ -107,13 +101,17 @@ export function LockStep() {
       eventId={event.id}
       title="Lock in the list"
       intro="Before the first draw, the list is locked in. Once locked in, the list can’t change: no entry can be added, removed or reordered."
-      error={failed ? 'The list didn’t load. Reload the page to try again.' : (missing ?? failure)}
+      error={failed ? 'The list didn’t load. Reload the page to try again.' : (missing ?? failure ?? roundsFailure)}
       busy={busy}
       continueLabel="Lock in the list"
       continueIcon={<LockIcon />}
-      continueDisabled={!ready || !checked || liveLimit !== null}
+      continueDisabled={!ready || !checked || liveLimit !== null || oversized.length > 0}
       back={setupPath(event.id, 'check')}
-      footnote={liveLimit && 'Lock opens when a slot frees up, or with an Event Pass.'}
+      footnote={
+        liveLimit
+          ? 'Lock opens when a slot frees up, or with an Event Pass.'
+          : oversized.length > 0 && 'Lock opens once every round fits the list.'
+      }
       onContinue={() => void lock()}
     >
       <CheckoutNote status={checkout} />
@@ -162,6 +160,7 @@ export function LockStep() {
           <dd>{planSummary(event)}</dd>
         </div>
       </dl>
+      <OversizedRounds eventId={event.id} oversized={oversized} />
       {liveLimit
         ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}

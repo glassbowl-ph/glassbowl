@@ -1,4 +1,5 @@
-import type { RoundFields } from '../api'
+import type { Round, RoundFields } from '../api'
+import { counted } from '../lib/counts'
 
 /** The most winners, batch size or alternates a round takes (the server's ``MAX_ENTRIES``). */
 export const MAX_COUNT = 20_000
@@ -41,4 +42,31 @@ export function roundSummary(round: RoundFields & { alternates: number | null; n
   if (round.prior_winners === 'INCLUDE' && round.number !== 1) parts.push('earlier winners can win again')
   if (!round.live_view) parts.push('results held until the round is drawn')
   return parts.join(' · ')
+}
+
+/** A round asking for more winners than its pool can hold: ``maximum`` is the most it can have, and
+ * ``earlierWinners`` the earlier rounds' winners its pool leaves out (0 when none are). */
+export type Oversized = { number: number; winners: number; maximum: number; earlierWinners: number }
+
+/** The rounds whose winners don't fit a list of ``entries``, by the rule the server locks in with
+ * (``rules/rounds.py``): a round that lets earlier winners win again draws from the whole list, and
+ * one that leaves them out loses every earlier round's winners, counted at full size. */
+export function oversizedRounds(entries: number, rounds: readonly Pick<Round, 'number' | 'winners' | 'prior_winners'>[]): Oversized[] {
+  const oversized: Oversized[] = []
+  let earlier = 0
+  for (const round of [...rounds].sort((a, b) => a.number - b.number)) {
+    const earlierWinners = round.prior_winners === 'EXCLUDE' ? earlier : 0
+    const maximum = Math.max(entries - earlierWinners, 0)
+    if (round.winners > maximum) oversized.push({ number: round.number, winners: round.winners, maximum, earlierWinners })
+    earlier += round.winners
+  }
+  return oversized
+}
+
+/** "Round 2 asks for 8 winners, but the list has 5 entries.", in the server's words. */
+export function oversizedWords({ number, winners, maximum, earlierWinners }: Oversized): string {
+  const asks = `Round ${number} asks for ${counted(winners, 'winner', 'winners')}`
+  if (earlierWinners === 0) return `${asks}, but the list has ${counted(maximum, 'entry', 'entries')}.`
+  const left = maximum > 0 ? `only ${counted(maximum, 'entry is', 'entries are')}` : 'no entries are'
+  return `${asks}, but ${left} left once earlier rounds’ ${counted(earlierWinners, 'winner is', 'winners are')} left out.`
 }
