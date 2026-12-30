@@ -29,8 +29,8 @@ export function TicketStub({
   stackNarrow?: boolean
   className?: string
 }) {
-  const classes = ['ticket', stub !== undefined && `ticket--stub-${stubAt}`, `ticket--${tone}`, onBand && 'ticket--on-band', stackNarrow && 'ticket--stack-narrow', className].filter(Boolean)
-  const stubPart = stub !== undefined && (
+  const classes = ['ticket', stub != null && `ticket--stub-${stubAt}`, `ticket--${tone}`, onBand && 'ticket--on-band', stackNarrow && 'ticket--stack-narrow', className].filter(Boolean)
+  const stubPart = stub != null && (
     <div className="ticket__stub" aria-hidden={decorativeStub || undefined}>
       {stub}
     </div>
