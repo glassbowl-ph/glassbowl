@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react'
+import { type FormEvent, type ReactNode, useContext, useEffect } from 'react'
 import { Link } from 'react-router'
 
 import { ArrowLeftIcon } from '../components/icons'
@@ -8,6 +8,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 import { PageMain } from '../components/PageMain'
 import { useCrumbSub } from '../layouts/crumb'
 
+import { SetupContext } from './context'
 import { Stepper } from './Stepper'
 import { STEPS, type StepPath, stepNumber } from './steps'
 import { YourBowl } from './YourBowl'
@@ -51,6 +52,10 @@ export function StepPage({
   children: ReactNode
 }) {
   const at = stepNumber(step)
+  // Outside an event's setup (a new event) there is nothing done yet.
+  const setup = useContext(SetupContext)
+  const reach = setup?.reach
+  useEffect(() => reach?.(step), [reach, step])
   useCrumbSub(`Setting up · step ${at} of ${STEPS.length}`)
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -60,7 +65,7 @@ export function StepPage({
     <PageMain className="page setup">
       <div className="setup__layout">
         <div className="setup__main">
-          <Stepper current={step} eventId={eventId} />
+          <Stepper current={step} eventId={eventId} doneThrough={setup?.doneThrough} />
           <form className="setup__form" onSubmit={submit} noValidate>
             <div className="setup__heading">
               <p className="page-eyebrow">

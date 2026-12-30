@@ -34,3 +34,17 @@ test('once the list is locked in, every step is done and none links back', () =>
   expect(screen.queryAllByRole('link')).toHaveLength(0)
   expect(steps().some((step) => step.hasAttribute('aria-current'))).toBe(false)
 })
+
+test('steps done beyond the current one stay marked done and link back', () => {
+  render(
+    <MemoryRouter>
+      <Stepper current="details" eventId="e1" doneThrough={3} />
+    </MemoryRouter>,
+  )
+  const [event, rounds, entries, columns] = steps()
+  expect(event.getAttribute('aria-current')).toBe('step')
+  expect(within(event).queryByRole('link')).toBeNull()
+  expect(within(rounds).getByRole('link', { name: /^Rounds\s?\(done\)$/ }).getAttribute('href')).toBe('/events/e1/setup/rounds')
+  expect(within(entries).getByRole('link').textContent).toContain('(done)')
+  expect(within(columns).queryByRole('link')).toBeNull()
+})

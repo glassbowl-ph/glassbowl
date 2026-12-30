@@ -11,6 +11,7 @@ import { eventPath } from '../paths'
 
 import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
+import { type StepPath, stepNumber, stepsDoneBy } from './steps'
 
 /** The setup steps of one event. Holds what the steps share (the event, a file being mapped) and
  * sends everyone to the event's page once the list is locked in. The owner and operators both set
@@ -30,6 +31,9 @@ function EventSetup({ eventId }: { eventId: string }) {
   const [listFailed, setListFailed] = useState(false)
   // Bumped by each import, so a read still on its way for the list before it is dropped.
   const [imports, setImports] = useState(0)
+  // The furthest step opened here, so going back to an earlier step keeps the later ones done.
+  const [reached, setReached] = useState(0)
+  const reach = useCallback((step: StepPath) => setReached((n) => Math.max(n, stepNumber(step) - 1)), [])
   const { pathname } = useLocation()
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
@@ -85,8 +89,10 @@ function EventSetup({ eventId }: { eventId: string }) {
         listReady: !needsIds,
         listFailed,
         recordImport,
+        doneThrough: Math.max(reached, stepsDoneBy(event, list?.total ?? event.entry_count)),
+        reach,
       },
-    [event, upload, autoIds, list, needsIds, listFailed, recordImport],
+    [event, upload, autoIds, list, needsIds, listFailed, recordImport, reached, reach],
   )
 
   if (failure) return <EventLoadFailed error={failure} />

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 
 import type { EventSummary, ImportSummary, Inspection } from '../api'
 import type { ListSummary } from '../events/listSummary'
+import type { StepPath } from './steps'
 
 /** A file chosen on the entries step, kept while its columns are picked: it's only sent to the
  * server for good once the columns are chosen. */
@@ -21,6 +22,10 @@ export type Setup = {
   listFailed: boolean
   /** What an import answered: whether the rows were numbered, and the list's new size. */
   recordImport: (summary: Pick<ImportSummary, 'count' | 'auto_ids'>) => void
+  /** How many of the first steps are done: what the server holds, or the furthest step opened since, if later. */
+  doneThrough: number
+  /** A step was opened: the ones before it are done. */
+  reach: (step: StepPath) => void
 }
 
 export const SetupContext = createContext<Setup | null>(null)

@@ -909,6 +909,41 @@ const inTurn = (...states: unknown[]) => {
 }
 const WINTER = { name: 'Winter Fete', live_until: '2027-04-04T16:00:00Z' }
 
+test('going back to an earlier step keeps the later steps done, and they still link', async () => {
+  openLock(null)
+  await heading('Lock in the list')
+  const stepper = () => within(screen.getByRole('navigation', { name: 'Setup steps' }))
+  fireEvent.click(stepper().getByRole('link', { name: /^Event\s?\(done\)$/ }))
+  await heading('Name your event')
+  // The list is in, so every step before the lock is done; the lock isn't.
+  for (const [name, path] of [
+    ['Rounds', 'rounds'],
+    ['Entries', 'entries'],
+    ['Columns', 'columns'],
+    ['Check IDs', 'check'],
+  ]) {
+    expect(stepper().getByRole('link', { name: new RegExp(`^${name}\\s?\\(done\\)$`) }).getAttribute('href')).toBe(
+      `/events/e1/setup/${path}`,
+    )
+  }
+  expect(stepper().queryByRole('link', { name: /Lock in/ })).toBeNull()
+  expect(stepper().queryByRole('link', { name: /^Event/ })).toBeNull()
+})
+
+test('an event with rounds but no list yet has its rounds done from the start', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, round_count: 1 }),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'GET /events/e1/entries': ok({ total: 0, frozen: false, entries: [] }),
+  })
+  open('/events/e1/setup/details')
+  await heading('Name your event')
+  const stepper = within(screen.getByRole('navigation', { name: 'Setup steps' }))
+  expect(stepper.getByRole('link', { name: /^Rounds\s?\(done\)$/ })).toBeDefined()
+  expect(stepper.queryByRole('link', { name: /^Entries/ })).toBeNull()
+})
+
 function openLock(liveEvents: unknown, more: Replies = {}) {
   const calls = fakeApi({
     ...SIGNED_IN,
