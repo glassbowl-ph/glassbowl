@@ -117,7 +117,9 @@ test('the FAQ data holds every question and answer the FAQ page shows', async ()
 })
 
 /** Hydrates ``page``'s pre-rendered markup at ``at`` in a browser whose media queries in
- * ``matching`` match, and returns the recoverable errors (mismatches) React reported. */
+ * ``matching`` match, with the router built as ``main.tsx`` builds it (the page's lazy route
+ * loaded first). Returns the recoverable errors (mismatches) React reported, the warnings logged
+ * and the markup's own ``h1``. */
 async function hydrate(page: PublicPage, matching: string[], at = page.path) {
   // Rendered first, as at build time: no media query matches there.
   const markup = renderPage(page)
@@ -131,29 +133,44 @@ async function hydrate(page: PublicPage, matching: string[], at = page.path) {
   const container = document.createElement('div')
   container.innerHTML = markup
   document.body.append(container)
+  const prerenderedH1 = container.querySelector('h1')?.textContent
+  const warn = vi.spyOn(console, 'warn')
   const onRecoverableError = vi.fn()
-  const root = await act(async () =>
-    hydrateRoot(container, <RouterProvider router={await routerAt(at)} />, {
-      onRecoverableError,
-    }),
-  )
-  return { container, onRecoverableError, unmount: () => { act(() => root.unmount()); container.remove() } }
+  const router = await routerAt(at)
+  const root = await act(async () => hydrateRoot(container, <RouterProvider router={router} />, { onRecoverableError }))
+  const unmount = () => {
+    act(() => root.unmount())
+    container.remove()
+    warn.mockRestore()
+  }
+  return { container, onRecoverableError, warn, prerenderedH1, unmount }
+}
+
+/** No mismatch, no fallback in between (react-router warns when it would render one), and the
+ * pre-rendered heading still there: the page hydrated in place, with no flash (#126). */
+function expectHydratedInPlace({ container, onRecoverableError, warn, prerenderedH1 }: Awaited<ReturnType<typeof hydrate>>) {
+  expect(onRecoverableError).not.toHaveBeenCalled()
+  expect(warn.mock.calls.flat().join(' ')).not.toMatch(/HydrateFallback/)
+  expect(prerenderedH1).toBeTruthy()
+  expect(container.querySelector('h1')?.textContent).toBe(prerenderedH1)
 }
 
 const DARK = '(prefers-color-scheme: dark)'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
-test.each(PUBLIC_PAGES)('$path hydrates without a mismatch', async (page) => {
-  const { container, onRecoverableError, unmount } = await hydrate(page, [DARK])
-  expect(onRecoverableError).not.toHaveBeenCalled()
+test.each(PUBLIC_PAGES)('$path hydrates in place, without a mismatch or a fallback', async (page) => {
+  const hydrated = await hydrate(page, [DARK])
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   // Then the device's theme, known only in the browser, takes over.
   expect(container.querySelector('[aria-label="Switch to light theme"]')).not.toBeNull()
   unmount()
 })
 
 test.each(PUBLIC_PAGES)('$path hydrates without a mismatch for someone who prefers reduced motion', async (page) => {
-  const { container, onRecoverableError, unmount } = await hydrate(page, [DARK, REDUCED_MOTION])
-  expect(onRecoverableError).not.toHaveBeenCalled()
+  const hydrated = await hydrate(page, [DARK, REDUCED_MOTION])
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   // Then the home page's demo draw stands still, with nothing to play or pause.
   expect(container.querySelector('.home-demo__control')).toBeNull()
   unmount()
@@ -162,8 +179,9 @@ test.each(PUBLIC_PAGES)('$path hydrates without a mismatch for someone who prefe
 test('the home page also hydrates at /home, where Pages serves home.html as well', async () => {
   expect(matchRoutes(routes, '/home')?.at(-1)?.route.path).toBe('/home')
   const home = publicPage('/') as PublicPage
-  const { container, onRecoverableError, unmount } = await hydrate(home, [], '/home')
-  expect(onRecoverableError).not.toHaveBeenCalled()
+  const hydrated = await hydrate(home, [], '/home')
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   expect(container.querySelector('h1')?.textContent).toBe(parse(files['home.html']).querySelector('#root h1')?.textContent)
   // Its canonical URL stays /.
   expect(parse(files['home.html']).querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE_URL}/`)

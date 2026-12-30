@@ -3,6 +3,7 @@ import { createMemoryRouter, Outlet, type RouteObject, RouterProvider } from 're
 import { expect, test, vi } from 'vitest'
 
 import { loadMatchedRoutes } from './lazyRoutes'
+import { routes as appRoutes } from './routes'
 
 const Check = () => <h1>Check</h1>
 const Console = () => <h1>Console</h1>
@@ -61,4 +62,13 @@ test('the router it feeds starts initialised and renders the page at once', asyn
   render(<RouterProvider router={router} />)
   // Synchronously: no fallback first, then the page.
   expect(screen.getByRole('heading', { name: 'Check' })).toBeTruthy()
+})
+
+test("in the app's routes, /check loads the check page and leaves the console lazy", async () => {
+  const flat = (tree: RouteObject[]): RouteObject[] => tree.flatMap((route) => [route, ...flat(route.children ?? [])])
+  const loaded = flat(await loadMatchedRoutes(appRoutes, '/check'))
+  expect(loaded.find((route) => route.path === '/check')?.lazy).toBeUndefined()
+  expect(loaded.find((route) => route.path === '/check')?.Component).toBeDefined()
+  for (const path of ['/events/:eventId/console', '/events/:eventId/present', '/events/:eventId/setup', '/v/:eventId'])
+    expect(loaded.find((route) => route.path === path)?.lazy).toBeTypeOf('function')
 })
