@@ -1,3 +1,4 @@
+import type { RouteAssets } from '../routeChunks'
 import { pageUrl, PREVIEW_IMAGE, type PublicPage, SITE_NAME, SITE_URL } from './site'
 
 /** Builds a public page's HTML from the app's shell (``dist/index.html``) at build time. */
@@ -42,13 +43,30 @@ const SHELL_HEAD =
   /\s*<meta name="description"[^>]*>|\s*<!-- The shell[\s\S]*?-->|\s*<meta name="robots"[^>]*>|\s*<title>[^<]*<\/title>/g
 const ROOT = '<div id="root"></div>'
 
+/** Links for the page's own code, which the shell doesn't have (#126): each page is a lazy chunk,
+ * and its CSS comes with it. The stylesheets, so the page shows styled before any JavaScript runs;
+ * the scripts preloaded, so the page's chunk downloads alongside the entry, not after it. Vite's
+ * loader skips a stylesheet that's already linked. Same-origin ``/assets/`` files: the CSP is
+ * unchanged. */
+export function assetTags(shell: string, assets: RouteAssets): string {
+  const fresh = (href: string) => !shell.includes(`"${href}"`)
+  return [
+    ...assets.styles.filter(fresh).map((href) => `<link rel="stylesheet" crossorigin href="${escapeHtml(href)}" />`),
+    ...assets.scripts.filter(fresh).map((href) => `<link rel="modulepreload" crossorigin href="${escapeHtml(href)}" />`),
+  ]
+    .map((tag) => `    ${tag}`)
+    .join('\n')
+}
+
 /** The shell with the page's head in place of its generic title, description and ``noindex``,
- * and ``markup`` (the page rendered to HTML) inside ``#root``, where the app hydrates it. */
-export function pageDocument(shell: string, page: PublicPage, markup: string): string {
+ * links for the page's own chunk (``assets``), and ``markup`` (the page rendered to HTML) inside
+ * ``#root``, where the app hydrates it. */
+export function pageDocument(shell: string, page: PublicPage, markup: string, assets: RouteAssets): string {
   if (!shell.includes(ROOT) || !shell.includes('</head>')) throw new Error('the shell has no #root or </head>')
+  const head = [assetTags(shell, assets), headTags(page)].filter(Boolean).join('\n')
   return shell
     .replace(SHELL_HEAD, '')
     // Replacer functions, so a ``$`` in the copy (``$9``) is never read as a replacement pattern.
-    .replace(/\s*<\/head>/, () => `\n${headTags(page)}\n  </head>`)
+    .replace(/\s*<\/head>/, () => `\n${head}\n  </head>`)
     .replace(ROOT, () => `<div id="root">${markup}</div>`)
 }

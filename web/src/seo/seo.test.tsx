@@ -9,6 +9,7 @@ import redirects from '../../public/_redirects?raw'
 import robots from '../../public/robots.txt?raw'
 import { FAQ_GROUPS } from '../pages/faqQuestions'
 import { prerender, renderPage } from '../prerender'
+import { ROUTE_MODULES } from '../routeChunks'
 import { routes } from '../routes'
 import { routerAt } from '../test/router'
 import { EVENT_PASS_ENTRIES, FREE_ENTRIES } from '../setup/plan'
@@ -24,7 +25,23 @@ function parse(html: string) {
   return new DOMParser().parseFromString(html, 'text/html')
 }
 
-const files = prerender(shell)
+/** A client build's manifest, made up: each pre-rendered page's chunk with its own CSS, all
+ * importing one shared chunk. */
+const chunkName = (path: string) => (path === '/' ? 'home' : path.slice(1))
+const manifest = Object.fromEntries([
+  ['_shared.js', { file: 'assets/shared-test.js' }],
+  ...PUBLIC_PAGES.map((page) => [
+    ROUTE_MODULES[page.path][0],
+    {
+      file: `assets/${chunkName(page.path)}-test.js`,
+      css: [`assets/${chunkName(page.path)}-test.css`],
+      imports: ['_shared.js'],
+      isDynamicEntry: true,
+    },
+  ]),
+])
+
+const files = prerender(shell, manifest)
 
 test('the shell, served for every route not pre-rendered, says noindex', () => {
   const doc = parse(shell)
@@ -54,6 +71,23 @@ test.each(PUBLIC_PAGES)('$path is pre-rendered with its content, title, descript
   expect(doc.querySelector('#root main')?.id).toBe('main')
   // The app still loads, to hydrate it.
   expect(doc.querySelector('script[type="module"]')).not.toBeNull()
+})
+
+test.each(PUBLIC_PAGES)('$path links its own chunk, styles and all, from /assets/', (page) => {
+  const doc = parse(files[page.file])
+  const name = chunkName(page.path)
+  const hrefs = (rel: string) => [...doc.querySelectorAll(`head link[rel="${rel}"]`)].map((link) => link.getAttribute('href'))
+  // Styled before any JavaScript runs, and the page's code fetched alongside the entry.
+  expect(hrefs('stylesheet')).toEqual([`/assets/${name}-test.css`])
+  expect(hrefs('modulepreload')).toEqual([`/assets/${name}-test.js`, '/assets/shared-test.js'])
+  for (const link of doc.querySelectorAll('head link[rel="stylesheet"], head link[rel="modulepreload"]'))
+    expect(link.hasAttribute('crossorigin')).toBe(true)
+})
+
+test('a chunk the shell already links is not linked twice', () => {
+  const built = `${shell.replace('</head>', '<link rel="modulepreload" crossorigin href="/assets/shared-test.js">\n</head>')}`
+  const doc = parse(prerender(built, manifest)['home.html'])
+  expect(doc.querySelectorAll('link[href="/assets/shared-test.js"]')).toHaveLength(1)
 })
 
 test('no pre-rendered page has an inline script the CSP would block: JSON-LD is a data block', () => {
