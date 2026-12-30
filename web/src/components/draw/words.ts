@@ -10,6 +10,10 @@ export type BatchDisplayStatus = 'drawn' | 'locked' | 'aside' | 'next' | 'mismat
 /** Who's in the bowl for the next batch, and who's left out of it this round. */
 export type BowlCountData = { inBowl: number; winners: number; redrawn: number }
 
+/** A round's next batch that needs more entries than the round has left: how many can win, and
+ * how many it needs. */
+export type Shortfall = { eligible: number; needs: number }
+
 const BATCH_STATUS_LABELS: Record<BatchDisplayStatus, string> = {
   drawn: 'Drawn',
   locked: 'Locked in',
@@ -100,4 +104,11 @@ export function bowlCountLines({ inBowl, winners, redrawn }: BowlCountData): rea
   ].filter((part): part is string => typeof part === 'string')
   const inTheBowl = `${formatCount(inBowl)} in the bowl`
   return leftOut.length > 0 ? [inTheBowl, `${leftOut.join(' and ')} left out`] : [inTheBowl]
+}
+
+/** "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5.", the
+ * server's words for the draw it refuses (``services/draws.py``). */
+export function shortfallWords(round: number, { eligible, needs }: Shortfall): string {
+  const canWin = eligible > 0 ? `only ${formatCount(eligible)} can win` : 'none can win'
+  return `Round ${round} has too few entries left to draw: ${canWin}, and the next batch needs ${formatCount(needs)}.`
 }
