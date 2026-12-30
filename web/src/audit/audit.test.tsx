@@ -194,7 +194,9 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
   const rows = batchesOf(round2)
   expect(rows).toHaveLength(3)
-  expect(rows[0].textContent).toContain('4e1a…c09f')
+  // The commitment under the projector's name for it, cut the same way.
+  const lockedIn = within(rows[0]).getByText('Locked in', { selector: 'abbr' }).closest('div')!
+  expect(lockedIn.querySelector('dd')!.textContent).toBe('4e1a…c09f')
   expect(rows[0].textContent).toContain('drand round #8,412,907')
   expect(rows[0].textContent).toContain('GB-0251 redrawn, replaced by →GB-0412')
   expect(within(rows[0]).getByRole('link', { name: 'drand round #8,412,907' }).getAttribute('href')).toBe(

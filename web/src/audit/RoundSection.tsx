@@ -7,13 +7,12 @@ import { WinnerBall } from '../components/bowl/WinnerBall'
 import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../components/draw/BatchWinners'
 import { Countdown } from '../components/draw/Countdown'
-import { bowlCaption, drandRound, numberInLine, publicRandomNumber } from '../components/draw/words'
+import { bowlCaption, drandRound, numberInLine, publicRandomNumber, shortCommitment } from '../components/draw/words'
 import { LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
 import { HOW_IT_WORKS } from '../components/public/sections'
 import { Badge } from '../components/ui/Badge'
 import { ProgressPips } from '../components/ui/ProgressPips'
-import { shortHash } from '../components/ui/shortHash'
 import { TicketStub } from '../components/ui/TicketStub'
 import { counted, plural } from '../lib/counts'
 import { useNow } from '../lib/time'
@@ -150,7 +149,7 @@ function BatchRow({ row, check, live }: { row: Row; check: BatchCheck | undefine
             </abbr>
           </dt>
           <dd className="audit-batch__mono">
-            <span title={`Commitment (sha256): ${row.commitmentHash}`}>{shortHash(row.commitmentHash, 4, 4)}</span>
+            <span title={`Commitment (sha256): ${row.commitmentHash}`}>{shortCommitment(row.commitmentHash)}</span>
           </dd>
         </div>
         <div>
