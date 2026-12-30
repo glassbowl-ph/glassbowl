@@ -19,8 +19,9 @@ const MAX_BACKOFF_MS = 15000
 /** Results fetched at once, when opening or catching up on a long event. */
 const CONCURRENCY = 4
 /** After a poke, while the version hasn't moved, ask again this often, for ``EAGER_FOR_MS``: the
- * server holds each event's version in memory for up to a second (``GB_LIVE_VERSION_CACHE_TTL``),
- * so the first answer after a draw can still be the old one. Those answers come from memory. */
+ * poke can arrive before the change is readable (the request is still committing, or the
+ * resolver hasn't revealed yet). The server forgets its cached version once a change commits,
+ * and answers from memory until then, so these asks are cheap. */
 const EAGER_MS = 250
 const EAGER_FOR_MS = 1500
 /** Clock differences smaller than this are the ``Date`` header's own rounding: ignored. */

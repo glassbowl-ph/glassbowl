@@ -51,6 +51,8 @@ def note_logged(session: AsyncSession, event_id: uuid.UUID) -> None:
 
 @event.listens_for(AppSession, "after_commit")
 def _run_after_logged(session: Session) -> None:
+    if session.in_nested_transaction():  # a savepoint released: the real commit comes later
+        return
     logged: set[uuid.UUID] = session.info.pop(_LOGGED, set())
     after_logged: AfterLogged | None = session.info.get(_AFTER_LOGGED)
     if after_logged is not None:
@@ -60,6 +62,8 @@ def _run_after_logged(session: Session) -> None:
 
 @event.listens_for(AppSession, "after_rollback")
 def _drop_logged(session: Session) -> None:
+    if session.in_nested_transaction():  # only the savepoint rolled back; keep the outer notes
+        return
     session.info.pop(_LOGGED, None)
 
 

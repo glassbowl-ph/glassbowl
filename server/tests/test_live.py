@@ -351,23 +351,28 @@ def test_idle_polling_reads_the_version_once_per_ttl(held_sign_in: SignIn) -> No
 def test_only_a_committed_append_clears(
     sign_in: SignIn, clock: FakeClock, database_url: str
 ) -> None:
-    created = sign_in("ada@example.com").post("/events", json={"name": "F"})
-    event_id = uuid.UUID(created.json()["id"])
+    ada = sign_in("ada@example.com")
+    first, second = (uuid.UUID(ada.post("/events", json={"name": n}).json()["id"]) for n in "FG")
     seen: list[uuid.UUID] = []
 
-    async def append_twice(commit: bool) -> None:
+    async def run() -> None:
         engine = create_engine(database_url)
         async with create_sessionmaker(engine, after_logged=seen.append)() as session:
-            audit = AuditRepository(session, event_id)
-            await audit.append("event.renamed", {"name": "G"}, clock())
-            await audit.append("event.renamed", {"name": "H"}, clock())
-            await (session.commit() if commit else session.rollback())
+            await AuditRepository(session, first).append("event.renamed", {"name": "H"}, clock())
+            await session.rollback()
+            assert seen == []
+            audit = AuditRepository(session, second)
+            await audit.append("event.renamed", {"name": "I"}, clock())
+            async with session.begin_nested():  # a savepoint released isn't a commit
+                await audit.append("event.renamed", {"name": "J"}, clock())
+            assert seen == []
+            await session.commit()
         await engine.dispose()
 
-    asyncio.run(append_twice(commit=False))
-    assert seen == []
-    asyncio.run(append_twice(commit=True))
-    assert seen == [event_id]  # once, however many records the transaction appended
+    asyncio.run(run())
+    # The rolled-back event is never forgotten, even by the session's next commit, and the
+    # committed one once, however many records its transaction appended.
+    assert seen == [second]
 
 
 def test_the_event_details_are_public_and_briefly_cached(

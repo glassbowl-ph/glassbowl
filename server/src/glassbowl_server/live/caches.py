@@ -46,8 +46,9 @@ class SingleFlight[T]:
 
 
 class VersionCache:
-    """Each event's public version, held for ``ttl`` seconds: polling clients cost at most one
-    query per event per ``ttl``, and none at all once they stop.
+    """A number per event that only moves when its log does, held for ``ttl`` seconds: the
+    public version, and the newest bundle's ``upto``. Polling clients cost at most one query per
+    event per ``ttl``, and none at all once they stop.
 
     A logged change makes the event's version be forgotten as soon as its transaction commits
     (``forget``, wired through ``db.create_sessionmaker``), so the next poll sees it at once.
@@ -61,6 +62,7 @@ class VersionCache:
         self.ttl = ttl
         self._versions: dict[uuid.UUID, tuple[float, int]] = {}
         self._generations: dict[uuid.UUID, int] = {}
+        self._clears = 0
         self._flights: SingleFlight[int] = SingleFlight()
 
     def get(self, event_id: uuid.UUID) -> int | None:
@@ -74,11 +76,11 @@ class VersionCache:
         cached = self.get(event_id)
         if cached is not None:
             return cached
-        generation = self._generations.get(event_id, 0)
+        generation = self._generation(event_id)
 
         async def read_and_hold() -> int:
             version = await read()
-            if self.ttl > 0 and self._generations.get(event_id, 0) == generation:
+            if self.ttl > 0 and self._generation(event_id) == generation:
                 self._versions[event_id] = (time.monotonic() + self.ttl, version)
             return version
 
@@ -86,13 +88,17 @@ class VersionCache:
         # began before it.
         return await self._flights.run((event_id, generation), read_and_hold)
 
+    def _generation(self, event_id: uuid.UUID) -> tuple[int, int]:
+        return self._clears, self._generations.get(event_id, 0)
+
     def forget(self, event_id: uuid.UUID) -> None:
         self._versions.pop(event_id, None)
         self._generations[event_id] = self._generations.get(event_id, 0) + 1
 
     def clear(self) -> None:
-        for event_id in list(self._versions):
-            self.forget(event_id)
+        """Forget every event, including reads already running for events not held yet."""
+        self._versions.clear()
+        self._clears += 1
 
 
 class ResultCache[V]:
