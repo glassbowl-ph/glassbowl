@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { RouterProvider } from 'react-router'
+import { createMemoryRouter, type NonIndexRouteObject, type RouteObject, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { initials } from './layouts/initials'
+import { routes } from './routes'
 import { routerAt } from './test/router'
 import { fakeApi } from './test/fakeApi'
 
@@ -212,6 +213,26 @@ test('a finished event says so and links to its record', async () => {
   expect(within(card!).getByRole('link', { name: 'View public record' }).getAttribute('href')).toBe(`/v/${spring.id}`)
   // The event's name opens its page, which still has its entries, private data and winners.
   expect(within(card!).getByRole('link', { name: 'Spring Fair Raffle 2027' }).getAttribute('href')).toBe(`/events/${spring.id}`)
+})
+
+test('a page whose code fails to download offers to reload, in place of the app', async () => {
+  fakeApi({})
+  const root = routes[0] as NonIndexRouteObject
+  const failing: RouteObject[] = [
+    {
+      ...root,
+      children: root.children?.map((route) =>
+        route.path === '/pricing' ? { path: '/pricing', lazy: () => Promise.reject(new Error('chunk gone')) } : route,
+      ),
+    },
+  ]
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const router = createMemoryRouter(failing, { initialEntries: ['/faq'] })
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('heading', { level: 1, name: 'Questions about the draw' })
+  await act(() => router.navigate('/pricing'))
+  await screen.findByRole('heading', { name: "This page didn't load" })
+  expect(screen.getByRole('button', { name: 'Reload' })).toBeDefined()
 })
 
 test('an address that matches no page says so, without waking the API', async () => {

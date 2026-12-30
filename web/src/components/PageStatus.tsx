@@ -59,6 +59,19 @@ export function ErrorPage({ eyebrow, heading, title, children, action, aside, li
   )
 }
 
+/** A route that failed to render: most often its code didn't download (a dropped connection, or a
+ * deploy since the tab opened). The router shows it in place of the whole app (#126). */
+export function PageLoadFailed() {
+  return (
+    <AppErrorPage
+      heading="This page didn't load"
+      action={<Button onClick={() => window.location.reload()}>Reload</Button>}
+    >
+      Check your connection, then reload the page.
+    </AppErrorPage>
+  )
+}
+
 /** An error page as a whole page in the app's frame: its main, in the app's page column. */
 function AppErrorPage(props: ErrorPageProps) {
   return (

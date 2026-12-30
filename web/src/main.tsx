@@ -29,8 +29,16 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 // Load the page this address opens before the router exists, so it starts initialised and
-// hydrates a pre-rendered page at once, with no fallback in between (#126).
-const router = createBrowserRouter(await loadMatchedRoutes(routes, window.location.pathname))
+// hydrates a pre-rendered page at once, with no fallback in between (#126). If its code doesn't
+// download, start without it: the router tries again and, failing, shows its error page in place
+// of the pre-rendered markup, which would otherwise stay on screen, never working.
+let loadedFirst = true
+const router = createBrowserRouter(
+  await loadMatchedRoutes(routes, window.location.pathname).catch(() => {
+    loadedFirst = false
+    return routes
+  }),
+)
 syncTitle(router)
 const app = (
   <StrictMode>
@@ -39,5 +47,8 @@ const app = (
 )
 // A public page comes pre-rendered (#88): hydrate it, keeping its markup. Every other route
 // gets the empty shell.
-if (root.hasChildNodes()) hydrateRoot(root, app)
-else createRoot(root).render(app)
+if (root.hasChildNodes() && loadedFirst) hydrateRoot(root, app)
+else {
+  root.replaceChildren()
+  createRoot(root).render(app)
+}

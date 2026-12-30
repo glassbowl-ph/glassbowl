@@ -1,5 +1,6 @@
 import { Navigate, Outlet, type RouteObject, ScrollRestoration } from 'react-router'
 
+import { PageLoadFailed } from './components/PageStatus'
 import { RequireAccount } from './layouts/RequireAccount'
 import { Root, WithAccount, WithServer } from './layouts/Root'
 
@@ -15,11 +16,15 @@ export const routes: RouteObject[] = [
         <Outlet />
       </Root>
     ),
+    // A page whose chunk fails to download, or that throws, shows this, not the router's own page.
+    errorElement: <PageLoadFailed />,
     children: [
       // Every page is ``lazy``, so each route downloads only its own code (#126): a phone opening a
       // public record or /check never fetches the console, the presenter or setup. ``main.tsx``
       // loads the page the first address matches before the router starts, so a pre-rendered page
       // hydrates at once, with no fallback. The layouts above and the wake gate stay in the entry.
+      // A new page's modules also go in ``ROUTE_MODULES`` (``routeChunks.ts``), which the build
+      // checks.
       // Internal: needs no account or server, so it sits outside the wake gate.
       {
         path: '/design',

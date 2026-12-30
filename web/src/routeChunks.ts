@@ -56,7 +56,7 @@ export const HEAVY_MODULES: readonly string[] = [
 
 /** The routes that show the bowl, and the routes that must not download it. */
 const BOWL_ROUTES = ['/', '/v/:eventId']
-const NO_BOWL_ROUTES = ['/check']
+const NO_BOWL_ROUTES = ['/check', '/pricing', '/faq', '/privacy', '/terms', '/dpa']
 
 export type RouteAssets = { scripts: string[]; styles: string[] }
 
@@ -102,7 +102,7 @@ export function importCircles(manifest: Manifest): string[] {
 }
 
 /** What each route downloads (the entry's code and its own), and every broken rule: a light route
- * or the entry reaching heavy code, the entry or /check reaching the bowl, the bowl missing from
+ * or the entry reaching heavy code, the entry or a page without a bowl (/check, pricing, the FAQ, the legal pages) reaching the bowl, the bowl missing from
  * the routes that show it (so it isn't in its own chunk), or chunks importing each other. */
 export function routeChunkReport(manifest: Manifest): { routes: RouteChunks[]; errors: string[] } {
   const filesOf = (modules: readonly string[]) => {

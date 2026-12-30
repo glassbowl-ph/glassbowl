@@ -101,7 +101,7 @@ test('a new event is created from its details, then asks for the rounds', async 
     organiser: 'Parish Council',
     retention_days: 7,
   })
-  expect(screen.getByText('Spring Fair')).toBeDefined() // in the top bar
+  expect(await screen.findByText('Spring Fair')).toBeDefined() // in the top bar
 })
 
 test('a field the API refuses shows its message on that field', async () => {
