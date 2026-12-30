@@ -1,9 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { routerAt } from '../test/router'
+import { routerAt, slowRouterAt } from '../test/router'
 import { type Call, type Replies, fakeApi } from '../test/fakeApi'
 
 const HEALTHY = { status: 200, body: { status: 'ok' } }
@@ -190,4 +190,46 @@ test('on a narrow window sign-in has no bowl at all, so none is settled behind t
   render(<RouterProvider router={await routerAt('/sign-in')} />)
   await screen.findByRole('heading', { name: 'Sign in' })
   expect(document.querySelector('.auth__stage, .bowl')).toBeNull()
+})
+
+test('signing in with the code keeps the code screen up, its button off, until your events have loaded', async () => {
+  const calls = fakeApi({
+    'GET /health': HEALTHY,
+    'GET /me': SIGNED_OUT,
+    'POST /auth/sign-in': { status: 202 },
+    'POST /auth/sign-in/code': SIGNED_IN,
+    'GET /events': { status: 200, body: [] },
+  })
+  const { router, finish } = await slowRouterAt('/sign-in', '/events')
+  render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>,
+  )
+  fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'org@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in code' }))
+  await screen.findByRole('heading', { name: 'Check your email' })
+  await type('123456')
+  await waitFor(() => expect(router.state.navigation.state).toBe('loading'))
+  expect(screen.getByRole('heading', { name: 'Check your email' })).toBeDefined()
+  expect((screen.getByRole('button', { name: /^Sign in/ }) as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => finish())
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(router.state.location.pathname).toBe('/events')
+  expect(codeCalls(calls)).toHaveLength(1)
+})
+
+test('opening sign-in while signed in keeps the form up until your events have loaded', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_IN, 'GET /events': { status: 200, body: [] } })
+  const { router, finish } = await slowRouterAt('/sign-in', '/events')
+  render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>,
+  )
+  await waitFor(() => expect(router.state.navigation.state).toBe('loading'))
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeDefined()
+  await act(async () => finish())
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(router.state.location.pathname).toBe('/events')
 })
