@@ -84,6 +84,11 @@ test('the bowl missing from home or the record, or from the build, is an error',
   expect(routeChunkReport(built).errors).toEqual(['no bowl chunk in the build'])
 })
 
+test('chunks importing each other in a circle are an error', () => {
+  const report = routeChunkReport(manifest({ '_bowl.js': { imports: ['_badge.js'] }, '_badge.js': { imports: ['_bowl.js'] } }))
+  expect(report.errors).toEqual(['chunks import each other: _bowl.js -> _badge.js -> _bowl.js'])
+})
+
 test('every pre-rendered page and the record are light routes, and every listed route is a real one', () => {
   for (const page of PUBLIC_PAGES) expect(LIGHT_ROUTES).toContain(page.path)
   expect(LIGHT_ROUTES).toContain('/v/:eventId')

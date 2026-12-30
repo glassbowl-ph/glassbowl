@@ -81,9 +81,29 @@ export function routeAssets(manifest: Manifest, modules: readonly string[]): Rou
 
 export type RouteChunks = { path: string; files: string[] }
 
+/** Every circle of chunks importing each other, as ``a -> b -> a``. A circle can run a module
+ * before one it needs, which then finds that module's exports undefined. */
+export function importCircles(manifest: Manifest): string[] {
+  const circles: string[] = []
+  const state = new Map<string, 'open' | 'done'>()
+  const path: string[] = []
+  const visit = (key: string) => {
+    state.set(key, 'open')
+    path.push(key)
+    for (const imported of manifest[key]?.imports ?? []) {
+      if (state.get(imported) === 'open') circles.push([...path.slice(path.indexOf(imported)), imported].join(' -> '))
+      else if (!state.has(imported)) visit(imported)
+    }
+    path.pop()
+    state.set(key, 'done')
+  }
+  for (const key of Object.keys(manifest)) if (!state.has(key)) visit(key)
+  return circles
+}
+
 /** What each route downloads (the entry's code and its own), and every broken rule: a light route
- * or the entry reaching heavy code, the entry or /check reaching the bowl, or the bowl missing
- * from the routes that show it (so it isn't in its own chunk). */
+ * or the entry reaching heavy code, the entry or /check reaching the bowl, the bowl missing from
+ * the routes that show it (so it isn't in its own chunk), or chunks importing each other. */
 export function routeChunkReport(manifest: Manifest): { routes: RouteChunks[]; errors: string[] } {
   const filesOf = (modules: readonly string[]) => {
     const { scripts, styles } = routeAssets(manifest, [ENTRY, ...modules])
@@ -118,5 +138,6 @@ export function routeChunkReport(manifest: Manifest): { routes: RouteChunks[]; e
     for (const path of BOWL_ROUTES)
       if (!filesAt(path).includes(file)) errors.push(`${path} shows the bowl but doesn't load the bowl chunk`)
   }
+  for (const circle of importCircles(manifest)) errors.push(`chunks import each other: ${circle}`)
   return { routes, errors }
 }

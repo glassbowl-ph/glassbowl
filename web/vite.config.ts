@@ -28,12 +28,15 @@ export default defineConfig(({ isSsrBuild }) => ({
               // The bowl and the draw's words in one chunk, shared by the routes that show them
               // (home, the record, the console, the presenter, sign-in), not copied into each.
               // Only those modules: by default a group takes in what they import too (React, the
-              // theme, the API), and the entry, which needs those, would then load the bowl.
+              // theme, the API), and the entry, which needs those, would then load the bowl. The
+              // badge too: the draw's status badge uses it and it uses the draw's words, so in a
+              // chunk of its own it and the bowl would import each other, and whichever ran first
+              // would find the other's exports undefined (the build checks for such circles).
               codeSplitting: {
                 groups: [
                   {
                     name: 'bowl',
-                    test: /[\\/]src[\\/]components[\\/](bowl|draw)[\\/]/,
+                    test: /[\\/]src[\\/]components[\\/]((bowl|draw)[\\/]|ui[\\/]Badge\.tsx$)/,
                     includeDependenciesRecursively: false,
                   },
                 ],
