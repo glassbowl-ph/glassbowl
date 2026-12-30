@@ -30,6 +30,7 @@ from glassbowl_server.live.broker import Broker, connect_args
 from glassbowl_server.live.caches import ResultCache, VersionCache
 from glassbowl_server.rate_limits import RateLimiter, RateLimits
 from glassbowl_server.services.bundle import BundleCaches
+from glassbowl_server.services.payments import CheckoutStatusCache
 from glassbowl_server.services.retention import RetentionSweep
 
 logger = logging.getLogger(__name__)
@@ -115,6 +116,7 @@ def create_app(
     app.state.clock = clock
     owns_payment_gateway = payment_gateway is None
     app.state.payment_gateway = payment_gateway or _default_payment_gateway(settings)
+    app.state.checkout_statuses = CheckoutStatusCache(clock)
     _add_public_caches(app, settings)
     app.state.rate_limits = RateLimits(
         sign_in_per_email=RateLimiter("sign-in links", settings.limits.sign_in_per_email, clock),

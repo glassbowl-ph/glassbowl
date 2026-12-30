@@ -6,32 +6,19 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
-from glassbowl_server.api.deps import ClockDep, EventServiceDep, SettingsDep
+from glassbowl_server.api.deps import (
+    CheckoutServiceDep,
+    ClockDep,
+    PaymentGatewayDep,
+    SettingsDep,
+)
 from glassbowl_server.db import SessionDep
-from glassbowl_server.integrations.payments import PaymentGateway, verify_webhook
-from glassbowl_server.services.payments import CheckoutService, PaymentWebhooks
+from glassbowl_server.integrations.payments import verify_webhook
+from glassbowl_server.services.payments import PaymentWebhooks
 
 router = APIRouter(tags=["payments"])
 
 WEBHOOK_PATH = "/polar/webhook"
-
-
-def get_payment_gateway(request: Request) -> PaymentGateway:
-    gateway: PaymentGateway = request.app.state.payment_gateway
-    return gateway
-
-
-PaymentGatewayDep = Annotated[PaymentGateway, Depends(get_payment_gateway)]
-
-
-def get_checkout_service(
-    session: SessionDep,
-    events: EventServiceDep,
-    gateway: PaymentGatewayDep,
-    settings: SettingsDep,
-    clock: ClockDep,
-) -> CheckoutService:
-    return CheckoutService(session, events, gateway, settings.app.url, clock)
 
 
 class CheckoutIn(BaseModel):
@@ -47,7 +34,7 @@ class CheckoutOut(BaseModel):
 @router.post("/events/{event_id}/checkout")
 async def start_checkout(
     event_id: uuid.UUID,
-    service: Annotated[CheckoutService, Depends(get_checkout_service)],
+    service: CheckoutServiceDep,
     body: CheckoutIn | None = None,
 ) -> CheckoutOut:
     step = (body or CheckoutIn()).step

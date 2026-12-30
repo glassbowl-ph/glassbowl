@@ -12,13 +12,19 @@ details.
 
 import logging
 import uuid
-from datetime import timedelta
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+from enum import StrEnum
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from glassbowl_draw.canonical import CanonicalValue
 from glassbowl_server.clock import Clock
-from glassbowl_server.errors import ConflictError, PaymentNotRecordedError
+from glassbowl_server.errors import (
+    ConflictError,
+    PaymentNotRecordedError,
+    PaymentsUnavailableError,
+)
 from glassbowl_server.integrations.payments import (
     CheckoutRequest,
     CheckoutStatus,
@@ -28,10 +34,12 @@ from glassbowl_server.integrations.payments import (
     PaymentGateway,
     WebhookDelivery,
 )
+from glassbowl_server.live.caches import SingleFlight
 from glassbowl_server.models import Event, OpenCheckout, Payment, Plan
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.repositories.entries import EntryRepository
 from glassbowl_server.repositories.event_rows import lock_event, lock_event_if_exists
+from glassbowl_server.repositories.events import EventView
 from glassbowl_server.repositories.payments import PaymentRepository
 from glassbowl_server.rules import plans
 from glassbowl_server.services.events import EventService
@@ -43,22 +51,73 @@ logger = logging.getLogger(__name__)
 
 REUSE_MARGIN = timedelta(minutes=5)
 """An open checkout closer than this to expiring isn't handed out again."""
+CHECKOUT_STATUS_TTL = timedelta(seconds=30)
+"""How long Polar's answer about a checkout is believed before it's asked again."""
+
+
+class PassCheckoutStatus(StrEnum):
+    """Where an event's pending Event Pass checkout stands, as the event read reports it."""
+
+    OPEN = "open"
+    """Started, not paid: the organiser may still be on Polar's page."""
+    PAID = "paid"
+    """Paid in Polar, and the order's webhook hasn't landed yet: the pass is on its way."""
+
+
+_PASS_CHECKOUT = {
+    CheckoutStatus.OPEN: PassCheckoutStatus.OPEN,
+    CheckoutStatus.PAID: PassCheckoutStatus.PAID,
+}
+"""A dead checkout isn't pending: it has no entry."""
+
+
+class CheckoutStatusCache:
+    """Polar's answer about each checkout, held for ``CHECKOUT_STATUS_TTL``, so everyone with a
+    pending event open costs at most one Polar read per checkout per 30 seconds. In memory, one
+    per app: nothing refreshes it, and a restart only means asking once more. Expired answers
+    are dropped whenever one is stored."""
+
+    def __init__(self, clock: Clock) -> None:
+        self.clock = clock
+        self._statuses: dict[str, tuple[datetime, CheckoutStatus]] = {}
+        self._flights: SingleFlight[CheckoutStatus] = SingleFlight()
+
+    async def get_or_read(
+        self, checkout_id: str, read: Callable[[], Awaitable[CheckoutStatus]]
+    ) -> CheckoutStatus:
+        """The held status, or ``read()``'s, shared by every caller that asks meanwhile. A read
+        that fails isn't held."""
+        held = self._statuses.get(checkout_id)
+        if held is not None and held[0] > self.clock():
+            return held[1]
+
+        async def read_and_hold() -> CheckoutStatus:
+            status = await read()
+            now = self.clock()
+            self._statuses = {k: v for k, v in self._statuses.items() if v[0] > now}
+            self._statuses[checkout_id] = (now + CHECKOUT_STATUS_TTL, status)
+            return status
+
+        return await self._flights.run(checkout_id, read_and_hold)
 
 
 class CheckoutService:
-    def __init__(
+    def __init__(  # noqa: PLR0913 - its collaborators, bound by FastAPI
         self,
         session: AsyncSession,
         events: EventService,
         gateway: PaymentGateway,
         app_url: str,
         clock: Clock,
+        *,
+        statuses: CheckoutStatusCache,
     ) -> None:
         self.session = session
         self.events = events
         self.gateway = gateway
         self.app_url = app_url
         self.clock = clock
+        self.statuses = statuses
 
     async def start(self, event_id: uuid.UUID, step: str = "check") -> str:
         """The URL of Polar's payment page for this event's Event Pass. Owners only, before the
@@ -89,11 +148,33 @@ class CheckoutService:
         await self.session.commit()
         return checkout.url
 
+    async def pass_checkout(self, view: EventView) -> PassCheckoutStatus | None:
+        """Where the event's Event Pass checkout stands, while one is pending: a Free event not
+        locked in, with a checkout whose order isn't recorded and that Polar doesn't call dead.
+        ``None`` otherwise, and when Polar can't be reached, so an outage never breaks the event
+        read. Polar is asked through the cache, and only here: nothing asks on a timer."""
+        event = view.event
+        if event.plan != Plan.FREE or event.frozen_at is not None:
+            return None
+        payments = PaymentRepository(self.session)
+        open_ = await payments.open_checkout(event.id)
+        if open_ is None or await payments.checkout_paid(open_.checkout_id):
+            return None
+        checkout_id = open_.checkout_id
+        try:
+            status = await self.statuses.get_or_read(
+                checkout_id, lambda: self.gateway.checkout_status(checkout_id)
+            )
+        except PaymentsUnavailableError:
+            return None  # the gateway logged why
+        return _PASS_CHECKOUT.get(status)
+
     async def _reusable(self, open_: OpenCheckout, payments: PaymentRepository) -> bool:
         """Whether the event's last checkout can still take this payment: not about to expire,
         not dead in Polar, and not already paid. One whose order we've recorded is spent even
         though Polar still calls it succeeded: the event is free again only because that payment
-        was refunded or didn't apply, and its page can't take another."""
+        was refunded or didn't apply, and its page can't take another. Polar is asked afresh,
+        not through the cache: a stale "open" would send the organiser to a dead page."""
         return (
             open_.expires_at > self.clock() + REUSE_MARGIN
             and not await payments.checkout_paid(open_.checkout_id)

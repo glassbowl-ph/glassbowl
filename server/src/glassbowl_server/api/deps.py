@@ -1,5 +1,5 @@
-"""Request dependencies: settings, the clock, email, rate limits, the signed-in account, the
-client's address and the services."""
+"""Request dependencies: settings, the clock, email, payments, rate limits, the signed-in
+account, the client's address and the services."""
 
 import hmac
 from typing import Annotated
@@ -11,12 +11,14 @@ from glassbowl_server.config import Settings
 from glassbowl_server.db import SessionDep
 from glassbowl_server.draws.resolver import Resolver
 from glassbowl_server.integrations.email import EmailSender
+from glassbowl_server.integrations.payments import PaymentGateway
 from glassbowl_server.models import Account
 from glassbowl_server.rate_limits import RateLimits, ip_key
 from glassbowl_server.services.accounts import AccountService
 from glassbowl_server.services.auth import AuthService
 from glassbowl_server.services.draws import Drand, DrawService
 from glassbowl_server.services.events import EventService
+from glassbowl_server.services.payments import CheckoutService, CheckoutStatusCache
 
 SESSION_COOKIE = "glassbowl_session"
 
@@ -36,6 +38,16 @@ def get_email_sender(request: Request) -> EmailSender:
     return sender
 
 
+def get_payment_gateway(request: Request) -> PaymentGateway:
+    gateway: PaymentGateway = request.app.state.payment_gateway
+    return gateway
+
+
+def get_checkout_statuses(request: Request) -> CheckoutStatusCache:
+    statuses: CheckoutStatusCache = request.app.state.checkout_statuses
+    return statuses
+
+
 def get_rate_limits(request: Request) -> RateLimits:
     limits: RateLimits = request.app.state.rate_limits
     return limits
@@ -44,6 +56,8 @@ def get_rate_limits(request: Request) -> RateLimits:
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 ClockDep = Annotated[Clock, Depends(get_clock)]
 EmailDep = Annotated[EmailSender, Depends(get_email_sender)]
+PaymentGatewayDep = Annotated[PaymentGateway, Depends(get_payment_gateway)]
+CheckoutStatusesDep = Annotated[CheckoutStatusCache, Depends(get_checkout_statuses)]
 RateLimitsDep = Annotated[RateLimits, Depends(get_rate_limits)]
 SessionCookie = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
 
@@ -140,3 +154,17 @@ def get_account_service(
 
 
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
+
+
+def get_checkout_service(  # noqa: PLR0913, PLR0917 - FastAPI binds the dependencies
+    session: SessionDep,
+    events: EventServiceDep,
+    gateway: PaymentGatewayDep,
+    settings: SettingsDep,
+    clock: ClockDep,
+    statuses: CheckoutStatusesDep,
+) -> CheckoutService:
+    return CheckoutService(session, events, gateway, settings.app.url, clock, statuses=statuses)
+
+
+CheckoutServiceDep = Annotated[CheckoutService, Depends(get_checkout_service)]
