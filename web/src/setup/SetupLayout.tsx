@@ -13,8 +13,10 @@ import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
 import { SetupLoading } from './SetupLoading'
 import { type StepPath, stepNumber, stepsDoneBy } from './steps'
+import { useCheckoutReturn } from './useCheckoutReturn'
 
-/** The setup steps of one event. Holds what the steps share (the event, a file being mapped) and
+/** The setup steps of one event. Holds what the steps share (the event, a file being mapped, a
+ * payment on its way) and
  * sends everyone to the event's page once the list is locked in. The owner and operators both set
  * events up; only the owner changes the event's details (``DetailsStep``) or buys a pass (#90).
  * Keyed by event, so nothing held for one event (a chosen file) carries over to another. */
@@ -35,6 +37,7 @@ function EventSetup({ eventId }: { eventId: string }) {
   // The furthest step opened here, so going back to an earlier step keeps the later ones done.
   const [reached, setReached] = useState(0)
   const reach = useCallback((step: StepPath) => setReached((n) => Math.max(n, stepNumber(step) - 1)), [])
+  const checkout = useCheckoutReturn(eventId, event, setEvent)
   const { pathname } = useLocation()
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
@@ -92,8 +95,9 @@ function EventSetup({ eventId }: { eventId: string }) {
         recordImport,
         doneThrough: Math.max(reached, stepsDoneBy(event, list?.total ?? event.entry_count)),
         reach,
+        checkout,
       },
-    [event, upload, autoIds, list, needsIds, listFailed, recordImport, reached, reach],
+    [event, upload, autoIds, list, needsIds, listFailed, recordImport, reached, reach, checkout],
   )
 
   if (failure) return <EventLoadFailed error={failure} />

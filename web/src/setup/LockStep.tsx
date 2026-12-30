@@ -20,7 +20,7 @@ import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { todayIn } from './timeZones'
 import { CheckoutNote, type Limit, UpgradeCallout } from './UpgradeCallout'
-import { paying, useCheckoutReturn } from './useCheckoutReturn'
+import { paying } from './useCheckoutReturn'
 import { useRounds } from './useRounds'
 
 /** The plan limit a refused lock ran into, if the wizard can offer a way past it. Limits checked
@@ -52,9 +52,8 @@ function lockFootnote(oversized: boolean, noSlot: boolean): string | null {
 
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
-  const { event, setEvent } = useSetup()
+  const { event, setEvent, checkout } = useSetup()
   const navigate = useNavigate()
-  const checkout = useCheckoutReturn(event, setEvent)
   const [limit, setLimit] = useState<Limit | null>(null)
   // The event a refusal was answered for: a fresher read of it decides Free's live events instead.
   const [refusedFor, setRefusedFor] = useState<EventSummary | null>(null)

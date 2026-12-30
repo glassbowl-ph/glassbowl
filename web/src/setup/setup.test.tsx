@@ -25,6 +25,7 @@ const EVENT = {
   entry_count: 0,
   round_count: 0,
   private_deletion_due: '2027-05-12T16:00:00Z',
+  pass_checkout: null,
 }
 const PASS = { ...EVENT, plan: 'PASS', limits: { entries: 3000, rounds: null, operators: true, logo: true } }
 const FROZEN = { ...EVENT, frozen_at: '2027-04-01T10:00:00Z', pool_root: 'ab'.repeat(32) }
@@ -908,6 +909,56 @@ test('a reload while the payment is on its way keeps waiting, with no second Buy
   await screen.findByText('Over the Free limit of 1,000')
   expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   expect(screen.getByText('Your payment is on its way to us.')).toBeDefined()
+})
+
+test('a tab that never saw Polar waits too once the server hears the payment went through', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, pass_checkout: { status: 'paid' } }),
+    'GET /events/e1/entries': ok(listOf(1500)),
+  })
+  await open('/events/e1/setup/check')
+
+  expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
+  await screen.findByText('Over the Free limit of 1,000')
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+})
+
+test('an open checkout on the server still offers Buy', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, pass_checkout: { status: 'open' } }),
+    'GET /events/e1/entries': ok(listOf(1500)),
+  })
+  await open('/events/e1/setup/check')
+
+  expect(await screen.findByRole('button', { name: 'Buy Event Pass · $9' })).toBeDefined()
+  expect(screen.queryByText('Payment received, updating your event…')).toBeNull()
+})
+
+test('moving to another step keeps the wait where it was, without polling afresh', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  sessionStorage.setItem('glassbowl:checkout:e1', '1')
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/entries': ok(listOf(1500)),
+    'GET /events/e1/rounds': ok([ROUND]),
+  })
+  const router = await open('/events/e1/setup/check')
+  await screen.findByText('Payment received, updating your event…')
+  for (let n = 0; n < 30; n++) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
+  await screen.findByText(/taking longer than usual/)
+  const reads = () => calls.filter((c) => c.method === 'GET' && c.path === '/events/e1').length
+  const readsWhenSlow = reads()
+
+  await act(async () => router.navigate('/events/e1/setup/rounds'))
+  await heading('Set up the rounds')
+  await act(async () => vi.advanceTimersByTimeAsync(POLL_MS * 3))
+
+  expect(screen.getByText(/taking longer than usual/)).toBeDefined()
+  expect(reads()).toBe(readsWhenSlow)
 })
 
 test('while a payment is on its way, the rounds step keeps the Free limit and no Add a round', async () => {

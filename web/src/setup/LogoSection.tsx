@@ -6,14 +6,21 @@ import { Button } from '../components/ui/Button'
 import { messageOf } from '../lib/errorMessages'
 
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
-import { paying, useCheckoutReturn } from './useCheckoutReturn'
+import { type CheckoutReturn, paying } from './useCheckoutReturn'
 
 const ACCEPT = '.png,.svg,image/png,image/svg+xml'
 
 /** The presenter's logo: on a paid plan, upload, replace or remove it; on Free, the projector
- * shows "Powered by Glassbowl" and the Event Pass is offered. */
-export function LogoSection({ event, onChange }: { event: EventSummary; onChange: (event: EventSummary) => void }) {
-  const checkout = useCheckoutReturn(event, onChange)
+ * shows "Powered by Glassbowl" and the Event Pass is offered, unless a ``checkout`` is paying. */
+export function LogoSection({
+  event,
+  onChange,
+  checkout,
+}: {
+  event: EventSummary
+  onChange: (event: EventSummary) => void
+  checkout: CheckoutReturn
+}) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 

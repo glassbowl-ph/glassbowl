@@ -26,6 +26,7 @@ const event = (id: string, name: string, fields: object) => ({
   round_count: 0,
   finished: false,
   live_events: null,
+  pass_checkout: null,
   ...fields,
 })
 const EVENTS = [

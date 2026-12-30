@@ -15,17 +15,16 @@ import { oversizedRounds } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
-import { paying as payingNow, useCheckoutReturn } from './useCheckoutReturn'
+import { paying as payingNow } from './useCheckoutReturn'
 import { useRounds } from './useRounds'
 
 /** Screen 3.5: the list the draw will use, with the ID-to-row download. */
 export function CheckStep() {
-  const { event, setEvent, upload, autoIds } = useSetup()
+  const { event, upload, autoIds, checkout } = useSetup()
   const navigate = useNavigate()
   const { summary, failed } = useList()
   // A round too large is only warned about here (the lock refuses it), so a failed load says nothing.
   const { rounds } = useRounds(event.id)
-  const checkout = useCheckoutReturn(event, setEvent)
   const empty = summary?.total === 0
   const over = summary !== null && overPlan(event, summary.total)
   const paying = payingNow(checkout) // no second "Buy" meanwhile
