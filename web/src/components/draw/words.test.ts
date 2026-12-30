@@ -86,8 +86,12 @@ test('a late random number is worded by its cause; an organiser’s reason has n
 })
 
 test.each([
-  [{ eligible: 4, needs: 5 }, 'Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5.'],
-  [{ eligible: 0, needs: 1_200 }, 'Round 1 has too few entries left to draw: none can win, and the next batch needs 1,200.'],
+  [{ eligible: 4, needs: 5, voidBatch: null }, 'Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5.'],
+  [{ eligible: 0, needs: 1_200, voidBatch: null }, 'Round 1 has too few entries left to draw: none can win, and the next batch needs 1,200.'],
+  [
+    { eligible: 2, needs: 3, voidBatch: 2 },
+    'Round 1 has too few entries left to draw: only 2 can win, and the next batch needs 3. Void batch 2 to put its entries back.',
+  ],
 ])('a round short of entries says so in the server’s words: %o', (shortfall, words) => {
   expect(shortfallWords(1, shortfall)).toBe(words)
 })

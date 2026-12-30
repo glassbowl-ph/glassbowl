@@ -1,4 +1,4 @@
-import type { Round, RoundFields } from '../api'
+import type { Round, RoundFields, RoundState } from '../api'
 import { counted } from '../lib/counts'
 
 /** The most winners, batch size or alternates a round takes (the server's ``MAX_ENTRIES``). */
@@ -48,8 +48,8 @@ export function roundSummary(round: RoundFields & { alternates: number | null; n
  * ``earlierWinners`` the earlier rounds' winners its pool leaves out (0 when none are). */
 export type Oversized = { number: number; winners: number; maximum: number; earlierWinners: number }
 
-/** The rounds whose winners don't fit a list of ``entries``, by the rule the server locks in with
- * (``rules/rounds.py``): a round that lets earlier winners win again draws from the whole list, and
+/** The rounds whose winners don't fit a list of ``entries``, by the rule the server locks in with:
+ * keep in step with ``too_large`` in server/src/glassbowl_server/rules/rounds.py. A round that lets earlier winners win again draws from the whole list, and
  * one that leaves them out loses every earlier round's winners, counted at full size. */
 export function oversizedRounds(entries: number, rounds: readonly Pick<Round, 'number' | 'winners' | 'prior_winners'>[]): Oversized[] {
   const oversized: Oversized[] = []
@@ -63,10 +63,20 @@ export function oversizedRounds(entries: number, rounds: readonly Pick<Round, 'n
   return oversized
 }
 
-/** "Round 2 asks for 8 winners, but the list has 5 entries.", in the server's words. */
+/** "Round 2 asks for 8 winners, but the list has 5 entries.", in the server's words: keep in step
+ * with ``TooLarge.message`` in server/src/glassbowl_server/rules/rounds.py. */
 export function oversizedWords({ number, winners, maximum, earlierWinners }: Oversized): string {
   const asks = `Round ${number} asks for ${counted(winners, 'winner', 'winners')}`
   if (earlierWinners === 0) return `${asks}, but the list has ${counted(maximum, 'entry', 'entries')}.`
   const left = maximum > 0 ? `only ${counted(maximum, 'entry is', 'entries are')}` : 'no entries are'
   return `${asks}, but ${left} left once earlier rounds’ ${counted(earlierWinners, 'winner is', 'winners are')} left out.`
+}
+
+/** A round not started yet that can't have all its winners from the entries it draws from (its
+ * ``eligible`` count, of the list's ``entries``): only an event locked before the lock checked
+ * rounds has one. The server refuses its first batch (``check_first_batch``), so the round is
+ * edited first. */
+export function unstartedOversized(round: RoundState, entries: number): Oversized | null {
+  if (round.batches.length > 0 || round.winners <= round.eligible) return null
+  return { number: round.number, winners: round.winners, maximum: round.eligible, earlierWinners: entries - round.eligible }
 }

@@ -136,12 +136,18 @@ describe('poolShortfall', () => {
   })
 
   test('says how many can win and how many the next batch needs', () => {
-    expect(poolShortfall(round({ eligible: 4 }))).toEqual({ eligible: 4, needs: 10 })
+    expect(poolShortfall(round({ eligible: 4 }))).toEqual({ eligible: 4, needs: 10, voidBatch: null })
+  })
+
+  test('names the latest batch when its redraws took entries, as voiding it puts them back', () => {
+    const redrawn = batch({ batch: 2, winners: [entry(3)], replacements: [{ entry: entry(1), replaced_by: entry(3), reason: 'No-show' }] })
+    expect(poolShortfall(round({ drawn: 10, eligible: 4, batches: [batch(), redrawn] }))?.voidBatch).toBe(2)
+    expect(poolShortfall(round({ drawn: 10, eligible: 4, batches: [redrawn, batch({ batch: 2 })] }))?.voidBatch).toBeNull()
   })
 
   test('counts the next batch capped at the winners the round has left', () => {
     expect(poolShortfall(round({ drawn: 16, eligible: 4 }))).toBeNull()
-    expect(poolShortfall(round({ drawn: 16, eligible: 3 }))).toEqual({ eligible: 3, needs: 4 })
+    expect(poolShortfall(round({ drawn: 16, eligible: 3 }))).toEqual({ eligible: 3, needs: 4, voidBatch: null })
   })
 })
 

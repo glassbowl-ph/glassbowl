@@ -1,6 +1,7 @@
 import type { RevealMode, RoundState } from '../api'
 import { leftOutOf, nextBatchOf, nextBatchWinners, poolShortfall } from '../components/draw/rules'
 import { shortfallWords } from '../components/draw/words'
+import { oversizedWords, unstartedOversized } from '../setup/rounds'
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1–5.6 with the
@@ -49,7 +50,8 @@ export type Confirm = { title: string; lines: string[]; button: string; blocked:
 
 /** The confirm card: what pressing the button will do, in plain words. ``entries`` is the size of
  * the locked-in list; ``mode`` how the batch will be shown. A round with too few entries left for
- * its next batch (redraws emptied its pool) is blocked: the server would refuse the draw. */
+ * its next batch (redraws emptied its pool), or not started and too large for its pool, is blocked:
+ * the server would refuse the draw. */
 export function confirmOf(action: NextAction, mode: RevealMode, entries: number): Confirm {
   if (action.kind === 'finish') {
     return {
@@ -67,13 +69,21 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
   let shown = ', shown together'
   if (mode === 'one') shown = ', revealed one at a time'
   else if (count > 10) shown = ', shown 10 at a time'
-  const shortfall = poolShortfall(round)
   return {
     title,
     lines: [`${plural(count, 'winner')}${shown}`, poolLine(round, entries), 'Locks in when you press Draw now, then a countdown'],
     button: 'Draw now',
-    blocked: shortfall && shortfallWords(round.number, shortfall),
+    blocked: blockedReason(round, entries),
   }
+}
+
+/** Why ``round``'s next batch can't be drawn, or ``null``: a round not started that can't have all
+ * its winners (it needs editing first), or too few entries left for the batch after redraws. */
+function blockedReason(round: RoundState, entries: number): string | null {
+  const oversized = unstartedOversized(round, entries)
+  if (oversized) return oversizedWords(oversized)
+  const shortfall = poolShortfall(round)
+  return shortfall && shortfallWords(round.number, shortfall)
 }
 
 /** Who the batch draws from, by the round's ``eligible`` count (the server's pool rule): the

@@ -10,9 +10,9 @@ export type BatchDisplayStatus = 'drawn' | 'locked' | 'aside' | 'next' | 'mismat
 /** Who's in the bowl for the next batch, and who's left out of it this round. */
 export type BowlCountData = { inBowl: number; winners: number; redrawn: number }
 
-/** A round's next batch that needs more entries than the round has left: how many can win, and
- * how many it needs. */
-export type Shortfall = { eligible: number; needs: number }
+/** A round's next batch that needs more entries than the round has left: how many can win, how
+ * many it needs, and the latest batch when its redraws took some (voiding it puts them back). */
+export type Shortfall = { eligible: number; needs: number; voidBatch: number | null }
 
 const BATCH_STATUS_LABELS: Record<BatchDisplayStatus, string> = {
   drawn: 'Drawn',
@@ -106,9 +106,11 @@ export function bowlCountLines({ inBowl, winners, redrawn }: BowlCountData): rea
   return leftOut.length > 0 ? [inTheBowl, `${leftOut.join(' and ')} left out`] : [inTheBowl]
 }
 
-/** "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5.", the
- * server's words for the draw it refuses (``services/draws.py``). */
-export function shortfallWords(round: number, { eligible, needs }: Shortfall): string {
+/** "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5. Void batch
+ * 1 to put its entries back.", the server's words for the draw it refuses. Keep in step with
+ * ``Shortfall`` in server/src/glassbowl_server/rules/rounds.py. */
+export function shortfallWords(round: number, { eligible, needs, voidBatch }: Shortfall): string {
   const canWin = eligible > 0 ? `only ${formatCount(eligible)} can win` : 'none can win'
-  return `Round ${round} has too few entries left to draw: ${canWin}, and the next batch needs ${formatCount(needs)}.`
+  const sentence = `Round ${round} has too few entries left to draw: ${canWin}, and the next batch needs ${formatCount(needs)}.`
+  return voidBatch === null ? sentence : `${sentence} Void batch ${voidBatch} to put its entries back.`
 }

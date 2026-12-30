@@ -677,7 +677,24 @@ test('after redraws leave too few entries for the next batch, the lock-in is off
   const lockIn = await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
 
   expect((lockIn as HTMLButtonElement).disabled).toBe(true)
-  expect(screen.getByText('Round 1 has too few entries left to draw: only 2 can win, and the next batch needs 3.')).toBeDefined()
+  expect(
+    screen.getByText('Round 1 has too few entries left to draw: only 2 can win, and the next batch needs 3. Void batch 1 to put its entries back.'),
+  ).toBeDefined()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+})
+
+test('a round too large for its pool, from before the lock checked rounds, is edited before its first batch', async () => {
+  const calls = consoleApi(() => ({ ...ROUND, winners: 410, batch_size: 10 }))
+  await open()
+
+  const lockIn = await screen.findByRole('button', { name: 'Lock in and draw batch 1' })
+  await vi.waitFor(() => expect(screen.queryByText('Running the pre-draw check below…')).toBeNull(), { timeout: 3000 })
+
+  expect((lockIn as HTMLButtonElement).disabled).toBe(true)
+  const warning = screen.getByText(/^Round 1 asks for 410 winners, but the list has 409 entries\./).closest('.callout')
+  expect(warning?.classList.contains('callout--warning')).toBe(true)
+  await act(async () => fireEvent.click(within(warning as HTMLElement).getByRole('button', { name: 'Edit round 1' })))
+  expect(screen.getByRole('dialog', { name: 'Edit round 1' })).toBeDefined()
   expect(calls.some((c) => c.method === 'POST')).toBe(false)
 })
 

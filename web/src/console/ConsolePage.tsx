@@ -207,6 +207,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             onDraw={onDraw}
             onRedraw={onRedraw}
             onVoid={onVoid}
+            onEdit={setEditing}
             onNext={setSelected}
             nextRound={rounds.find((round) => round.number > shown.number)?.number}
             amendable={amendable}

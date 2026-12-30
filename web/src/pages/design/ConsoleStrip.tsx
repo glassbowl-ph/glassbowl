@@ -133,6 +133,7 @@ export function ConsoleStrip() {
               onDraw={lockIn}
               onRedraw={() => {}}
               onVoid={() => setStep('aside')}
+              onEdit={() => {}}
               onNext={setSelected}
               nextRound={rounds.find((round) => round.number > shown.number)?.number}
               amendable={shown.number === 2}

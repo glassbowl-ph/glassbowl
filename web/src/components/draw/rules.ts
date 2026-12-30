@@ -15,11 +15,14 @@ export const nextBatchWinners = ({ batchSize, winners, drawn }: { batchSize: num
 
 /** Whether the round's next batch needs more entries than the round has left to draw from (its
  * ``eligible`` count): redraws can empty a pool the setup allowed, and the server then refuses the
- * draw. ``null`` when the batch fits or the round has all its winners. */
+ * draw. ``null`` when the batch fits or the round has all its winners. When the latest batch's redraws
+ * took entries, voiding it puts them back. */
 export function poolShortfall(round: RoundState): Shortfall | null {
   const needs = nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn })
   if (needs === 0 || round.eligible >= needs) return null
-  return { eligible: round.eligible, needs }
+  const latest = round.batches.at(-1)
+  const redrawn = latest !== undefined && latest.status !== 'VOIDED' && latest.replacements.length > 0
+  return { eligible: round.eligible, needs, voidBatch: redrawn ? latest.batch : null }
 }
 
 /** Why the server sets a batch aside when its public random number never came or didn't check out

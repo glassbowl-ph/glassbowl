@@ -728,10 +728,18 @@ describe('the next step and its confirm card', () => {
     const redrawn = { ...revealedBatch(1, ids(3)), round: 2, replacements: [{}] } as unknown as RoundState['batches'][number]
     const round2 = state({ number: 2, winners: 6, drawn: 3, eligible: 2, batches: [redrawn] })
     expect(confirmOf({ kind: 'draw', round: round2, batch: 2 }, 'batch', 10).blocked).toBe(
-      'Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3.',
+      'Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3. Void batch 1 to put its entries back.',
     )
     expect(confirmOf({ kind: 'draw', round: { ...round2, eligible: 3 }, batch: 2 }, 'batch', 10).blocked).toBeNull()
     expect(confirmOf({ kind: 'finish' }, 'batch', 10).blocked).toBeNull()
+  })
+
+  test('a round not started that can’t have all its winners is blocked until it is edited', () => {
+    const round2 = state({ number: 2, winners: 7, batch_size: 7, eligible: 6 })
+    expect(confirmOf({ kind: 'start', round: round2, batch: 1 }, 'batch', 10).blocked).toBe(
+      'Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds’ 4 winners are left out.',
+    )
+    expect(confirmOf({ kind: 'start', round: { ...round2, winners: 6 }, batch: 1 }, 'batch', 10).blocked).toBeNull()
   })
 
   test('nothing is offered while a batch counts down', () => {
