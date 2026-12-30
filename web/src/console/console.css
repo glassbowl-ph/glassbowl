@@ -422,6 +422,26 @@
   margin-top: var(--space-12);
 }
 
+/* Why the lock-in is off, right under it (in the foot bar with it on a narrow screen). */
+.draw-card__reason {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  max-width: 48ch;
+  margin: var(--space-8) 0 0;
+  font-size: 14px;
+}
+
+.draw-card__reason > svg {
+  flex: none;
+  color: var(--pending);
+}
+
+.draw-card__reason > span {
+  flex: 1 1 24ch;
+}
+
 .draw-card__foot {
   display: flex;
   flex-wrap: wrap;
@@ -754,6 +774,23 @@
 
   .draw-card__primary > * {
     flex: 1;
+  }
+
+  /* With a reason the lock-in is off, the bar stacks it above the button. */
+  .draw-card__primary:has(.draw-card__reason) {
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .draw-card__primary > .draw-card__reason {
+    order: -1;
+    flex: none;
+    max-width: none;
+    margin: 0;
+  }
+
+  html:has(.draw-card__primary .draw-card__reason) {
+    scroll-padding-bottom: 168px;
   }
 
   /* Nothing scrolled to (the card on lock-in, a focused control) ends up under the foot bar. */
