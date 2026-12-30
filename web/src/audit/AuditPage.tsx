@@ -98,7 +98,9 @@ function AuditEvent({ eventId }: { eventId: string }) {
   const unavailable = !gone && !live.online && record === null
   // The event's name, once it's known and there's a record to go with it.
   const eventName = about && !gone && !unavailable ? about.name : null
-  usePageTitle(...(eventName ? [eventName, 'public record'] : ['Public record']))
+  // "Spring Fair · public record", or "Public record" alone.
+  const recordWord = eventName ? 'public record' : 'Public record'
+  usePageTitle(eventName, recordWord)
 
   return (
     <PublicPage header={<RecordTopBar eventName={eventName} />} className="public-inner audit__content">

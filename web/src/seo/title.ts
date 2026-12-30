@@ -29,7 +29,9 @@ export function syncTitle(router: Router): void {
 
 /** Titles an app page's tab, "Console · Spring Fair · Glassbowl", leaving out parts not known yet.
  * ``syncTitle`` subscribes before the router renders, so its reset on a new path always comes
- * first; the path is a dependency so the title is set again after that reset. */
+ * first; the path is a dependency so the title is set again after that reset. Call it once, in the
+ * page itself, never in a layout too: a parent's effects run after its child's, so the layout's
+ * title would win. */
 export function usePageTitle(...parts: ReadonlyArray<string | null | undefined>): void {
   const { pathname } = useLocation()
   const title = pageTitle(...parts)
