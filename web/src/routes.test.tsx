@@ -476,6 +476,28 @@ test('an event that can’t be opened is asked for once, not with its rounds and
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })
 
+/** FastAPI's own answer to a path whose event ID isn't a UUID: a validation message no page shows. */
+const NOT_A_UUID = {
+  status: 422,
+  body: { detail: [{ type: 'uuid_parsing', loc: ['path', 'event_id'], msg: 'Input should be a valid UUID', input: 'not-a-uuid' }] },
+}
+
+test.each(['/events/not-a-uuid', '/events/not-a-uuid/console', '/events/not-a-uuid/setup/details'])(
+  '%s, an address whose event ID isn’t one, shows as not available, never the validation message',
+  async (path) => {
+    fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+    const fetchStub = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url.includes('/events/not-a-uuid')
+        ? new Response(JSON.stringify(NOT_A_UUID.body), { status: NOT_A_UUID.status })
+        : fetchStub(url, init),
+    )
+    await open(path)
+    await screen.findByRole('heading', { level: 1, name: 'This event isn’t available' })
+    expect(screen.queryByText(/valid UUID/)).toBeNull()
+  },
+)
+
 const HINT = 'glassbowl-signed-in'
 
 test('the logo goes home from the signed-in pages', async () => {
