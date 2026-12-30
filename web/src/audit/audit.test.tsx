@@ -428,18 +428,42 @@ test('the top bar links to how it works, and the ticket check comes right under 
   expect(await within(ticket).findByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
 })
 
-test('the ticket field starts loading the list on pointer-enter, once, and Check joins the same load', async () => {
+test('the ticket field starts loading the list on focus, not on pointer-enter, and Check joins the same load', async () => {
   const calls = publicApi()
   open()
   const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
   const field = within(ticket).getByLabelText('Your ticket ID')
   await act(async () => fireEvent.pointerEnter(field))
+  expect(calls.some((c) => c.path.endsWith('/entries'))).toBe(false)
+  await act(async () => fireEvent.focus(field))
   await within(ticket).findByText(/like GB-0001\./)
   await act(async () => fireEvent.focus(field))
   fireEvent.change(field, { target: { value: '412' } })
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
   await within(ticket).findByText(/GB-0412 is in the list/)
   expect(calls.filter((c) => c.path.endsWith('/entries'))).toHaveLength(1)
+})
+
+test('after a failed load, focus does not ask again: only pressing Check retries', async () => {
+  let answers = 0
+  const calls = publicApi({
+    'GET /public/events/e1/entries': () =>
+      answers++ === 0
+        ? { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } }
+        : ok(ids(1, 412).map((id) => ({ id, privateHash: 'aa', leafHash: 'bb' }))),
+  })
+  open()
+  const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
+  const field = within(ticket).getByLabelText('Your ticket ID')
+  await act(async () => fireEvent.focus(field))
+  await act(async () => {})
+  await act(async () => fireEvent.focus(field))
+  await act(async () => fireEvent.focus(field))
+  expect(calls.filter((c) => c.path.endsWith('/entries'))).toHaveLength(1)
+  fireEvent.change(field, { target: { value: '412' } })
+  await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
+  await within(ticket).findByText(/GB-0412 is in the list/)
+  expect(calls.filter((c) => c.path.endsWith('/entries'))).toHaveLength(2)
 })
 
 test('the first Check keeps its focus while the list loads, and the answer is still announced', async () => {
