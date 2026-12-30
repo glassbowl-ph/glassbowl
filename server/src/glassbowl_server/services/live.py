@@ -33,8 +33,10 @@ from glassbowl_server.models import Event
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.repositories.draws import RoundRepository
 from glassbowl_server.repositories.entries import EntryRepository
+from glassbowl_server.repositories.event_rows import has_owner
 from glassbowl_server.repositories.logos import LogoRepository
 from glassbowl_server.rules import plans
+from glassbowl_server.services.entries import PRIVATE_DELETED
 
 PUBLIC_PREFIX = "/public/events"
 FROZEN = "entries.frozen"
@@ -92,6 +94,21 @@ def beacon_json(
             reveal = _payload(records[seq])
             return {**reveal["beacon"], "randomness": reveal["event"]["beaconRandomness"]}
     return None
+
+
+def private_deleted_json(records: Sequence[AuditRecord]) -> dict[str, Any] | None:
+    """When the frozen list's names and private columns were deleted early, and why (the owner
+    chose to, or deleted their account), from the event's ``entries.frozen`` and
+    ``entries.private_deleted`` records. A deletion before the last freeze was of an earlier
+    list, and with no freeze there's no list on the record, so neither counts. Who deleted
+    (``by``) isn't shown."""
+    freezes = [i for i, r in enumerate(records) if r.type == FROZEN]
+    if not freezes:
+        return None
+    deletions = [r for r in records[freezes[-1] :] if r.type == PRIVATE_DELETED]
+    if not deletions:
+        return None
+    return {"at": format_time(deletions[-1].at), "reason": _payload(deletions[-1])["reason"]}
 
 
 def batch_json(batch: Batch, beacon: dict[str, Any] | None) -> dict[str, Any]:
@@ -189,12 +206,16 @@ class LiveService:
 
     async def about(self, event_id: uuid.UUID) -> dict[str, Any]:
         """What the audit page says about the event: its name, day and organiser (all shown
-        publicly, as the organiser was told when entering them), and the frozen list's size,
-        fingerprint and when it was locked in. One row and one record: cheap, and cached briefly
-        by the browser and Cloudflare."""
+        publicly, as the organiser was told when entering them), the frozen list's size,
+        fingerprint and when it was locked in, whether its names were deleted early, and whether
+        it's closed (its owner deleted their account, so nobody can draw again). One row, its
+        owner and a few records: cheap, and cached briefly by the browser and Cloudflare."""
         event = await require_event(self.session, event_id)
         entries = None
-        frozen = await AuditRepository(self.session, event_id).records(types=(FROZEN,))
+        records = await AuditRepository(self.session, event_id).records(
+            types=(FROZEN, PRIVATE_DELETED)
+        )
+        frozen = [r for r in records if r.type == FROZEN]
         if frozen and event.frozen_at is not None:
             entries = {
                 "count": frozen[-1].payload["count"],
@@ -210,6 +231,8 @@ class LiveService:
             "timeZone": event.time_zone,
             "organiser": event.organiser,
             "entries": entries,
+            "privateDeleted": private_deleted_json(records),
+            "closed": not await has_owner(self.session, event_id),
             # The presenter shows the organiser's logo on a paid plan, else the Glassbowl badge.
             "logo": logo_url(event_id, digest) if digest else None,
             "badge": not shows_logo,
