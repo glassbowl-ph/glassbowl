@@ -6,7 +6,8 @@ type StubPlacement = 'start' | 'end' | 'foot'
  * tear-off stub. The notches are cut in the page background; set ``onBand`` when the ticket sits on
  * a band, so they're cut in the band's colour. Set ``decorativeStub`` when the stub only repeats what the body
  * says, so screen readers skip it. Set ``stackNarrow`` on a ticket with its stub at the start to put the stub
- * on top on a phone, so the body keeps the width (the event page's hero). */
+ * on top on a phone, so the body keeps the width (the event page's hero). Without a ``stub``, it's the body alone,
+ * edged the same: a ticket with nothing to tear off (a limit no plan lifts yet). */
 export function TicketStub({
   children,
   stub,
@@ -19,7 +20,7 @@ export function TicketStub({
   className,
 }: {
   children: ReactNode
-  stub: ReactNode
+  stub?: ReactNode
   stubAt?: StubPlacement
   tone?: 'plain' | 'primary'
   as?: ElementType
@@ -28,8 +29,8 @@ export function TicketStub({
   stackNarrow?: boolean
   className?: string
 }) {
-  const classes = ['ticket', `ticket--stub-${stubAt}`, `ticket--${tone}`, onBand && 'ticket--on-band', stackNarrow && 'ticket--stack-narrow', className].filter(Boolean)
-  const stubPart = (
+  const classes = ['ticket', stub !== undefined && `ticket--stub-${stubAt}`, `ticket--${tone}`, onBand && 'ticket--on-band', stackNarrow && 'ticket--stack-narrow', className].filter(Boolean)
+  const stubPart = stub !== undefined && (
     <div className="ticket__stub" aria-hidden={decorativeStub || undefined}>
       {stub}
     </div>

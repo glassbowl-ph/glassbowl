@@ -34,13 +34,16 @@ export const passCovers = (event: EventSummary, total: number) =>
 
 /** What to say about a file that is more than the plan takes: ``opening`` is the sentence naming the
  * size ("That's 200 over Free's limit of 1,000 entries."), then the way out. ``then`` is what carrying on
- * means here ("continue", "import this one") and ``where`` where the pass is bought ("at Check IDs"). */
+ * means here ("continue", "import this one") and ``where`` where the pass is bought ("at Check IDs").
+ * Over the pass too, carrying on still works, but Check IDs won't let the list past. */
 export function overPlanWords(
   event: EventSummary,
   total: number,
   { opening, then, where }: { opening: string; then: string; where: string },
 ): string {
-  if (!passCovers(event, total)) return `${opening} Use a smaller file to continue.`
+  if (!passCovers(event, total)) {
+    return `${opening} The Event Pass, up to ${formatCount(EVENT_PASS_ENTRIES)} entries, is the largest plan for now: you can ${then}, but you’ll need a smaller list to get past Check IDs.`
+  }
   const pass = event.role === 'owner' ? `buy an Event Pass ${where}` : 'ask the owner for an Event Pass'
   return `${opening} Use a smaller file, or ${then} and ${pass}.`
 }

@@ -53,3 +53,9 @@ test('a start stub can stack on top on a phone', () => {
   )
   expect(container.firstElementChild?.className).toContain('ticket--stack-narrow')
 })
+
+test('a ticket without a stub is its body alone', () => {
+  const { container } = render(<TicketStub tone="primary">Spring Fair</TicketStub>)
+  expect(container.firstElementChild?.className).toBe('ticket ticket--primary')
+  expect(container.querySelector('.ticket__stub')).toBeNull()
+})

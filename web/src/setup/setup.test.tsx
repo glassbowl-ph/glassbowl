@@ -317,7 +317,9 @@ test('the upload box names the event’s plan, and a file over it is flagged at 
   await heading('Choose what people see')
   expect(screen.getByText(/entries-3001\.csv · 3,001 rows/)).toBeDefined()
   expect(
-    screen.getByText('This file has 3,001 rows, more than the 3,000 entries Event Pass covers. Use a smaller file to continue.'),
+    screen.getByText(
+      'This file has 3,001 rows, more than the 3,000 entries Event Pass covers. The Event Pass, up to 3,000 entries, is the largest plan for now: you can import this one, but you’ll need a smaller list to get past Check IDs.',
+    ),
   ).toBeDefined()
 })
 
@@ -817,7 +819,10 @@ test('a list over the free plan offers the Event Pass, paid on Polar’s page', 
 test('a list over the Event Pass hears it is the largest plan, with nothing to buy or contact', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(listOf(3001)) })
   await open('/events/e1/setup/check')
-  const callout = await screen.findByRole('region', { name: /This list has 3,001 entries/ })
+  const callout = await screen.findByRole('region', {
+    name: '3,001 entries is more than any plan covers yet (up to 3,000).',
+  })
+  expect(callout.querySelector('.ticket__stub')).toBeNull() // no Event Pass to tear off
 
   expect(within(callout).queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
   expect(within(callout).queryByRole('link', { name: /Contact/ })).toBeNull()
@@ -1451,7 +1456,9 @@ test('a list already loaded over the free plan is flagged at the entries step to
   await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(
-    await screen.findByText('That’s 2,500 over Free’s limit of 1,000 entries. Use a smaller file to continue.'),
+    await screen.findByText(
+      'That’s 2,500 over Free’s limit of 1,000 entries. The Event Pass, up to 3,000 entries, is the largest plan for now: you can continue, but you’ll need a smaller list to get past Check IDs.',
+    ),
   ).toBeDefined()
 })
 

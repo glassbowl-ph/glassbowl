@@ -33,9 +33,15 @@ export type Limit =
 
 const EITHER_WAY = 'Checking the draw stays free for everyone either way.'
 
+/** More entries than even the Event Pass takes: no plan lifts the limit yet. */
+const beyondEveryPlan = (limit: Limit) => limit.kind === 'entries' && limit.total > EVENT_PASS_ENTRIES
+
 function title(event: EventSummary, limit: Limit): string {
   switch (limit.kind) {
     case 'entries':
+      if (beyondEveryPlan(limit)) {
+        return `${count(limit.total)} entries is more than any plan covers yet (up to ${count(EVENT_PASS_ENTRIES)}).`
+      }
       return `This list has ${count(limit.total)} entries. ${planName(event)} covers up to ${count(event.limits.entries)}.`
     case 'rounds':
       return `${planName(event)} covers up to ${event.limits.rounds ?? 0} rounds.`
@@ -66,7 +72,7 @@ function offer(event: EventSummary, limit: Limit): string {
 
 /** Screen 3.7 and its kin, as an Event Pass ticket: the event has reached a limit of its plan. Offers the Event Pass when
  * it would lift it (paid on Polar's page, which sends the organiser back to ``step``); otherwise
- * says the Event Pass is the largest plan for now. Only the owner can buy one: an operator is told
+ * says the Event Pass is the largest plan for now, on a ticket without the pass's stub. Only the owner can buy one: an operator is told
  * so instead of offered the button. While a payment is ``pending``, it says the pass is on its way
  * instead. */
 export function UpgradeCallout({
@@ -115,7 +121,11 @@ export function UpgradeCallout({
         tone="primary"
         decorativeStub
         className="upgrade__ticket"
-        stub={<span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>}
+        stub={
+          beyondEveryPlan(limit) ? undefined : (
+            <span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>
+          )
+        }
       >
         <p id={`upgrade-${limit.kind}`} className="heading-3 upgrade__title">
           {title(event, limit)}
