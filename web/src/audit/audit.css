@@ -191,6 +191,14 @@
   color: var(--muted);
 }
 
+.audit-status__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
 /* The headline numbers, each on a ball. */
 .audit-stats {
   display: grid;

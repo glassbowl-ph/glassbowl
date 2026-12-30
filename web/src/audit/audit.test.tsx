@@ -292,6 +292,48 @@ test('the details are asked for again after a failure, and once the list is lock
   expect(asked).toBe(3)
 })
 
+test('while the details load, the title keeps its name over a placeholder, and the ticket check is a placeholder', async () => {
+  publicApi()
+  const fetchStub = globalThis.fetch
+  // The details never answer, so they stay loading.
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.endsWith('/public/events/e1') ? new Promise<Response>(() => {}) : fetchStub(url, init),
+  )
+  await open()
+  const title = await screen.findByRole('heading', { name: 'Raffle record', level: 1 })
+  expect(title.querySelector('.skeleton')).not.toBeNull()
+  const placeholder = screen.getByLabelText('Loading the ticket check')
+  expect(placeholder.getAttribute('aria-busy')).toBe('true')
+  expect(screen.queryByRole('form', { name: 'Check your ticket' })).toBeNull()
+})
+
+test('details that failed say so with Try again, and ask again only when it is pressed', async () => {
+  let up = false
+  const calls = publicApi({ 'GET /public/events/e1': () => (up ? ok(ABOUT) : { status: 503 }) })
+  const details = () => calls.filter((c) => c.path === '/public/events/e1').length
+  await open()
+  await screen.findByText('batch set aside') // the record has loaded
+  const status = document.querySelector<HTMLElement>('.audit-status')!
+  expect(status.getAttribute('role')).toBe('status')
+  await within(status).findByText('Some of this record didn’t load.')
+  expect(screen.getByRole('heading', { name: 'Raffle record', level: 1 })).toBeDefined()
+  expect(screen.getByLabelText('Loading the ticket check')).toBeDefined()
+
+  // Nothing asks again on its own: not the record's polls finding the same version, not time passing.
+  const asked = details()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+  vi.useRealTimers()
+  expect(details()).toBe(asked)
+
+  up = true
+  fireEvent.click(within(status).getByRole('button', { name: 'Try again' }))
+  await screen.findByRole('form', { name: 'Check your ticket' })
+  expect(details()).toBe(asked + 1)
+  expect(screen.getByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })).toBeDefined()
+  expect(within(status).queryByText('Some of this record didn’t load.')).toBeNull()
+})
+
 test('find your ID: loads the list only when asked, and says whether it won', async () => {
   const calls = publicApi()
   await open()
@@ -376,6 +418,7 @@ test('a wrong link says so', async () => {
   await open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
   expect(screen.getByText('Public record')).toBeDefined()
+  expect(document.querySelector('.missed-ball')).not.toBeNull()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getByRole('button', { name: 'Open the record' })).toBeDefined()
   // Said once, in the field's hint, not again under the card.
@@ -396,6 +439,18 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
   expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
+  expect(document.querySelector('.still-bowl')).not.toBeNull()
+})
+
+test('a record address whose ID isn’t one says there’s no record there', async () => {
+  const notAUuid = {
+    status: 422,
+    body: { detail: [{ type: 'uuid_parsing', loc: ['path', 'event_id'], msg: 'Input should be a valid UUID', input: 'not-a-uuid' }] },
+  }
+  publicApi({ 'GET /public/events/not-a-uuid': notAUuid, 'GET /public/events/not-a-uuid/version': notAUuid })
+  await open('/v/not-a-uuid')
+  expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
+  expect(screen.queryByText(/valid UUID/)).toBeNull()
 })
 
 test('the top bar links to how it works, and the ticket check comes right under the title', async () => {
