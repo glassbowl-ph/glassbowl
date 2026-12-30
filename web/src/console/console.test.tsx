@@ -681,6 +681,30 @@ test('after redraws leave too few entries for the next batch, the lock-in is off
   expect(calls.some((c) => c.method === 'POST')).toBe(false)
 })
 
+test('a draw refused with the engine’s raw text shows no error code', async () => {
+  consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }), {
+    'POST /events/e1/rounds/1/batches': {
+      status: 409,
+      body: {
+        error: {
+          code: 'draw_rule',
+          message: 'event 2: POOL_TOO_SMALL: POOL_TOO_SMALL: 2 eligible entries for a batch of 3',
+          details: { rule: 'POOL_TOO_SMALL' },
+        },
+      },
+    },
+  })
+  await open()
+  await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
+  await press('Lock in and draw batch 2')
+  await press('Draw now')
+
+  const alert = await screen.findByRole('alert')
+
+  expect(alert.textContent).toBe('The draw can’t go ahead as things stand. Reload to see the latest.')
+  expect(document.body.textContent).not.toContain('POOL_TOO_SMALL')
+})
+
 test('“Not yet” closes the confirm without drawing', async () => {
   const calls = consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }))
   await open()
