@@ -54,7 +54,8 @@ export function usePublicState(
 ): PublicState & { poke: () => void; setFast: (fast: boolean) => void } {
   const [state, setState] = useState<PublicState>(EMPTY)
   const fastRef = useRef(false)
-  const pokeRef = useRef<() => void>(() => {})
+  /** Asks at once; ``eager`` (the console's nudge) also asks again quickly for a moment. */
+  const pokeRef = useRef<(eager: boolean) => void>(() => {})
 
   useEffect(() => {
     let stopped = false
@@ -150,9 +151,9 @@ export function usePublicState(
       }
       timer = setTimeout(() => void poll(), 0)
     }
-    pokeRef.current = () => {
+    pokeRef.current = (eager) => {
       movedAt = Date.now() // something is happening: poll quickly for a while
-      eagerUntil = Date.now() + EAGER_FOR_MS
+      if (eager) eagerUntil = Date.now() + EAGER_FOR_MS
       now()
     }
     // Asleep, any use of the page wakes it; awake, these don't need to ask.
@@ -175,9 +176,11 @@ export function usePublicState(
     }
   }, [eventId, every, sleeps])
 
-  const poke = useCallback(() => pokeRef.current(), [])
+  const poke = useCallback(() => pokeRef.current(true), [])
   const setFast = useCallback((fast: boolean) => {
-    if (fast && !fastRef.current) pokeRef.current() // a countdown started: don't wait out an idle pause
+    // A countdown started: don't wait out an idle pause. Its result can't come before it's due, so
+    // no burst of eager asks.
+    if (fast && !fastRef.current) pokeRef.current(false)
     fastRef.current = fast
   }, [])
   return { ...state, poke, setFast }

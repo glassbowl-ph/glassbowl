@@ -17,7 +17,7 @@ Related: [How a draw works](draws.md) · [Verification](verification.md) · [Arc
 
 The projector and phones need no account.
 
-1. They poll `GET /public/events/{id}/version` every 1–2 s: `{"version", "index"}` with an ETag, answering `304` while the version hasn't moved. The server holds each event's version in memory for `GB_LIVE_VERSION_CACHE_TTL` (1 s), so polling costs at most one query a second per event, and none once clients stop.
+1. They poll `GET /public/events/{id}/version` every 1–2 s: `{"version", "index"}` with an ETag, answering `304` while the version hasn't moved. The server holds each event's version in memory for `GB_LIVE_VERSION_CACHE_TTL` (1 s), so polling costs at most one query a second per event, and none once clients stop. The projector, after a change (nudged by its console, or drawing from its own bar), asks at once, then every 250 ms for 1.5 s while the version hasn't moved, as the cached version can lag by up to a second; phones keep the usual pace.
 2. When the version moves, they fetch its index, `GET /public/events/{id}/versions/{v}`: round settings, and each batch's status and latest result URL.
 3. Then any result they haven't seen, `GET /public/events/{id}/results/{seq}`: the batch as it stood once audit record `seq` was logged (commitment and hash, beacon with its signature, winners and redraws, void reason).
 
