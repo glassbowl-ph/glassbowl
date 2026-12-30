@@ -6,7 +6,7 @@ import bowlCss from './bowl.css?raw'
 import { BowlAnimator } from './animator'
 import { Bowl } from './Bowl'
 import { FISHBOWL } from './engine'
-import { DEFAULT_TIMINGS } from './timings'
+import { DEFAULT_TIMINGS, MAX_LIFT_SPREAD_MS } from './timings'
 import { WinnerBall } from './WinnerBall'
 
 const WINNERS = ['GB-0088', 'GB-0242', 'GB-0019']
@@ -45,6 +45,15 @@ afterEach(() => {
 })
 
 describe('winners land on timers, with no canvas', () => {
+  test('a big batch lands within the capped spread, not a stagger per winner', () => {
+    const onLanded = vi.fn()
+    const many = Array.from({ length: 200 }, (_, i) => `GB-${String(i + 1).padStart(4, '0')}`)
+    render(<Bowl entries={409} phase="revealing" winners={many} onLanded={onLanded} />)
+    advance(MAX_LIFT_SPREAD_MS + lift)
+    expect(onLanded).toHaveBeenCalledTimes(200)
+    expect(onLanded.mock.calls.at(-1)).toEqual([199, 'GB-0200'])
+  })
+
   test('in order, each by stagger × i + lift, while revealing', () => {
     const onLanded = vi.fn()
     render(<Bowl entries={409} phase="revealing" winners={WINNERS} onLanded={onLanded} />)

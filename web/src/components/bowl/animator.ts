@@ -41,7 +41,7 @@ import {
 } from './engine'
 import { FlightLayer } from './flightLayer'
 import { type BowlPalette, BowlPainter, cappedDpr, type Flight, paletteKey, readPalette } from './render'
-import { type BowlTimings, readTimings } from './timings'
+import { type BowlTimings, liftStagger, readTimings } from './timings'
 
 /** What the bowl should show, from its props. */
 type BowlInput = {
@@ -312,7 +312,8 @@ export class BowlAnimator {
     }
     const liftedAt = state.time
     const wallAt = performance.now()
-    const { stagger, lift } = this.timings
+    const { lift } = this.timings
+    const stagger = liftStagger(count, this.timings.stagger)
     const fresh = liftWinners(state, { count, stagger: stagger / 1000, duration: lift / 1000, seed })
     indices.forEach((index, k) => {
       const seq = this.lifts++
