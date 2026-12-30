@@ -126,14 +126,12 @@ const PROJECTOR_PAIRS: [mode: Mode, fg: string, bg: string, min: number, where: 
     [mode, 'aside', 'bg', BODY, 'a batch set aside'],
     [mode, 'qr-module', 'qr-bg', BODY, 'the QR card’s title'],
     [mode, 'qr-muted', 'qr-bg', BODY, 'the QR card’s address'],
-    [mode, 'muted', 'surface', BODY, 'proof strip label'],
+    [mode, 'muted', 'surface', BODY, 'a label on a card'],
     [mode, 'text', 'surface-raised', BODY, 'control bar and confirm card'],
     [mode, 'muted', 'surface-raised', BODY, 'control bar position, confirm card lines'],
     [mode, 'on-primary', 'primary', BODY, 'control bar’s next step, Draw now'],
-    // The bar's and card's edge, against the stage and the pool's rings and fill behind them.
+    // The bar's and card's edge, against the stage behind them.
     [mode, 'muted', 'bg', LARGE, 'control bar edge on the stage'],
-    [mode, 'muted', 'pool-ring', LARGE, 'control bar edge over the pool’s rings'],
-    [mode, 'muted', 'pool-fill', LARGE, 'control bar edge over the pool'],
   ]),
 ]
 

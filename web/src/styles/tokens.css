@@ -115,9 +115,7 @@
   --type-eyebrow-tracking: 0.14em;
   --type-mono: 500 14px/1.5 var(--font-mono);
   --type-projector-label: 600 48px/1.1 var(--font-sans);
-  --type-projector-countdown: 700 72px/1.1 var(--font-display);
   --type-projector-winner: 700 120px/1 var(--font-display);
-  --type-projector-hero: 700 160px/1 var(--font-display);
 
   /* Themes: each semantic colour is light-dark(light, dark). It follows the system setting, live,
      because :root's color-scheme is "light dark", until the person picks one with the theme toggle:
@@ -139,7 +137,6 @@
   --primary-tint: light-dark(var(--teal-50), var(--teal-900));
   --accent: light-dark(var(--gold-400), var(--gold-300));
   --on-accent: var(--slate-900);
-  --accent-strong: light-dark(var(--gold-600), var(--gold-300));
   --disabled-bg: light-dark(var(--slate-50), var(--slate-800));
   --disabled-text: light-dark(var(--slate-400), var(--slate-500));
   --focus-ring: light-dark(var(--teal-600), var(--teal-300));
@@ -166,8 +163,6 @@
   --shadow-3: light-dark(rgb(11 29 42 / 0.08), rgb(0 0 0 / 0.3));
   /* Dialogs, and cards that sit on a surface band, with a --border-strong edge. */
   --surface-raised: light-dark(var(--slate-0), #1b3446);
-  /* The pool motif's rings: light teal on light, the border colour on dark. */
-  --pool-ring: light-dark(var(--teal-100), var(--slate-700));
   /* Winner tiles on the light projector: gold text on white is unreadable, so ink on gold. */
   --winner-tile: var(--gold-400);
 
@@ -175,13 +170,8 @@
   --well: light-dark(var(--slate-50), var(--slate-750)); /* a sunken area: chips, winner rows */
   --track: var(--well); /* a segmented control's track */
   --stage: light-dark(var(--slate-900), var(--slate-800)); /* the dark projector preview */
-  --on-stage: light-dark(var(--slate-0), var(--slate-100));
-  --preview-bg: var(--slate-900);
-  --preview-border: light-dark(transparent, var(--slate-700));
-  --pool-fill: light-dark(var(--slate-0), var(--slate-800));
   --winner-fg: light-dark(var(--slate-900), var(--gold-300));
   --qr-bg: var(--slate-0);
-  --qr-border: light-dark(var(--slate-200), transparent);
   --qr-module: var(--slate-900);
   --qr-muted: var(--slate-700); /* the address under the code, on its white card */
   --qr-ring: light-dark(var(--slate-200), rgb(63 209 196 / 0.55)); /* the card's edge on the stage */

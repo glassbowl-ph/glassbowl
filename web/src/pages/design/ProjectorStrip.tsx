@@ -1,4 +1,4 @@
-import { ProjectorWinner, ProjectorWinnerGrid, ProofStrip } from '../../components/presenter/Projector'
+import { ProjectorWinner, ProjectorWinnerGrid } from '../../components/presenter/Projector'
 import { GRID, WINNERS } from './samples'
 
 /** The presenter's pieces at 40% of a large display, on the dark stage. */
@@ -11,9 +11,6 @@ export function ProjectorStrip() {
       </div>
       <div className="projector preview__screen">
         <ProjectorWinnerGrid winners={GRID} />
-      </div>
-      <div className="projector">
-        <ProofStrip checkUrl="https://glassbowl.app/v/3f2b8c1e-9a4d-4e7f-b6c2-1d5e8f9a0b3c" />
       </div>
     </section>
   )

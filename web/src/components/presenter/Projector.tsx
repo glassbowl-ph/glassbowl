@@ -1,9 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 
 import { WinnerBall } from '../bowl/WinnerBall'
-import { fingerprintLabel, lockedBeforeLine } from '../draw/words'
-import { InfoIcon, LockIcon, VerifiedIcon } from '../icons'
-import { displayUrl } from '../public/recordLink'
 import { nameOf, type Winner } from '../ui/winner'
 import { type WinnerLayout, winnerLayout } from './layout'
 import './projector.css'
@@ -72,45 +69,5 @@ export function ProjectorWinnerGrid({
         </li>
       ))}
     </ol>
-  )
-}
-
-export type ProofKind = 'verified' | 'locked' | 'void'
-
-/** The strip along the bottom: what was proved, and where anyone can check it. ``locked`` is
- * for a batch still counting down, with its fingerprint; ``void`` for a batch that was voided. */
-export function ProofStrip({ checkUrl, kind = 'verified', fingerprint }: {
-  checkUrl: string
-  kind?: ProofKind
-  fingerprint?: string
-}) {
-  return (
-    <footer className="proof-strip">
-      <span className={`proof-strip__claim proof-strip__claim--${kind}`}>
-        {kind === 'verified' && (
-          <>
-            <VerifiedIcon />
-            {lockedBeforeLine}
-          </>
-        )}
-        {kind === 'locked' && (
-          <>
-            <LockIcon />
-            Locked in{fingerprint && ` · ${fingerprintLabel(fingerprint)}`}
-          </>
-        )}
-        {kind === 'void' && (
-          <>
-            <InfoIcon />
-            The void stays in the public record
-          </>
-        )}
-      </span>
-      {/* Two lines, so an event's full address (a UUID) fits beside the claim, never cut off. */}
-      <a className="proof-strip__link" href={checkUrl} target="_blank" rel="noreferrer">
-        <span className="proof-strip__label">Check it yourself: </span>
-        <span className="proof-strip__url">{displayUrl(checkUrl)}</span>
-      </a>
-    </footer>
   )
 }

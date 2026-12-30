@@ -4,12 +4,11 @@ import { Lockup, Symbol } from '../../components/Logo'
 import { ArrowLeftIcon, PlusIcon } from '../../components/icons'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { BatchResultCard, CountdownCard, WinnerCard } from '../../components/ui/cards'
 import { FingerprintChip } from '../../components/ui/FingerprintChip'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { PasteBox, TextField } from '../../components/ui/TextField'
 import { Group } from './Group'
-import { FINGERPRINT, WINNERS } from './samples'
+import { FINGERPRINT } from './samples'
 
 const REVEAL_MODES = [
   { value: 'batch', label: 'Whole batch' },
@@ -48,7 +47,6 @@ export function Foundations({ theme }: { theme: string }) {
       <Buttons theme={theme} />
       <Inputs />
       <BadgesAndChips />
-      <Cards />
       <Logo />
     </>
   )
@@ -159,18 +157,6 @@ function BadgesAndChips() {
         <Badge kind="verified" size="small">
           Finished · all checked
         </Badge>
-      </div>
-    </Group>
-  )
-}
-
-function Cards() {
-  return (
-    <Group title="Cards">
-      <div className="preview__cards">
-        <BatchResultCard title="Round 2 · Batch 3" winners={WINNERS} fingerprint={FINGERPRINT} randomNumber="12,483,201" />
-        <CountdownCard secondsLeft={7} detail="Locked in at 14:02:11. The random number arrives in 7 seconds." />
-        <WinnerCard eyebrow="Winner · Round 2" winner={WINNERS[0]} />
       </div>
     </Group>
   )
