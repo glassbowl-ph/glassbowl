@@ -46,7 +46,7 @@ from glassbowl_server.integrations.payments import (
     WebhookDelivery,
     verify_webhook,
 )
-from glassbowl_server.models import HandledWebhook, Payment
+from glassbowl_server.models import HandledWebhook, Payment, Plan
 from glassbowl_server.repositories.accounts import AccountRepository
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.services.entries import EntryService
@@ -63,6 +63,10 @@ def _plan(client: TestClient, event_id: str) -> str:
 
 def _types(url: str, event_id: str) -> list[str]:
     return [type_ for type_, _ in asyncio.run(audit_records(url, event_id))]
+
+
+def _pass_checkout(client: TestClient, event_id: str) -> Any:
+    return client.get(f"/events/{event_id}").json()["pass_checkout"]
 
 
 def _payment_records(url: str, event_id: str) -> list[tuple[str, dict[str, Any]]]:
@@ -573,6 +577,113 @@ def test_an_event_refunded_back_to_free_can_buy_the_pass_again(
     assert again.status_code == 200, again.text
     assert again.json()["url"] != first
     assert len(payment_gateway.requests) == 2
+
+
+# The pending checkout, on the event read.
+
+
+@db
+def test_the_event_read_follows_a_checkout_from_open_to_paid_to_the_pass(
+    sign_in: SignIn,
+    client: TestClient,
+    payment_gateway: FakeGateway,
+    clock: FakeClock,
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")
+    assert _pass_checkout(ada, event_id) == {"status": "open"}
+
+    payment_gateway.paid_checkouts.add("checkout-1")  # paid on Polar's page
+    clock.advance(timedelta(seconds=29))
+    assert _pass_checkout(ada, event_id) == {"status": "open"}  # Polar's answer is held
+    assert payment_gateway.status_reads == ["checkout-1"]
+    clock.advance(timedelta(seconds=2))
+    assert _pass_checkout(ada, event_id) == {"status": "paid"}  # another tab, a reload
+
+    pay(client, event_id, checkout_id="checkout-1")  # the webhook lands
+    event = ada.get(f"/events/{event_id}").json()
+    assert (event["plan"], event["pass_checkout"]) == ("PASS", None)
+
+
+@db
+def test_an_operator_sees_the_pass_on_its_way_too(
+    sign_in: SignIn, database_url: str, payment_gateway: FakeGateway
+) -> None:
+    ada = sign_in("ada@example.com")
+    bob = sign_in("bob@example.com")
+    event_id = event_with(ada, 10)
+    set_plan(database_url, event_id)  # a pass that was refunded, keeping its operator
+    assert ada.post(f"/events/{event_id}/operators", json={"email": "bob@example.com"}).is_success
+    set_plan(database_url, event_id, Plan.FREE)
+    ada.post(f"/events/{event_id}/checkout")
+    payment_gateway.paid_checkouts.add("checkout-1")
+
+    assert _pass_checkout(bob, event_id) == {"status": "paid"}
+
+
+@db
+def test_a_dead_checkout_is_not_pending(sign_in: SignIn, payment_gateway: FakeGateway) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")
+    payment_gateway.dead_checkouts.add("checkout-1")
+
+    assert _pass_checkout(ada, event_id) is None
+
+
+@db
+@pytest.mark.parametrize("case", ["no checkout", "locked in", "paid plan", "refunded"])
+def test_polar_isnt_asked_about_an_event_with_no_pending_checkout(
+    sign_in: SignIn,
+    client: TestClient,
+    database_url: str,
+    payment_gateway: FakeGateway,
+    case: str,
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 10)
+    if case != "no checkout":
+        ada.post(f"/events/{event_id}/checkout")
+    if case == "locked in":
+        assert ada.post(f"/events/{event_id}/entries/freeze").status_code == 200
+    if case == "paid plan":
+        set_plan(database_url, event_id)  # granted
+    if case == "refunded":
+        pay(client, event_id, checkout_id="checkout-1")
+        refund(client, event_id, "order-1", PASS_PRICE, checkout_id="checkout-1")
+        assert _plan(ada, event_id) == "FREE"
+
+    assert _pass_checkout(ada, event_id) is None
+    assert payment_gateway.status_reads == []
+
+
+@db
+def test_the_event_read_still_answers_while_polar_is_unavailable(
+    sign_in: SignIn, payment_gateway: FakeGateway
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")
+    payment_gateway.unavailable = True
+
+    response = ada.get(f"/events/{event_id}")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["pass_checkout"] is None
+
+
+@db
+def test_the_events_list_never_asks_polar(sign_in: SignIn, payment_gateway: FakeGateway) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")
+    payment_gateway.paid_checkouts.add("checkout-1")
+
+    [listed] = ada.get("/events").json()
+
+    assert listed["pass_checkout"] is None
+    assert payment_gateway.status_reads == []
 
 
 @db
