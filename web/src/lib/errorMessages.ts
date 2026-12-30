@@ -16,3 +16,9 @@ export function messageOf(error: unknown): string {
 /** The error for one form field, when the API named it. */
 export const fieldError = (error: unknown, field: string) =>
   error instanceof ApiError ? error.field(field) : undefined
+
+/** Whether loading an event failed because there is no such event to show: a 404, or a 422 for
+ * an address whose ID isn't one (``/events/not-a-uuid``), whose validation message no page shows. */
+export function isEventNotFound(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 404 || error.status === 422)
+}

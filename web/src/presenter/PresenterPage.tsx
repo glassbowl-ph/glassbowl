@@ -2,7 +2,7 @@ import { type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutE
 import { useParams } from 'react-router'
 
 import { ApiError, apiUrl, drawBatch, getEvent, type RevealMode } from '../api'
-import { EventLoadFailed } from '../components/PageStatus'
+import { EventLoadFailed } from '../components/EventLoadFailed'
 import { messageOf } from '../lib/errorMessages'
 import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'

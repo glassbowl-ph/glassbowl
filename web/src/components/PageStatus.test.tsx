@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test } from 'vitest'
 
-import { EmptyState, ErrorPage, EventUnavailable } from './PageStatus'
+import { AppErrorPage, EmptyState, ErrorPage } from './PageStatus'
 
 afterEach(cleanup)
 
@@ -37,22 +37,6 @@ test('an error page has its eyebrow over the heading, an alert named by its titl
   expect(screen.getByTestId('figure')).toBeDefined()
 })
 
-test('an error page without the new parts is as before', () => {
-  render(
-    <MemoryRouter>
-      <EventUnavailable />
-    </MemoryRouter>,
-  )
-  // Said once: the heading names the alert, with no second heading or subtitle repeating it.
-  expect(screen.getByRole('heading', { level: 1, name: 'This event isn’t available' })).toBeDefined()
-  expect(screen.getAllByRole('heading')).toHaveLength(1)
-  const alert = screen.getByRole('alert', { name: 'This event isn’t available' })
-  expect(alert.textContent).toBe(
-    'Its organiser may have deleted it, or your account isn’t one of its owners or operators. Public draw records stay open at their link.',
-  )
-  expect(screen.queryByRole('navigation', { name: 'Or try' })).toBeNull()
-})
-
 test('an error page without a title reads its message as the lead, with something to do instead under it', () => {
   render(
     <MemoryRouter>
@@ -78,4 +62,15 @@ test('an empty state has its heading, its words and its action', () => {
   expect(empty.getByRole('heading', { level: 2, name: 'No events yet' })).toBeDefined()
   expect(empty.getByText(/Create an event/)).toBeDefined()
   expect(empty.getByRole('button', { name: 'New event' })).toBeDefined()
+})
+
+test('an app error page as a sample is the content alone: no main, an h2 and no alert', () => {
+  const { container } = render(
+    <AppErrorPage heading="This didn’t load" sample>
+      Check your connection.
+    </AppErrorPage>,
+  )
+  expect(container.querySelector('main')).toBeNull()
+  expect(screen.getByRole('heading', { level: 2, name: 'This didn’t load' })).toBeDefined()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
