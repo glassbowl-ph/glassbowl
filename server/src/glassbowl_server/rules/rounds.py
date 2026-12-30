@@ -28,15 +28,18 @@ from glassbowl_server.models import Round
 
 @dataclass(frozen=True)
 class RoundSize:
-    """What the rule needs of a round: its number, winners and whether earlier winners are out."""
+    """What the rule needs of a round: its number, winners and whether earlier winners are out,
+    and its prize to name it by."""
 
     number: int
     winners: int
     prior_winners: PriorWinners
+    prize: str = ""
 
     @classmethod
     def of(cls, round_: Round) -> "RoundSize":
-        return cls(round_.number, round_.winners, PriorWinners(round_.prior_winners))
+        prior = PriorWinners(round_.prior_winners)
+        return cls(round_.number, round_.winners, prior, round_.prize)
 
 
 def _count(n: int, one: str, many: str) -> str:
@@ -53,11 +56,13 @@ class TooLarge:
     """The most winners the round can have."""
     earlier_winners: int
     """Earlier rounds' winners left out of its pool; 0 when none are."""
+    prize: str = ""
 
     @property
     def message(self) -> str:
         # Keep in step with oversizedWords in web/src/setup/rounds.ts.
-        asks = f"Round {self.number} asks for {_count(self.winners, 'winner', 'winners')}"
+        name = f"Round {self.number} · {self.prize}" if self.prize else f"Round {self.number}"
+        asks = f"{name} asks for {_count(self.winners, 'winner', 'winners')}"
         if not self.earlier_winners:
             return f"{asks}, but the list has {_count(self.maximum, 'entry', 'entries')}."
         left = (
@@ -77,7 +82,7 @@ def too_large(entries: int, rounds: Sequence[RoundSize]) -> list[TooLarge]:
         left_out = earlier if round_.prior_winners is PriorWinners.EXCLUDE else 0
         maximum = max(entries - left_out, 0)
         if round_.winners > maximum:
-            breaks.append(TooLarge(round_.number, round_.winners, maximum, left_out))
+            breaks.append(TooLarge(round_.number, round_.winners, maximum, left_out, round_.prize))
         earlier += round_.winners
     return breaks
 
@@ -100,14 +105,16 @@ def check_fit(entries: int, rounds: Sequence[RoundSize]) -> None:
         raise _refusal(breaks[0], saving=False)
 
 
-def check_first_batch(number: int, winners: int, *, entries: int, eligible: int) -> None:
-    """Before round ``number``'s first batch: refuse if its ``winners`` don't fit the ``eligible``
-    entries it draws from, of the list's ``entries``. Only an event frozen before the freeze
+def check_first_batch(round_: RoundSize, *, entries: int, eligible: int) -> None:
+    """Before a round's first batch: refuse if its winners don't fit the ``eligible`` entries it
+    draws from, of the list's ``entries``. Only an event frozen before the freeze
     checked rounds can get here; the round can still be edited, which it can't once a batch is
     committed. The pool is the round's real one, so earlier winners who won twice (an earlier
     round let them) don't count twice, and a round that can be drawn never is refused."""
-    if winners > eligible:
-        raise _refusal(TooLarge(number, winners, eligible, entries - eligible), saving=False)
+    if round_.winners > eligible:
+        left_out = entries - eligible
+        oversized = TooLarge(round_.number, round_.winners, eligible, left_out, round_.prize)
+        raise _refusal(oversized, saving=False)
 
 
 @dataclass(frozen=True)

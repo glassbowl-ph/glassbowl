@@ -364,8 +364,8 @@ def test_the_freeze_is_refused_while_a_round_asks_for_more_winners_than_its_pool
 
     assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
     assert error["message"] == (
-        "Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds' 4 winners"
-        " are left out."
+        "Round 2 · Hamper asks for 7 winners, but only 6 entries are left once earlier rounds'"
+        " 4 winners are left out."
     )
     smaller = {"prize": "Hamper", "winners": 6, "batch_size": 6, "prior_winners": "EXCLUDE"}
     assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200
@@ -388,7 +388,7 @@ def test_a_round_added_after_the_freeze_must_fit_its_pool(sign_in: SignIn) -> No
         )
     )
 
-    message = "Round 1 asks for 11 winners, but the list has 10 entries."
+    message = "Round 1 · Bike asks for 11 winners, but the list has 10 entries."
     assert everyone["details"] == {
         "round": 1,
         "winners": 11,
@@ -440,8 +440,8 @@ def test_a_round_too_large_from_before_the_rule_is_refused_at_its_first_batch_un
 
     assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
     assert error["message"] == (
-        "Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds' 4 winners"
-        " are left out."
+        "Round 2 · Hamper asks for 7 winners, but only 6 entries are left once earlier rounds'"
+        " 4 winners are left out."
     )
     smaller = {"prize": "Hamper", "winners": 6, "batch_size": 4, "prior_winners": "EXCLUDE"}
     assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200

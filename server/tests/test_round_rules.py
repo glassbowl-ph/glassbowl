@@ -53,6 +53,11 @@ def test_the_message_names_the_round_and_its_list() -> None:
     assert TooLarge(2, 8, 5, 0).message == "Round 2 asks for 8 winners, but the list has 5 entries."
 
 
+def test_the_message_names_the_round_by_its_prize_too() -> None:
+    message = TooLarge(1, 10, 4, 0, prize="Grand hamper").message
+    assert message == "Round 1 · Grand hamper asks for 10 winners, but the list has 4 entries."
+
+
 def test_the_message_names_the_earlier_winners_left_out() -> None:
     assert TooLarge(3, 5, 2, 8).message == (
         "Round 3 asks for 5 winners, but only 2 entries are left once earlier rounds' 8 winners"
@@ -131,14 +136,14 @@ def test_a_round_too_large_already_is_refused_when_it_is_saved() -> None:
 
 def test_a_first_batch_is_refused_when_the_round_cant_have_all_its_winners() -> None:
     with pytest.raises(RoundTooLargeError) as caught:
-        check_first_batch(3, 5, entries=10, eligible=2)
+        check_first_batch(RoundSize(3, 5, EXCLUDE), entries=10, eligible=2)
 
     assert caught.value.message == TooLarge(3, 5, 2, 8).message
     assert caught.value.details == {"round": 3, "winners": 5, "maximum": 2}
 
 
 def test_a_first_batch_counts_the_real_pool_not_the_worst_case() -> None:
-    check_first_batch(3, 5, entries=10, eligible=5)
+    check_first_batch(RoundSize(3, 5, EXCLUDE), entries=10, eligible=5)
 
 
 def test_a_shortfall_says_how_many_can_win_and_how_many_the_batch_needs() -> None:

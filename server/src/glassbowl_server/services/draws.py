@@ -289,7 +289,7 @@ class DrawService:
             return
         event_id = view.event.id
         before = [RoundSize.of(r) for r in await RoundRepository(self.session, event_id).all()]
-        saved = RoundSize(number, settings.winners, settings.prior_winners)
+        saved = RoundSize(number, settings.winners, settings.prior_winners, settings.prize)
         after = [*(r for r in before if r.number != number), saved]
         entries = await EntryRepository(self.session, event_id).count()
         check_change(entries, before, after, number)
@@ -362,7 +362,7 @@ class DrawService:
         (``rules.rounds.check_first_batch``): an event frozen before the freeze checked rounds."""
         entries = await EntryRepository(self.session, event_id).count()
         eligible = entries - len(_ineligible(batches, round_))
-        check_first_batch(round_.number, round_.winners, entries=entries, eligible=eligible)
+        check_first_batch(RoundSize.of(round_), entries=entries, eligible=eligible)
 
     async def _draws(self, event_id: uuid.UUID, number: int) -> _Draws:
         round_ = await self._round(event_id, number)

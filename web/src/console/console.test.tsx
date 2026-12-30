@@ -691,7 +691,7 @@ test('a round too large for its pool, from before the lock checked rounds, is ed
   await vi.waitFor(() => expect(screen.queryByText('Running the pre-draw check below…')).toBeNull(), { timeout: 3000 })
 
   expect((lockIn as HTMLButtonElement).disabled).toBe(true)
-  const warning = screen.getByText(/^Round 1 asks for 410 winners, but the list has 409 entries\./).closest('.callout')
+  const warning = screen.getByText(/^Round 1 · Door prizes asks for 410 winners, but the list has 409 entries\./).closest('.callout')
   expect(warning?.classList.contains('callout--warning')).toBe(true)
   await act(async () => fireEvent.click(within(warning as HTMLElement).getByRole('button', { name: 'Edit round 1' })))
   expect(screen.getByRole('dialog', { name: 'Edit round 1' })).toBeDefined()

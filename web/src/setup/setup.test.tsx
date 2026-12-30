@@ -839,11 +839,11 @@ test('Check IDs warns about a round larger than the list, with a way back to the
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES), 'GET /events/e1/rounds': ok([ROUND, third]) })
   await open('/events/e1/setup/check')
 
-  const warnings = await screen.findAllByText(/^Round \d asks for/)
+  const warnings = await screen.findAllByText(/^Round \d · .+ asks for/)
 
   expect(warnings.map((warning) => warning.closest('.callout')?.textContent)).toEqual([
-    'Round 1 asks for 10 winners, but the list has 3 entries. Edit rounds',
-    'Round 2 asks for 1 winner, but no entries are left once earlier rounds’ 10 winners are left out. Edit rounds',
+    'Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries. Edit rounds',
+    'Round 2 · Hampers asks for 1 winner, but no entries are left once earlier rounds’ 10 winners are left out. Edit rounds',
   ])
   expect(screen.getAllByRole('link', { name: 'Edit rounds' })[0].getAttribute('href')).toBe('/events/e1/setup/rounds')
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
@@ -865,7 +865,7 @@ test('the lock stays off while a round is larger than the list, and says why', a
     'GET /events/e1/rounds': ok([ROUND]),
   })
   await open('/events/e1/setup/lock')
-  await screen.findByText('Round 1 asks for 10 winners, but the list has 3 entries.', { exact: false })
+  await screen.findByText('Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries.', { exact: false })
 
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
 

@@ -737,7 +737,7 @@ describe('the next step and its confirm card', () => {
   test('a round not started that can’t have all its winners is blocked until it is edited', () => {
     const round2 = state({ number: 2, winners: 7, batch_size: 7, eligible: 6 })
     expect(confirmOf({ kind: 'start', round: round2, batch: 1 }, 'batch', 10).blocked).toBe(
-      'Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds’ 4 winners are left out.',
+      'Round 2 · Door prizes asks for 7 winners, but only 6 entries are left once earlier rounds’ 4 winners are left out.',
     )
     expect(confirmOf({ kind: 'start', round: { ...round2, winners: 6 }, batch: 1 }, 'batch', 10).blocked).toBeNull()
   })
