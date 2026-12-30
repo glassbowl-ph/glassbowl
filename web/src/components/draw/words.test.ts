@@ -8,6 +8,7 @@ import {
   bowlCountLines,
   drandRound,
   fingerprintLabel,
+  lateNumberCause,
   nextBatchLine,
   numberInLine,
   publicRandomNumber,
@@ -62,4 +63,12 @@ test('nothing said before lock-in names a random number', () => {
     'The bowl only shows the winners. They come from a public random number drawn after lock-in.',
   )
   for (const line of beforeLockIn) expect(line).not.toContain('#')
+})
+
+test('a late random number is worded by its cause; an organiser’s reason has none', () => {
+  expect(lateNumberCause('BeaconUnavailable')).toBe('didn’t arrive in time')
+  expect(lateNumberCause('BeaconSignatureInvalid')).toBe('failed its signature check')
+  expect(lateNumberCause('Wrong table')).toBeNull()
+  expect(lateNumberCause('toString')).toBeNull()
+  expect(lateNumberCause(null)).toBeNull()
 })

@@ -23,11 +23,6 @@ export const LATE_NUMBER_REASONS: Readonly<Record<string, string>> = {
 /** Whether a void's reason is the server's, for a late random number. */
 export const isLateNumber = (reason: string | null) => reason !== null && Object.hasOwn(LATE_NUMBER_REASONS, reason)
 
-/** The entries redrawn before ``id`` in its place, the first winner first. */
-export function replacedBefore(batch: Batch, id: string): string[] {
-  return replacementChains(batch).get(id) ?? []
-}
-
 /** For each winner of the batch as it stands, the entries redrawn before it in its place, the
  * first winner first; winners never redrawn have none. */
 export function replacementChains(batch: Batch): ReadonlyMap<string, string[]> {

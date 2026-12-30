@@ -17,6 +17,17 @@ const BATCH_STATUS_LABELS: Record<BatchDisplayStatus, string> = {
   mismatch: 'Doesn’t match',
 }
 
+/** What went wrong with a batch's public random number, for the server's two reasons for setting
+ * a batch aside (see docs/product/draws.md): "The public random number didn’t arrive in time". */
+const LATE_NUMBER_CAUSES: Readonly<Record<string, string>> = {
+  BeaconUnavailable: 'didn’t arrive in time',
+  BeaconSignatureInvalid: 'failed its signature check',
+}
+
+/** The cause for a server's reason, or null for the organiser's own. */
+export const lateNumberCause = (reason: string | null): string | null =>
+  reason !== null && Object.hasOwn(LATE_NUMBER_CAUSES, reason) ? LATE_NUMBER_CAUSES[reason] : null
+
 /** "#24,815,903": a drand round as every line here names it. */
 const roundNumber = (beaconRound: number) => `#${formatRound(beaconRound)}`
 

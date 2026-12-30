@@ -11,7 +11,6 @@ import {
   leftOutOf,
   nextBatchOf,
   nextBatchWinners,
-  replacedBefore,
   replacementChains,
 } from './rules'
 
@@ -142,7 +141,8 @@ test('a redraw of a redraw: the whole chain before each winner, first winner fir
       { entry: entry(5), replaced_by: entry(7), reason: 'No-show' },
     ],
   })
-  expect(replacedBefore(chained, entry(7).id)).toEqual([entry(2).id, entry(5).id])
-  expect(replacedBefore(chained, entry(1).id)).toEqual([])
-  expect([...replacementChains(chained).keys()]).toEqual([entry(7).id])
+  const chains = replacementChains(chained)
+  expect(chains.get(entry(7).id)).toEqual([entry(2).id, entry(5).id])
+  expect(chains.has(entry(1).id)).toBe(false)
+  expect([...chains.keys()]).toEqual([entry(7).id])
 })

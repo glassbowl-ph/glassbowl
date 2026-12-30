@@ -1,5 +1,5 @@
 import type { BatchDisplayStatus } from '../components/draw/words'
-import { arrivingLine, waitingLine } from '../components/draw/words'
+import { arrivingLine, lateNumberCause, waitingLine } from '../components/draw/words'
 import type { PipState } from '../components/ui/ProgressPips'
 import { counted, formatCount } from '../lib/counts'
 import { roundTime } from '../public/drand'
@@ -164,8 +164,8 @@ export function roundSummary(record: RoundRecord, first: boolean): string {
 /** Why a batch was set aside, in plain words. The server's own reasons have names; anything else is
  * what the organiser wrote. */
 export function voidWords(reason: string | null): { text: string; by: 'glassbowl' | 'owner' } {
-  if (reason === 'BeaconUnavailable') return { text: 'its public random number didn’t arrive in time', by: 'glassbowl' }
-  if (reason === 'BeaconSignatureInvalid') return { text: 'its public random number failed its signature check', by: 'glassbowl' }
+  const cause = lateNumberCause(reason)
+  if (cause) return { text: `its public random number ${cause}`, by: 'glassbowl' }
   return { text: reason ?? 'no reason given', by: 'owner' }
 }
 

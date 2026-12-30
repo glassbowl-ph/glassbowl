@@ -3,9 +3,9 @@ import { memo, type ReactNode, useMemo } from 'react'
 import { type Batch, type RoundState, winnersExportUrl } from '../api'
 import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../components/draw/BatchWinners'
-import { isLateNumber, nextBatchOf, nextBatchWinners, replacementChains } from '../components/draw/rules'
+import { nextBatchOf, nextBatchWinners, replacementChains } from '../components/draw/rules'
 import { Countdown } from '../components/draw/Countdown'
-import { bowlCaption, drandRound, nextBatchLine, waitingLine } from '../components/draw/words'
+import { bowlCaption, drandRound, lateNumberCause, nextBatchLine, waitingLine } from '../components/draw/words'
 import { LockIcon, ProjectorIcon } from '../components/icons'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -26,8 +26,8 @@ const NO_CHAIN: readonly string[] = []
 
 /** A set-aside batch's reason in words: the server's codes for a late number, or the operator's own. */
 function voidReasonText(batch: Batch): string | null {
-  if (batch.void_reason === null) return null
-  return isLateNumber(batch.void_reason) ? 'The public random number didn’t arrive in time' : batch.void_reason
+  const cause = lateNumberCause(batch.void_reason)
+  return cause ? `The public random number ${cause}` : batch.void_reason
 }
 
 /** The draw card's status heading: it takes focus (by script only) as the batch moves on. */
