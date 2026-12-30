@@ -652,6 +652,25 @@ test('a draw another screen beat closes the card without an error: that batch st
   expect(posts(calls)).toHaveLength(1)
 })
 
+test('a round with too few entries left for its next batch says why, and Draw now stays off', async () => {
+  const calls = publicApi(() => FIRST_OF_TWO, {
+    'GET /events/e1/rounds/1': ok({ ...ROUND, winners: 6, drawn: 3, eligible: 2, batches: [revealedBatch(1, ids(3))] }),
+  })
+  await open()
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 2 · 3 winners')
+  await act(async () => fireEvent.mouseMove(window))
+  fireEvent.click(await screen.findByRole('button', { name: 'Draw batch 2' }))
+  const card = screen.getByRole('dialog', { name: 'Draw batch 2 of round 1?' })
+
+  const words = 'Round 1 has too few entries left to draw: only 2 can win, and the next batch needs 3.'
+  expect(within(card).getByRole('alert').textContent).toBe(words)
+  await vi.waitFor(() => expect(within(card).queryByText(/^Checking the connection/)).toBeNull(), { timeout: 3000 })
+  const draw = within(card).getByRole('button', { name: 'Draw now' }) as HTMLButtonElement
+  expect(draw.disabled).toBe(true)
+  await act(async () => fireEvent.click(draw))
+  expect(posts(calls)).toEqual([])
+})
+
 test('Tab brings up the bar for the keyboard, and the confirm card takes focus', async () => {
   publicApi(() => FIRST_OF_TWO, {
     'GET /events/e1/rounds/1': ok({ ...ROUND, winners: 6, drawn: 3, batches: [revealedBatch(1, ids(3))] }),
@@ -703,6 +722,16 @@ describe('the next step and its confirm card', () => {
     expect(action).toMatchObject({ kind: 'again', batch: 1 })
     expect(action && actionLabel(action)).toBe('Lock in batch 1 again')
     expect(action && confirmOf(action, 'batch', 55).title).toBe('Lock in batch 1 of round 2 again?')
+  })
+
+  test('a draw is blocked once redraws leave too few entries for the next batch', () => {
+    const redrawn = { ...revealedBatch(1, ids(3)), round: 2, replacements: [{}] } as unknown as RoundState['batches'][number]
+    const round2 = state({ number: 2, winners: 6, drawn: 3, eligible: 2, batches: [redrawn] })
+    expect(confirmOf({ kind: 'draw', round: round2, batch: 2 }, 'batch', 10).blocked).toBe(
+      'Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3.',
+    )
+    expect(confirmOf({ kind: 'draw', round: { ...round2, eligible: 3 }, batch: 2 }, 'batch', 10).blocked).toBeNull()
+    expect(confirmOf({ kind: 'finish' }, 'batch', 10).blocked).toBeNull()
   })
 
   test('nothing is offered while a batch counts down', () => {

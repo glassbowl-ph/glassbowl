@@ -1,5 +1,6 @@
 import type { RevealMode, RoundState } from '../api'
-import { leftOutOf, nextBatchOf, nextBatchWinners } from '../components/draw/rules'
+import { leftOutOf, nextBatchOf, nextBatchWinners, poolShortfall } from '../components/draw/rules'
+import { shortfallWords } from '../components/draw/words'
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1–5.6 with the
@@ -43,16 +44,19 @@ export function actionLabel(action: NextAction): string {
   return `Draw batch ${action.batch}`
 }
 
-export type Confirm = { title: string; lines: string[]; button: string }
+/** ``blocked``: why the button can't be pressed, or ``null`` when it can. */
+export type Confirm = { title: string; lines: string[]; button: string; blocked: string | null }
 
 /** The confirm card: what pressing the button will do, in plain words. ``entries`` is the size of
- * the locked-in list; ``mode`` how the batch will be shown. */
+ * the locked-in list; ``mode`` how the batch will be shown. A round with too few entries left for
+ * its next batch (redraws emptied its pool) is blocked: the server would refuse the draw. */
 export function confirmOf(action: NextAction, mode: RevealMode, entries: number): Confirm {
   if (action.kind === 'finish') {
     return {
       title: 'Finish the draw?',
       lines: ['The projector shows the thank-you screen', 'The public record stays open for checking'],
       button: 'Finish the draw',
+      blocked: null,
     }
   }
   const { round, batch } = action
@@ -63,10 +67,12 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
   let shown = ', shown together'
   if (mode === 'one') shown = ', revealed one at a time'
   else if (count > 10) shown = ', shown 10 at a time'
+  const shortfall = poolShortfall(round)
   return {
     title,
     lines: [`${plural(count, 'winner')}${shown}`, poolLine(round, entries), 'Locks in when you press Draw now, then a countdown'],
     button: 'Draw now',
+    blocked: shortfall && shortfallWords(round.number, shortfall),
   }
 }
 

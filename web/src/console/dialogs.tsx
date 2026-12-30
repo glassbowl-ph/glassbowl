@@ -214,8 +214,9 @@ export function DrawDialog({ round, mode, entries, onDraw, onClose }: {
             </li>
           ))}
         </ul>
+        <FailureAlert message={confirm.blocked} />
         <div className="dialog__actions">
-          <Button onClick={onDraw}>
+          <Button onClick={onDraw} disabled={confirm.blocked !== null}>
             <LockIcon size={20} />
             {confirm.button}
           </Button>

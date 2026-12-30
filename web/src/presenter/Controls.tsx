@@ -150,20 +150,25 @@ function firstProblem(results: CheckResults) {
   return null
 }
 
+function Warning({ text }: { text: string | null }) {
+  return text ? (
+    <p className="present-confirm__warning" role="alert">
+      <WarningIcon />
+      {text}
+    </p>
+  ) : null
+}
+
 function Actions(props: { confirm: Confirm; busy: boolean; failure: string | null; ready: boolean; onGo: () => void; onClose: () => void }) {
   return (
     <>
-      {props.failure && (
-        <p className="present-confirm__warning" role="alert">
-          <WarningIcon />
-          {props.failure}
-        </p>
-      )}
+      <Warning text={props.confirm.blocked} />
+      <Warning text={props.failure} />
       <div className="present-confirm__actions">
         <button
           type="button"
           className="present-bar__button present-bar__button--go"
-          disabled={!props.ready || props.busy}
+          disabled={!props.ready || props.busy || props.confirm.blocked !== null}
           aria-busy={props.busy || undefined}
           onClick={props.onGo}
         >
