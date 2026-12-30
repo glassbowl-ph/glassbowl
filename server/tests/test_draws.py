@@ -453,7 +453,9 @@ def test_redraws_stop_when_the_alternates_run_out_and_only_a_void_moves_on(
     assert first.status_code == 200
     second = ada.post(url, json={"entry_id": batch["winners"][1]["id"], "reason": "no-show"})
     assert second.status_code == 409
-    assert second.json()["error"]["code"] == "alternates_exhausted"
+    error = second.json()["error"]
+    assert error["code"] == "alternates_exhausted"
+    assert error["message"] == "this batch has no reserves left; void it to draw again"
 
     void = ada.post(f"/events/{event_id}/rounds/1/batches/1/void", json={"reason": "no-shows"})
     assert void.status_code == 200

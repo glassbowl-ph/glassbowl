@@ -368,7 +368,7 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     'POST /events/e1/rounds': ({ body }) => {
       if (refuse) {
         refuse = false
-        return { status: 422, body: { detail: [{ loc: ['body', 'alternates'], msg: 'Value error, Alternates can be at most 20,000.' }] } }
+        return { status: 422, body: { detail: [{ loc: ['body', 'alternates'], msg: 'Value error, Reserves can be at most 20,000.' }] } }
       }
       return ok({ ...ROUND, ...(body as object), alternates: 2 })
     },
@@ -406,7 +406,7 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   type('Reserves per batch', '2')
   await press('Save round')
   expect(screen.getByLabelText('Reserves per batch').getAttribute('aria-invalid')).toBe('true')
-  expect(screen.getByText('Alternates can be at most 20,000.')).toBeDefined()
+  expect(screen.getByText('Reserves can be at most 20,000.')).toBeDefined()
 
   // Enter in a field saves the round rather than continuing the step.
   fireEvent.click(screen.getByLabelText('One at a time'))

@@ -54,7 +54,7 @@ class RoundIn(BaseModel):
     winners: Annotated[int, _within("Winners", 1)]
     """Winners in the whole round, drawn over as many batches as it takes."""
     batch_size: Annotated[int, _within("Per batch", 1)]
-    alternates: Annotated[int, _within("Alternates", 0)] | None = None
+    alternates: Annotated[int, _within("Reserves", 0)] | None = None
     """Fallbacks for single-winner redraws in each batch; defaults to the batch size."""
     prior_winners: PriorWinners = PriorWinners.EXCLUDE
     live_view: bool = True
