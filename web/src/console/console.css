@@ -282,11 +282,13 @@
 
 /* The draw card: the bowl and who's in it, beside the round's newest batch. */
 .draw-card {
+  --draw-card-min: 412px;
   display: grid;
   grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
   gap: var(--space-12);
-  min-height: 412px;
-  overflow: hidden;
+  min-height: var(--draw-card-min);
+  /* clip, not hidden: hidden would make the card a scroll container, and the bowl couldn't stick. */
+  overflow: clip;
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow:
@@ -294,12 +296,19 @@
     var(--elevation-1);
 }
 
+/* The bowl and its count stay at the top of their column, in view, however long the batch beside
+   them (a batch isn't capped): centred in the card's least height, then sticking as the page
+   scrolls past a long list of winners. */
 .draw-card__bowl {
+  position: sticky;
+  top: 0;
+  align-self: start;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: var(--space-12);
+  min-height: min(var(--draw-card-min), 100vh);
   padding: var(--space-24) 22px;
 }
 
@@ -653,6 +662,8 @@
   }
 
   .draw-card__bowl {
+    position: static;
+    min-height: 0;
     padding: var(--space-16) var(--space-24) 0;
   }
 
@@ -826,7 +837,8 @@
     grid-column: 1 / -1;
   }
 
-  .batches .table td.batches__file:empty {
+  .batches .table td.batches__file:empty,
+  .batches .table td.batches__file:has(> .batches__nofile) {
     display: none;
   }
 }

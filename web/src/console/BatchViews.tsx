@@ -171,7 +171,11 @@ export function ResultBody({
   return (
     <>
       <div className="draw-card__head">
-        <StatusHeading>Batch {batch.batch} · drawn</StatusHeading>
+        {/* The badge beside it says Drawn; the heading keeps the word for screen readers, as it
+            takes focus on the reveal. */}
+        <StatusHeading>
+          Batch {batch.batch} <span className="visually-hidden">· drawn</span>
+        </StatusHeading>
         <BatchStatusBadge status="drawn" redraws={batch.replacements.length} />
       </div>
       <p className="draw-card__meta">
@@ -360,9 +364,10 @@ function BatchRowWinners({ batch, relocked }: { batch: Batch; relocked: boolean 
 }
 
 /** The batch's winners as CSV (replacements in place of the winners they replaced). A batch that
- * isn't revealed, or was voided, has no winners to download. */
+ * isn't revealed, or was voided, has no winners to download: a dash in the table's column, and
+ * nothing in a phone's stacked row, which has no column heading to explain it. */
 function WinnersDownload({ eventId, batch }: { eventId: string; batch: Batch }) {
-  if (batch.status !== 'REVEALED') return '–'
+  if (batch.status !== 'REVEALED') return <span className="batches__nofile">–</span>
   return (
     <a
       href={winnersExportUrl(eventId, batch.round, batch.batch)}

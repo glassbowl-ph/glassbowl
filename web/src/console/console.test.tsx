@@ -186,6 +186,8 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
   await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
   const result = screen.getByRole('region', { name: 'Batch 1 · drawn' })
+  // The badge beside the heading says Drawn, so the heading shows only "Batch 1".
+  expect(within(result).getByText('· drawn', { normalizer: (t) => t.trim() }).classList.contains('visually-hidden')).toBe(true)
   expect(within(result).getByText('GB-0251')).toBeDefined()
   expect(within(result).getByText('Tita Rosa')).toBeDefined()
   expect(within(result).getByText('drand round #12,483,281')).toBeDefined()
@@ -677,6 +679,8 @@ test('a batch voided and locked in again: both rows stay, the second says so, an
     expect(rows[0].textContent).toContain('drand round #12,483,281Not used')
     expect(rows[0].textContent).toContain('Wrong table, so it was set aside and locked in again. No winners were shown.')
     expect(within(rows[0]).getByText('Set aside')).toBeDefined()
+    // No winners file: a dash the phone's stacked row (console.css) can hide, as it has no heading.
+    expect(rows[0].querySelector('.batches__file > .batches__nofile')?.textContent).toBe('–')
     expect(rows[1].textContent).toMatch(/^Batch 1 \(locked in again\)/)
     expect(rows[1].textContent).toContain('12,483,300')
     expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/)
