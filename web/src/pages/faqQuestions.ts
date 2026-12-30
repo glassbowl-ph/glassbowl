@@ -62,7 +62,7 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
       },
       {
         question: 'Could Glassbowl rewrite the whole record afterwards?',
-        answer: 'Not without it showing. Each entry in the record is chained to the one before, so changing anything changes every fingerprint after it. The projector and the public record show the latest fingerprint during the event, and a check shows the record’s latest fingerprint too: compare the two.',
+        answer: 'Not without it showing. Each batch’s commitment includes the one before, so changing anything changes every commitment after it. The projector shows each batch’s commitment as “Locked in” with its first and last four characters: compare it with that batch’s row on the public record. A check also shows the last record’s hash, to compare with a copy taken earlier.',
       },
       {
         question: 'Does checking a draw cost anything?',
