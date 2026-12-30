@@ -237,7 +237,7 @@ function batchPlace(row: Row, record: EventRecord | null): string {
 }
 
 /** "gb 17", "GB-0017" and "gb0017" alike: capitals, spaces, dashes and leading zeros dropped. */
-const looseId = (id: string) => id.toUpperCase().replace(/[\s\-_.·–—]/g, '').replace(/\d+/g, (digits) => String(Number(digits)))
+const looseId = (id: string) => id.toUpperCase().replace(/[\s\-_.·–—]/g, '').replace(/\d+/g, (digits) => digits.replace(/^0+(?=\d)/, ''))
 
 /** The entry a typed ID means: the exact ID first, then one that differs only in capitals, spaces,
  * dashes or leading zeros, then (for a bare number) the only ID with that number. */
