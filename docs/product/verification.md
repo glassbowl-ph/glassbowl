@@ -14,7 +14,7 @@ Both verifiers run the same checks and give the same verdict:
 4. **The replay:** running them again with the draw engine gives every published commitment, batch number, status, winner and redraw, and each batch was committed before its random number existed.
 5. **The random numbers:** each is drand's own, fetched from drand's relays and checked against drand's public key. The bundle's signed copies are checked too, and used instead of the relays when none answers.
 
-A bundle alone can't show that the log wasn't rewritten as a whole, or cut short, after the event: both would still check out. So the verdict shows the last record's fingerprint, to compare with one shown at the event: on the presenter window, the audit page or an earlier bundle.
+A bundle alone can't show that the log wasn't rewritten as a whole, or cut short, after the event: both would still check out. So the verdict shows the last record's hash, to compare with a copy taken earlier: from an earlier check or an earlier bundle. The projector's "Locked in" code is a different value: the batch's commitment, with its first and last four characters, which matches that batch's row on the public record. Each commitment includes the one before, so a record rewritten after a batch was shown would no longer match it.
 
 ## The audit log
 
