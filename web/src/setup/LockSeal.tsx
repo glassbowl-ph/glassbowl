@@ -1,5 +1,7 @@
 import { useId } from 'react'
 
+import { BALL, BOWL_PATH } from '../components/logoMark'
+
 /** The wax's wavy edge: 26 ripples on a circle, with a slow wobble, as one polygon. */
 const EDGE = Array.from({ length: 361 }, (_, step) => {
   const angle = (step / 360) * Math.PI * 2
@@ -36,8 +38,8 @@ export function LockSeal({ text, stamping = false }: { text: string; stamping?: 
           </textPath>
         </text>
         <g className="lock-seal__mark" transform="translate(68,64) scale(2)">
-          <path d="M1.75 12H4C4 21.5 9.25 28 16 28C22.75 28 28 21.5 28 12H30.25" />
-          <circle cx="16" cy="9.5" r="4.25" />
+          <path d={BOWL_PATH} />
+          <circle cx={BALL.cx} cy={BALL.cy} r={BALL.r} />
         </g>
       </svg>
     </span>
