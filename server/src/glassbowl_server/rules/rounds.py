@@ -53,9 +53,13 @@ class TooLarge:
         asks = f"Round {self.number} asks for {_count(self.winners, 'winner', 'winners')}"
         if not self.earlier_winners:
             return f"{asks}, but the list has {_count(self.maximum, 'entry', 'entries')}."
-        left = _count(self.maximum, "entry is", "entries are")
+        left = (
+            f"only {_count(self.maximum, 'entry is', 'entries are')}"
+            if self.maximum
+            else "no entries are"
+        )
         earlier = _count(self.earlier_winners, "winner is", "winners are")
-        return f"{asks}, but only {left} left once earlier rounds' {earlier} left out."
+        return f"{asks}, but {left} left once earlier rounds' {earlier} left out."
 
 
 def too_large(entries: int, rounds: Sequence[RoundSize]) -> list[TooLarge]:

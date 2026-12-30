@@ -52,6 +52,13 @@ def test_the_message_names_the_earlier_winners_left_out() -> None:
     )
 
 
+def test_the_message_says_when_no_entries_are_left() -> None:
+    assert TooLarge(2, 1, 0, 10).message == (
+        "Round 2 asks for 1 winner, but no entries are left once earlier rounds' 10 winners are"
+        " left out."
+    )
+
+
 def test_the_message_counts_one_in_the_singular() -> None:
     assert TooLarge(2, 1, 1, 1).message == (
         "Round 2 asks for 1 winner, but only 1 entry is left once earlier rounds' 1 winner is"
