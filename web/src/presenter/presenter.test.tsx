@@ -15,13 +15,15 @@ import { viewOf } from './view'
 
 const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `GB-${String(from + i).padStart(4, '0')}`)
 
+const COMMITMENT_HASH = '9f3a71c0'.padEnd(60, '0') + 'c21e'
+
 const result = (seq: number, overrides: Partial<PublicResult> = {}): PublicResult => ({
   seq,
   round: 1,
   batch: 1,
   status: 'REVEALED',
   commitment: { beaconRound: 12483281, batchSize: 3 },
-  commitmentHash: '9f3a71c0'.padEnd(60, '0') + 'c21e',
+  commitmentHash: COMMITMENT_HASH,
   beacon: { round: 12483281, randomness: 'ab' },
   winners: ids(3),
   replacements: [],
@@ -142,7 +144,7 @@ describe('what goes on screen', () => {
       eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winners 21–24 of 24',
       winners: [{ id: 'GB-0021', label: 'Santos family' }, { id: 'GB-0022' }, { id: 'GB-0023' }, { id: 'GB-0024' }],
       layout: 'grid',
-      fingerprint: '9f3a71c0…c21e',
+      commitment: COMMITMENT_HASH,
       drand: 12483281,
       from: 20,
       lifted: ids(24),
@@ -284,7 +286,7 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   expect(screen.queryByText('GB-0011')).toBeNull()
   // The tiles wait for the bowl to lift each winner into them.
   expect(screen.getByText('GB-0010').closest('.projector-tile--waiting')).not.toBeNull()
-  expect(screen.getByText('Fingerprint 9f3a71c0…c21e')).toBeDefined()
+  expect(screen.getByText('Locked in 9f3a…c21e')).toBeDefined()
   expect(screen.getByText('Public random number · drand round #12,483,281')).toBeDefined()
   expect(screen.getByText('Locked in before the public random number existed')).toBeDefined()
   expect(screen.getByRole('status').textContent).toBe('Live')
@@ -494,7 +496,7 @@ test('a lost connection says so, keeps trying, and catches up with what happened
   await open()
   await screen.findByText('Locked in · waiting for public random number #99,999,999')
   expect(screen.getByText(CLOCK)).toBeDefined()
-  expect(screen.getByText('Fingerprint 9f3a71c0…c21e')).toBeDefined()
+  expect(screen.getByText('Locked in 9f3a…c21e')).toBeDefined()
   expect(caption()).toBe('The bowl only shows the winners. They come from public random number #99,999,999.')
   expect(screen.getByRole('img', { name: QR })).toBeDefined()
 

@@ -314,13 +314,13 @@ function screenOf(
     case 'countdown':
       return {
         body: <CountdownScreen {...view} skew={skew} />,
-        extra: { drand: view.drand, proof: lockedProof(view.fingerprint) },
+        extra: { drand: view.drand, proof: lockedProof(view.commitment) },
       }
     case 'winners': {
       const later = view.winners.every((_, i) => reveal.hasLanded(view.from + i)) ? view.later : 0
       return {
         body: <WinnersScreen {...view} landed={reveal.hasLanded} ballRef={reveal.refFor} />,
-        extra: { drand: view.drand, proof: lockedProof(view.fingerprint), later },
+        extra: { drand: view.drand, proof: lockedProof(view.commitment), later },
       }
     }
     case 'void':
@@ -328,7 +328,7 @@ function screenOf(
   }
 }
 
-const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fingerprint })
+const lockedProof = (commitment: string): StageProof => ({ kind: 'locked', commitment })
 
 const NO_WINNERS: readonly string[] = []
 

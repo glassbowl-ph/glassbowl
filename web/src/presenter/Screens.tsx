@@ -8,8 +8,8 @@ import { Countdown } from '../components/draw/Countdown'
 import {
   bowlCaptionParts,
   type BowlCountData,
+  commitmentLabel,
   drandRound,
-  fingerprintLabel,
   lockedBeforeLine,
   nextBatchLine,
   waitingLine,
@@ -35,7 +35,7 @@ import { PageMain } from '../components/PageMain'
 
 /** The facts at the bottom left, under the count. ``locked``: the batch on screen was locked in
  * before its random number existed; ``aside``: it was set aside. */
-export type StageProof = { kind: 'locked'; fingerprint: string } | { kind: 'aside' }
+export type StageProof = { kind: 'locked'; commitment: string } | { kind: 'aside' }
 
 export function Stage(props: {
   name: string | null
@@ -103,8 +103,8 @@ export function Stage(props: {
           {props.proof?.kind === 'locked' && (
             <>
               <p className="present__proof">{lockedBeforeLine}</p>
-              <p className="present__fingerprint" title="The batch’s commitment: compare it with the public record">
-                {fingerprintLabel(props.proof.fingerprint)}
+              <p className="present__commitment" title="The batch’s commitment: compare it with the public record">
+                {commitmentLabel(props.proof.commitment)}
               </p>
             </>
           )}

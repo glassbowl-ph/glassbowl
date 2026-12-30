@@ -6,13 +6,14 @@ import {
   bowlCaption,
   bowlCaptionParts,
   bowlCountLines,
+  commitmentLabel,
   drandRound,
-  fingerprintLabel,
   lateNumberCause,
   nextBatchLine,
   numberInLine,
   publicRandomNumber,
   redrawsLabel,
+  shortCommitment,
   waitingLine,
 } from './words'
 
@@ -33,9 +34,19 @@ test.each([
   [batchStatusLabel('mismatch'), 'Doesn’t match'],
   [redrawsLabel(1), '1 redraw'],
   [redrawsLabel(2), '2 redraws'],
-  [fingerprintLabel('9f3a71c0…c21e'), 'Fingerprint 9f3a71c0…c21e'],
 ])('%s', (line, expected) => {
   expect(line).toBe(expected)
+})
+
+const COMMITMENT = '4e1a9b2c' + '0'.repeat(52) + 'd7e8c09f'
+
+test('a commitment is named "Locked in" with its first and last four characters', () => {
+  expect(commitmentLabel(COMMITMENT)).toBe('Locked in 4e1a…c09f')
+})
+
+test('the short commitment is the same cut the label uses', () => {
+  expect(shortCommitment(COMMITMENT)).toBe('4e1a…c09f')
+  expect(commitmentLabel(COMMITMENT)).toBe(`Locked in ${shortCommitment(COMMITMENT)}`)
 })
 
 test.each([

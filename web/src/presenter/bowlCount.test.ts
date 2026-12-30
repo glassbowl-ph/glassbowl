@@ -43,7 +43,7 @@ const SEEN: RoundsSeen = { rounds: [ROUND], entries: 409, denied: false }
 const DENIED: RoundsSeen = { rounds: [], entries: 0, denied: true }
 
 const onStage = { round: 2, batch: 4, poolSize: 398, replaced: 0, drawKey: 'c4' }
-const countdown: View = { ...onStage, kind: 'countdown', eyebrow: '', drand: 1, revealAt: 0, held: false, fingerprint: '' }
+const countdown: View = { ...onStage, kind: 'countdown', eyebrow: '', drand: 1, revealAt: 0, held: false, commitment: '' }
 const winners = (replaced = 0): View => ({
   ...onStage,
   replaced,
@@ -56,7 +56,7 @@ const winners = (replaced = 0): View => ({
   replay: '',
   drand: 1,
   redraw: null,
-  fingerprint: '',
+  commitment: '',
   layout: 'few',
 })
 
