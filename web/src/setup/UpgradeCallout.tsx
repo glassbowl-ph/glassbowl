@@ -34,7 +34,7 @@ function title(event: EventSummary, limit: Limit): string {
     case 'logo':
       return `On ${planName(event)}, the projector shows “Powered by Glassbowl”.`
     case 'free_events':
-      return `You’re using ${limit.cap === 2 ? 'both' : `all ${limit.cap}`} live events on ${planName(event)}.`
+      return `${limit.cap === 2 ? 'Both' : `All ${limit.cap}`} of your live events on ${planName(event)} are taken.`
   }
 }
 
@@ -49,8 +49,8 @@ function offer(event: EventSummary, limit: Limit): string {
     case 'free_events': {
       const [first] = limit.live
       const when = first
-        ? `The next slot frees up at ${formatUntil(first.live_until, event.time_zone)}, when ${first.name} ends.`
-        : 'The next slot frees up when one of them ends.'
+        ? `The next slot frees up at ${formatUntil(first.live_until, event.time_zone)}, when ${first.name} releases it.`
+        : 'The next slot frees up when one of your events releases it.'
       return `${when} Lock this list then, or get an Event Pass to lock it now: ${EVENT_PASS_PRICE}, paid once, and it doesn’t use a slot.`
     }
   }

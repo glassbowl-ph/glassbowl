@@ -927,7 +927,7 @@ test('on Free with slots left, the lock step says what locking uses and until wh
   expect(await screen.findByText('This will use 1 of your 2 live events on Free.')).toBeDefined()
   expect(
     screen.getByText(
-      'It counts as live from when you lock it until the end of Mon 12 Apr. Then the slot is free again.',
+      'It holds the slot from when you lock it until the end of Mon 12 Apr. Then the slot is free again.',
     ),
   ).toBeDefined()
   expect(screen.getByText('You’ll have 1 live event left.')).toBeDefined()
@@ -948,7 +948,7 @@ test('for an event whose date has passed, the lock step says why it stays live p
   expect(await screen.findByText('Spring Fair · Wed 1 Jan 2020 (passed)')).toBeDefined()
   expect(
     screen.getByText(
-      'It counts as live from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event stays live at least that long. Then the slot is free again.',
+      'It holds the slot from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event holds its slot at least that long. Then the slot is free again.',
     ),
   ).toBeDefined()
 })
@@ -958,11 +958,11 @@ test('on Free with the last slot, the lock step warns and names the other live e
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
   expect(
     screen.getByText(
-      'Autumn Fair is live until the end of Sat 3 Apr. This one would be live until the end of Mon 12 Apr.',
+      'Autumn Fair holds a live slot until the end of Sat 3 Apr. This one would hold the last slot until the end of Mon 12 Apr.',
     ),
   ).toBeDefined()
   expect(
-    screen.getByText('Until one of them ends, you can’t lock another free event. An Event Pass doesn’t use a slot.'),
+    screen.getByText('Until a slot frees up, you can’t lock another free event. An Event Pass doesn’t use a slot.'),
   ).toBeDefined()
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
@@ -976,10 +976,10 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
     { ...LIVE, others: [AUTUMN, WINTER] },
     { 'POST /events/e1/checkout': ok({ url: 'https://sandbox.polar.sh/checkout/polar_c_test_3' }) },
   )
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
   expect(
     within(callout).getByText(
-      'The next slot frees up at the end of Sat 3 Apr, when Autumn Fair ends. Lock this list then, or get an Event Pass to lock it now: $9, paid once, and it doesn’t use a slot.',
+      'The next slot frees up at the end of Sat 3 Apr, when Autumn Fair releases it. Lock this list then, or get an Event Pass to lock it now: $9, paid once, and it doesn’t use a slot.',
     ),
   ).toBeDefined()
   expect(within(callout).queryByRole('link')).toBeNull()
@@ -1038,8 +1038,8 @@ test('a lock refused by Free’s live events says when a slot frees up, offers t
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   await press('Lock in the list')
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
-  expect(within(callout).getByText(/The next slot frees up at the end of Sat 3 Apr, when Autumn Fair ends\./)).toBeDefined()
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
+  expect(within(callout).getByText(/The next slot frees up at the end of Sat 3 Apr, when Autumn Fair releases it\./)).toBeDefined()
   expect(screen.queryByText('This will use your last live event on Free.')).toBeNull()
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
   await act(async () => fireEvent.click(within(callout).getByRole('button', { name: 'Buy Event Pass · $9' })))
@@ -1052,19 +1052,19 @@ test('other events’ ends show as the moment they come in this event’s time z
   openLock({ ...LIVE, others: [HARVEST] })
   expect(
     await screen.findByText(
-      'Harvest Supper is live until 7:00 AM on Sat 3 Apr. This one would be live until the end of Mon 12 Apr.',
+      'Harvest Supper holds a live slot until 7:00 AM on Sat 3 Apr. This one would hold the last slot until the end of Mon 12 Apr.',
     ),
   ).toBeDefined()
   cleanup()
   openLock({ ...LIVE, others: [HARVEST, AUTUMN] })
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
-  expect(within(callout).getByText(/The next slot frees up at 7:00 AM on Sat 3 Apr, when Harvest Supper ends\./)).toBeDefined()
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
+  expect(within(callout).getByText(/The next slot frees up at 7:00 AM on Sat 3 Apr, when Harvest Supper releases it\./)).toBeDefined()
 })
 
 test('the lock step reads Free’s live events again, so a slot freed since setup opened unlocks it', async () => {
   const calls = openLock(null, { 'GET /events/e1': inTurn({ ...LIVE, others: [AUTUMN, WINTER] }, { ...LIVE, others: [WINTER] }) })
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
-  expect(screen.queryByRole('region', { name: 'You’re using both live events on Free.' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull()
   expect(calls.filter((c) => c.path === '/events/e1').length).toBe(2)
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
@@ -1091,7 +1091,7 @@ test('a live events refusal gives way when a fresh read shows a slot free', asyn
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   await press('Lock in the list')
   await waitFor(() =>
-    expect(screen.queryByRole('region', { name: 'You’re using both live events on Free.' })).toBeNull(),
+    expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull(),
   )
   expect(screen.getByText('This will use your last live event on Free.')).toBeDefined()
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', false)

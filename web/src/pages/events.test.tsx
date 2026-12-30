@@ -136,7 +136,7 @@ test('an owner with a free event not locked yet sees Free’s live events in use
     'GET /events/e2': ok({ ...EVENTS[1], live_events: LIVE([{ name: 'Youth Club Bingo', live_until: '2027-01-09T16:00:00Z' }]) }),
   })
   const note = (await screen.findByText('1 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
-  expect(note.textContent).toMatch(/Youth Club Bingo is live until .+\./)
+  expect(note.textContent).toMatch(/Youth Club Bingo holds a live slot until .+\./)
   expect(note.textContent).toContain('An Event Pass doesn’t use a slot.')
   expect(note.classList.contains('live-note--warning')).toBe(false)
   // It sits above the list, and the page asks for that one event only.
@@ -156,7 +156,9 @@ test('with every live slot in use, the note says no other free event can be lock
   })
   const note = (await screen.findByText('2 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
   expect(note.classList.contains('live-note--warning')).toBe(true)
-  expect(note.textContent).toContain('Until one of them ends, you can’t lock another free event.')
+  expect(note.textContent).toContain('Until a slot frees up, you can’t lock another free event.')
+  // An event holds its slot to the end of its day even once drawn, when its ticket says Finished: never "live".
+  expect(note.textContent).not.toMatch(/ is live/)
 })
 
 test('without a free event of your own still being set up, there is no live events note and no extra request', async () => {
