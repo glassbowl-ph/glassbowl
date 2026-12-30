@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent, listRounds, type Round } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
+import { counted, formatCount } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
 import { eventPath } from '../paths'
@@ -35,7 +36,7 @@ const liveEventsOf = (event: EventSummary) => (event.plan === 'FREE' ? (event.li
 
 /** The seal's rim: "386 ENTRIES · AUTUMN FAIR RAFFLE 2027 · ", the name cut to fit. */
 const sealText = (name: string, total: number | null) =>
-  `${total === null ? '' : `${total.toLocaleString('en-US')} ${total === 1 ? 'ENTRY' : 'ENTRIES'} · `}${name.toUpperCase().slice(0, 26)} · `
+  `${total === null ? '' : `${counted(total, 'entry', 'entries').toUpperCase()} · `}${name.toUpperCase().slice(0, 26)} · `
 
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
@@ -133,7 +134,7 @@ export function LockStep() {
           <dd>
             {summary
               ? [
-                  summary.total.toLocaleString('en-US'),
+                  formatCount(summary.total),
                   summary.first && summary.last && `IDs ${idRange(summary.first, summary.last)}`,
                   'no duplicates',
                 ]
@@ -151,7 +152,7 @@ export function LockStep() {
                 ? 'None yet'
                 : rounds.map((round) => (
                     <span key={round.number} className="summary__line">
-                      {round.prize} · {round.winners} {round.winners === 1 ? 'winner' : 'winners'}
+                      {round.prize} · {counted(round.winners, 'winner', 'winners')}
                     </span>
                   ))}
           </dd>

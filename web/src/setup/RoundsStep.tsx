@@ -7,6 +7,7 @@ import { NumberBall } from '../components/public/NumberBall'
 import { Button } from '../components/ui/Button'
 import { ProgressPips } from '../components/ui/ProgressPips'
 import { batchesIn } from '../console/progress'
+import { counted } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -23,7 +24,7 @@ function BatchPips({ round }: { round: Round }) {
   return (
     <ProgressPips
       pips={Array.from({ length: batches }, () => 'next' as const)}
-      label={`${batches} ${batches === 1 ? 'batch' : 'batches'}`}
+      label={counted(batches, 'batch', 'batches')}
     />
   )
 }

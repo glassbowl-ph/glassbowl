@@ -6,25 +6,24 @@ import { InfoIcon, WarningIcon } from '../components/icons'
 import { DropZone } from '../components/ui/controls'
 import { pastedLines } from '../components/ui/pasted'
 import { PasteBox } from '../components/ui/TextField'
+import { formatCount, plural } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
 import { autoIdRange } from './ids'
-import { overPlan, passCovers, planName } from './plan'
+import { overPlan, overPlanWords, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 
 const ACCEPT = '.csv,.xlsx,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** The list already loaded is over the plan: said here too, not only at Check IDs (review-2 #20). */
-function loadedOverWords(event: EventSummary, total: number): string {
-  const n = (count: number) => count.toLocaleString('en-US')
-  const over = `That’s ${n(total - event.limits.entries)} over ${planName(event)}’s limit of ${n(event.limits.entries)} entries.`
-  if (!passCovers(event, total)) return `${over} Use a smaller file to continue.`
-  return event.role === 'owner'
-    ? `${over} Use a smaller file, or continue and buy an Event Pass at Check IDs.`
-    : `${over} Use a smaller file, or continue and ask the owner for an Event Pass.`
-}
+const loadedOverWords = (event: EventSummary, total: number) =>
+  overPlanWords(event, total, {
+    opening: `That’s ${formatCount(total - event.limits.entries)} over ${planName(event)}’s limit of ${formatCount(event.limits.entries)} entries.`,
+    then: 'continue',
+    where: 'at Check IDs',
+  })
 
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
@@ -93,8 +92,8 @@ export function EntriesStep() {
         <p className="callout">
           <InfoIcon />
           <span>
-            {loaded === 1 ? 'One entry is' : `${loaded.toLocaleString('en-US')} entries are`} loaded already. A new file or
-            paste replaces {loaded === 1 ? 'it' : 'them'}; Continue keeps {loaded === 1 ? 'it' : 'them'}.
+            {loaded === 1 ? 'One entry is' : `${formatCount(loaded)} entries are`} loaded already. A new file or
+            paste replaces {plural(loaded, 'it', 'them')}; Continue keeps {plural(loaded, 'it', 'them')}.
           </span>
         </p>
       ) : null}
@@ -107,7 +106,7 @@ export function EntriesStep() {
       <div className="setup__columns">
         <DropZone
           accept={ACCEPT}
-          note={`CSV, Excel (.xlsx) or TXT · ${planName(event)}: up to ${event.limits.entries.toLocaleString('en-US')} entries`}
+          note={`CSV, Excel (.xlsx) or TXT · ${planName(event)}: up to ${formatCount(event.limits.entries)} entries`}
           disabled={busy}
           onFile={(file) => void chooseFile(file)}
         />

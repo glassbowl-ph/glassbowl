@@ -4,6 +4,7 @@ import { entriesExportUrl } from '../api'
 import { DownloadIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { buttonClass } from '../components/ui/buttonClass'
 import { StatCard } from '../components/ui/controls'
+import { formatCount } from '../lib/counts'
 
 import { useList, useSetup } from './context'
 import { EntryStubs } from './EntryStubs'
@@ -24,7 +25,7 @@ export function CheckStep() {
   const empty = summary?.total === 0
   const over = summary !== null && overPlan(event, summary.total)
   const paying = payingNow(checkout) // no second "Buy" meanwhile
-  const limit = event.limits.entries.toLocaleString('en-US')
+  const limit = formatCount(event.limits.entries)
 
   return (
     <StepPage
@@ -56,7 +57,7 @@ export function CheckStep() {
       <div className="setup__stats">
         <StatCard
           label="Entries"
-          value={summary?.total.toLocaleString('en-US') ?? '…'}
+          value={summary ? formatCount(summary.total) : '…'}
           tone={over ? 'warning' : undefined}
           icon={over ? <WarningIcon /> : undefined}
           note={

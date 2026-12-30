@@ -31,3 +31,16 @@ export const overPlan = (event: EventSummary, total: number) => total > event.li
  * the pass's limit. Over it, no plan does yet. */
 export const passCovers = (event: EventSummary, total: number) =>
   event.plan === 'FREE' && total <= EVENT_PASS_ENTRIES
+
+/** What to say about a file that is more than the plan takes: ``opening`` is the sentence naming the
+ * size ("That's 200 over Free's limit of 1,000 entries."), then the way out. ``then`` is what carrying on
+ * means here ("continue", "import this one") and ``where`` where the pass is bought ("at Check IDs"). */
+export function overPlanWords(
+  event: EventSummary,
+  total: number,
+  { opening, then, where }: { opening: string; then: string; where: string },
+): string {
+  if (!passCovers(event, total)) return `${opening} Use a smaller file to continue.`
+  const pass = event.role === 'owner' ? `buy an Event Pass ${where}` : 'ask the owner for an Event Pass'
+  return `${opening} Use a smaller file, or ${then} and ${pass}.`
+}

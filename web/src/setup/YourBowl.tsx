@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 
 import { Bowl } from '../components/bowl/Bowl'
-import { formatCount } from '../lib/counts'
+import { formatCount, plural } from '../lib/counts'
 
 import { SetupContext } from './context'
 import { idRange } from './ids'
@@ -43,7 +43,7 @@ export function YourBowl({ step }: { step: StepPath }) {
       <div className="your-bowl__text">
         <p className="your-bowl__count">
           <span className="your-bowl__number">{formatCount(total)}</span>
-          <span className="your-bowl__unit">{total === 1 ? 'entry' : 'entries'}</span>
+          <span className="your-bowl__unit">{plural(total, 'entry', 'entries')}</span>
         </p>
         {note && <p className="your-bowl__note">{note}</p>}
         <div className="your-bowl__meter">
