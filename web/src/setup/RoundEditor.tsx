@@ -102,7 +102,7 @@ export function RoundEditor({
         }
       }}
     >
-      <legend className="round-editor__title">Round {number}</legend>
+      <legend className="heading-3 round-editor__title">Round {number}</legend>
       <div className="round-editor__numbers">
         <TextField
           label="Prize"
@@ -115,7 +115,7 @@ export function RoundEditor({
         <TextField label="Winners" {...number_('winners')} />
         <TextField label="Per batch" {...number_('batch_size')} />
         <TextField
-          label="Alternates per batch"
+          label="Reserves per batch"
           placeholder={draft.batch_size}
           helper="Next in line if a winner isn’t there. Leave empty for as many as per batch."
           {...number_('alternates')}

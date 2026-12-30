@@ -12,7 +12,7 @@
 
 .preview__themes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr));
   gap: var(--space-24);
 }
 
@@ -73,10 +73,17 @@
 }
 
 .preview__chip--bg { background: var(--bg); }
+.preview__chip--card { background: var(--card); }
+.preview__chip--band { background: var(--band); }
+.preview__chip--well { background: var(--well); }
 .preview__chip--surface { background: var(--surface); }
 .preview__chip--border { background: var(--border); }
 .preview__chip--text { background: var(--text); }
 .preview__chip--muted { background: var(--muted); }
+.preview__chip--faint { background: var(--faint); }
+.preview__chip--aside { background: var(--aside); }
+.preview__chip--aside-tint { background: var(--aside-tint); }
+.preview__chip--aside-line { background: var(--aside-line); }
 .preview__chip--primary { background: var(--primary); }
 .preview__chip--primary-tint { background: var(--primary-tint); }
 .preview__chip--accent { background: var(--accent); }
@@ -84,6 +91,15 @@
 .preview__chip--void { background: var(--void); }
 .preview__chip--pending { background: var(--pending); }
 .preview__chip--info { background: var(--info); }
+
+/* A marketing band, to check text on it. */
+.preview__band {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-24);
+  border-radius: var(--radius-md);
+  background: var(--band);
+}
 
 .preview__projector {
   display: grid;
@@ -106,12 +122,4 @@
   align-content: center;
   min-height: calc(600 * var(--px));
   padding: calc(96 * var(--px));
-}
-
-.preview__pool {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 50%;
-  height: 40%;
 }

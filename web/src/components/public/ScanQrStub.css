@@ -1,0 +1,22 @@
+/* check.html's scan card: a ticket whose stub holds the QR glyph. */
+.scan-qr {
+  display: grid;
+  gap: 6px;
+}
+
+.scan-qr p {
+  margin: 0;
+}
+
+.scan-qr__title {
+  font: var(--type-heading-3);
+}
+
+.scan-qr__text {
+  font: var(--type-body-compact);
+}
+
+.scan-qr__glyph {
+  display: grid;
+  color: var(--primary);
+}

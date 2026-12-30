@@ -1,5 +1,7 @@
 import { Link } from 'react-router'
 
+import { BALL, BOWL_PATH } from './logoMark'
+
 /** The Glassbowl symbol: the open glass bowl with the gold winning ball lifted out of it. Drawn
  * inline so it takes the theme (Penpot, Brand → Logo: teal on light, bright teal on dark); the
  * favicon, app icons and email logo are generated from ``public/logo.svg`` (``pnpm icons``).
@@ -21,12 +23,12 @@ export function Symbol({ size = 32, simple = size < 32 }: { size?: number; simpl
       )}
       <path
         className="symbol__bowl"
-        d="M1.75 12H4C4 21.5 9.25 28 16 28C22.75 28 28 21.5 28 12H30.25"
+        d={BOWL_PATH}
         strokeWidth={simple ? 3.25 : 2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle className="symbol__ball" cx="16" cy="9.5" r={simple ? 5 : 4.25} strokeWidth="0.6" />
+      <circle className="symbol__ball" cx={BALL.cx} cy={BALL.cy} r={simple ? 5 : BALL.r} strokeWidth="0.6" />
     </svg>
   )
 }

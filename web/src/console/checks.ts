@@ -112,14 +112,28 @@ function checkPresenter(eventId: string): Promise<Check> {
   })
 }
 
-/** Runs the three checks; ``run`` runs them again. Between runs, the presenter row follows the
- * window as it opens, loses its connection or closes (as after "Open presenter window"). */
-export function usePreDrawCheck(eventId: string): { results: CheckResults; running: boolean; run: () => void } {
+export type PreDrawCheckState = { results: CheckResults; running: boolean; run: () => void }
+
+/** Runs the three checks while ``active`` (before a round's first batch); ``run`` runs them again.
+ * Between runs, the presenter row follows the window as it opens, loses its connection or closes
+ * (as after "Open presenter window"). */
+export function usePreDrawCheck(eventId: string, active = true): PreDrawCheckState {
   const [results, setResults] = useState<CheckResults>(CHECKING)
   const [running, setRunning] = useState(true)
   const [round, setRound] = useState(0)
 
+  // Active again (another round's first batch): the earlier results no longer stand.
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (active) {
+      setResults(CHECKING)
+      setRunning(true)
+    }
+  }
+
   useEffect(() => {
+    if (!active) return
     let current = true
     void Promise.all([checkDevice(), checkBeacon(eventId), checkPresenter(eventId)]).then(
       ([device, beacon, presenter]) => {
@@ -131,9 +145,10 @@ export function usePreDrawCheck(eventId: string): { results: CheckResults; runni
     return () => {
       current = false
     }
-  }, [eventId, round])
+  }, [eventId, round, active])
 
   useEffect(() => {
+    if (!active) return
     const channel = presenterChannel(eventId)
     if (!channel) return
     const follow = (presenter: Check) =>
@@ -145,7 +160,7 @@ export function usePreDrawCheck(eventId: string): { results: CheckResults; runni
       else if (data.type === 'closed') follow(PRESENTER_CLOSED)
     }
     return () => channel.close()
-  }, [eventId])
+  }, [eventId, active])
 
   const run = useCallback(() => {
     setResults(CHECKING)

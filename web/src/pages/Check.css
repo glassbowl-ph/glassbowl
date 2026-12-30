@@ -1,0 +1,42 @@
+/* "Check a draw" (check.html): layout only. One narrow column in the shared .public-inner; the
+   record link card, the scan ticket and the type style themselves. */
+.check {
+  padding-block: 72px 96px;
+}
+
+.check__column {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.check__title {
+  margin: 18px 0 0;
+}
+
+.check__lead {
+  max-width: 32em;
+  margin: 18px 0 0;
+}
+
+.check__card {
+  margin-top: 36px;
+}
+
+.check__scan {
+  margin-top: 18px;
+}
+
+.check__more {
+  margin: 28px 0 0;
+  font-weight: 600;
+}
+
+.check__free {
+  margin: 10px 0 0;
+}
+
+@media (width < 560px) {
+  .check {
+    padding-block: 40px 64px;
+  }
+}

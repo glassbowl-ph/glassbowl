@@ -12,3 +12,8 @@ test('the site’s CSP lets the presenter and setup load an organiser’s logo f
   const img = /img-src ([^;]+);/.exec(headers)?.[1]?.split(' ') ?? []
   expect(img).toContain('https://api.glassbowl.app') // VITE_API_URL in .env.production
 })
+
+test('the site allows no camera: Check a draw leaves QR codes to the phone’s own camera app', () => {
+  const policy = /Permissions-Policy: ([^\n]+)/.exec(headers)?.[1]?.split(', ') ?? []
+  expect(policy).toContain('camera=()')
+})

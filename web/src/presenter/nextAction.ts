@@ -1,13 +1,22 @@
 import type { RevealMode, RoundState } from '../api'
-import { counting } from '../console/progress'
+import { leftOutOf, nextBatchOf, nextBatchWinners } from '../components/draw/rules'
 import { plural } from './view'
 
 /** What the projector's control bar offers once a batch is fully shown (screens 5.1–5.6 with the
- * same-screen controls): draw the round's next batch, start the next round, or finish. Rounds are
- * drawn in order, so it's always about the first round still short of winners. */
+ * same-screen controls): draw the round's next batch, lock in a set-aside batch again, start the
+ * next round, or finish. Rounds are drawn in order, so it's always about the first round still
+ * short of winners. */
 export type NextAction =
-  | { kind: 'start' | 'draw'; round: RoundState; batch: number }
+  | { kind: 'start' | 'draw' | 'again'; round: RoundState; batch: number }
   | { kind: 'finish' }
+
+/** The step that draws ``round``'s next batch: locking a set-aside batch in again (its newest
+ * batch was voided), starting the round, or drawing its next batch. */
+export function drawActionOf(round: RoundState): Extract<NextAction, { round: RoundState }> {
+  const batch = nextBatchOf(round)
+  if (round.batches.at(-1)?.status === 'VOIDED') return { kind: 'again', round, batch }
+  return { kind: batch === 1 ? 'start' : 'draw', round, batch }
+}
 
 /** ``null`` while nothing can be offered: no rounds yet, or a batch is still counting down. */
 export function nextAction(rounds: readonly RoundState[]): NextAction | null {
@@ -15,8 +24,7 @@ export function nextAction(rounds: readonly RoundState[]): NextAction | null {
   if (rounds.some((round) => round.batches.at(-1)?.status === 'COMMITTED')) return null
   const round = rounds.find((r) => r.drawn < r.winners)
   if (!round) return { kind: 'finish' }
-  const batch = counting(round).length + 1
-  return { kind: batch === 1 ? 'start' : 'draw', round, batch }
+  return drawActionOf(round)
 }
 
 /** Whether two offers are the same step: the same round and batch, or both finishing. */
@@ -31,6 +39,7 @@ const roundName = (round: RoundState) => (round.prize ? `Round ${round.number} �
 export function actionLabel(action: NextAction): string {
   if (action.kind === 'finish') return 'Finish the draw'
   if (action.kind === 'start') return `Start ${roundName(action.round).replace(/^Round/, 'round')}`
+  if (action.kind === 'again') return `Lock in batch ${action.batch} again`
   return `Draw batch ${action.batch}`
 }
 
@@ -47,8 +56,10 @@ export function confirmOf(action: NextAction, mode: RevealMode, entries: number)
     }
   }
   const { round, batch } = action
-  const title = action.kind === 'start' ? `${actionLabel(action)}?` : `Draw batch ${batch} of round ${round.number}?`
-  const count = Math.min(round.batch_size, round.winners - round.drawn)
+  let title = `Draw batch ${batch} of round ${round.number}?`
+  if (action.kind === 'start') title = `${actionLabel(action)}?`
+  else if (action.kind === 'again') title = `Lock in batch ${batch} of round ${round.number} again?`
+  const count = nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn })
   let shown = ', shown together'
   if (mode === 'one') shown = ', revealed one at a time'
   else if (count > 10) shown = ', shown 10 at a time'
@@ -70,10 +81,7 @@ function poolLine(round: RoundState, entries: number): string {
       ? `From all ${all} entries: earlier winners can win again, as set for this round`
       : `From all ${all} entries`
   }
-  const batches = counting(round)
-  const winners = batches.reduce((sum, batch) => sum + batch.winners.length, 0)
-  const noShows = batches.reduce((sum, batch) => sum + batch.replacements.length, 0)
-  const earlier = round.number > 1 && round.prior_winners === 'EXCLUDE' ? Math.max(0, left - winners - noShows) : 0
+  const { winners, redrawn: noShows, earlierWinners: earlier } = leftOutOf(round, entries)
   const parts = [
     winners > 0 && `this round’s ${plural(winners, 'winner')}`,
     noShows > 0 && `${plural(noShows, 'redrawn no-show')}`,

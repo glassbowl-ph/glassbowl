@@ -10,8 +10,8 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-8);
-  padding: var(--space-32) var(--space-24);
-  background: var(--surface);
+  padding: 28px 20px;
+  border-right: var(--border-default) solid var(--border);
 }
 
 .console__rounds ul {
@@ -65,9 +65,9 @@
   display: grid;
   gap: var(--space-4);
   width: 100%;
-  padding: var(--space-12);
+  padding: 14px var(--space-16);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--text);
   font: inherit;
@@ -76,21 +76,21 @@
 }
 
 .round-link:hover {
-  background: var(--bg);
+  background: var(--well);
 }
 
+/* The selected round: a raised card on the page. */
 .round-link[aria-current='true'] {
-  background: var(--primary-tint);
-  box-shadow: inset 3px 0 0 var(--primary); /* the selected round's bar */
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-1);
 }
 
 .round-link__name {
-  font-weight: 500;
-}
-
-.round-link[aria-current='true'] .round-link__name {
-  color: var(--primary);
-  font-weight: 600;
+  font: var(--type-heading-3);
+  font-size: 16px;
+  line-height: 1.25;
 }
 
 .round-link__status {
@@ -98,16 +98,40 @@
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
 }
 
-.round-link__status--done {
+
+/* On a narrow screen, the plan and the presenter control, at the head of the page (the top bar has
+   no room for them). */
+.console__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+  padding: var(--space-12) var(--space-16) 0;
+}
+
+/* The presenter control once a window answers: connected, and Bring to front. */
+.console-presenter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+.console-presenter__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--verified);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.round-link__status--active {
-  color: var(--primary);
+.console-presenter__state--lost {
+  color: var(--pending);
 }
 
 .console__main {
@@ -134,13 +158,6 @@
   color: var(--pending);
   font-size: 14px;
   font-weight: 600;
-}
-
-.console__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-16);
 }
 
 .console__done {
@@ -243,45 +260,6 @@
   font-weight: 600;
 }
 
-/* Countdown while a batch waits for its random number */
-.batch-countdown {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-24);
-  padding: var(--space-24);
-  border-radius: var(--radius-md);
-  background: var(--pending-tint);
-  color: var(--pending);
-}
-
-.batch-countdown__text {
-  display: grid;
-  flex: 1;
-  gap: var(--space-4);
-  min-width: 260px;
-}
-
-.batch-countdown__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.batch-countdown__time {
-  padding-inline: var(--space-48);
-  color: var(--text);
-  font-size: 40px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1;
-}
-
 /* The confirm before a batch is locked in */
 .draw-confirm {
   display: grid;
@@ -302,85 +280,297 @@
   color: var(--verified);
 }
 
-/* A drawn batch */
-.batch-result {
+/* The draw card: the bowl and who's in it, beside the round's newest batch. */
+.draw-card {
+  --draw-card-min: 412px;
   display: grid;
-  gap: var(--space-16);
-  justify-items: start;
-  padding: var(--space-24);
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+  gap: var(--space-12);
+  min-height: var(--draw-card-min);
+  /* clip, not hidden: hidden would make the card a scroll container, and the bowl couldn't stick. */
+  overflow: clip;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-1);
 }
 
-.batch-result__head {
+/* The bowl and its count stay at the top of their column, in view, however long the batch beside
+   them (a batch isn't capped): centred in the card's least height, then sticking as the page
+   scrolls past a long list of winners. */
+.draw-card__bowl {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: min(var(--draw-card-min), 100vh);
+  padding: var(--space-24) 22px;
+}
+
+.draw-card__bowl .bowl {
+  background: radial-gradient(ellipse 70% 22% at 50% 94%, var(--primary-tint), transparent 75%);
+}
+
+.draw-card__bowl .bowl-count {
+  text-align: center;
+}
+
+.draw-card__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: 34px 40px 34px 20px;
+}
+
+.draw-card__label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.draw-card__status {
+  font: var(--type-heading-2);
+  font-size: 30px;
+  letter-spacing: -0.025em;
+}
+
+/* The status heading takes focus by script only (tabindex=-1): no ring on a heading that isn't a control. */
+.draw-card__status--waiting {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.draw-card__status:focus {
+  outline: none;
+}
+
+.draw-card__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12);
 }
 
-.batch-result__title {
-  font-size: 20px;
-  font-weight: 600;
-}
-
-.batch-result__alternates {
+.draw-card__help,
+.draw-card__note {
+  max-width: 36em;
   color: var(--muted);
-  font-size: 14px;
 }
 
-/* Random numbers and fingerprints: muted mono, so they don't read as links. */
-.batch-result__beacon,
-.batches__beacon {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 14px;
-}
-
-.batch-result__winners {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  gap: var(--space-8) var(--space-16);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 18px;
-}
-
-.batch-result__winners li {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid; /* IDs and names line up across winners */
-  align-items: center;
-}
-
-.batch-result__winners svg {
-  color: var(--accent-strong);
-}
-
-.batch-result__name {
-  font-weight: 700;
-}
-
-.batch-result__id {
-  color: var(--muted);
-  font: var(--type-mono);
-}
-
-.batch-result__presenter {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-16);
-  border-radius: var(--radius-sm);
+.draw-card__note {
+  padding: var(--space-12) 14px;
+  border-radius: var(--radius-md);
   background: var(--well);
   font-size: 14px;
 }
 
-.batch-result__presenter svg {
-  flex: none;
+.draw-card__caption {
+  margin-top: var(--space-4);
   color: var(--muted);
+  font: var(--type-caption);
+  font-size: 12.5px;
+}
+
+.draw-card__setup {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-8) 20px;
+  margin: var(--space-4) 0 0;
+  font-size: 14.5px;
+}
+
+.draw-card__setup dt {
+  color: var(--muted);
+}
+
+.draw-card__setup dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.draw-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.draw-card__meta code {
+  color: var(--text);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.draw-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+  margin-top: var(--space-12);
+}
+
+.draw-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: var(--space-8);
+}
+
+.draw-card__presenter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.draw-card__presenter svg {
+  flex: none;
+}
+
+.draw-card__complete {
+  align-self: stretch;
+  padding: var(--space-16) 18px;
+  border-radius: 18px;
+  background: var(--verified-tint);
+  color: var(--verified);
+}
+
+.draw-card__complete strong {
+  font: var(--type-heading-3);
+  font-size: 17px;
+}
+
+/* A drawn batch's winners: a row per place, its gold ball landing in the slot. */
+.draw-card__winners {
+  display: grid;
+  align-self: stretch;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.winner-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 10px 6px var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--well);
+  --winner-ball-size: 28px;
+}
+
+.winner-row__ball {
+  justify-self: center;
+}
+
+.winner-row__name {
+  min-width: 0;
+  font: var(--type-heading-3);
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.winner-row__id {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--muted);
+  font: var(--type-mono);
+  font-size: 13px;
+}
+
+.winner-row__id s {
+  color: var(--faint);
+}
+
+/* Until its ball lands, a row is an empty slot: the words fade in as it lands (also with reduced
+   motion, when every ball lands in place at once), and stay hidden from screen readers till then. */
+.winner-row__name,
+.winner-row__id,
+.winner-row__action {
+  transition:
+    opacity var(--duration-reveal-still) ease,
+    visibility var(--duration-reveal-still);
+}
+
+.winner-row--waiting .winner-row__name,
+.winner-row--waiting .winner-row__id,
+.winner-row--waiting .winner-row__action {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* The reason a redraw or void needs: presets, then details. */
+.reason {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reason__legend {
+  margin-bottom: var(--space-8);
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reason__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.reason__preset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.reason__preset input {
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.reason__preset:has(input:checked) {
+  background: var(--primary-tint);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.reason__preset:has(input:focus-visible) {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* The round's batches */
@@ -389,16 +579,48 @@
   gap: var(--space-12);
 }
 
-.batches__void td {
-  text-decoration: line-through;
+.batches .table td {
+  vertical-align: middle;
 }
 
-.batches__void td:nth-child(3),
-.batches__void td:nth-child(4) {
-  text-decoration: none;
+.batches__tag,
+.batches__sub,
+.batches__why {
+  color: var(--muted);
+  font-weight: 400;
 }
 
-.batches__again {
+.batches__sub,
+.batches__why {
+  display: block;
+  margin-top: 3px;
+  font: var(--type-caption);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.batches__beacon {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.batches__struck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  color: var(--faint);
+  font: var(--type-mono);
+  font-size: 13px;
+}
+
+.batches__next td,
+.batches__next td:first-child {
+  color: var(--faint);
+}
+
+.batches__aside td:first-child {
   color: var(--muted);
 }
 
@@ -414,13 +636,232 @@
   }
 }
 
-@media (max-width: 900px) {
+/* Tablet: one column, the rounds on top; the bowl above the batch. */
+@media (max-width: 1000px) {
   .console {
     grid-template-columns: 1fr;
   }
 
+  .console__rounds {
+    border-right: 0;
+    border-bottom: var(--border-default) solid var(--border);
+  }
+
+  .console__rounds .console__round-list {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+
   .console__main {
-    padding: var(--space-32) var(--space-16);
+    padding: var(--space-32) var(--space-24) var(--space-64);
+  }
+
+  .draw-card {
+    grid-template-columns: 1fr;
+    gap: 0;
+    min-height: 0;
+  }
+
+  .draw-card__bowl {
+    position: static;
+    min-height: 0;
+    padding: var(--space-16) var(--space-24) 0;
+  }
+
+  .draw-card__bowl .bowl {
+    max-width: 14rem;
+  }
+
+  .draw-card__body {
+    padding: var(--space-8) 28px 30px;
+  }
+}
+
+/* Narrow: the rounds in a select, a small bowl, the primary action in a bar along the foot of the
+   screen. The bar is the card's own button, so Tab reaches it right after the card. */
+@media (max-width: 860px) {
+  .console__rounds {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    padding: var(--space-12) var(--space-16);
+    border-bottom: 0;
+    background: none;
+  }
+
+  .console__rounds > h2,
+  .console__rounds .console__round-list {
+    display: none;
+  }
+
+  .console__round-select {
+    display: grid;
+    grid-column: 1;
+    justify-items: start;
+    gap: var(--space-8);
+    min-width: 0;
+  }
+
+  .console__round-select .field,
+  .console__round-select .field__select,
+  .console__round-select select {
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .console__add {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 26px;
+  }
+
+  .console__main {
+    gap: var(--space-24);
+    padding: var(--space-16) var(--space-16) 120px;
+  }
+
+  .console__heading .heading-1 {
+    font-size: 28px;
+  }
+
+  .draw-card__bowl .bowl {
+    max-width: 10rem;
+  }
+
+  .draw-card__body {
+    padding: 6px 18px 22px;
+  }
+
+  .draw-card__status {
+    font-size: 24px;
+  }
+
+  .draw-card .countdown--panel {
+    font-size: 56px;
+  }
+
+  .draw-card__primary {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    padding: var(--space-12) var(--space-16) calc(var(--space-12) + env(safe-area-inset-bottom));
+    border-top: var(--border-default) solid var(--border);
+    background: var(--bg);
+  }
+
+  .draw-card__primary > * {
+    flex: 1;
+  }
+
+  /* Nothing scrolled to (the card on lock-in, a focused control) ends up under the foot bar. */
+  html:has(.draw-card__primary) {
+    scroll-padding-bottom: 96px;
+  }
+
+  .draw-card {
+    scroll-margin-top: var(--space-12);
+  }
+
+  .winner-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'slot name act'
+      'slot id act';
+    gap: 2px 10px;
+    padding: 10px var(--space-8) 10px 10px;
+  }
+
+  .winner-row__ball {
+    grid-area: slot;
+  }
+
+  .winner-row__name {
+    grid-area: name;
+    font-size: 17px;
+  }
+
+  .winner-row__id {
+    grid-area: id;
+    justify-content: flex-start;
+  }
+
+  .winner-row__action {
+    grid-area: act;
+  }
+
+  /* The batches as stacked rows, each cell labelled. */
+  .batches .table table,
+  .batches .table tbody,
+  .batches .table tr,
+  .batches .table td {
+    display: block;
+  }
+
+  .batches .table thead {
+    display: none;
+  }
+
+  .batches .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px var(--space-12);
+    padding: var(--space-12) var(--space-16);
+    border-bottom: var(--border-default) solid var(--border);
+  }
+
+  .batches .table td {
+    padding: 0;
+  }
+
+  .batches .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font: var(--type-label);
+    letter-spacing: var(--type-label-tracking);
+    text-transform: uppercase;
+  }
+
+  .batches .table td.batches__status {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .batches .table td[data-label],
+  .batches .table td.batches__file {
+    grid-column: 1 / -1;
+  }
+
+  .batches .table td.batches__file:empty,
+  .batches .table td.batches__file:has(> .batches__nofile) {
+    display: none;
+  }
+}
+
+/* A phone: the select takes the whole width, so a round's prize isn't cut short, and Add round
+   goes under it. */
+@media (width < 560px) {
+  .console__rounds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .console__add {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
+/* Only on a narrow screen: the round select. */
+@media (min-width: 861px) {
+  .console__round-select {
+    display: none;
   }
 }
 

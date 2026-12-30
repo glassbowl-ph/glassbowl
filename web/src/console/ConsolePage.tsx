@@ -3,35 +3,44 @@ import { createPortal } from 'react-dom'
 import { Navigate, useParams } from 'react-router'
 
 import { ApiError, auditHead, type Batch, drawBatch, type EventSummary, getEvent, getRoundState, listRounds, type RoundState } from '../api'
-import { LockIcon, PlusIcon, ProjectorIcon, VerifiedIcon } from '../components/icons'
+import { PlusIcon } from '../components/icons'
 import { EventLoadFailed, Skeleton } from '../components/PageStatus'
+import { isLateNumber, nextBatchOf } from '../components/draw/rules'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
 import { messageOf } from '../lib/errorMessages'
-import { useNow } from '../lib/time'
+import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { eventPath } from '../paths'
-import { openPresenter } from '../presenter/channel'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
 
 import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
-import { counting, currentRound, latestBatch, progressOf } from './progress'
+import { STATUS_HEADING_ID } from './DrawCard'
+import { currentRound, latestBatch } from './progress'
+import { RoundList } from './RoundList'
+import { PresenterControl } from './PresenterControl'
 import { RoundPanel } from './RoundPanel'
 import { type StreamRecord, useEventStream } from './useEventStream'
 import { usePresenterLink } from './usePresenterLink'
 import { useRoundStates } from './useRoundStates'
 import './console.css'
+import { PageMain } from '../components/PageMain'
+
+/** Where the console goes narrow (console.css): the top bar's actions move into the page. */
+const NARROW = '(max-width: 860px)'
 
 /** After a batch's random number is due, how long to wait for the stream before asking. */
 const LATE_RESULT_MS = 5000
 
-/** Why the server sets a batch aside when its random number never came (see docs/product/draws.md). */
-const LATE_NUMBER_REASONS = new Set(['BeaconUnavailable', 'BeaconSignatureInvalid'])
-
 type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }
+
+/** The dialog open over the console: lock in the next batch, redraw a winner (``entryId`` first in
+ * it), void the newest batch, or add a round. */
+type OpenDialog = { kind: 'draw' } | { kind: 'redraw'; entryId: string } | { kind: 'void' } | { kind: 'add' }
 
 /** Screens 4.1–4.5: where the operator draws the event's batches, round by round. */
 export function ConsolePage() {
@@ -61,13 +70,19 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     () => (currentRound(initial.rounds) ?? initial.rounds.at(-1))?.number ?? null,
   )
   const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
-  const [dialog, setDialog] = useState<'draw' | 'redraw' | 'void' | 'add' | null>(null)
+  const [dialog, setDialog] = useState<OpenDialog | null>(null)
+  const closeDialog = useCallback(() => setDialog(null), [])
+  const onAdd = useCallback(() => setDialog({ kind: 'add' }), [])
+  const onDraw = useCallback(() => setDialog({ kind: 'draw' }), [])
+  const onRedraw = useCallback((entryId: string) => setDialog({ kind: 'redraw', entryId }), [])
+  const onVoid = useCallback(() => setDialog({ kind: 'void' }), [])
   // The round whose settings are being changed; only a round with no batch yet (#90).
   const [editing, setEditing] = useState<RoundState | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [drawing, setDrawing] = useState(false)
   const presenterLink = usePresenterLink(eventId)
   const actionsSlot = useContext(TopbarActionsContext)
+  const narrow = useMediaQuery(NARROW)
 
   const current = currentRound(rounds)
   const shown = rounds.find((round) => round.number === (selected ?? current?.number)) ?? rounds.at(-1)
@@ -92,11 +107,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   const connected = useEventStream(eventId, head, onRecord, () => void reloadAll())
 
   const latest = shown ? latestBatch(shown) : undefined
-  const waiting = latest?.status === 'COMMITTED'
-  const now = useNow(rounds.some((round) => latestBatch(round)?.status === 'COMMITTED'))
 
   // If the result is late (a dropped stream), ask for it rather than wait for the reconnect.
-  const late = waiting && latest ? now - Date.parse(latest.reveal_at) > LATE_RESULT_MS : false
+  const late = useDue(latest?.status === 'COMMITTED' ? Date.parse(latest.reveal_at) + LATE_RESULT_MS : null)
   useLateResultPoll(late ? shown?.number : undefined, reloadRound)
 
   /** Locks in the round's next batch, naming it so a screen that drew it first wins (409
@@ -106,7 +119,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     setDrawing(true)
     setFailure(null)
     try {
-      const batch = await drawBatch(eventId, round.number, counting(round).length + 1)
+      const batch = await drawBatch(eventId, round.number, nextBatchOf(round))
       setLockedAt((all) => ({ ...all, [`${batch.round}/${batch.batch}`]: Date.now() }))
       await reloadRound(round.number)
       return true
@@ -134,82 +147,58 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   return (
     <div className="console">
       {actionsSlot &&
+        !narrow &&
         createPortal(
           <>
             <PlanBadge event={event} withLimit />
-            <Button variant="secondary" size="small" onClick={() => openPresenter(eventId)}>
-              <ProjectorIcon />
-              Open presenter window
-            </Button>
+            <PresenterControl eventId={eventId} presenter={presenterLink.presenter} />
           </>,
           actionsSlot,
         )}
-      <nav className="console__rounds" aria-labelledby="rounds-heading">
-        <h2 id="rounds-heading" className="label muted">
-          Rounds
-        </h2>
-        <ul>
-          {rounds.map((round) => (
-            <li key={round.number} className="round-item">
-              <button
-                type="button"
-                className="round-link"
-                aria-current={round.number === shown?.number ? 'true' : undefined}
-                onClick={() => setSelected(round.number)}
-              >
-                <span className="round-link__name">
-                  Round {round.number} · {round.prize}
-                </span>
-                <RoundProgressLine round={round} current={current} />
-              </button>
-              {round.batches.length === 0 && (
-                <button
-                  type="button"
-                  className="round-item__edit"
-                  aria-label={`Edit round ${round.number}`}
-                  onClick={() => setEditing(round)}
-                >
-                  Edit
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <Button variant="ghost" size="small" onClick={() => setDialog('add')}>
-          <PlusIcon />
-          Add round
-        </Button>
-        {atRoundLimit && (
-          <p className="small muted">
-            {planName(event)} covers up to {event.limits.rounds} rounds.
+      {narrow && (
+        // On a narrow screen the top bar has no room for these, so they head the page; the plan
+        // without its limit, so both fit on one line.
+        <div className="console__bar">
+          <PlanBadge event={event} />
+          <PresenterControl eventId={eventId} presenter={presenterLink.presenter} />
+        </div>
+      )}
+      <RoundList
+        rounds={rounds}
+        current={current}
+        shown={shown}
+        onSelect={setSelected}
+        onEdit={setEditing}
+        onAdd={onAdd}
+        limitNote={atRoundLimit ? `${planName(event)} covers up to ${event.limits.rounds} rounds.` : null}
+      />
+
+      <PageMain className="console__main">
+        {/* The round panel has the live region; without a round, only the connection has news. */}
+        {!shown && (
+          <p className="visually-hidden" role="status">
+            {connected ? '' : 'Connection lost. Reconnecting.'}
           </p>
         )}
-      </nav>
-
-      <main className="console__main">
-        {/* One live region, always present, with a short line per change: not the ticking clock. */}
-        <p className="visually-hidden" role="status">
-          {announcement(connected, latest)}
-        </p>
         {shown ? (
           <RoundPanel
             eventId={eventId}
             round={shown}
             current={current}
+            entries={event.entry_count}
             mode={presenterLink.modes[shown.number] ?? shown.reveal_mode}
             onMode={(mode) => presenterLink.changeMode(shown.number, mode)}
             projectorTheme={presenterLink.projectorTheme}
             onProjectorTheme={presenterLink.changeProjectorTheme}
             lockedAt={latest ? lockedAt[`${latest.round}/${latest.batch}`] : undefined}
-            now={now}
             presenter={presenterLink.presenter}
             onPresenterNext={presenterLink.next}
             drawing={drawing}
             failure={failure}
-            onDraw={() => setDialog('draw')}
-            onRedraw={() => setDialog('redraw')}
-            onVoid={() => setDialog('void')}
-            onNext={(number) => setSelected(number)}
+            onDraw={onDraw}
+            onRedraw={onRedraw}
+            onVoid={onVoid}
+            onNext={setSelected}
             nextRound={rounds.find((round) => round.number > shown.number)?.number}
             amendable={amendable}
             offline={!connected}
@@ -221,9 +210,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             <p className="muted">Add a round to start drawing.</p>
           </div>
         )}
-      </main>
+      </PageMain>
 
-      {dialog === 'draw' && shown && (
+      {dialog?.kind === 'draw' && shown && (
         <DrawDialog
           round={shown}
           mode={presenterLink.modes[shown.number] ?? shown.reveal_mode}
@@ -232,21 +221,25 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             setDialog(null)
             void draw(shown)
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
-      {dialog === 'redraw' && latest && (
+      {dialog?.kind === 'redraw' && latest && (
         <RedrawDialog
           eventId={eventId}
           batch={latest}
+          entryId={dialog.entryId}
           onDone={(state) => {
             applyRound(state)
             setDialog(null)
+            // The row whose Redraw opened the dialog is replaced, so focus would fall to the page:
+            // it goes to the status heading, as after a lock-in or a reveal.
+            focusStatusSoon()
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
-      {dialog === 'void' && latest && (
+      {dialog?.kind === 'void' && latest && (
         <VoidDialog
           eventId={eventId}
           batch={latest}
@@ -255,7 +248,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             applyRound(state)
             setDialog(null)
           }}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
       {editing && (
@@ -274,8 +267,8 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
           />
         </Dialog>
       )}
-      {dialog === 'add' && atRoundLimit && (
-        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
+      {dialog?.kind === 'add' && atRoundLimit && (
+        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={closeDialog}>
           {/* The console only runs locked events, and a locked event's plan can't change (the
               server refuses), so there's nothing to buy here: it explains, for owner and operator. */}
           <p>
@@ -283,14 +276,14 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
             is locked in.
           </p>
           <div className="dialog__actions">
-            <Button variant="ghost" onClick={() => setDialog(null)}>
+            <Button variant="ghost" onClick={closeDialog}>
               Close
             </Button>
           </div>
         </Dialog>
       )}
-      {dialog === 'add' && !atRoundLimit && (
-        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={() => setDialog(null)}>
+      {dialog?.kind === 'add' && !atRoundLimit && (
+        <Dialog title="Add a round" icon={<PlusIcon size={24} />} onClose={closeDialog}>
           <RoundEditor
             eventId={eventId}
             number={nextNumber}
@@ -298,7 +291,7 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
               setDialog(null)
               void reloadAll()
             }}
-            onCancel={() => setDialog(null)}
+            onCancel={closeDialog}
           />
         </Dialog>
       )}
@@ -306,43 +299,9 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   )
 }
 
-function announcement(connected: boolean, latest: Batch | undefined): string {
-  if (!connected) return 'Connection lost. Reconnecting.'
-  if (!latest) return ''
-  if (latest.status === 'COMMITTED') return `Batch ${latest.batch} locked in. Waiting for its random number.`
-  if (latest.status === 'VOIDED') return `Batch ${latest.batch} voided.`
-  const winners = latest.winners.map((winner) => winner.id).join(', ')
-  return `Batch ${latest.batch} drawn: ${winners}.`
-}
-
-function RoundProgressLine({ round, current }: { round: RoundState; current: RoundState | undefined }) {
-  const progress = progressOf(round, current)
-  switch (progress.kind) {
-    case 'complete':
-      return (
-        <span className="round-link__status round-link__status--done">
-          <VerifiedIcon />
-          {progress.winners} {progress.winners === 1 ? 'winner' : 'winners'} · checked
-        </span>
-      )
-    case 'drawing':
-    case 'drawn':
-      return (
-        <span className="round-link__status round-link__status--active">
-          <LockIcon />
-          Batch {progress.batch} of {progress.of} · {progress.kind}
-        </span>
-      )
-    case 'ready':
-      return (
-        <span className="round-link__status round-link__status--active">
-          <LockIcon />
-          Ready · {progress.of} {progress.of === 1 ? 'batch' : 'batches'}
-        </span>
-      )
-    default:
-      return <span className="round-link__status">Not started</span>
-  }
+/** Once the dialog has closed (its focus hand-back has run), moves focus to the draw card's status heading. */
+function focusStatusSoon() {
+  requestAnimationFrame(() => document.getElementById(STATUS_HEADING_ID)?.focus())
 }
 
 /** While ``round``'s result is late, asks for it now and then every ``LATE_RESULT_MS``. */
@@ -373,7 +332,7 @@ function useRelockAfterLateNumber(
   const seenWaiting = useRef(new Set<string>())
   const tried = useRef(new Set<string>())
   const key = latest ? `${latest.round}/${latest.batch}` : ''
-  const late = latest?.status === 'VOIDED' && amendable && LATE_NUMBER_REASONS.has(latest.void_reason ?? '')
+  const late = latest?.status === 'VOIDED' && amendable && isLateNumber(latest.void_reason)
   useEffect(() => {
     if (latest?.status === 'COMMITTED') seenWaiting.current.add(key)
     if (!late || !seenWaiting.current.has(key) || tried.current.has(key)) return
@@ -393,12 +352,12 @@ function ConsoleLoading() {
           <Skeleton key={row} width="100%" height={73} />
         ))}
       </nav>
-      <main className="console__main">
+      <PageMain className="console__main">
         <Skeleton width={420} height={36} />
         <Skeleton width={560} height={16} />
         <Skeleton width="100%" height={117} />
         <Skeleton width="100%" height={240} />
-      </main>
+      </PageMain>
     </div>
   )
 }

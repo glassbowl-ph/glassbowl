@@ -32,7 +32,10 @@ export type PublicResult = {
   round: number
   batch: number
   status: PublicBatchStatus
-  commitment: { beaconRound: number; batchSize: number }
+  /** The server sends the whole commitment (spec §5); ``poolSize`` is how many entries the batch
+   * was drawn from (the projector's bowl count, the public record's bowl), and ``alternates`` how
+   * many reserves it keeps for redraws. Optional: without them, those screens show none. */
+  commitment: { beaconRound: number; batchSize: number; poolSize?: number; alternates?: number }
   commitmentHash: string
   beacon: { round: number; randomness: string } | null
   /** Entry IDs as they stand, after any redraws, in the locked-in order. */

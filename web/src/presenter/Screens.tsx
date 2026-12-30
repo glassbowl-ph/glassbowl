@@ -1,33 +1,45 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefCallback } from 'react'
 
-import { LockIcon, VoidIcon } from '../components/icons'
+import { Bowl } from '../components/bowl/Bowl'
+import type { BatchBowlProps } from '../components/bowl/useBatchBowl'
+import { BowlCount } from '../components/draw/BowlCount'
+import { Countdown } from '../components/draw/Countdown'
+import {
+  bowlCaptionParts,
+  type BowlCountData,
+  drandRound,
+  fingerprintLabel,
+  lockedBeforeLine,
+  nextBatchLine,
+  waitingLine,
+} from '../components/draw/words'
 import { Symbol } from '../components/Logo'
-import { ProjectorWinner, ProjectorWinnerGrid, type ProofKind, ProofStrip } from '../components/presenter/Projector'
-import { ProjectorPool } from '../components/presenter/ProjectorPool'
-import type { Winner } from '../components/ui/cards'
-import { clock } from '../lib/time'
+import type { WinnerLayout } from '../components/presenter/layout'
+import { ProjectorWinnerGrid } from '../components/presenter/Projector'
+import { displayUrl } from '../components/public/recordLink'
+import type { Winner } from '../components/ui/winner'
+import { useSecondsLeft } from '../lib/time'
 import type { Theme } from '../theme/theme'
 import { projectorClass } from './channel'
 import { QrCode } from './QrCode'
-import { plural, type WinnerLayout } from './view'
+import { plural, type NextBatch } from './view'
+import { PageMain } from '../components/PageMain'
 
-/** The presenter window's screens, 5.1–5.7 on the "5 · Presenter window" boards: a 1920 × 1080
- * stage scaled to the window (``.projector``), dark by default or light for a bright room, as
- * the operator picks in the console. */
+/** The presenter window's screens, on a 1920 × 1080 stage scaled to the window (``.projector``),
+ * dark by default or light for a bright room, as the operator picks in the console. The stage is
+ * the presenter prototype's (bowl.html): the bowl in the middle, its count and the promise at the
+ * bottom left, the honesty caption under it, and the QR code for the public record at the bottom
+ * right, on every screen. */
 
-/** Where the pool starts on each screen, in the stage's pixels: clear of what's above it. */
-type PoolAt = 'between' | 'countdown' | 'winners' | 'void'
+/** The facts at the bottom left, under the count. ``locked``: the batch on screen was locked in
+ * before its random number existed; ``aside``: it was set aside. */
+export type StageProof = { kind: 'locked'; fingerprint: string } | { kind: 'aside' }
 
 export function Stage(props: {
   name: string | null
   online: boolean
-  pool: PoolAt
-  /** Between draws, the gold balls rest in the pool. */
-  resting?: boolean
-  /** The last seconds of a countdown: the pool trembles. */
-  jiggle?: boolean
-  strip?: { kind: ProofKind; fingerprint?: string }
-  checkUrl: string
+  /** The public record's address, for the QR code; ``null`` when the link matches no event. */
+  checkUrl: string | null
   /** The organiser's logo, a full URL, in place of the Glassbowl mark (paid plans). */
   logo?: string | null
   /** "Powered by Glassbowl" beside Live (the Free plan). */
@@ -37,6 +49,15 @@ export function Stage(props: {
   /** Whether the draw is on: not before the list is locked in, nor once every round is done.
    * Off, the Live badge goes (Reconnecting… still shows). */
   live?: boolean
+  /** What the bowl does on the screen: its pool, its phase and the winners it lifts. */
+  bowl: BatchBowlProps
+  /** Who's in the bowl, when it's known. */
+  count?: BowlCountData | null
+  /** The drand round the batch on screen is locked in to: the caption names it from lock-in on. */
+  drand?: number | null
+  proof?: StageProof
+  /** "2 more →": winners still to come on the next screen, once this screen's have landed. */
+  later?: number
   children: ReactNode
 }) {
   const badge = props.online ? props.live !== false : true
@@ -67,50 +88,83 @@ export function Stage(props: {
             )}
           </span>
         </header>
-        <main className="present__main">{props.children}</main>
-        <ProjectorPool
-          className={`present-pool present-pool--${props.pool}${props.jiggle ? ' present-pool--jiggle' : ''}`}
-          resting={props.resting}
-        />
-        {props.strip && <ProofStrip checkUrl={props.checkUrl} {...props.strip} />}
+        <Bowl size="stage" className="present__bowl" scheme={props.theme} {...props.bowl} />
+        <PageMain className="present__main">{props.children}</PageMain>
+        {props.later ? (
+          <p className="present__cue">
+            <span className="present__cue-big">{props.later} more →</span>
+            <span className="present__cue-sub">on the next screen</span>
+          </p>
+        ) : null}
+        <div className="present__facts">
+          {props.count && <BowlCount count={props.count} />}
+          {props.proof?.kind === 'locked' && (
+            <>
+              <p className="present__proof">{lockedBeforeLine}</p>
+              <p className="present__fingerprint" title="The batch’s commitment: compare it with the public record">
+                {fingerprintLabel(props.proof.fingerprint)}
+              </p>
+            </>
+          )}
+          {props.proof?.kind === 'aside' && <p className="present__proof">{setAsideLine}</p>}
+        </div>
+        <Caption drand={props.drand ?? null} />
+        {props.checkUrl && <RecordQr checkUrl={props.checkUrl} />}
       </div>
     </div>
   )
 }
 
-/** 5.1: before a round starts, or once every winner is drawn. */
-export function BetweenScreen({ eyebrow, headline, checkUrl }: { eyebrow: string; headline: string; checkUrl: string }) {
+/** The facts under a set-aside batch: true whether or not its winners were shown before the void. */
+export const setAsideLine = 'Set aside, not deleted: it stays on the public record with its reason.'
+
+/** The QR card, on screen in every state: scan it to open the draw's public record. */
+function RecordQr({ checkUrl }: { checkUrl: string }) {
   return (
-    <div className="present-between">
-      <div>
-        {eyebrow && <p className="present-between__round">{eyebrow}</p>}
-        <h1 className="present-headline">{headline}</h1>
-        <p className="present-between__scan">Scan to check any draw on your phone</p>
-        <p className="present-between__url">{checkUrl.replace(/^https?:\/\//, '')}</p>
+    <div className="present__qr">
+      <div className="present__qr-code">
+        <QrCode value={checkUrl} label="QR code for this draw’s public record" />
       </div>
-      <div className="present-qr">
-        <QrCode value={checkUrl} label="QR code for the audit page" />
-      </div>
+      <p className="present__qr-title">Scan to check this draw</p>
+      {/* The whole address, on two lines: an event's UUID is never cut off. */}
+      <p className="present__qr-url">{displayUrl(checkUrl)}</p>
+    </div>
+  )
+}
+
+/** The permanent caption under the bowl: the bowl is an illustration; the winners come from the
+ * public random number, named only once the batch is locked in. */
+function Caption({ drand }: { drand: number | null }) {
+  const [before, source, after] = bowlCaptionParts(drand)
+  return (
+    <p className="present__caption">
+      {before}
+      {drand === null ? source : <b>{source}</b>}
+      {after}
+    </p>
+  )
+}
+
+/** Before a round starts, or between batches: what's next, not locked in yet. */
+export function BetweenScreen({ eyebrow, headline, next }: { eyebrow: string; headline: string; next: NextBatch | null }) {
+  return (
+    <div className="present-headline-block present-enter">
+      {eyebrow && <p className="present-eyebrow">{eyebrow}</p>}
+      <h1 className="present-headline">{headline}</h1>
+      {next && <p className="present-sub">{nextBatchLine(next)}</p>}
     </div>
   )
 }
 
 /** The thank-you screen, once every round has its winners (or the operator finishes): the moment
- * people want to check, so the QR code is back, with the address once. */
-export function DoneScreen({ winners, rounds, checkUrl }: { winners: number; rounds: number; checkUrl: string }) {
+ * people want to check, and the QR code is on the stage. */
+export function DoneScreen({ winners, rounds }: { winners: number; rounds: number }) {
   return (
-    <div className="present-between present-done">
-      <div>
-        <h1 className="present-headline">That’s the draw.</h1>
-        <p className="present-done__line">
-          {plural(winners, 'winner')} in {plural(rounds, 'round')}. Thank you for coming.
-        </p>
-        <p className="present-between__scan">Scan to check every draw on your phone</p>
-        <p className="present-between__url">{checkUrl.replace(/^https?:\/\//, '')}</p>
-      </div>
-      <div className="present-qr">
-        <QrCode value={checkUrl} label="QR code for the audit page" />
-      </div>
+    <div className="present-headline-block present-enter">
+      <h1 className="present-headline">That’s the draw.</h1>
+      <p className="present-sub">
+        {plural(winners, 'winner')} in {plural(rounds, 'round')}. Thank you for coming.
+      </p>
     </div>
   )
 }
@@ -119,7 +173,7 @@ export function DoneScreen({ winners, rounds, checkUrl }: { winners: number; rou
  * points the operator back to setup's last step. */
 export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
   return (
-    <div className="present-unlocked">
+    <div className="present-headline-block present-enter">
       <p className="present-eyebrow">Not ready to draw</p>
       <h1 className="present-headline">The list isn’t locked in yet.</h1>
       <p className="present-sub">
@@ -132,106 +186,83 @@ export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
   )
 }
 
-/** 5.2: locked in, counting down to the random number. ``left`` is in seconds; ``lockedAt`` is
- * when this window locked the batch in, if it did (otherwise the beacon round says which). */
-export function CountdownScreen(props: {
-  eyebrow: string
-  beaconRound: string
-  left: number
-  held: boolean
-  round: number
-  lockedAt?: number
-}) {
-  const due = props.left <= 0
+/** Locked in, counting down to the public random number at ``revealAt`` (by the server's clock,
+ * ``skew`` ms ahead of this one): the only screen that ticks. With live view off, once the number
+ * is due the winners wait for the round to be complete. */
+export function CountdownScreen(props: { eyebrow: string; drand: number; revealAt: number; skew: number; held: boolean; round: number }) {
+  const left = useSecondsLeft(props.revealAt, props.skew)
+  const heldNow = props.held && left <= 0
   return (
-    <>
+    <div className="present-headline-block">
       <p className="present-eyebrow">{props.eyebrow}</p>
-      <p className="present-locked">
-        <LockIcon />
-        {props.lockedAt
-          ? `Locked in at ${new Date(props.lockedAt).toLocaleTimeString('en-GB', { hour12: false })}`
-          : `Locked in · random number ${props.beaconRound}`}
-      </p>
-      {!due && (
-        <p className="present-countdown" aria-live="off">
-          Drawing in <span className="present-countdown__clock">{clock(props.left)}</span>
-        </p>
-      )}
-      {due && !props.held && (
+      {heldNow ? (
         <>
-          <p className="present-countdown">Drawing now…</p>
-          <p className="present-sub">Checking the random number.</p>
-        </>
-      )}
-      {due && props.held && (
-        <>
-          <p className="present-countdown">Drawn.</p>
+          <p className="present-headline">Drawn.</p>
           <p className="present-sub">The winners go up when round {props.round} is complete.</p>
         </>
+      ) : (
+        <>
+          <Countdown secondsLeft={left} size="stage" />
+          <p className="present-sub">{waitingLine(props.drand)}</p>
+        </>
       )}
-    </>
+    </div>
   )
 }
 
-/** 5.3–5.5: one screen of a revealed batch, in committed order: one winner alone (one at a
- * time), up to three large in a row, or the 5 × 2 grid. ``replay`` restarts the reveal when it
- * changes. */
+/** One screen of a revealed batch, in committed order: one winner alone (one at a time), up to
+ * three large in a row, or the 5 × 2 grid. Each tile shows once the bowl's lift has landed on its
+ * ball: ``landed(i)`` says whether winner ``i`` of the batch has, and ``ballRef(i)`` is where it
+ * lands. ``replay`` starts the screen afresh when it changes. */
 export function WinnersScreen(props: {
   eyebrow: string
+  drand: number | null
+  redraw: string | null
   winners: Winner[]
+  from: number
   layout: WinnerLayout
   replay: string
-  page: { at: number; of: number } | null
-  proof: string
+  landed: (index: number) => boolean
+  ballRef: (index: number) => RefCallback<Element>
 }) {
-  const { winners, layout } = props
+  const { winners, layout, from } = props
   return (
     <>
-      <p className="present-eyebrow">{props.eyebrow}</p>
+      <p className="present-batchhead">
+        <span className="present-batchhead__round">{props.eyebrow}</span>
+        {props.drand !== null && <span className="present-batchhead__drand">Public random number · {drandRound(props.drand)}</span>}
+      </p>
+      {props.redraw && <p className="present-batchhead__redraw">{props.redraw}</p>}
       <div className={`present-winners present-winners--${layout}`} key={props.replay}>
-        {layout === 'one' && winners[0] ? (
-          <div className="projector-tiles projector-tiles--one">
-            <ProjectorWinner winner={winners[0]} size="one" />
-          </div>
-        ) : (
-          <ProjectorWinnerGrid winners={winners} />
-        )}
-      </div>
-      <div className="present-meta">
-        {props.page && props.page.of > 1 ? (
-          <p className="present-pager">
-            {Array.from({ length: Math.min(props.page.of, 12) }, (_, i) => (
-              <span key={i} className={i === props.page?.at ? 'present-pager__dot present-pager__dot--on' : 'present-pager__dot'} />
-            ))}
-            Screen {props.page.at + 1} of {props.page.of}
-          </p>
-        ) : (
-          <span />
-        )}
-        <p className="present-proof">{props.proof}</p>
+        <ProjectorWinnerGrid
+          winners={winners}
+          size={layout}
+          landed={(i) => props.landed(from + i)}
+          ballRef={(i) => props.ballRef(from + i)}
+        />
       </div>
     </>
   )
 }
 
-/** 5.6: the batch was voided; it's locked in again and redrawn. */
+/** The batch was voided: it's set aside, locked in again and drawn in a moment. */
 export function VoidScreen({ eyebrow, batch, why }: { eyebrow: string; batch: number; why: string | null }) {
   return (
-    <>
+    <div className="present-headline-block">
       <p className="present-eyebrow">{eyebrow}</p>
-      <p className="present-void">
-        <VoidIcon />
-        Batch {batch} is void
-      </p>
-      <h1 className="present-headline">Nothing was drawn.</h1>
+      <h1 className="present-headline">Batch {batch} set aside</h1>
       <p className="present-sub">
         {why && `${why} `}
         We’ll lock in batch {batch} again and draw in a moment.
       </p>
-    </>
+    </div>
   )
 }
 
 export function Message({ children }: { children: ReactNode }) {
-  return <p className="present-sub">{children}</p>
+  return (
+    <div className="present-headline-block">
+      <p className="present-sub">{children}</p>
+    </div>
+  )
 }

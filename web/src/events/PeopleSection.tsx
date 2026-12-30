@@ -71,7 +71,7 @@ export function PeopleSection({ event }: { event: EventSummary }) {
 
   return (
     <section className="people-page" aria-labelledby="people-heading">
-      <div className="people-card">
+      <div className="people-card surface-card">
         <div className="people-card__head">
           <h2 id="people-heading" className="heading-3">
             People on this event
@@ -120,7 +120,7 @@ export function PeopleSection({ event }: { event: EventSummary }) {
           />
         )}
         {!owner && members && (
-          <div className="people-note">
+          <div className="people-note surface-card">
             <p className="people-note__title">Only the owner can invite or remove people.</p>
             {ownerMember && (
               <p className="small muted">Ask {ownerMember.email} if someone else should help run the draw.</p>
@@ -301,7 +301,7 @@ function InviteCard({
 
   if (operators >= limit) {
     return (
-      <div className="people-invite">
+      <div className="people-invite surface-card">
         <h2 className="heading-3">
           {operators} of {limit} operators
         </h2>
@@ -330,7 +330,7 @@ function InviteCard({
   }
 
   return (
-    <form className="people-invite" noValidate onSubmit={onSubmit} aria-labelledby="invite-heading">
+    <form className="people-invite surface-card" noValidate onSubmit={onSubmit} aria-labelledby="invite-heading">
       <div className="people-invite__head">
         <h2 id="invite-heading" className="heading-3">
           Invite an operator
@@ -398,7 +398,7 @@ function PeopleSkeleton() {
 
 function InviteSkeleton() {
   return (
-    <div className="people-invite" aria-hidden="true">
+    <div className="people-invite surface-card" aria-hidden="true">
       <Skeleton width="55%" height={24} />
       <Skeleton width="100%" height={44} />
       <Skeleton width={127} height={44} />
@@ -451,7 +451,7 @@ function RemoveDialog({
           <Button variant="danger" aria-busy={busy || undefined} disabled={busy} onClick={remove}>
             Remove operator
           </Button>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose} data-autofocus>
             Cancel
           </Button>
         </div>

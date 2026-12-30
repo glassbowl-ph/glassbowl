@@ -1,0 +1,15 @@
+/* The console sample on /design: a frame the size of the console, its own containing block, so the
+   narrow layout's action bar sits along the frame's foot rather than the page's. */
+.preview__console {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.preview__console-frame {
+  contain: layout;
+  overflow: hidden;
+  border: var(--border-default) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--text);
+}

@@ -377,6 +377,8 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   })
   const router = open('/events/e1/setup/rounds')
   await heading('Set up the rounds')
+  // SPEC's words for the beacon's number.
+  screen.getByText('A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists.')
   await screen.findByRole('group', { name: 'Round 1' })
   // A first round has no earlier winners to leave out, and nothing to cancel back to.
   expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()
@@ -387,12 +389,12 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
 
   // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
-  type('Alternates per batch', '-1')
+  type('Reserves per batch', '-1')
   await press('Save round')
   expect(screen.getByText('Name the prize.')).toBeDefined()
   expect(screen.getByLabelText('Per batch').getAttribute('aria-invalid')).toBe('true')
   expect(screen.getByText('Per batch can’t be more than the winners.')).toBeDefined()
-  expect(screen.getByText('Alternates must be a whole number, 0 or more.')).toBeDefined()
+  expect(screen.getByText('Reserves must be a whole number, 0 or more.')).toBeDefined()
   type('Winners', '')
   expect(screen.getByText('Winners must be a whole number, at least 1.')).toBeDefined()
   expect(calls.some((c) => c.method === 'POST')).toBe(false)
@@ -401,14 +403,14 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   type('Prize', 'Raffle prizes')
   type('Winners', '10')
   type('Per batch', '5')
-  type('Alternates per batch', '2')
+  type('Reserves per batch', '2')
   await press('Save round')
-  expect(screen.getByLabelText('Alternates per batch').getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByLabelText('Reserves per batch').getAttribute('aria-invalid')).toBe('true')
   expect(screen.getByText('Alternates can be at most 20,000.')).toBeDefined()
 
   // Enter in a field saves the round rather than continuing the step.
   fireEvent.click(screen.getByLabelText('One at a time'))
-  await act(async () => fireEvent.keyDown(screen.getByLabelText('Alternates per batch'), { key: 'Enter' }))
+  await act(async () => fireEvent.keyDown(screen.getByLabelText('Reserves per batch'), { key: 'Enter' }))
   expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
@@ -419,7 +421,7 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     live_view: true,
     reveal_mode: 'one',
   })
-  await screen.findByText('10 winners · batches of 5 · 2 alternates per batch · one at a time on screen')
+  await screen.findByText('10 winners · batches of 5 · 2 reserves per batch · one at a time on screen')
 
   await press('Edit round 1')
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
@@ -478,7 +480,7 @@ const OPERATING = { ...PASS, role: 'operator' }
 test('an operator sets the event up too, from the step to do next', async () => {
   fakeApi({
     ...SIGNED_IN,
-    'GET /events/e1': ok(OPERATING),
+    'GET /events/e1': ok({ ...OPERATING, entry_count: 3 }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
@@ -564,13 +566,52 @@ test('Continue setup resumes at the entries once there are rounds, then at the l
 
   fakeApi({
     ...SIGNED_IN,
-    'GET /events/e1': ok(EVENT),
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3 }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
   const second = open('/events/e1')
   await heading('Lock in the list')
   expect(second.state.location.pathname).toBe('/events/e1/setup/lock')
+})
+
+test('the event page’s Rounds drawn shows a pip per batch for each round, with its words beside them', async () => {
+  const batch = (round: number, number: number, status: string, size: number) => ({
+    round,
+    batch: number,
+    status,
+    batch_size: size,
+    beacon_round: 24815000 + number,
+    reveal_at: '2027-04-12T05:00:00Z',
+    commitment_hash: 'aa'.repeat(32),
+    winners: [],
+    replacements: [],
+    void_reason: status === 'VOIDED' ? 'BeaconUnavailable' : null,
+  })
+  const doors = { ...ROUND, number: 2, prize: 'Door prizes', winners: 12, batch_size: 3 }
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(FROZEN),
+    'GET /events/e1/rounds': ok([ROUND, doors]),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 10, eligible: 3, batches: [batch(1, 1, 'REVEALED', 5), batch(1, 2, 'REVEALED', 5)] }),
+    'GET /events/e1/rounds/2': ok({
+      ...doors,
+      drawn: 3,
+      eligible: 3,
+      batches: [batch(2, 1, 'REVEALED', 3), batch(2, 2, 'VOIDED', 3)],
+    }),
+  })
+  open('/events/e1')
+  const rows = await screen.findAllByText(/^Round \d · /, { selector: '.event-rounds-progress__name' })
+  const pips = (row: HTMLElement) =>
+    [...(row.parentElement?.querySelectorAll('.pip') ?? [])].map((pip) => pip.className.replace('pip pip--', ''))
+  const label = (row: HTMLElement) => row.parentElement?.querySelector('.pips__label')?.textContent
+  expect(pips(rows[0])).toEqual(['drawn', 'drawn'])
+  expect(label(rows[0])).toBe('10 winners · complete')
+  // The set-aside batch takes no place: the batch drawn again does.
+  expect(pips(rows[1])).toEqual(['drawn', 'now', 'next', 'next'])
+  expect(label(rows[1])).toBe('Batch 1 of 4 · drawn · 1 set aside')
 })
 
 test('the event page says when private columns are deleted, and when they were', async () => {
@@ -603,7 +644,11 @@ test('the owner can delete the private columns now, after confirming', async () 
   const calls = fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': () =>
-      ok(deleted ? { ...FROZEN, private_deleted_at: '2027-04-20T08:00:00Z', private_deletion_due: null } : FROZEN),
+      ok({
+        ...FROZEN,
+        entry_count: 3,
+        ...(deleted ? { private_deleted_at: '2027-04-20T08:00:00Z', private_deletion_due: null } : {}),
+      }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': () =>
       ok(deleted ? { ...ENTRIES, entries: ENTRIES.entries.map((e) => ({ ...e, label: null })) } : ENTRIES),
@@ -864,6 +909,41 @@ const inTurn = (...states: unknown[]) => {
 }
 const WINTER = { name: 'Winter Fete', live_until: '2027-04-04T16:00:00Z' }
 
+test('going back to an earlier step keeps the later steps done, and they still link', async () => {
+  openLock(null)
+  await heading('Lock in the list')
+  const stepper = () => within(screen.getByRole('navigation', { name: 'Setup steps' }))
+  fireEvent.click(stepper().getByRole('link', { name: /^Event\s?\(done\)$/ }))
+  await heading('Name your event')
+  // The list is in, so every step before the lock is done; the lock isn't.
+  for (const [name, path] of [
+    ['Rounds', 'rounds'],
+    ['Entries', 'entries'],
+    ['Columns', 'columns'],
+    ['Check IDs', 'check'],
+  ]) {
+    expect(stepper().getByRole('link', { name: new RegExp(`^${name}\\s?\\(done\\)$`) }).getAttribute('href')).toBe(
+      `/events/e1/setup/${path}`,
+    )
+  }
+  expect(stepper().queryByRole('link', { name: /Lock in/ })).toBeNull()
+  expect(stepper().queryByRole('link', { name: /^Event/ })).toBeNull()
+})
+
+test('an event with rounds but no list yet has its rounds done from the start', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, round_count: 1 }),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'GET /events/e1/entries': ok({ total: 0, frozen: false, entries: [] }),
+  })
+  open('/events/e1/setup/details')
+  await heading('Name your event')
+  const stepper = within(screen.getByRole('navigation', { name: 'Setup steps' }))
+  expect(stepper.getByRole('link', { name: /^Rounds\s?\(done\)$/ })).toBeDefined()
+  expect(stepper.queryByRole('link', { name: /^Entries/ })).toBeNull()
+})
+
 function openLock(liveEvents: unknown, more: Replies = {}) {
   const calls = fakeApi({
     ...SIGNED_IN,
@@ -882,7 +962,7 @@ test('on Free with slots left, the lock step says what locking uses and until wh
   expect(await screen.findByText('This will use 1 of your 2 live events on Free.')).toBeDefined()
   expect(
     screen.getByText(
-      'It counts as live from when you lock it until the end of Mon 12 Apr. Then the slot is free again.',
+      'It holds the slot from when you lock it until the end of Mon 12 Apr. Then the slot is free again.',
     ),
   ).toBeDefined()
   expect(screen.getByText('You’ll have 1 live event left.')).toBeDefined()
@@ -903,7 +983,7 @@ test('for an event whose date has passed, the lock step says why it stays live p
   expect(await screen.findByText('Spring Fair · Wed 1 Jan 2020 (passed)')).toBeDefined()
   expect(
     screen.getByText(
-      'It counts as live from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event stays live at least that long. Then the slot is free again.',
+      'It holds the slot from when you lock it until the end of Mon 12 Apr, the day after you lock it: a locked event holds its slot at least that long. Then the slot is free again.',
     ),
   ).toBeDefined()
 })
@@ -913,11 +993,11 @@ test('on Free with the last slot, the lock step warns and names the other live e
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
   expect(
     screen.getByText(
-      'Autumn Fair is live until the end of Sat 3 Apr. This one would be live until the end of Mon 12 Apr.',
+      'Autumn Fair holds a live slot until the end of Sat 3 Apr. This one would hold the last slot until the end of Mon 12 Apr.',
     ),
   ).toBeDefined()
   expect(
-    screen.getByText('Until one of them ends, you can’t lock another free event. An Event Pass doesn’t use a slot.'),
+    screen.getByText('Until a slot frees up, you can’t lock another free event. An Event Pass doesn’t use a slot.'),
   ).toBeDefined()
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
@@ -931,10 +1011,10 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
     { ...LIVE, others: [AUTUMN, WINTER] },
     { 'POST /events/e1/checkout': ok({ url: 'https://sandbox.polar.sh/checkout/polar_c_test_3' }) },
   )
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
   expect(
     within(callout).getByText(
-      'The next slot frees up at the end of Sat 3 Apr, when Autumn Fair ends. Lock this list then, or get an Event Pass to lock it now: $9, paid once, and it doesn’t use a slot.',
+      'The next slot frees up at the end of Sat 3 Apr, when Autumn Fair releases it. Lock this list then, or get an Event Pass to lock it now: $9, paid once, and it doesn’t use a slot.',
     ),
   ).toBeDefined()
   expect(within(callout).queryByRole('link')).toBeNull()
@@ -993,8 +1073,8 @@ test('a lock refused by Free’s live events says when a slot frees up, offers t
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   await press('Lock in the list')
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
-  expect(within(callout).getByText(/The next slot frees up at the end of Sat 3 Apr, when Autumn Fair ends\./)).toBeDefined()
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
+  expect(within(callout).getByText(/The next slot frees up at the end of Sat 3 Apr, when Autumn Fair releases it\./)).toBeDefined()
   expect(screen.queryByText('This will use your last live event on Free.')).toBeNull()
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
   await act(async () => fireEvent.click(within(callout).getByRole('button', { name: 'Buy Event Pass · $9' })))
@@ -1007,19 +1087,19 @@ test('other events’ ends show as the moment they come in this event’s time z
   openLock({ ...LIVE, others: [HARVEST] })
   expect(
     await screen.findByText(
-      'Harvest Supper is live until 7:00 AM on Sat 3 Apr. This one would be live until the end of Mon 12 Apr.',
+      'Harvest Supper holds a live slot until 7:00 AM on Sat 3 Apr. This one would hold the last slot until the end of Mon 12 Apr.',
     ),
   ).toBeDefined()
   cleanup()
   openLock({ ...LIVE, others: [HARVEST, AUTUMN] })
-  const callout = await screen.findByRole('region', { name: 'You’re using both live events on Free.' })
-  expect(within(callout).getByText(/The next slot frees up at 7:00 AM on Sat 3 Apr, when Harvest Supper ends\./)).toBeDefined()
+  const callout = await screen.findByRole('region', { name: 'Both of your live events on Free are taken.' })
+  expect(within(callout).getByText(/The next slot frees up at 7:00 AM on Sat 3 Apr, when Harvest Supper releases it\./)).toBeDefined()
 })
 
 test('the lock step reads Free’s live events again, so a slot freed since setup opened unlocks it', async () => {
   const calls = openLock(null, { 'GET /events/e1': inTurn({ ...LIVE, others: [AUTUMN, WINTER] }, { ...LIVE, others: [WINTER] }) })
   expect(await screen.findByText('This will use your last live event on Free.')).toBeDefined()
-  expect(screen.queryByRole('region', { name: 'You’re using both live events on Free.' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull()
   expect(calls.filter((c) => c.path === '/events/e1').length).toBe(2)
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
@@ -1046,7 +1126,7 @@ test('a live events refusal gives way when a fresh read shows a slot free', asyn
   fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
   await press('Lock in the list')
   await waitFor(() =>
-    expect(screen.queryByRole('region', { name: 'You’re using both live events on Free.' })).toBeNull(),
+    expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull(),
   )
   expect(screen.getByText('This will use your last live event on Free.')).toBeDefined()
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', false)
@@ -1092,4 +1172,122 @@ test('a paid event uploads, shows and removes its logo', async () => {
   await press('Remove')
   expect(screen.queryByRole('img', { name: 'Your logo, as the projector shows it' })).toBeNull()
   expect(calls.some((c) => c.method === 'DELETE')).toBe(true)
+})
+
+test('the date is read back in words, in the event’s time zone, as it’s picked', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-23T08:00:00Z') })
+  fakeApi({ ...SIGNED_IN })
+  open('/events/new')
+  await heading('Name your event')
+  expect(screen.queryByText(/Saturday/)).toBeNull()
+  type('Date', '2027-01-09')
+  type('Time zone', 'Europe/London')
+  const readBack = screen.getByText('Saturday 9 January 2027 · Europe/London')
+  expect(screen.getByLabelText('Date').getAttribute('aria-describedby')).toContain(readBack.id)
+  type('Time zone', 'America/New_York')
+  expect(screen.getByText('Saturday 9 January 2027 · America/New York')).toBeDefined()
+})
+
+const yourBowl = () => within(screen.getByRole('complementary', { name: 'Your bowl' }))
+
+test('“Your bowl” starts empty on Free, then counts the list against the plan', async () => {
+  fakeApi({ ...SIGNED_IN })
+  open('/events/new')
+  await heading('Name your event')
+  expect(yourBowl().getByText('Empty for now. Your entries go in at step 3.')).toBeDefined()
+  expect(yourBowl().getByText('0 of 1,000')).toBeDefined()
+  expect(yourBowl().getByText('Free')).toBeDefined()
+  cleanup()
+
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
+  })
+  open('/events/e1/setup/check')
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  expect(yourBowl().getByText('3 of 1,000')).toBeDefined()
+  expect(yourBowl().getByText('entries')).toBeDefined()
+})
+
+test('“Your bowl” counts a file read but not imported yet, and says how far over the plan it is', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+    'POST /events/e1/entries/inspect': ok({
+      format: 'csv',
+      rows: 1240,
+      headers: ['Name'],
+      preview: [['Ana']],
+      sheets: [],
+      sheet: null,
+    }),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  const file = new File(['Name\n'], 'all-tickets.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  await heading('Choose what people see')
+  expect(yourBowl().getByText('1,240')).toBeDefined()
+  expect(yourBowl().getByText('Read from all-tickets.csv, not imported yet')).toBeDefined()
+  expect(yourBowl().getByText('240 over')).toBeDefined()
+  // And said in the step itself, next to the file, with the way past it.
+  expect(
+    screen.getByText(
+      'This file has 1,240 rows, more than the 1,000 entries Free covers. Use a smaller file, or import this one and buy an Event Pass on the next step.',
+    ),
+  ).toBeDefined()
+})
+
+test('a list already loaded over the free plan is flagged at the entries step too', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 1240 }),
+    'GET /events/e1/entries': ok(listOf(1240)),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(
+    await screen.findByText(
+      'That’s 240 over Free’s limit of 1,000 entries. Use a smaller file, or continue and buy an Event Pass at Check IDs.',
+    ),
+  ).toBeDefined()
+  cleanup()
+
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, entry_count: 3500 }),
+    'GET /events/e1/entries': ok(listOf(3500)),
+  })
+  open('/events/e1/setup/entries')
+  await heading('Add your entries')
+  expect(
+    await screen.findByText('That’s 2,500 over Free’s limit of 1,000 entries. Use a smaller file to continue.'),
+  ).toBeDefined()
+})
+
+test('the list summary is read once for the steps, not again on each step', async () => {
+  const calls = openLock(null)
+  await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  const summaryReads = calls.filter((c) => /\/entries\?.*limit=1(&|$)/.test(c.path))
+  expect(summaryReads.length).toBe(2) // the first and the last entry, once
+})
+
+test('a list summary that failed to load is read again on the next step', async () => {
+  let failures = 1
+  openLock(null, {
+    'GET /events/e1/entries': () =>
+      failures-- > 0 ? { status: 500, body: { error: { code: 'internal_error', message: 'down', details: {} } } } : ok(ENTRIES),
+  })
+  expect(await screen.findByText('The list didn’t load. Reload the page to try again.')).toBeDefined()
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  expect(screen.queryByText('The list didn’t load. Reload the page to try again.')).toBeNull()
 })

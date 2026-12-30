@@ -1,79 +1,41 @@
+/* The sign-in page (signin.html): the card on the left, a resting bowl on the right, centred in
+   the room PublicPage leaves between the header and the footer. */
 .auth {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 100vh;
-}
-
-.auth__form-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-32);
-  padding: var(--space-64) 120px var(--space-64);
-}
-
-.auth__top {
-  display: flex;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  max-width: 480px;
+  gap: 72px;
+  padding-block: 40px 72px;
 }
 
-.auth__content {
+.auth__card {
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
-  width: 100%;
-  max-width: 480px;
-  padding-top: 120px;
+  min-width: 0;
+  padding: 40px 38px 34px;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  box-shadow:
+    var(--elevation-3),
+    inset 0 0 0 var(--border-default) var(--border);
 }
 
 .auth__heading {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-12);
 }
 
-.auth__brand {
-  position: relative;
-  overflow: hidden;
-  padding: 160px 80px 0;
-  background: var(--bg);
+/* The bowl stands in a 520 px stage; decoration only, so it's hidden from assistive tech. */
+.auth__stage {
+  display: grid;
+  place-items: center;
+  height: 520px;
 }
 
-/* On a dark page the panel recolours to the surface, to stand apart from the form side (inside
-   .theme-dark, light-dark() can't tell, so the page's theme is read from <html>). */
-:root[data-theme='dark'] .auth__brand {
-  background: var(--surface);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .auth__brand {
-    background: var(--surface);
-  }
-}
-
-.auth__headline {
-  color: var(--text);
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1.15;
-  max-width: 560px;
-  text-wrap: balance;
-}
-
-.auth__sub {
-  max-width: 440px;
-  margin-top: var(--space-32);
-  color: var(--muted);
-  font-size: 18px;
-}
-
-.auth__motif {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 380px;
+.auth__bowl {
+  width: min(100%, 30rem);
+  max-width: none;
 }
 
 .auth__tile {
@@ -81,7 +43,7 @@
   place-content: center;
   width: 64px;
   height: 64px;
-  border-radius: 16px;
+  border-radius: var(--radius-full);
   background: var(--primary-tint);
   color: var(--primary);
 }
@@ -96,31 +58,32 @@
   width: 100%;
 }
 
-@media (max-width: 1100px) {
-  .auth__form-side {
-    padding-inline: var(--space-64);
+@media (width < 960px) {
+  .auth {
+    grid-template-columns: 1fr;
+    align-content: start;
+    justify-items: center;
   }
 
-  .auth__brand {
-    padding-inline: var(--space-48);
+  .auth__card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
   }
 }
 
-@media (max-width: 860px) {
+@media (width < 560px) {
   .auth {
-    grid-template-columns: 1fr;
+    padding-block: var(--space-16) var(--space-48);
   }
 
-  .auth__brand {
-    display: none;
+  .auth__card {
+    padding: 30px 22px 26px;
+    border-radius: var(--radius-lg);
   }
 
-  .auth__form-side {
-    padding: var(--space-32) var(--space-24);
-  }
-
-  .auth__content {
-    padding-top: var(--space-48);
+  .auth__card .display {
+    font-size: 34px;
   }
 }
 
@@ -136,13 +99,15 @@
   line-height: 1.4;
 }
 
+/* Six equal boxes across the card, however wide it is. */
 .code-field__boxes {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--space-8);
 }
 
 .field.code-field input {
-  width: 56px;
+  width: 100%;
   height: 64px;
   padding: 0;
   font-family: var(--font-mono);
@@ -159,9 +124,8 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 860px) {
+@media (width < 960px) {
   .field.code-field input {
-    width: 48px;
     height: 56px;
   }
 

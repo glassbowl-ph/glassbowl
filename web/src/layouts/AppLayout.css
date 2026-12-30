@@ -15,20 +15,59 @@
   min-width: 0;
 }
 
-.topbar__slash {
+/* The open event, after a rule: "Your events / Spring Fair", and on a setup step the step under
+   it. Only the name gives way, ellipsized, once everything else has. */
+.topbar__where {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: var(--space-12);
+  border-left: var(--border-default) solid var(--border);
+}
+
+.topbar__crumbs {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.topbar__up {
+  flex: none;
   color: var(--muted);
-  font-size: 18px;
+  text-decoration: none;
+}
+
+.topbar__up:hover {
+  color: var(--text);
+}
+
+.topbar__slash {
+  flex: none;
+  color: var(--muted);
 }
 
 .topbar__crumb {
+  min-width: 0;
   overflow: hidden;
-  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar__sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .topbar__end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-16);
 }
@@ -81,7 +120,9 @@
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  width: max-content;
   min-width: 240px;
+  max-width: min(400px, 100vw - 2 * var(--space-16));
   padding: var(--space-16);
   border: var(--border-default) solid var(--border);
   border-radius: var(--radius-md);
@@ -89,10 +130,14 @@
   box-shadow: var(--elevation-2);
 }
 
+/* One line, never broken at its hyphen: a long address ellipsizes, whole in its title. */
 .account-menu__email {
+  justify-self: stretch;
   margin-bottom: var(--space-12);
+  overflow: hidden;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .page {
@@ -112,11 +157,60 @@
 
 @media (max-width: 600px) {
   .topbar {
+    gap: var(--space-12);
     padding-inline: var(--space-16);
+  }
+
+  .topbar__end {
+    gap: var(--space-8);
+  }
+
+  /* With an event open, the mark alone (the link keeps "glassbowl" as its name), and the name
+     without "Your events", which the account menu also leads to. */
+  .topbar__place:has(.topbar__where) .lockup {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .topbar__up,
+  .topbar__slash {
+    display: none;
   }
 
   .page {
     padding: var(--space-32) var(--space-16);
+  }
+}
+
+/* The menu's items line their words up with "Signed in as", their hover pill reaching past them. */
+.account-menu .button {
+  margin-inline: calc(-13px - var(--border-default));
+}
+
+@media (width < 560px) {
+  /* Tap targets of at least 44 px, looking the same: Help and the avatar grow an invisible margin. */
+  .topbar__help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+  }
+
+  .avatar {
+    position: relative;
+    min-width: var(--target-min);
+  }
+
+  .avatar::after {
+    position: absolute;
+    inset: calc((100% - var(--target-min)) / 2) 0;
+    content: '';
+  }
+
+  /* Stacked items, so each is a full tap target rather than an overlapping larger area. */
+  .account-menu .button--small {
+    min-height: var(--target-min);
   }
 }
 

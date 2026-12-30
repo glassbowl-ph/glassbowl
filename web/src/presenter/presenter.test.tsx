@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { API_URL, type RoundState } from '../api'
+import { BowlAnimator } from '../components/bowl/animator'
 import { routes } from '../routes'
 import { fakeApi, ok, type Reply } from '../test/fakeApi'
 import { channelName, type PresenterMessage } from './channel'
@@ -140,12 +141,36 @@ describe('what goes on screen', () => {
       kind: 'winners',
       eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winners 21–24 of 24',
       winners: [{ id: 'GB-0021', label: 'Santos family' }, { id: 'GB-0022' }, { id: 'GB-0023' }, { id: 'GB-0024' }],
-      page: { at: 2, of: 3 },
-      proof: 'Fingerprint 9f3a71c0…c21e · random number 12,483,281',
+      layout: 'grid',
+      fingerprint: '9f3a71c0…c21e',
+      drand: 12483281,
+      from: 20,
+      lifted: ids(24),
+      later: 0,
     })
     const oneMode = viewOf({ index: idx, results, show, modeOf: () => 'one', labels: {} })
     expect(oneMode.screens).toBe(24)
-    expect(oneMode.view).toMatchObject({ eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winner 3 of 24', winners: [{ id: 'GB-0003' }] })
+    expect(oneMode.view).toMatchObject({
+      eyebrow: 'Round 1 · Raffle prizes · Batch 1 · Winner 3 of 24',
+      winners: [{ id: 'GB-0003' }],
+      layout: 'one',
+      later: 0,
+    })
+  })
+
+  test('a redraw line shows only on the screen that holds the replacement', () => {
+    // GB-0079 replaced GB-0012, winner 2 of 12: it's on screen 1, not screen 2.
+    const winners = ids(12)
+    winners[1] = 'GB-0079'
+    const redrawn = result(9, { winners, replacements: [{ entryId: 'GB-0012', replacedBy: 'GB-0079', reason: 'no-show' }] })
+    const idx = index(9, [redrawn], [{ round: 1, prize: '', winners: 12, batchSize: 12, priorWinners: 'EXCLUDE', liveView: true }])
+    const results = { [idx.batches[0].result]: redrawn }
+    const on = (step: number, mode: 'batch' | 'one' = 'batch') =>
+      viewOf({ index: idx, results, show: { current: '1/1', queue: [], step, known: { '1/1': 'REVEALED' }, results: {} }, modeOf: () => mode, labels: {} }).view
+    expect(on(0)).toMatchObject({ kind: 'winners', redraw: 'GB-0079 replaces GB-0012' })
+    expect(on(1)).toMatchObject({ kind: 'winners', redraw: null })
+    expect(on(1, 'one')).toMatchObject({ redraw: 'GB-0079 replaces GB-0012' })
+    expect(on(2, 'one')).toMatchObject({ redraw: null })
   })
 
   test('a round with live view off is held after its random number is due', () => {
@@ -184,7 +209,7 @@ const EVENT = { id: 'e1', name: 'Spring Fair Raffle 2027', role: 'owner', entry_
 
 /** The public views, from a state the test changes, for someone signed in on the event. The
  * operator's own reads default to the event and ``ROUND`` (no batches, so no labels). */
-function publicApi(state: () => Public, more: Record<string, Reply> = {}) {
+function publicApi(state: () => Public, more: Record<string, Reply | (() => Reply)> = {}) {
   return fakeApi({
     'GET /health': ok({ status: 'ok' }),
     'GET /me': ok({ id: 'a1', email: 'jo@example.com' }),
@@ -226,6 +251,12 @@ function open() {
 
 const key = (k: string) => act(async () => fireEvent.keyDown(window, { key: k }))
 
+/** The public record's QR code, on the stage in every state. */
+const QR = 'QR code for this draw’s public record'
+/** A countdown's clock: "0:04", or minutes for a round far ahead. */
+const CLOCK = /^\d+:\d\d$/
+const caption = () => document.querySelector('.present__caption')?.textContent
+
 let listener: BroadcastChannel
 let heard: PresenterMessage[]
 
@@ -251,10 +282,14 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   await screen.findByText('Round 1 · Door prizes · Batch 1 · Winners 1–10 of 12')
   expect(screen.getByText('GB-0010')).toBeDefined()
   expect(screen.queryByText('GB-0011')).toBeNull()
-  expect(document.querySelector('.present-pager')?.textContent).toBe('Screen 1 of 2')
-  expect(screen.getByText('Fingerprint 9f3a71c0…c21e · random number 12,483,281')).toBeDefined()
-  expect(screen.getByText('Locked in before the random number existed')).toBeDefined()
+  // The tiles wait for the bowl to lift each winner into them.
+  expect(screen.getByText('GB-0010').closest('.projector-tile--waiting')).not.toBeNull()
+  expect(screen.getByText('Fingerprint 9f3a71c0…c21e')).toBeDefined()
+  expect(screen.getByText('Public random number · drand round #12,483,281')).toBeDefined()
+  expect(screen.getByText('Locked in before the public random number existed')).toBeDefined()
   expect(screen.getByRole('status').textContent).toBe('Live')
+  // The keyboard hint keeps off the winners' tiles: along the foot, in the bar's place.
+  expect(document.querySelector('.present-hint')?.classList.contains('present-hint--foot')).toBe(true)
 
   await key('ArrowRight')
   expect(screen.getByText('Round 1 · Door prizes · Batch 1 · Winners 11–12 of 12')).toBeDefined()
@@ -266,19 +301,26 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   expect(screen.getByRole('heading', { name: 'That’s the draw.' })).toBeDefined()
   expect(screen.getByText('12 winners in 1 round. Thank you for coming.')).toBeDefined()
   // The moment people want to check: the QR code, the address once, and no Live badge.
-  expect(screen.getByRole('img', { name: 'QR code for the audit page' })).toBeDefined()
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
   expect(screen.getAllByText(`${window.location.host}/v/e1`)).toHaveLength(1)
   expect(screen.queryByText('Live')).toBeNull()
 })
 
-test('before a round starts: what’s next, and the QR code for the audit page', async () => {
+test('before a round starts: what’s next, and the QR code for the public record', async () => {
   const empty = { version: 1, index: index(1, []), results: [] }
   publicApi(() => empty, { 'GET /events/e1/rounds/1': ok({ ...ROUND, drawn: 0 }) })
   open()
   await screen.findByRole('heading', { name: 'Starts in a moment' })
   expect(screen.getByText('Round 1 · Door prizes')).toBeDefined()
-  expect(screen.getByRole('img', { name: 'QR code for the audit page' })).toBeDefined()
+  expect(screen.getByText('Next: Batch 1 · 3 winners · not locked in yet')).toBeDefined()
+  await screen.findByText('9 in the bowl') // the round's eligible entries, from the operator's rounds
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
   expect(screen.getByText(`${window.location.host}/v/e1`)).toBeDefined()
+  // No tiles: the keyboard hint stands on the right, above the QR card.
+  expect(document.querySelector('.present-hint')?.classList.contains('present-hint--foot')).toBe(false)
+  // Nothing names the random number before lock-in.
+  expect(caption()).toBe('The bowl only shows the winners. They come from a public random number drawn after lock-in.')
+  expect(document.body.textContent).not.toMatch(/#\d/)
   await act(async () => fireEvent.mouseMove(window))
   expect(within(screen.getByRole('toolbar')).getByText('Before round 1')).toBeDefined()
   expect(screen.getByRole('button', { name: 'Start round 1 · Door prizes' })).toBeDefined()
@@ -354,7 +396,9 @@ test('a redraw says who replaced whom', async () => {
   const redrawn = result(6, { winners: ['GB-0001', 'GB-0009', 'GB-0003'], replacements: [{ entryId: 'GB-0002', replacedBy: 'GB-0009', reason: 'no-show' }] })
   publicApi(() => ({ version: 6, index: index(6, [redrawn]), results: [redrawn] }))
   open()
-  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners · GB-0009 replaces GB-0002')
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
+  // The redraw has its own line under the heading, which stays as it was.
+  expect(screen.getByText('GB-0009 replaces GB-0002').classList.contains('present-batchhead__redraw')).toBe(true)
 })
 
 test('the console’s nudge makes the window look at once, even when it has gone quiet', async () => {
@@ -367,11 +411,35 @@ test('the console’s nudge makes the window look at once, even when it has gone
   await vi.waitFor(() => expect(asked()).toBeGreaterThan(before), { timeout: 1000 })
 })
 
+test('after a nudge, a version the server still holds from before is asked again soon, not a poll later', async () => {
+  const first = result(1, { status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: 99999999, batchSize: 3 } })
+  const revealed = result(2)
+  let state = { version: 1, index: index(1, [first]), results: [first] }
+  // The server's in-memory version lags the draw by up to a second: the first answers are stale.
+  let stale = 0
+  const calls = publicApi(() => state, {
+    'GET /public/events/e1/version': () =>
+      stale-- > 0 ? { status: 304 } : ok({ version: state.version, index: `/public/events/e1/versions/${state.version}` }),
+  })
+  open()
+  await screen.findByText(CLOCK)
+  await new Promise((resolve) => setTimeout(resolve, 100)) // the countdown's own first polls are done
+  const asked = () => calls.filter((c) => c.path === '/public/events/e1/version').length
+  const before = asked()
+  state = { version: 2, index: index(2, [revealed]), results: [revealed] }
+  stale = 2
+  listener.postMessage({ type: 'nudge' } satisfies PresenterMessage)
+  // Well inside the 1.5 s poll: the stale answers are followed up at once.
+  await screen.findByText('GB-0002', undefined, { timeout: 1200 })
+  expect(asked() - before).toBeGreaterThanOrEqual(3)
+})
+
 test('during a countdown the console is told nothing is on screen to step through', async () => {
   const counting = result(7, { status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: 99999999, batchSize: 3 } })
   publicApi(() => ({ version: 7, index: index(7, [counting]), results: [counting] }))
   open()
-  await screen.findByText(/^Drawing in/)
+  await screen.findByText(CLOCK)
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
   await vi.waitFor(() => expect(heard).toContainEqual({ type: 'status', online: true, showing: null, more: false, past: [] }))
   // Nothing to press during a countdown: the bar stays away.
   await act(async () => fireEvent.mouseMove(window))
@@ -383,9 +451,11 @@ test('a lost connection says so, keeps trying, and catches up with what happened
   let state: Public = { version: 1, index: index(1, [first]), results: [first] }
   publicApi(() => state)
   open()
-  await screen.findByText('Locked in · random number 99,999,999')
-  expect(screen.getByText(/^Drawing in/)).toBeDefined()
-  expect(screen.getByText('Locked in · fingerprint 9f3a71c0…c21e')).toBeDefined()
+  await screen.findByText('Locked in · waiting for public random number #99,999,999')
+  expect(screen.getByText(CLOCK)).toBeDefined()
+  expect(screen.getByText('Fingerprint 9f3a71c0…c21e')).toBeDefined()
+  expect(caption()).toBe('The bowl only shows the winners. They come from public random number #99,999,999.')
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
 
   state = 'down'
   await screen.findByText('Reconnecting…', undefined, { timeout: 4000 })
@@ -402,15 +472,20 @@ test('a void says what happened and what comes next', async () => {
   const voided = result(5, { status: 'VOIDED', beacon: null, winners: [], voidReason: 'BeaconUnavailable' })
   publicApi(() => ({ version: 5, index: index(5, [voided]), results: [voided] }))
   open()
-  await screen.findByText('Batch 1 is void')
+  await screen.findByRole('heading', { name: 'Batch 1 set aside' })
   expect(screen.getByText('The random number didn’t arrive in time. We’ll lock in batch 1 again and draw in a moment.')).toBeDefined()
-  expect(screen.getByText('The void stays in the public record')).toBeDefined()
+  expect(screen.getByText('Set aside, not deleted: it stays on the public record with its reason.')).toBeDefined()
+  expect(within(screen.getByRole('toolbar', { hidden: true })).getByText('Round 1 · batch 1 set aside')).toBeDefined()
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
+  // A set-aside batch's number isn't the winners' source: the caption doesn't name it.
+  expect(caption()).toBe('The bowl only shows the winners. They come from a public random number drawn after lock-in.')
 })
 
 test('a wrong link says so', async () => {
   publicApi(() => 'down', { 'GET /public/events/e1/version': { status: 404 } })
   open()
   await screen.findByText(/doesn’t match an event/)
+  expect(screen.queryByText('Scan to check this draw')).toBeNull()
 })
 
 test('the Free plan shows “Powered by Glassbowl”; a paid plan shows the organiser’s logo instead', async () => {
@@ -570,6 +645,14 @@ describe('the next step and its confirm card', () => {
     expect(nextAction([state({ drawn: 3 })])).toEqual({ kind: 'finish' })
   })
 
+  test('after a void, the set-aside batch is locked in again, not the round started', () => {
+    const aside = { ...revealedBatch(1, ids(3)), status: 'VOIDED' } as RoundState['batches'][number]
+    const action = nextAction([state({ number: 2, prize: 'Door prizes', batches: [aside] })])
+    expect(action).toMatchObject({ kind: 'again', batch: 1 })
+    expect(action && actionLabel(action)).toBe('Lock in batch 1 again')
+    expect(action && confirmOf(action, 'batch', 55).title).toBe('Lock in batch 1 of round 2 again?')
+  })
+
   test('nothing is offered while a batch counts down', () => {
     const counting = { ...revealedBatch(1, []), status: 'COMMITTED' } as RoundState['batches'][number]
     expect(nextAction([state({ batches: [counting] })])).toBeNull()
@@ -606,6 +689,8 @@ test('before the list is locked in, the projector says so, links to Lock in, and
   open()
   await screen.findByRole('heading', { name: 'The list isn’t locked in yet.' })
   expect(screen.getByRole('link', { name: 'Go to Lock in' }).getAttribute('href')).toBe(`${window.location.origin}/events/e1/setup/lock`)
+  expect(screen.getByRole('img', { name: QR })).toBeDefined()
+  expect(screen.queryByText(/in the bowl/)).toBeNull() // nothing to count before the list is locked in
   expect(screen.queryByText('Live')).toBeNull()
   expect(screen.queryByText('Starts in a moment')).toBeNull()
   await act(async () => fireEvent.mouseMove(window))
@@ -622,4 +707,96 @@ test('the presenter tells the console which batches it has gone past', async () 
   await vi.waitFor(() =>
     expect(heard).toContainEqual(expect.objectContaining({ type: 'status', showing: expect.objectContaining({ batch: 2 }), past: ['1/1'] })),
   )
+})
+
+// --- the bowl on the stage ------------------------------------------------------------------
+
+/** A device that prefers reduced motion: nothing flies, so each winner lands at once. */
+function preferReducedMotion() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+const tiles = () => [...document.querySelectorAll('.projector-tile')]
+const waiting = () => tiles().filter((tile) => tile.classList.contains('projector-tile--waiting')).length
+
+test('each tile shows once the bowl has lifted its winner into it, in the locked-in order', async () => {
+  const three = result(6)
+  publicApi(() => ({ version: 6, index: index(6, [three]), results: [three] }))
+  open()
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
+  expect(waiting()).toBe(3)
+  await vi.waitFor(() => expect(waiting()).toBe(2), { timeout: 4000 })
+  expect(tiles()[0].classList.contains('projector-tile--waiting')).toBe(false)
+  await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 4000 })
+})
+
+test('a redraw lifts one ball, into the redrawn winner’s tile, and the bowl isn’t refilled', async () => {
+  const refill = vi.spyOn(BowlAnimator.prototype as unknown as { refill: () => void }, 'refill')
+  const three = result(6, { commitment: { beaconRound: 12483281, batchSize: 3, poolSize: 9 } })
+  let state = { version: 6, index: index(6, [three]), results: [three] }
+  publicApi(() => state)
+  open()
+  await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
+  await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 5000 })
+  const fills = refill.mock.calls.length
+
+  const redrawn = result(7, {
+    commitment: three.commitment,
+    winners: ['GB-0001', 'GB-0404', 'GB-0003'],
+    replacements: [{ entryId: 'GB-0002', replacedBy: 'GB-0404', reason: 'Not here' }],
+  })
+  state = { version: 7, index: index(7, [redrawn]), results: [redrawn] }
+  const tile = await screen.findByText('GB-0404', undefined, { timeout: 5000 })
+  expect(tile.closest('.projector-tile--waiting')).not.toBeNull()
+  expect(waiting()).toBe(1)
+  await vi.waitFor(() => expect(waiting()).toBe(0), { timeout: 4000 })
+  expect(refill.mock.calls.length).toBe(fills)
+  refill.mockRestore()
+})
+
+test('once a screen’s winners are up, the room is told how many more come on the next', async () => {
+  preferReducedMotion()
+  publicApi(() => TWELVE)
+  open()
+  await screen.findByText('2 more →')
+  expect(screen.getByText('on the next screen')).toBeDefined()
+  expect(waiting()).toBe(0)
+  await key('ArrowRight')
+  await screen.findByText('GB-0012')
+  expect(screen.queryByText(/more →/)).toBeNull()
+})
+
+test('the count under the bowl: the operator’s words, or the public pool size alone without them', async () => {
+  const counting = result(7, { batch: 2, status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: 99999999, batchSize: 3, poolSize: 9 } })
+  const done = result(6)
+  const rounds = [{ round: 1, prize: 'Door prizes', winners: 6, batchSize: 3, priorWinners: 'EXCLUDE' as const, liveView: true }]
+  const state = { version: 7, index: index(7, [done, counting], rounds), results: [done, counting] }
+  publicApi(() => state, {
+    'GET /events/e1/rounds/1': ok({ ...ROUND, winners: 6, drawn: 3, eligible: 9, batches: [revealedBatch(1, ids(3)), { ...revealedBatch(2, []), status: 'COMMITTED' }] }),
+  })
+  open()
+  await screen.findByText('9 in the bowl')
+  expect(screen.getByText('3 winners left out')).toBeDefined()
+  cleanup()
+
+  // Not on the event any more: the pool size from the public record, and nobody said left out.
+  publicApi(() => state, { 'GET /events/e1/rounds/1': { status: 403, body: { error: { code: 'forbidden', message: 'no' } } } })
+  open()
+  await screen.findByText('9 in the bowl')
+  expect(screen.queryByText(/left out/)).toBeNull()
+})
+
+test('signed out of the event’s rounds, nothing counts the bowl before lock-in', async () => {
+  const empty = { version: 1, index: index(1, []), results: [] }
+  const calls = publicApi(() => empty, { 'GET /events/e1/rounds/1': { status: 403, body: { error: { code: 'forbidden', message: 'no' } } } })
+  open()
+  await screen.findByRole('heading', { name: 'Starts in a moment' })
+  await vi.waitFor(() => expect(calls.some((c) => c.path === '/events/e1/rounds/1')).toBe(true))
+  await act(async () => {})
+  expect(screen.queryByText(/in the bowl/)).toBeNull()
 })

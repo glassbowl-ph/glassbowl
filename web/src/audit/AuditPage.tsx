@@ -1,35 +1,27 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router'
 
-import { InfoIcon, VoidIcon } from '../components/icons'
+import { InfoIcon } from '../components/icons'
 import { Symbol } from '../components/Logo'
-import { Skeleton } from '../components/PageStatus'
+import { PageMain } from '../components/PageMain'
+import { ErrorPage, type PageLink, Skeleton } from '../components/PageStatus'
+import { RecordLinkForm } from '../components/public/RecordLinkForm'
+import { HOW_IT_WORKS } from '../components/public/sections'
 import { Button } from '../components/ui/Button'
-import { Badge } from '../components/ui/Badge'
-import { shortHash } from '../components/ui/shortHash'
+import { counted, formatCount, plural } from '../lib/counts'
 import { formatDay } from '../lib/dates'
-import { useNow } from '../lib/time'
-import { beaconUrl } from '../public/drand'
+import { useDue } from '../lib/time'
 import { PublicError, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
 import { ThemeToggle } from '../theme/ThemeToggle'
-import { EntryList } from './EntryList'
-import {
-  type EventRecord,
-  formatBeacon,
-  isDue,
-  type RoundRecord,
-  type Row,
-  recordOf,
-  replacedBefore,
-  roundSummary,
-  voidWords,
-  waitingWords,
-} from './record'
-import { changedSince, stillChecked } from './checked'
+import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
+import { EntryList } from './EntryList'
+import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
+import { RoundSection } from './RoundSection'
+import { TicketCheck } from './TicketCheck'
 import { type CheckState, useCheck } from './useCheck'
-import type { BatchCheck } from './verify'
+import { useEntries } from './useEntries'
 import './audit.css'
 
 /** The public audit page (issue #22, boards 6.1–6.2): every round, batch, commitment, random
@@ -68,11 +60,12 @@ function AuditEvent({ eventId }: { eventId: string }) {
   }, [eventId, version, settled, online])
 
   const record = useMemo(() => (live.index ? recordOf(live.index, live.results) : null), [live.index, live.results])
-  const rows = record?.rounds.flatMap((round) => round.rows) ?? []
-  const now = useNow(rows.some((row) => row.status === 'COMMITTED')) + live.skew
   // Ask often only while a batch is about to be revealed: one held until its round ends, or
-  // locked in and left, would otherwise keep every open phone polling the server for hours.
-  const due = rows.some((row) => isDue(row, now))
+  // locked in and left, would otherwise keep every open phone polling the server for hours. One
+  // timer to the last moment a batch is due; only the live rows tick.
+  const until = record ? dueUntil(record.rows) : null
+  const past = useDue(until, live.skew)
+  const due = until !== null && !past
   const { setFast } = live
   useEffect(() => setFast(due), [due, setFast])
 
@@ -84,14 +77,18 @@ function AuditEvent({ eventId }: { eventId: string }) {
     [index, results],
   )
   const check = useCheck(eventId, published)
+  const gone = live.missing || missing
+  const unavailable = !gone && !live.online && record === null
 
   return (
     <div className="audit">
       <header className="audit-top">
-        <span className="audit-top__place">
-          <Symbol size={24} />
-          <span className="audit-top__word">glassbowl</span>
-          {about && (
+        <div className="audit-top__inner">
+          <Link to="/" className="audit-top__place" aria-label="Glassbowl home">
+            <Symbol size={24} />
+            <span className="audit-top__word">glassbowl</span>
+          </Link>
+          {about && !gone && !unavailable && (
             <>
               <span className="audit-top__slash" aria-hidden="true">
                 /
@@ -99,13 +96,17 @@ function AuditEvent({ eventId }: { eventId: string }) {
               <span className="audit-top__event">{about.name}</span>
             </>
           )}
-        </span>
-        <ThemeToggle />
+          <Link to={HOW_IT_WORKS} className="audit-top__how">
+            <InfoIcon size={16} />
+            How this works
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
-      <main className="audit__content">
-        {live.missing || missing ? (
-          <p className="lead">There’s no public record at this address. Check the link or scan the code again.</p>
-        ) : !live.online && record === null ? (
+      <PageMain className="audit__content">
+        {gone ? (
+          <RecordMissing />
+        ) : unavailable ? (
           <RecordUnavailable />
         ) : (
           <Record
@@ -114,45 +115,56 @@ function AuditEvent({ eventId }: { eventId: string }) {
             record={record}
             online={live.online}
             asleep={live.asleep}
-            now={now}
+            skew={live.skew}
             check={check.state}
             onCheck={() => void check.start()}
           />
         )}
-      </main>
+      </PageMain>
     </div>
   )
 }
 
-function Record({ eventId, about, record, online, asleep, now, check, onCheck }: {
+function Record({ eventId, about, record, online, asleep, skew, check, onCheck }: {
   eventId: string
   about: PublicEvent | null
   record: EventRecord | null
   online: boolean
   asleep: boolean
-  now: number
+  /** How far the server's clock is ahead of this one, for the live rows' countdowns. */
+  skew: number
   check: CheckState
   onCheck: () => void
 }) {
+  const entries = useEntries(eventId)
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
-    about?.entries ? `${about.entries.count.toLocaleString('en-US')} entries` : null,
-    record ? (record.rounds.length === 1 ? '1 round' : `${record.rounds.length} rounds`) : null,
+    about?.entries ? counted(about.entries.count, 'entry', 'entries') : null,
+    record ? counted(record.rounds.length, 'round', 'rounds') : null,
     'updated after every batch',
   ].filter(Boolean)
-  const allRows = (record?.rounds.flatMap((round) => round.rows) ?? []).toSorted((a, b) => a.index - b.index)
+  const rows = record?.rows ?? NO_ROWS
   const checks = check.phase === 'done' ? check.verdict.batches : null
-  const drawn = record?.rounds.filter((round) => round.rows.length > 0) ?? []
-  const later = record?.rounds.filter((round) => round.rows.length === 0) ?? []
+  const [drawn, later] = partition(record?.rounds ?? [], (round) => round.rows.length > 0)
+  const live = useLiveRows(rows)
+  const waiting = rows.find((row) => row.status === 'COMMITTED')
+  const stale = useMemo(() => check.phase === 'done' && changedSince(rows, check.verdict.batches), [rows, check])
 
   return (
     <>
       <div className="audit-head">
-        <p className="audit-eyebrow">Public record</p>
-        <h1 className="audit-title">{about?.name ?? 'Raffle record'}</h1>
+        <p className="page-eyebrow">Public record</p>
+        <h1 className="hero audit-title">{about?.name ?? 'Raffle record'}</h1>
         <p className="audit-facts">{facts.join(' · ')}</p>
+        {waiting && (
+          <a className="audit-jump" href={`#${batchAnchor(waiting)}`}>
+            <span className="audit-jump__dot" aria-hidden="true" />
+            Live · Round {waiting.round} · Batch {waiting.batch} is locked in
+          </a>
+        )}
       </div>
+      {about?.entries && <TicketCheck record={record} example={entries.range?.first ?? null} load={entries.load} />}
       {/* Always in the page, so screen readers announce what appears in it. */}
       <div role="status" className="audit-status">
         {!online && (
@@ -161,17 +173,19 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
           </p>
         )}
         {online && asleep && (
-          <p className="muted">Nothing has happened for a while, so updates are paused. Tap the page to check for new draws.</p>
+          <p className="audit-status__note">Nothing has happened for a while, so updates are paused. Tap the page to check for new draws.</p>
         )}
       </div>
       {record && <Stats record={record} />}
-      <div className="callout audit-statement">
-        <InfoIcon />
+      <div className="surface-card audit-statement">
+        <span className="audit-statement__icon">
+          <InfoIcon />
+        </span>
         <div>
-          <p className="callout__strong">Who decides disqualifications</p>
+          <p className="heading-3 audit-statement__title">Who decides disqualifications</p>
           <p>
             The organiser decides who is disqualified, for example someone who isn’t there when called. Glassbowl doesn’t.
-            Every redraw and void is listed below with its reason, and a replacement is always the next in the locked-in
+            Every redraw and set-aside batch is listed below with its reason, and a replacement is always the next in the locked-in
             order, so nobody picks it.
           </p>
         </div>
@@ -179,54 +193,109 @@ function Record({ eventId, about, record, online, asleep, now, check, onCheck }:
       <CheckPanel
         eventId={eventId}
         eventName={about?.name ?? 'this raffle'}
-        rows={allRows}
+        rows={rows}
         state={check}
-        stale={check.phase === 'done' && changedSince(allRows, check.verdict.batches)}
+        stale={stale}
         onStart={onCheck}
         onFindId={findId}
       />
       {record === null && <RecordLoading />}
-      {drawn.map((round) => (
+      {drawn.map((round, i) => (
         <RoundSection
           key={round.round.round}
           record={round}
+          isFirst={i === 0}
           first={round.round.round === record?.rounds[0]?.round.round}
-          now={now}
+          skew={skew}
           checks={checks}
+          isLive={live}
+          pool={about?.entries?.count ?? 0}
         />
       ))}
       {later.map((round) => (
-        <p key={round.round.round} className="muted">
+        <p key={round.round.round} className="audit-later">
           Round {round.round.round}
-          {round.round.prize && ` · ${round.round.prize}`} — not drawn yet.
+          {round.round.prize && ` · ${round.round.prize}`} · {counted(round.round.winners, 'winner', 'winners')} · not drawn yet
         </p>
       ))}
-      {about && <EntryList eventId={eventId} entries={about.entries} timeZone={about.timeZone} record={record} />}
+      {about && (
+        <EntryList
+          eventId={eventId}
+          entries={about.entries}
+          timeZone={about.timeZone}
+          record={record}
+          load={entries.load}
+          range={entries.range}
+        />
+      )}
     </>
   )
 }
 
-/** Board 6.6: the record never loaded. It is safe and unchanged, so say so; one way on. */
+const NO_ROWS: Row[] = []
+
+/** ``items`` split by ``test``: those that pass, then the rest. */
+function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
+  const yes: T[] = []
+  const no: T[] = []
+  for (const item of items) (test(item) ? yes : no).push(item)
+  return [yes, no]
+}
+
+/** The batches shown live, in place (``isLive``): each one locked in and waiting, and each this
+ * page saw waiting, so its winners lift into its row once revealed and it stays open after. The
+ * rows seen waiting are kept as state, updated while rendering when new ones appear (React's own
+ * pattern; a ref can't be read while rendering). */
+function useLiveRows(rows: readonly Row[]): (row: Row) => boolean {
+  const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set())
+  const waiting = useMemo(() => waitingKeys(rows), [rows])
+  if (waiting.some((key) => !seen.has(key))) setSeen(new Set([...seen, ...waiting]))
+  return useCallback((row: Row) => isLive(row, seen), [seen])
+}
+
+/** Somewhere else to go from a record that isn't there. */
+const LOST_LINKS: readonly PageLink[] = [
+  { label: 'How it works', to: HOW_IT_WORKS },
+  { label: 'Home', to: '/' },
+]
+
+/** The record-link field on its card: paste another link. Its hint already says to ask the
+ * organiser, so nothing under it says so again, and it is Check a draw's own form, labelled as
+ * there, so the links under it don't offer Check a draw again. */
+function RecordLinkCard() {
+  return (
+    <div className="record-link-card">
+      <RecordLinkForm />
+    </div>
+  )
+}
+
+/** No record at this address (review-2 #6): the 404 page's pattern, with the record-link field. */
+function RecordMissing() {
+  return (
+    <ErrorPage eyebrow="Public record" heading="No record at this address" aside={<RecordLinkCard />} links={LOST_LINKS}>
+      The link may be mistyped, cut short, or from an old QR code. Paste the record link again, or scan the QR code on the projector.
+    </ErrorPage>
+  )
+}
+
+/** Board 6.6: the record never loaded. It is safe and unchanged, so say so; Try again, or another link. */
 function RecordUnavailable() {
   return (
-    <>
-      <div className="audit-head">
-        <p className="audit-eyebrow">Public record</p>
-        <h1 className="audit-title">Event record</h1>
-      </div>
-      <section className="error-page__panel" role="alert" aria-label="We couldn’t load this record right now">
-        <h2 className="heading-3">We couldn’t load this record right now</h2>
-        <p className="muted">
-          The record is stored safely and never changes. Try again in a moment. If it keeps failing, ask the organiser for the
-          record file.
-        </p>
-        <div className="error-page__action">
-          <Button variant="secondary" onClick={() => window.location.reload()}>
-            Try again
-          </Button>
-        </div>
-      </section>
-    </>
+    <ErrorPage
+      eyebrow="Public record"
+      heading="We couldn’t load this record"
+      action={
+        <Button size="large" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      }
+      aside={<RecordLinkCard />}
+      links={LOST_LINKS}
+    >
+      Glassbowl can’t be reached right now. The record is stored safely, and nothing in it can be changed or removed. Try again in a
+      moment.
+    </ErrorPage>
   )
 }
 
@@ -236,11 +305,11 @@ function RecordLoading() {
     <div className="audit-loading" aria-busy="true" aria-label="Loading the record">
       <div className="audit-loading__stats">
         {[0, 1, 2, 3].map((stat) => (
-          <Skeleton key={stat} width="100%" height={88} />
+          <Skeleton key={stat} width="100%" height={78} />
         ))}
       </div>
       <Skeleton width={280} height={28} />
-      <Skeleton width={360} height={16} />
+      <Skeleton width="100%" height={16} />
       <Skeleton width="100%" height={180} />
     </div>
   )
@@ -253,184 +322,26 @@ function findId() {
   field?.focus({ preventScroll: true })
 }
 
+/** The headline numbers, each on a ball: gold for the winners, dashed and neutral for the batches
+ * set aside (routine, never an alarm: review M3). */
 function Stats({ record }: { record: EventRecord }) {
   const { batches, winners, redraws, voids } = record.stats
   return (
     <dl className="audit-stats">
-      <div className="audit-stat">
-        <dt>{batches === 1 ? 'batch drawn' : 'batches drawn'}</dt>
-        <dd>{batches}</dd>
-      </div>
-      <div className="audit-stat">
-        <dt>{winners === 1 ? 'winner' : 'winners'}</dt>
-        <dd>{winners}</dd>
-      </div>
-      <div className="audit-stat">
-        <dt>{redraws === 1 ? 'redraw, with its reason' : 'redraws, with their reasons'}</dt>
-        <dd>{redraws}</dd>
-      </div>
-      <div className={voids > 0 ? 'audit-stat audit-stat--void' : 'audit-stat'}>
-        <dt>{voids === 1 ? 'voided batch' : 'voided batches'}</dt>
-        <dd>
-          {voids > 0 && <VoidIcon size={24} />}
-          {voids}
-        </dd>
-      </div>
+      <Stat n={batches} one="batch drawn" many="batches drawn" />
+      <Stat n={winners} one="winner" many="winners" modifier="win" />
+      <Stat n={redraws} one="redraw, with its reason" many="redraws, with their reasons" />
+      <Stat n={voids} one="batch set aside" many="batches set aside" modifier={voids > 0 ? 'aside' : undefined} />
     </dl>
   )
 }
 
-const short = (text: string) => (text.length > 24 ? `${text.slice(0, 23).trimEnd()}…` : text)
-
-function RoundSection({ record, first, now, checks }: {
-  record: RoundRecord
-  first: boolean
-  now: number
-  /** The last check's result per batch, by index; ``null`` before one has run. */
-  checks: BatchCheck[] | null
-}) {
-  const { round, rows } = record
-  const title = round.prize ? `Round ${round.round} · ${round.prize}` : `Round ${round.round}`
-  const notes = rows.flatMap((row) => notesOf(row))
+/** One headline number on its ball, and what it counts. */
+function Stat({ n, one, many, modifier }: { n: number; one: string; many: string; modifier?: 'win' | 'aside' }) {
   return (
-    <section className="audit-round" aria-labelledby={`round-${round.round}`}>
-      <div>
-        <h2 id={`round-${round.round}`} className="audit-round__title">
-          {title}
-        </h2>
-        <p className="muted">{roundSummary(record, first)}</p>
-      </div>
-      <div className="table audit-table">
-        {/* The roles are spelled out: on phones the rows are restyled as cards (display: block),
-            and Safari then drops the table from what VoiceOver reads. */}
-        <table role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th role="columnheader" scope="col">Batch</th>
-              <th role="columnheader" scope="col">Locked in (commitment)</th>
-              <th role="columnheader" scope="col">Random number (drand)</th>
-              <th role="columnheader" scope="col">Winners</th>
-              <th role="columnheader" scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            {rows.map((row, i) => (
-              <tr role="row" key={i} className={row.status === 'VOIDED' ? 'audit-row--void' : undefined}>
-                <td role="cell" data-label="Batch">Batch {row.batch}</td>
-                <td role="cell" data-label="Locked in" className="audit-mono">
-                  <span title={row.commitmentHash}>sha256 {shortHash(row.commitmentHash, 4, 4)}</span>
-                </td>
-                <td role="cell" data-label="Random number" className="audit-mono">
-                  <Beacon row={row} />
-                </td>
-                <td role="cell" data-label="Winners" className="table__text">
-                  <Winners row={row} />
-                </td>
-                <td role="cell" data-label="Status">
-                  <Status row={row} now={now} round={record} check={checks?.[row.index]} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {notes.length > 0 && (
-        <ul className="audit-notes">
-          {notes.map((note, i) => (
-            <li key={i} className={note.void ? 'audit-notes__void' : undefined}>
-              {note.text}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <div className={modifier ? `surface-card audit-stat audit-stat--${modifier}` : 'surface-card audit-stat'}>
+      <dt>{plural(n, one, many)}</dt>
+      <dd>{formatCount(n)}</dd>
+    </div>
   )
-}
-
-/** The drand round, linked to drand's own copy of its randomness once the batch is revealed; plain
- * and muted before that: while drand has nothing to show yet, and while a drawn batch is held until
- * its round ends, where a link would give the result away. One element, so it stays a single item
- * of the phone card's grid. */
-function Beacon({ row }: { row: Row }) {
-  const label = `quicknet #${formatBeacon(row.beaconRound)}`
-  if (row.revealed) {
-    return (
-      <a href={beaconUrl(row.beaconRound)} target="_blank" rel="noreferrer" title="drand’s own record of this random number">
-        {label}
-        <span aria-hidden="true"> ↗</span>
-      </a>
-    )
-  }
-  if (row.status === 'COMMITTED') return <span className="muted">{label}</span>
-  return (
-    <span>
-      {label}
-      {row.status === 'VOIDED' && <span className="muted"> · not used</span>}
-    </span>
-  )
-}
-
-/** Each winner, after the entries redrawn before it in that place: "GB-0001 → GB-0005 → GB-0007". */
-function Winners({ row }: { row: Row }) {
-  if (row.winners.length === 0) return <span className="muted">—</span>
-  return (
-    <span>
-      {row.winners.map((id, i) => (
-        <Fragment key={id}>
-          {i > 0 && ', '}
-          <span className="audit-winner">
-            {replacedBefore(row, id).map((earlier) => (
-              <Fragment key={earlier}>
-                <s>{earlier}</s>
-                <span className="visually-hidden"> replaced by </span>
-                <span aria-hidden="true"> → </span>
-              </Fragment>
-            ))}
-            {id}
-          </span>
-        </Fragment>
-      ))}
-    </span>
-  )
-}
-
-function Status({ row, now, round, check }: {
-  row: Row
-  now: number
-  round: RoundRecord
-  check: BatchCheck | undefined
-}) {
-  if (check?.state === 'mismatch' && check.commitmentHash === row.commitmentHash) return <Badge kind="void">Doesn’t match</Badge>
-  if (row.status === 'VOIDED') return <Badge kind="void">Void · {short(voidWords(row.voidReason).text)}</Badge>
-  if (row.status === 'COMMITTED') return <Badge kind="pending">{waitingWords(row, round.round, now)}</Badge>
-  const redraws = row.replacements
-  // "Checked" only once this device has re-run the batch, redraws included (their reasons are
-  // in the notes below the table); until then it's just drawn.
-  if (stillChecked(row, check)) {
-    if (redraws.length === 0) return <Badge kind="verified">Checked</Badge>
-    return (
-      <Badge kind="verified">
-        Checked · {redraws.length} {redraws.length === 1 ? 'redraw' : 'redraws'}
-      </Badge>
-    )
-  }
-  if (redraws.length > 1) return <Badge kind="redraw">{redraws.length} redraws · reasons below</Badge>
-  if (redraws.length === 1) return <Badge kind="redraw">Redraw · {short(redraws[0].reason)}</Badge>
-  return <Badge kind="neutral">Drawn</Badge>
-}
-
-/** The reasons under a round's table: each redraw and void, in plain words. */
-function notesOf(row: Row): { text: string; void: boolean }[] {
-  const notes = row.replacements.map((r) => ({
-    text: `Batch ${row.batch} · Redraw: ${r.entryId} was replaced (the organiser’s reason: “${r.reason}”). ${r.replacedBy} was the next in the locked-in order.`,
-    void: false,
-  }))
-  if (row.status === 'VOIDED') {
-    const why = voidWords(row.voidReason)
-    const reason = why.by === 'owner' ? `the owner’s reason: “${why.text}”` : `${why.text}, so Glassbowl voided it`
-    const kept = row.winners.length > 0 ? ' Its winners stay listed above but don’t count.' : ' Nothing was drawn.'
-    const again = row.lockedInAgain ? ` Batch ${row.batch} was locked in again, with a new random number.` : ''
-    notes.push({ text: `Batch ${row.batch} · Void (${reason}).${kept}${again}`, void: true })
-  }
-  return notes
 }

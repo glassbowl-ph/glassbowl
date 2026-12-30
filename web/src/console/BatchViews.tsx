@@ -1,96 +1,223 @@
-import { type Batch, winnersExportUrl } from '../api'
-import { LockIcon, ProjectorIcon, WinnerIcon } from '../components/icons'
+import { memo, type ReactNode, useMemo } from 'react'
+
+import { type Batch, type RoundState, winnersExportUrl } from '../api'
+import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
+import { BatchWinners } from '../components/draw/BatchWinners'
+import { nextBatchOf, nextBatchWinners, replacementChains } from '../components/draw/rules'
+import { Countdown } from '../components/draw/Countdown'
+import { bowlCaption, drandRound, lateNumberCause, nextBatchLine, waitingLine } from '../components/draw/words'
+import { LockIcon, ProjectorIcon } from '../components/icons'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
-import { clock } from '../lib/time'
+import { counted } from '../lib/counts'
+import { clock, useSecondsLeft } from '../lib/time'
+import { useReducedMotion } from '../lib/useReducedMotion'
 import type { PresenterStatus } from '../presenter/channel'
-import { formatRound } from '../public/drand'
 
-import { replacedBefore } from './progress'
+import type { BatchBowl } from '../components/bowl/useBatchBowl'
 
-const timeOfDay = (at: number) =>
-  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(at)
+import { STATUS_HEADING_ID } from './DrawCard'
+import { batchesIn } from './progress'
+import { WinnerRow } from './WinnerRow'
 
-/** Screen 4.2's countdown: the batch is locked in, its random number not out yet; ``again`` when
- * it was locked in afresh after a late random number (4.6). */
-export function CountdownCard({ batch, lockedAt, now, again = false }: {
-  batch: Batch
-  lockedAt?: number
-  now: number
-  again?: boolean
-}) {
-  const left = (Date.parse(batch.reveal_at) - now) / 1000
-  const locked = lockedAt ? `Locked in${again ? ' again' : ''} at ${timeOfDay(lockedAt)}. ` : ''
-  const number = again ? 'The new random number' : 'The random number'
+const TIME_OF_DAY = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const NO_CHAIN: readonly string[] = []
+
+/** A set-aside batch's reason in words: the server's codes for a late number, or the operator's own. */
+function voidReasonText(batch: Batch): string | null {
+  const cause = lateNumberCause(batch.void_reason)
+  return cause ? `The public random number ${cause}` : batch.void_reason
+}
+
+/** The draw card's status heading: it takes focus (by script only) as the batch moves on. */
+function StatusHeading({ waiting = false, children }: { waiting?: boolean; children: ReactNode }) {
   return (
-    <div className="batch-countdown">
-      <div className="batch-countdown__text">
-        <p className="batch-countdown__label">
-          <LockIcon />
-          Locked in{again ? ' again' : ''} · batch {batch.batch}
-        </p>
-        <p>
-          {left > 0
-            ? `${locked}${number} arrives in about ${Math.ceil(left)} ${Math.ceil(left) === 1 ? 'second' : 'seconds'}, and everyone sees the result at the same time.`
-            : `${locked}${number} is due now; the result appears as soon as it arrives.`}
-        </p>
-      </div>
-      <p className="batch-countdown__time" aria-hidden="true">
-        {clock(left)}
-      </p>
-    </div>
+    <h2 id={STATUS_HEADING_ID} className={waiting ? 'draw-card__status draw-card__status--waiting' : 'draw-card__status'} tabIndex={-1}>
+      {children}
+    </h2>
   )
 }
 
-/** Screen 4.3's result: the batch's winners in the locked-in order. While the presenter window has
- * more to show (more screens of winners, or batches waiting their turn), Next there moves it on. */
-export function ResultCard({ eventId, batch, held, alternatesLeft, presenter, onPresenterNext }: {
+function Caption({ children }: { children: ReactNode }) {
+  return <p className="draw-card__caption">{children}</p>
+}
+
+/** The round's settings, before its first batch. */
+function RoundSetup({ round }: { round: RoundState }) {
+  const batches = batchesIn(round)
+  return (
+    <dl className="draw-card__setup">
+      <dt>Winners</dt>
+      <dd>{round.winners}</dd>
+      <dt>Batches</dt>
+      <dd>
+        {counted(batches, 'batch', 'batches')} of {round.batch_size}
+      </dd>
+      <dt>Reserves per batch</dt>
+      <dd>{round.alternates}, for redraws</dd>
+      <dt>Earlier winners</dt>
+      <dd>{round.prior_winners === 'EXCLUDE' ? 'Left out' : 'Can win again'}</dd>
+    </dl>
+  )
+}
+
+/** Before the round's next batch is locked in; ``setAside`` is the batch voided in its place, to be
+ * locked in again. Nothing names the random number yet. */
+export function ReadyBody({ round, setAside, children }: { round: RoundState; setAside?: Batch; children: ReactNode }) {
+  const n = nextBatchOf(round)
+  const reason = setAside ? voidReasonText(setAside) : null
+  return (
+    <>
+      <p className="draw-card__label">
+        {nextBatchLine({ batch: n, winners: nextBatchWinners({ batchSize: round.batch_size, winners: round.winners, drawn: round.drawn }) })}
+        {setAside && <Badge kind="aside" size="small" />}
+      </p>
+      <StatusHeading>{setAside ? `Ready to lock in batch ${n} again` : `Ready to draw batch ${n}`}</StatusHeading>
+      <p className="draw-card__help">
+        {setAside
+          ? `Batch ${n} was set aside${reason ? `: ${reason}` : ''}. It stays on the public record. Locking it in again uses a new public random number, so its winners will be different.`
+          : 'Lock it in first. From then on, the winners depend only on a public random number that doesn’t exist yet.'}
+      </p>
+      {round.batches.length === 0 && <RoundSetup round={round} />}
+      {children}
+      <Caption>{bowlCaption(null)}</Caption>
+    </>
+  )
+}
+
+/** A later round, before the one being drawn is finished. */
+export function BlockedBody({ round, current }: { round: RoundState; current: RoundState }) {
+  return (
+    <>
+      <p className="draw-card__label">Not started</p>
+      <StatusHeading>
+        Round {round.number} starts after Round {round.number - 1}
+      </StatusHeading>
+      <p className="draw-card__help">
+        Finish round {current.number} first: rounds are drawn in order. You can change this round until its first batch
+        is locked in.
+      </p>
+      <RoundSetup round={round} />
+    </>
+  )
+}
+
+/** Locked in, waiting for the public random number; ``again`` when it was locked in afresh after a
+ * late random number (screen 4.6). */
+export function WaitingBody({
+  batch,
+  lockedAt,
+  again,
+  children,
+}: {
+  batch: Batch
+  lockedAt?: number
+  again: boolean
+  children: ReactNode
+}) {
+  const reducedMotion = useReducedMotion()
+  const locked = `locked in${again ? ' again' : ''}`
+  return (
+    <>
+      <p className="draw-card__label">
+        <LockIcon />
+        Batch {batch.batch} · {lockedAt ? `${locked} at ${TIME_OF_DAY.format(lockedAt)}` : locked}
+      </p>
+      <StatusHeading waiting>{waitingLine(batch.beacon_round)}</StatusHeading>
+      <TimeLeft revealAt={Date.parse(batch.reveal_at)}>{(secondsLeft) => <Countdown secondsLeft={secondsLeft} size="panel" />}</TimeLeft>
+      <p className="draw-card__help">
+        The winners now depend only on this number. drand publishes it in a few seconds, and everyone sees the result at
+        the same time.
+      </p>
+      {children}
+      <Caption>
+        {reducedMotion
+          ? 'Waiting for the number. The bowl doesn’t choose anyone.'
+          : 'The bowl shakes while the number doesn’t exist yet. It doesn’t choose anyone.'}
+      </Caption>
+    </>
+  )
+}
+
+/** A drawn batch: its winners in the locked-in order, each lifting into its row. While the
+ * presenter window has more to show, Next there moves it on. */
+export function ResultBody({
+  eventId,
+  batch,
+  draw,
+  reservesLeft,
+  held,
+  presenter,
+  onPresenterNext,
+  onRedraw,
+  children,
+}: {
   eventId: string
   batch: Batch
+  draw: BatchBowl
   /** How many more redraws the batch can take; ``null`` once it can't be redrawn at all. */
-  alternatesLeft: number | null
+  reservesLeft: number | null
   /** Live view is off and the round isn't complete: the projector holds the winners. */
   held: boolean
   presenter: PresenterStatus | null
   onPresenterNext: () => void
+  onRedraw: (entryId: string) => void
+  children: ReactNode
 }) {
   const more = presenter?.online === true && presenter.more
+  const canRedraw = reservesLeft !== null && reservesLeft > 0
+  const chains = useMemo(() => replacementChains(batch), [batch])
   return (
-    <section className="batch-result" aria-labelledby={`batch-${batch.round}-${batch.batch}`}>
-      <div className="batch-result__head">
-        <h2 id={`batch-${batch.round}-${batch.batch}`} className="batch-result__title">
-          Batch {batch.batch} · drawn
-        </h2>
-        <Badge kind="verified">Checked</Badge>
-        <code className="batch-result__beacon">random number {formatRound(batch.beacon_round)}</code>
-        {alternatesLeft !== null && <span className="batch-result__alternates">
-          {alternatesLeft === 0 ? 'No alternates left' : `${alternatesLeft} ${alternatesLeft === 1 ? 'alternate' : 'alternates'} left for redraws`}
-        </span>}
+    <>
+      <div className="draw-card__head">
+        {/* The badge beside it says Drawn; the heading keeps the word for screen readers, as it
+            takes focus on the reveal. */}
+        <StatusHeading>
+          Batch {batch.batch} <span className="visually-hidden">· drawn</span>
+        </StatusHeading>
+        <BatchStatusBadge status="drawn" redraws={batch.replacements.length} />
       </div>
-      <ol className="batch-result__winners">
-        {batch.winners.map((winner) => (
-          <li key={winner.id}>
-            <WinnerIcon />
-            {/* Screen 4.3: the name the room hears first, its ID beside it in mono. */}
-            <span className="batch-result__name">{winner.label || winner.id}</span>
-            {winner.label && winner.label !== winner.id ? <span className="batch-result__id">{winner.id}</span> : <span />}
-          </li>
-        ))}
-      </ol>
-      <p>
-        <WinnersDownload eventId={eventId} batch={batch} />
-      </p>
-      <p className="batch-result__presenter">
-        <ProjectorIcon />
-        {presenterNote(batch, held, presenter)}
-        {more && (
-          <Button variant="secondary" size="small" onClick={onPresenterNext}>
-            Next on projector
-          </Button>
+      <p className="draw-card__meta">
+        <span>
+          Public random number (<code>{drandRound(batch.beacon_round)}</code>)
+        </span>
+        {reservesLeft !== null && (
+          <span>{reservesLeft === 0 ? 'No reserves left' : `${counted(reservesLeft, 'reserve', 'reserves')} left`}</span>
         )}
       </p>
-    </section>
+      <ol className="draw-card__winners">
+        {batch.winners.map((winner, i) => (
+          <WinnerRow
+            key={winner.id}
+            winner={winner}
+            replaced={chains.get(winner.id) ?? NO_CHAIN}
+            landed={draw.hasLanded(i)}
+            ballRef={draw.refFor(i)}
+            onRedraw={canRedraw ? onRedraw : undefined}
+          />
+        ))}
+      </ol>
+      {reservesLeft === 0 && (
+        <p className="draw-card__note">
+          Batch {batch.batch} has no reserves left, so no one can be redrawn. Void it to draw it again.
+        </p>
+      )}
+      <div className="draw-card__foot">
+        <WinnersDownload eventId={eventId} batch={batch} />
+        <p className="draw-card__presenter">
+          <ProjectorIcon />
+          {presenterNote(batch, held, presenter)}
+          {more && (
+            <Button variant="secondary" size="small" onClick={onPresenterNext}>
+              Next on projector
+            </Button>
+          )}
+        </p>
+      </div>
+      {children}
+      <Caption>{bowlCaption(batch.beacon_round)}</Caption>
+    </>
   )
 }
 
@@ -112,8 +239,17 @@ function presenterNote(batch: Batch, held: boolean, presenter: PresenterStatus |
   return `On the projector: ${showing.shown} of ${showing.total} winners shown.`
 }
 
-/** Every batch of the round, with what became of it. */
-export function BatchTable({ eventId, batches, now }: { eventId: string; batches: Batch[]; now: number }) {
+/** The seconds left until ``revealAt`` (ms since the epoch), for ``children`` to show: it ticks
+ * every second until then, re-rendering only itself. */
+function TimeLeft({ revealAt, children }: { revealAt: number; children: (secondsLeft: number) => ReactNode }) {
+  return children(useSecondsLeft(revealAt))
+}
+
+/** Every batch of the round, with what became of it, then the batches still to draw. */
+export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId: string; round: RoundState }) {
+  const { batches } = round
+  const next = nextBatchOf(round)
+  const toCome = Array.from({ length: Math.max(0, batchesIn(round) - next + 1) }, (_, i) => next + i)
   return (
     <section className="batches" aria-labelledby="batches-heading">
       <h2 id="batches-heading" className="label muted">
@@ -126,7 +262,7 @@ export function BatchTable({ eventId, batches, now }: { eventId: string; batches
               <th scope="col">Batch</th>
               <th scope="col">Winners</th>
               <th scope="col">Status</th>
-              <th scope="col">Random number</th>
+              <th scope="col">Public random number</th>
               <th scope="col">Winners file</th>
             </tr>
           </thead>
@@ -134,29 +270,17 @@ export function BatchTable({ eventId, batches, now }: { eventId: string; batches
             {batches.map((batch, i) => (
               // A voided batch and the one locked in again share a number. The list only ever grows
               // at the end (commit order), so its position is a stable key.
-              <tr key={i} className={batch.status === 'VOIDED' ? 'batches__void' : undefined}>
-                <td>
-                  Batch {batch.batch}
-                  {lockedInAgain(batches, i) && <span className="batches__again"> · locked in again</span>}
+              <BatchRow key={i} eventId={eventId} batch={batch} again={lockedInAgain(batches, i)} relocked={relockedLater(batches, i)} />
+            ))}
+            {toCome.map((n) => (
+              <tr key={`next-${n}`} className="batches__next">
+                <td className="batches__batch">Batch {n}</td>
+                <td data-label="Winners">–</td>
+                <td className="batches__status">
+                  <BatchStatusBadge status="next" />
                 </td>
-                <td className="table__text">{winnersText(batch)}</td>
-                <td>
-                  <BatchBadge batch={batch} />
-                </td>
-                <td>
-                  {batch.status === 'COMMITTED' ? (
-                    `arrives in ${clock((Date.parse(batch.reveal_at) - now) / 1000)}`
-                  ) : (
-                    // A voided batch keeps the round it was locked in to; its number was never used.
-                    <>
-                      <code className="batches__beacon">{formatRound(batch.beacon_round)}</code>
-                      {batch.status === 'VOIDED' && <span className="muted"> · not used</span>}
-                    </>
-                  )}
-                </td>
-                <td>
-                  <WinnersDownload eventId={eventId} batch={batch} />
-                </td>
+                <td data-label="Public random number">–</td>
+                <td className="batches__file" />
               </tr>
             ))}
           </tbody>
@@ -164,12 +288,86 @@ export function BatchTable({ eventId, batches, now }: { eventId: string; batches
       </div>
     </section>
   )
+})
+
+function BatchRow({ eventId, batch, again, relocked }: { eventId: string; batch: Batch; again: boolean; relocked: boolean }) {
+  const aside = batch.status === 'VOIDED'
+  return (
+    <tr className={aside ? 'batches__aside' : undefined}>
+      <td className="batches__batch">
+        Batch {batch.batch}
+        {aside ? <span className="batches__tag"> (set aside)</span> : again && <span className="batches__tag"> (locked in again)</span>}
+      </td>
+      <td className="table__text" data-label="Winners">
+        <BatchRowWinners batch={batch} relocked={relocked} />
+      </td>
+      <td className="batches__status">
+        <BatchStatusBadge
+          status={aside ? 'aside' : batch.status === 'COMMITTED' ? 'locked' : 'drawn'}
+          redraws={batch.replacements.length}
+        />
+      </td>
+      <td data-label="Public random number">
+        <code className="batches__beacon">{drandRound(batch.beacon_round)}</code>
+        {/* A voided batch keeps the round it was locked in to; its number was never used. */}
+        {aside && <span className="batches__sub">Not used</span>}
+        {batch.status === 'COMMITTED' && (
+          <span className="batches__sub">
+            <TimeLeft revealAt={Date.parse(batch.reveal_at)}>
+              {(secondsLeft) => (secondsLeft > 0 ? `Published in ${clock(secondsLeft)}` : 'Arriving now…')}
+            </TimeLeft>
+          </span>
+        )}
+      </td>
+      <td className="batches__file">
+        <WinnersDownload eventId={eventId} batch={batch} />
+      </td>
+    </tr>
+  )
+}
+
+/** A drawn batch's winners, each after the entries redrawn from its place, with why; a set-aside
+ * batch's entries struck through, with why it was set aside. */
+function BatchRowWinners({ batch, relocked }: { batch: Batch; relocked: boolean }) {
+  if (batch.status === 'COMMITTED') return '–'
+  if (batch.status === 'VOIDED') {
+    const reason = voidReasonText(batch)
+    return (
+      <>
+        {batch.winners.length > 0 ? (
+          <span className="batches__struck">
+            {batch.winners.map((winner) => (
+              <s key={winner.id}>{winner.id}</s>
+            ))}
+          </span>
+        ) : (
+          '–'
+        )}
+        <span className="batches__why">
+          {reason ? `${reason}, so it was set aside` : 'Set aside'}
+          {relocked ? ' and locked in again' : ''}. {batch.winners.length > 0 ? 'These entries didn’t win.' : 'No winners were shown.'}
+        </span>
+      </>
+    )
+  }
+  const chains = replacementChains(batch)
+  return (
+    <>
+      <BatchWinners winners={batch.winners.map((winner) => ({ id: winner.id, replaced: chains.get(winner.id) ?? NO_CHAIN }))} />
+      {batch.replacements.map((r) => (
+        <span key={r.entry.id} className="batches__why">
+          {r.entry.id} redrawn: {r.reason}, so the next in locked-in order won.
+        </span>
+      ))}
+    </>
+  )
 }
 
 /** The batch's winners as CSV (replacements in place of the winners they replaced). A batch that
- * isn't revealed, or was voided, has no winners to download. */
+ * isn't revealed, or was voided, has no winners to download: a dash in the table's column, and
+ * nothing in a phone's stacked row, which has no column heading to explain it. */
 function WinnersDownload({ eventId, batch }: { eventId: string; batch: Batch }) {
-  if (batch.status !== 'REVEALED') return '–'
+  if (batch.status !== 'REVEALED') return <span className="batches__nofile">–</span>
   return (
     <a
       href={winnersExportUrl(eventId, batch.round, batch.batch)}
@@ -182,46 +380,15 @@ function WinnersDownload({ eventId, batch }: { eventId: string; batch: Batch }) 
   )
 }
 
-/** Whether ``batches[i]`` reuses the number of a voided batch before it (as the audit page says,
+/** Whether ``batches[i]`` reuses the number of a voided batch before it (as the public record says,
  * "locked in again"). */
 function lockedInAgain(batches: Batch[], i: number): boolean {
   const batch = batches[i]
   return batches.slice(0, i).some((before) => before.batch === batch.batch && before.status === 'VOIDED')
 }
 
-/** "GB-0015 · GB-0128 · GB-0402 (for GB-0266)"; a redraw of a redraw keeps the whole chain, first
- * winner first: "T025 (for T006 → T049)". */
-function winnersText(batch: Batch): string {
-  if (batch.status === 'COMMITTED' || batch.winners.length === 0) return '–'
-  return batch.winners
-    .map((winner) => {
-      const earlier = replacedBefore(batch, winner.id)
-      return earlier.length > 0 ? `${winner.id} (for ${earlier.join(' → ')})` : winner.id
-    })
-    .join(' · ')
-}
-
-
-function BatchBadge({ batch }: { batch: Batch }) {
-  if (batch.status === 'VOIDED') return <Badge kind="void" size="small" />
-  if (batch.status === 'COMMITTED') {
-    return (
-      <Badge kind="pending" size="small">
-        Locked in
-      </Badge>
-    )
-  }
-  const redraws = batch.replacements.length
-  if (redraws > 0) {
-    return (
-      <Badge kind="redraw" size="small">
-        {redraws === 1 ? '1 redraw' : `${redraws} redraws`}
-      </Badge>
-    )
-  }
-  return (
-    <Badge kind="verified" size="small">
-      Checked
-    </Badge>
-  )
+/** Whether the voided ``batches[i]`` was locked in again after it. */
+function relockedLater(batches: Batch[], i: number): boolean {
+  const batch = batches[i]
+  return batch.status === 'VOIDED' && batches.slice(i + 1).some((after) => after.batch === batch.batch)
 }

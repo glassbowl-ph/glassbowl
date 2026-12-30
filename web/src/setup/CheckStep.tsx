@@ -4,10 +4,10 @@ import { entriesExportUrl } from '../api'
 import { DownloadIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { buttonClass } from '../components/ui/buttonClass'
 import { StatCard } from '../components/ui/controls'
-import { EntryTable } from '../events/EntryTable'
-import { useListSummary } from '../events/listSummary'
+import { formatCount } from '../lib/counts'
 
-import { useSetup } from './context'
+import { useList, useSetup } from './context'
+import { EntryStubs } from './EntryStubs'
 import { IdRange } from './IdRange'
 import { overPlan, passCovers, planName } from './plan'
 import { setupPath } from './steps'
@@ -15,17 +15,16 @@ import { StepPage } from './StepPage'
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
 import { paying as payingNow, useCheckoutReturn } from './useCheckoutReturn'
 
-
 /** Screen 3.5: the list the draw will use, with the ID-to-row download. */
 export function CheckStep() {
   const { event, setEvent, upload, autoIds } = useSetup()
   const navigate = useNavigate()
-  const { summary, failed } = useListSummary(event.id)
+  const { summary, failed } = useList()
   const checkout = useCheckoutReturn(event, setEvent)
   const empty = summary?.total === 0
   const over = summary !== null && overPlan(event, summary.total)
   const paying = payingNow(checkout) // no second "Buy" meanwhile
-  const limit = event.limits.entries.toLocaleString('en-US')
+  const limit = formatCount(event.limits.entries)
 
   return (
     <StepPage
@@ -57,7 +56,7 @@ export function CheckStep() {
       <div className="setup__stats">
         <StatCard
           label="Entries"
-          value={summary?.total.toLocaleString('en-US') ?? '…'}
+          value={summary ? formatCount(summary.total) : '…'}
           tone={over ? 'warning' : undefined}
           icon={over ? <WarningIcon /> : undefined}
           note={
@@ -79,7 +78,7 @@ export function CheckStep() {
           note="Every ID is unique"
         />
       </div>
-      <EntryTable
+      <EntryStubs
         eventId={event.id}
         actions={
           <>

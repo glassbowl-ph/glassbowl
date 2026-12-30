@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
 
+import { Root } from './layouts/Root'
+import { Check } from './pages/Check'
 import { Faq } from './pages/Faq'
 import { Home } from './pages/Home'
 import { HowItWorks } from './pages/HowItWorks'
@@ -27,17 +29,23 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/': <Home />,
   '/pricing': <Pricing />,
   '/how-it-works': <HowItWorks />,
+  '/check': <Check />,
   '/faq': <Faq />,
   '/privacy': <Privacy />,
   '/terms': <Terms />,
   '/dpa': <Dpa />,
 }
 
-/** The page rendered to HTML, as the app renders it at ``page.path``. */
+/** The page rendered to HTML, as the app renders it at ``page.path``: in ``Root``, as the route
+ * tree puts it, so the markup matches what hydrates. */
 export function renderPage(page: PublicPage): string {
   const element = ELEMENTS[page.path]
   if (!element) throw new Error(`no element to pre-render for ${page.path}`)
-  return renderToString(<StaticRouter location={page.path}>{element}</StaticRouter>)
+  return renderToString(
+    <StaticRouter location={page.path}>
+      <Root>{element}</Root>
+    </StaticRouter>,
+  )
 }
 
 /** Every file the pre-render writes into ``dist``, by name, from the built shell. */

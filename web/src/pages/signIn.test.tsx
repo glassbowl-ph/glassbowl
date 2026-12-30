@@ -159,3 +159,35 @@ test('a new code can be sent once the cooldown has counted down', async () => {
   await screen.findByText('Sent. The newest code is the one to use.')
   expect((screen.getByRole('button', { name: /^Send a new code in / }) as HTMLButtonElement).disabled).toBe(true)
 })
+
+/** A window ``wide`` enough for the bowl beside the form (960 px and up), or not. */
+function windowWide(wide: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query === '(width >= 960px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+test('sign-in sits between the public header and footer, with a still bowl beside the form and no way in to itself', async () => {
+  windowWide(true)
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/sign-in'] })} />)
+  await screen.findByRole('heading', { name: 'Sign in' })
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(screen.getByRole('contentinfo')).toBeDefined()
+  expect(screen.queryByRole('link', { name: 'Start free', hidden: true })).toBeNull()
+  // The bowl is decoration: hidden from assistive tech, and drawn on a canvas.
+  const bowl = document.querySelector('.auth__stage .bowl')
+  expect(bowl?.getAttribute('aria-hidden')).toBe('true')
+  expect(bowl?.querySelector('canvas')).not.toBeNull()
+})
+
+test('on a narrow window sign-in has no bowl at all, so none is settled behind the form', async () => {
+  windowWide(false)
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/sign-in'] })} />)
+  await screen.findByRole('heading', { name: 'Sign in' })
+  expect(document.querySelector('.auth__stage, .bowl')).toBeNull()
+})

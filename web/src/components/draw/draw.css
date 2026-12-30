@@ -1,0 +1,166 @@
+/* The shared draw pieces: countdown, batch status and winners, bowl count. */
+
+.countdown {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown--panel {
+  font: 500 72px/1 var(--font-mono);
+  letter-spacing: -0.02em;
+}
+
+/* On the projector, in stage pixels (--px, see .projector), in the headline's place: the same
+   height when it reaches "Arriving now…". */
+.countdown--stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(120 * var(--px));
+  margin-top: calc(18 * var(--px));
+  font: 800 calc(120 * var(--px)) / 1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.countdown--due {
+  color: var(--primary);
+}
+
+.countdown--panel.countdown--due {
+  font: 700 44px/1.1 var(--font-display);
+}
+
+.countdown--stage.countdown--due {
+  font-size: calc(72 * var(--px));
+}
+
+.batch-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.batch-winners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-mono);
+}
+
+.batch-winners__place {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.batch-winners__who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.batch-winners__redrawn,
+.batch-winners__arrow {
+  color: var(--faint);
+}
+
+/* Chips, each led by its gold ball (the public record's rows). */
+.batch-winners--chips {
+  gap: 6px;
+}
+
+.batch-winners--chips .batch-winners__place {
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 3px 11px 3px 5px;
+  border-radius: var(--radius-full);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+  font-size: 13px;
+}
+
+/* A place whose ball hasn't landed: its room is kept, its ID hidden until then. */
+.batch-winners__place--pending .batch-winners__who {
+  visibility: hidden;
+}
+
+.bowl-count {
+  margin: 0;
+  color: var(--muted);
+  font: var(--type-small);
+}
+
+.bowl-count__in {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The status pill over an illustrated draw (DrawStatusLine.tsx): a dot and the line. */
+.draw-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: var(--space-8) 18px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+  font: var(--type-small);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.draw-status-line b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.draw-status-line__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.draw-status-line[data-state='rest'] .draw-status-line__dot {
+  background: var(--faint);
+}
+
+.draw-status-line[data-state='number'] .draw-status-line__dot,
+.draw-status-line[data-state='drawn'] .draw-status-line__dot {
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
+
+.draw-status-line[data-state='checked'] .draw-status-line__dot {
+  background: var(--verified);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .draw-status-line[data-state='waiting'][data-live] .draw-status-line__dot {
+    animation: draw-status-pulse 1s infinite;
+  }
+}
+
+@keyframes draw-status-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* "Illustration · not a real draw" (IllustrationTag). */
+.illustration-tag {
+  color: var(--faint);
+  font: var(--type-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

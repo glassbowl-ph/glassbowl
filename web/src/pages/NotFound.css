@@ -1,0 +1,24 @@
+/* The not-found page's layout (404.html): the error page in the shared .public-inner column,
+   centred in the room PublicPage leaves between the header and the footer. */
+.not-found {
+  display: grid;
+  align-content: center;
+  padding-block: var(--space-48) 72px;
+}
+
+@media (width < 960px) {
+  .not-found {
+    align-content: start;
+    padding-top: var(--space-24);
+  }
+}
+
+@media (width < 560px) {
+  .not-found {
+    padding-bottom: var(--space-48);
+  }
+
+  .not-found .error-page__action .button {
+    width: 100%;
+  }
+}

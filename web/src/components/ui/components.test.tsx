@@ -6,7 +6,7 @@ import { ProjectorWinnerGrid } from '../presenter/Projector'
 import { Badge } from './Badge'
 import { Button } from './Button'
 import { buttonClass } from './buttonClass'
-import { BatchResultCard, CountdownCard } from './cards'
+import { Dialog } from './Dialog'
 import { FingerprintChip } from './FingerprintChip'
 import { pastedLines } from './pasted'
 import { SegmentedControl } from './SegmentedControl'
@@ -34,6 +34,17 @@ test('badges have their default labels, or the one given', () => {
   expect(screen.getByText('Verified')).toBeDefined()
   expect(screen.getByText('Event Pass')).toBeDefined()
   expect(screen.getByText('Redraw · no-show').className).toBe('badge badge--redraw')
+})
+
+test('a drawn batch and one set aside have their own badges', () => {
+  render(
+    <>
+      <Badge kind="drawn" />
+      <Badge kind="aside" />
+    </>,
+  )
+  expect(screen.getByText('Drawn').className).toBe('badge badge--drawn')
+  expect(screen.getByText('Set aside').className).toBe('badge badge--aside')
 })
 
 test('hashes are shortened, with the whole value in the tooltip', () => {
@@ -99,28 +110,25 @@ test('the segmented control is a radio group', () => {
   expect(screen.getByText('mode: one')).toBeDefined()
 })
 
-test('cards show the countdown and the batch in committed order', () => {
-  render(
-    <>
-      <CountdownCard secondsLeft={67.2} detail="Locked in at 14:02:11." />
-      <BatchResultCard
-        title="Round 2 · Batch 3"
-        winners={[{ id: 'GB-0042', label: 'Santos family' }, { id: 'GB-0007' }]}
-        fingerprint={HASH}
-        randomNumber="12,483,201"
-      />
-    </>,
-  )
-  expect(screen.getByText('Drawing in 01:08').closest('[aria-live]')).toBeNull() // no announcement per tick
-  expect(screen.getAllByRole('term').map((term) => term.textContent).slice(0, 2)).toEqual([
-    'GB-0042',
-    'GB-0007',
-  ])
-})
-
 test('a presenter screen holds at most 10 winners', () => {
   const winners = Array.from({ length: 11 }, (_, i) => ({ id: `GB-${i}` }))
   expect(() => render(<ProjectorWinnerGrid winners={winners.slice(0, 10)} />)).not.toThrow()
   cleanup()
   expect(() => render(<ProjectorWinnerGrid winners={winners} />)).toThrow('at most 10')
+})
+
+test('a dialog starts focus on the child marked data-autofocus', () => {
+  render(
+    <Dialog title="Delete it?" tone="danger" onClose={() => {}}>
+      <Button variant="danger">Delete</Button>
+      <Button variant="ghost" data-autofocus>
+        Cancel
+      </Button>
+    </Dialog>,
+  )
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+})
+
+test('the danger outline is a button variant of its own', () => {
+  expect(buttonClass('danger-outline')).toBe('button button--danger-outline')
 })

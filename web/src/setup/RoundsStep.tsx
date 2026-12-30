@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router'
 
 import { listRounds, type Round } from '../api'
 import { PlusIcon } from '../components/icons'
+import { NumberBall } from '../components/public/NumberBall'
 import { Button } from '../components/ui/Button'
+import { ProgressPips } from '../components/ui/ProgressPips'
+import { batchesIn } from '../console/progress'
+import { counted } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -13,6 +17,17 @@ import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
 import { paying, useCheckoutReturn } from './useCheckoutReturn'
+
+/** A round's batches as pips, none drawn yet: "2 batches". */
+function BatchPips({ round }: { round: Round }) {
+  const batches = batchesIn(round)
+  return (
+    <ProgressPips
+      pips={Array.from({ length: batches }, () => 'next' as const)}
+      label={counted(batches, 'batch', 'batches')}
+    />
+  )
+}
 
 /** Which round is open for editing: its number, or ``'new'`` for one being added. */
 type Editing = number | 'new' | null
@@ -64,7 +79,7 @@ export function RoundsStep() {
       step="rounds"
       eventId={event.id}
       title="Set up the rounds"
-      intro="A round is one prize category. Its winners are drawn in batches, each locked in before its random number exists."
+      intro="A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists."
       error={failure}
       continueDisabled={rounds === null}
       back={setupPath(event.id, 'details')}
@@ -83,14 +98,17 @@ export function RoundsStep() {
               onCancel={() => setEditing(null)}
             />
           ) : (
-            <div key={round.number} className="round-card">
-              <div className="round-card__text">
-                <h2 className="round-card__title">
+            <div key={round.number} className="round-row surface-card">
+              <NumberBall n={round.number} size="large" />
+              <div className="round-row__text">
+                <h2 className="heading-3">
                   Round {round.number} · {round.prize}
                 </h2>
                 <p className="small muted">{roundSummary(round)}</p>
+                <BatchPips round={round} />
               </div>
               <Button
+                className="round-row__end"
                 variant="ghost"
                 size="small"
                 disabled={editing !== null}

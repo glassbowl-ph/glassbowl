@@ -1,0 +1,35 @@
+/* The DOM gold ball (WinnerBall.tsx), shaded as the canvas draws it (render.ts), and the slot
+   it lands in. Sized by --winner-ball-size: a size modifier sets it, or, without one, the
+   container does (the projector tile), medium if neither. */
+.winner-ball {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--winner-ball-size, 32px);
+  height: var(--winner-ball-size, 32px);
+  border-radius: 50%;
+}
+
+.winner-ball--small {
+  --winner-ball-size: 20px;
+}
+
+.winner-ball--medium {
+  --winner-ball-size: 32px;
+}
+
+.winner-ball--large {
+  --winner-ball-size: 48px;
+}
+
+.winner-ball--slot {
+  border: var(--border-default) dashed var(--border-strong);
+  background: var(--well);
+}
+
+.winner-ball--landed {
+  background: var(--gold-ball-fill);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold-ball-edge),
+    0 0 0.6em var(--gold-ball-glow);
+}

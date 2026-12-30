@@ -4,11 +4,12 @@ import { Link, Navigate, useNavigate } from 'react-router'
 import { ApiError, type Duplicate, type EventSummary, importUpload, inspectUpload } from '../api'
 import { FileIcon, InfoIcon, WarningIcon } from '../components/icons'
 import { SelectField } from '../components/ui/TextField'
+import { counted, formatCount } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
 import { autoId, autoIdRange, looksPersonal } from './ids'
-import { overPlan, passCovers, planName } from './plan'
+import { overPlan, overPlanWords, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 
@@ -23,7 +24,7 @@ const guess = (headers: string[], pattern: RegExp) => headers.find((header) => p
 
 /** Screen 3.4: pick the ID and name columns of an uploaded CSV or Excel file. */
 export function ColumnsStep() {
-  const { event, upload, setUpload, setAutoIds } = useSetup()
+  const { event, upload, setUpload, recordImport } = useSetup()
   const navigate = useNavigate()
   const headers = upload?.inspection.headers ?? []
   const [idColumn, setIdColumn] = useState(() => guess(headers, ID_HEADER))
@@ -58,7 +59,7 @@ export function ColumnsStep() {
         label_column: labelColumn || null,
         sheet: inspection.sheet,
       })
-      setAutoIds(summary.auto_ids)
+      recordImport(summary)
       navigate(setupPath(event.id, 'check'))
     } catch (error) {
       setFailure(error)
@@ -87,7 +88,7 @@ export function ColumnsStep() {
         <FileIcon />
         <span className="file-chip__name">
           {file.name}
-          {inspection.sheet && ` · sheet “${inspection.sheet}”`} · {rows.toLocaleString('en-US')} {rows === 1 ? 'row' : 'rows'}
+          {inspection.sheet && ` · sheet “${inspection.sheet}”`} · {counted(rows, 'row', 'rows')}
         </span>
         <Link to={setupPath(event.id, 'entries')}>Change file</Link>
       </div>
@@ -126,7 +127,7 @@ export function ColumnsStep() {
         )}
       </div>
       {overPlan(event, rows) && (
-        <p className="callout" role="status">
+        <p className="callout callout--warning" role="status">
           <WarningIcon />
           <span>{overWords(event, rows)}</span>
         </p>
@@ -177,7 +178,7 @@ export function ColumnsStep() {
           </tbody>
         </table>
         <p className="table__footer">
-          Showing {Math.min(PREVIEW_ROWS, inspection.preview.length)} of {rows.toLocaleString('en-US')}
+          Showing {Math.min(PREVIEW_ROWS, inspection.preview.length)} of {formatCount(rows)}
         </p>
       </div>
     </StepPage>
@@ -200,14 +201,12 @@ function RoleBadge({ role }: { role: keyof typeof ROLES }) {
 }
 
 /** Said as soon as the file's size is known, so nobody maps 3,001 rows to learn it at Check IDs. */
-function overWords(event: EventSummary, rows: number): string {
-  const n = (count: number) => count.toLocaleString('en-US')
-  const over = `This file has ${n(rows)} rows, more than the ${n(event.limits.entries)} entries ${planName(event)} covers.`
-  if (!passCovers(event, rows)) return `${over} Use a smaller file to continue.`
-  return event.role === 'owner'
-    ? `${over} Use a smaller file, or import this one and buy an Event Pass on the next step.`
-    : `${over} Use a smaller file, or import this one and ask the owner for an Event Pass.`
-}
+const overWords = (event: EventSummary, rows: number) =>
+  overPlanWords(event, rows, {
+    opening: `This file has ${formatCount(rows)} rows, more than the ${formatCount(event.limits.entries)} entries ${planName(event)} covers.`,
+    then: 'import this one',
+    where: 'on the next step',
+  })
 
 /** The import's answers about the ID column itself: blank IDs (with any repeats), or repeats. */
 const ID_PROBLEMS = ['missing_ids', 'duplicate_ids']

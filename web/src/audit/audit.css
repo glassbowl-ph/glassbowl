@@ -1,191 +1,385 @@
-/* The public audit page, from the "6 · Audit page" boards: 6.1 on a desktop, phones first. */
+/* The public record (audit.html): a 1,000 px reading column under its own top bar. Layout only;
+   the pieces (ticket stub, pips, badges, receipt, bowl, error page) bring their own styles. */
 
+.audit {
+  --audit-width: 1000px;
+  --audit-gutter: var(--space-24);
+}
+
+/* The top bar: the mark, the event, "How this works" and the theme toggle. */
 .audit-top {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  border-bottom: var(--border-default) solid var(--border);
+  background: var(--bg);
+}
+
+.audit-top__inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  min-height: 56px;
-  padding: var(--space-12) var(--space-32);
-  background: var(--surface);
+  gap: var(--space-12);
+  max-width: calc(var(--audit-width) + 2 * var(--audit-gutter));
+  height: 60px;
+  margin: 0 auto;
+  padding-inline: var(--audit-gutter);
 }
 
 .audit-top__place {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-12);
-  min-width: 0;
+  gap: var(--space-8);
+  color: var(--text);
+  text-decoration: none;
 }
 
 .audit-top__word {
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
 }
 
 .audit-top__slash {
+  flex: none;
   color: var(--border-strong);
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .audit-top__event {
+  min-width: 0;
   overflow: hidden;
+  color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.audit-top__how {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-full);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.audit-top__how:hover {
+  background: var(--primary-tint);
+}
+
 .audit__content {
   display: grid;
-  gap: var(--space-32);
-  max-width: 1312px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: calc(var(--audit-width) + 2 * var(--audit-gutter));
   margin: 0 auto;
-  padding: var(--space-64);
+  padding: 46px var(--audit-gutter) 120px;
 }
 
-.audit-head {
-  display: grid;
-  gap: var(--space-8);
-}
-
-.audit-eyebrow {
-  margin: 0;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
+/* The head: eyebrow, title, facts, and the live link. */
 .audit-title {
-  margin: 0;
-  font-size: 40px;
-  line-height: 1.2;
+  margin: var(--space-8) 0 0;
 }
 
 .audit-facts {
-  margin: 0;
+  margin-top: 14px;
   color: var(--muted);
-  font-size: 18px;
 }
 
-/* The headline numbers; the void count stands out whenever there is one. */
+.audit-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-top: 18px;
+  padding: var(--space-8) 18px var(--space-8) 14px;
+  border-radius: var(--radius-full);
+  background: var(--primary-tint);
+  color: var(--primary);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.audit-jump__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .audit-jump__dot {
+    animation: audit-pulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes audit-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Check your ticket, right under the title. */
+.audit-ticket {
+  max-width: 640px;
+  margin-top: var(--space-24);
+  padding: 18px 20px 20px;
+  border-radius: var(--radius-xl);
+}
+
+.audit-ticket__title {
+  margin: 0;
+}
+
+.audit-ticket__hint {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.audit-ticket__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: var(--space-12);
+}
+
+.audit-ticket__row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.audit-id-answer:not(:empty) {
+  margin-top: var(--space-12);
+}
+
+/* An ID's answer: a pill with a gold ball for a win, an empty slot otherwise. */
+.audit-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) 18px var(--space-12) var(--space-12);
+  border-radius: var(--radius-xl);
+  font-size: 15px;
+}
+
+.audit-answer__link {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A batch's row, as "See the batch" and the live link land on it: clear of the top bar. */
+.audit-batch h3[id] {
+  scroll-margin-top: 96px;
+}
+
+.audit-status:not(:empty) {
+  margin-top: 20px;
+}
+
+.audit-status__note {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-lg);
+  background: var(--well);
+  color: var(--muted);
+}
+
+/* The headline numbers, each on a ball. */
 .audit-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 250px));
-  gap: var(--space-16);
-  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+  margin: 30px 0 0;
 }
 
 .audit-stat {
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  padding: 20px;
-  border: var(--border-default) solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 10px;
+  border-radius: var(--radius-full);
 }
 
 .audit-stat dt {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 13.5px;
+  line-height: 1.3;
 }
 
 .audit-stat dd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
+  display: grid;
+  flex: none;
+  order: -1;
+  place-items: center;
+  width: 58px;
+  height: 58px;
   margin: 0;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.2;
+  border-radius: 50%;
+  background: var(--primary-tint);
+  color: var(--primary);
+  font: 500 22px/1 var(--font-mono);
 }
 
-.audit-stat--void {
-  border-color: var(--void);
-  background: var(--void-tint);
-  color: var(--void);
+.audit-stat--win dd {
+  background: var(--gold-ball-fill);
+  box-shadow: inset 0 0 0 1.5px var(--gold-ball-edge);
+  color: var(--slate-900); /* dark on the gold ball in both themes, as the light projector's tiles */
 }
 
-.audit-stat--void dt {
-  color: var(--void);
-  font-weight: 600;
+/* Set aside: routine, so neutral and dashed, never an alarm (review M3). */
+.audit-stat--aside {
+  box-shadow: none;
+  outline: 1.5px dashed var(--aside-line);
+  outline-offset: -1.5px;
 }
 
+.audit-stat--aside dd {
+  border: 1.5px dashed var(--aside-line);
+  background: var(--aside-tint);
+  color: var(--aside);
+}
+
+/* Who decides disqualifications. */
 .audit-statement {
-  background: var(--info-tint);
-  color: var(--text);
-  font-size: 16px;
-}
-
-.audit-statement svg {
-  color: var(--info);
-}
-
-.audit-statement p {
-  margin: 0;
-}
-
-.audit-statement .callout__strong {
-  margin-bottom: var(--space-4);
-  font-weight: 600;
-}
-
-.audit-check {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-16);
-}
-
-.audit-check p {
-  flex: 1 1 320px;
-  margin: 0;
+  margin-top: var(--space-24);
+  padding: 20px 22px;
+  border-radius: var(--radius-xl);
+  color: var(--muted);
   font-size: 15px;
 }
 
-/* The check on this device (boards 6.2–6.4). */
-.audit-verify {
+.audit-statement__icon {
   display: grid;
-  gap: var(--space-16);
-  max-width: 560px;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
 }
 
-.audit-verify > p {
+.audit-statement__title {
+  margin-bottom: var(--space-4);
+  color: var(--text);
+  font-size: 17px;
+}
+
+/* The check: a band with the button beside the receipt it prints. */
+.audit-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  align-items: start;
+  gap: var(--space-48);
+  margin-top: var(--space-48);
+  padding: 36px;
+  border-radius: 32px;
+  background: var(--band);
+}
+
+.audit-check__title {
+  margin: 6px 0 0;
+}
+
+.audit-check__lede {
+  max-width: 28em;
+  margin-top: var(--space-12);
+  color: var(--muted);
+}
+
+.audit-check__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--space-24);
+}
+
+.audit-check__answer {
+  flex-basis: 100%;
+  color: var(--void);
+  font-size: 14px;
+}
+
+.audit-check__paper .receipt {
+  --receipt-paper: var(--surface);
+  padding: var(--space-24) var(--space-24) 34px;
+}
+
+/* Before a check: a short blank slip, so the band isn't a big empty box (review-2 #29). */
+.audit-check__blank {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px var(--space-24);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 2px var(--border);
+  color: var(--faint);
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.audit-check__blank p {
+  max-width: 18em;
+}
+
+.audit-check__holes {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.audit-check__holes i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--border-strong);
+}
+
+/* The check on this device, inside the receipt (boards 6.2–6.4). */
+.audit-verify {
+  display: grid;
+  gap: var(--space-12);
+  margin-top: var(--space-16);
+  font: var(--type-body);
+  font-size: 15px;
+}
+
+.audit-verify__title,
+.audit-verdict h3 {
   margin: 0;
+  font-size: 21px;
+}
+
+.audit-verify__title:focus,
+.audit-verdict h3:focus {
+  outline: none;
+}
+
+.audit-verify > .muted {
+  font-size: 14px;
 }
 
 .audit-verify__progress {
   display: grid;
-  gap: var(--space-8);
-  font-size: 14px;
-}
-
-.audit-verify__bar {
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--surface);
-}
-
-.audit-verify__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-  transition: width 0.2s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .audit-verify__bar span {
-    transition: none;
-  }
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-12);
+  font: var(--type-mono);
+  font-size: 12.5px;
 }
 
 .audit-verify__steps {
   display: grid;
-  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -193,15 +387,12 @@
 
 .audit-verify__step {
   display: grid;
-  grid-template-columns: 20px 1fr;
-  gap: var(--space-12);
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--space-8);
   align-items: start;
-  font-size: 15px;
+  padding: 7px 0;
+  font-size: 14.5px;
   line-height: 1.4;
-}
-
-.audit-verify__step svg {
-  margin-top: 1px;
 }
 
 .audit-verify__step--done svg {
@@ -221,88 +412,162 @@
 }
 
 .audit-verify__todo {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border: var(--border-default) solid var(--border-strong);
-  border-radius: var(--radius-full);
+  border-radius: 50%;
 }
 
-.audit-verify__result {
+/* The verdict, stamped under the lines. */
+.audit-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: var(--space-16);
+  border-top: 1.5px dashed var(--border);
+}
+
+.audit-verdict p {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.audit-verdict__seal {
   display: grid;
-  gap: var(--space-12);
-  padding: 20px;
-  border-radius: 16px;
-}
-
-.audit-verify__result h2 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.audit-verify__result p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.audit-verify__result--ok {
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   background: var(--verified-tint);
-}
-
-.audit-verify__result--ok svg,
-.audit-verify__result--ok h2 {
   color: var(--verified);
 }
 
-.audit-verify__result--bad {
+.audit-verdict--bad .audit-verdict__seal {
   background: var(--void-tint);
-}
-
-.audit-verify__result--bad svg,
-.audit-verify__result--bad h2 {
   color: var(--void);
 }
 
+.audit-verdict--bad h3 {
+  color: var(--void);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .audit-verdict {
+    animation: audit-stamp var(--duration-slow) var(--ease-lift);
+  }
+}
+
+@keyframes audit-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* What the finished check found, as dotted leaders: "Batches ........ 6, 13 winners". */
+.audit-totals {
+  display: grid;
+  margin: 0;
+  font: var(--type-mono);
+  font-size: 13px;
+}
+
+.audit-totals div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  padding: 3px 0;
+}
+
+.audit-totals dt {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: baseline;
+  gap: var(--space-8);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.audit-totals dt::after {
+  flex: 1;
+  min-width: var(--space-12);
+  border-bottom: 1.5px dotted var(--border-strong);
+  content: '';
+  transform: translateY(-3px);
+}
+
+.audit-totals dd {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: right;
+}
+
+.audit-verify__note {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.audit-verify__note code {
+  color: var(--muted);
+}
+
+/* The first difference, side by side. */
 .audit-verify__difference {
   display: grid;
   gap: 10px;
   padding: var(--space-16);
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: 18px;
+  background: var(--void-tint);
 }
 
 .audit-verify__difference p {
-  margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
 }
 
 .audit-verify__label {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  color: var(--void);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
 }
 
-.audit-verify__difference dl,
-.audit-verify__details dl {
+.audit-verify__difference dl {
   display: grid;
-  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   margin: 0;
 }
 
 .audit-verify__difference dl div {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: var(--space-8);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+}
+
+.audit-verify__difference dt {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .audit-verify__difference dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 600;
+  margin: 2px 0 0;
+  font: var(--type-mono);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.audit-verify__ne {
+  color: var(--void);
+  font: 700 22px var(--font-mono);
+}
+
+.audit-verify__tell {
+  font-size: 14.5px;
 }
 
 .audit-verify__actions,
@@ -310,11 +575,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
 }
 
-.audit-verify__stale p {
-  margin: 0;
+.audit-verify__stale {
+  justify-content: space-between;
+  padding: 10px 10px 10px var(--space-16);
+  border-radius: var(--radius-xl);
+  background: var(--primary-tint);
+  font-size: 14px;
+}
+
+.audit-verify__details {
+  font-size: 13.5px;
 }
 
 .audit-verify__details summary {
@@ -324,12 +597,14 @@
 }
 
 .audit-verify__details dl {
-  margin-top: var(--space-12);
-  font-size: 14px;
+  display: grid;
+  gap: var(--space-8);
+  margin: 10px 0 0;
 }
 
 .audit-verify__details dt {
   color: var(--muted);
+  font-size: 12.5px;
 }
 
 .audit-verify__details dd {
@@ -337,73 +612,290 @@
   overflow-wrap: anywhere;
 }
 
-/* A round: heading, the batch table, then the reasons for any redraw or void. */
-.audit-round {
-  display: grid;
-  gap: var(--space-12);
-}
-
-.audit-round p {
-  margin: 0;
-  font-size: 15px;
-}
-
-.audit-round__title {
-  margin: 0 0 var(--space-4);
-  font-size: 24px;
-  line-height: 1.3;
-}
-
-.audit-table td {
-  color: var(--text);
-  font-size: 15px;
-}
-
-.audit-mono {
+.audit-verify__hash {
   font-family: var(--font-mono);
-  white-space: nowrap;
 }
 
-.audit-winner {
-  white-space: nowrap;
+/* The rounds. */
+.audit-more {
+  margin-top: var(--space-12);
+  font-size: 14px;
 }
 
-.audit-winner s {
+.audit-more a {
+  font-weight: 600;
+}
+
+.audit-round {
+  margin-top: var(--space-48);
+  scroll-margin-top: 80px;
+}
+
+.audit-round__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-16);
+}
+
+.audit-section-title {
+  margin: 0;
+}
+
+.audit-round__summary {
+  margin-top: 6px;
   color: var(--muted);
 }
 
-.audit-row--void {
-  background: var(--void-tint);
+.audit-round__head .pips {
+  font-size: 13.5px;
 }
 
-.audit-table .audit-row--void td {
-  color: var(--void);
-}
-
-.audit-notes {
+.audit-batches {
   display: grid;
-  gap: 6px;
-  margin: 0;
+  gap: var(--space-12);
+  margin: 20px 0 0;
   padding: 0;
-  font-size: 15px;
   list-style: none;
 }
 
-.audit-notes__void {
-  color: var(--void);
+/* A batch: a ticket with the number on its stub; one column grid for every batch, so the columns
+   line up down the page, and the winners wrap sideways. */
+.audit-batch {
+  --ticket-stub-size: 88px;
 }
 
-/* The entry list */
-.audit-entries {
+.audit-batch .ticket__stub {
+  gap: 6px;
+  padding: var(--space-16) 0;
+}
+
+.audit-batch__k {
+  color: var(--muted);
+  font: var(--type-label);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.audit-batch .ticket__body {
   display: grid;
-  gap: var(--space-16);
-  padding: var(--space-24);
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-md);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-8) 18px;
+  padding: var(--space-16) 18px var(--space-16) 22px;
 }
 
-.audit-entries p {
+.audit-batch h3 {
   margin: 0;
+}
+
+.audit-batch__tag,
+.audit-batch__why {
+  grid-column: 1 / -1;
+}
+
+.audit-batch__tag {
+  font-size: 15px;
+}
+
+.audit-batch__why {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.audit-batch__fields {
+  display: grid;
+  grid-template-columns: 100px 205px minmax(0, 1fr);
+  gap: var(--space-8) 18px;
+  align-items: start;
+  margin: 0;
+}
+
+.audit-batch__fields dt {
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.audit-batch__fields abbr {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.audit-batch__fields dd {
+  margin: 0;
+}
+
+.audit-batch__mono {
+  font: var(--type-mono);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.audit-batch__mono a {
+  text-decoration: none;
+}
+
+.audit-batch__mono a:hover {
+  text-decoration: underline;
+}
+
+.audit-batch__beacon-note {
+  display: block;
+}
+
+.audit-batch__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+
+/* A batch set aside: neutral slate and dashed, never an alarm (review M3). */
+.audit-batch--aside {
+  --ticket-edge: var(--aside-line);
+  --ticket-perforation: var(--aside-line);
+  background: var(--aside-tint);
+  box-shadow: none;
+  outline: 1.5px dashed var(--aside-line);
+  outline-offset: -1.5px;
+}
+
+.audit-batch--aside .audit-batch__n {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--aside-line);
+  color: var(--aside);
+}
+
+.audit-batch--aside .audit-batch__mono,
+.audit-batch--aside .audit-batch__k {
+  color: var(--aside);
+}
+
+.audit-batch--mismatch {
+  --ticket-edge: var(--void);
+  --ticket-edge-width: 2px;
+}
+
+/* Waiting places, before the batch is drawn. */
+.batch-winners--chips .batch-winners__place--waiting {
+  padding-right: 5px;
+}
+
+/* Live: the batch locked in and waiting, in place on its own row (review M4). The bowl sits in a
+   fixed box with its caption under it, outside the canvas. */
+.audit-batch--live {
+  box-shadow:
+    inset 0 0 0 var(--ticket-edge-width) var(--ticket-edge),
+    var(--elevation-2);
+}
+
+.audit-live {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 220px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8) 26px;
+  margin-top: 6px;
+  padding-top: var(--space-16);
+  border-top: 1.5px dashed var(--border);
+}
+
+.audit-live__figure {
+  margin: 0;
+}
+
+.audit-live__bowl {
+  width: 180px;
+  margin: var(--space-16) auto 0;
+  background: radial-gradient(ellipse 70% 22% at 50% 94%, var(--primary-tint), transparent 75%);
+}
+
+.audit-live__caption {
+  margin-top: var(--space-16);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.audit-live__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.audit-live__body > :where(p) {
+  max-width: 34em;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.audit-live__body > .audit-live__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.audit-live__body > .audit-live__heading {
+  color: var(--text);
+  font: var(--type-heading-3);
+  font-size: 22px;
+}
+
+.audit-live .countdown--panel {
+  font: 700 40px/1.05 var(--font-display);
+}
+
+/* The reasons under a round. */
+.audit-notes {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-notes li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.audit-notes svg {
+  margin-top: 1px;
+  color: var(--aside);
+}
+
+.audit-later {
+  margin-top: 28px;
+  color: var(--muted);
+}
+
+.audit-later + .audit-later {
+  margin-top: var(--space-8);
+}
+
+/* The entry list. */
+.audit-entries {
+  margin-top: var(--space-64);
+}
+
+.audit-entries__facts,
+.audit-entries > .muted {
+  max-width: 40em;
+  margin-top: var(--space-8);
+  color: var(--muted);
 }
 
 .audit-fingerprint {
@@ -411,31 +903,46 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12);
-  font-size: 14px;
+  margin-top: 18px;
+  padding: var(--space-8) var(--space-8) var(--space-8) 20px;
+  border-radius: var(--radius-full);
 }
 
 .audit-fingerprint__label {
-  font-weight: 600;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.audit-fingerprint__label abbr {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 .audit-fingerprint code {
   font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.audit-fingerprint .button {
+  margin-left: auto;
 }
 
 .audit-find {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-12);
+  gap: 10px;
+  margin-top: 22px;
 }
 
 .audit-find .field {
-  flex: 0 1 360px;
+  flex: 0 1 280px;
 }
 
 /* Live regions stay in the page while empty, so their first message is announced; they just take
    no room. */
-.audit-find__answer:empty,
+.audit-id-answer:empty,
 .audit-check__answer:empty,
 .audit-status:empty {
   position: absolute;
@@ -445,115 +952,183 @@
   clip-path: inset(50%);
 }
 
-.audit-check .audit-check__answer {
-  flex-basis: 100%;
-  color: var(--void);
+/* Board 6.5: the record's shape while it loads. */
+.audit-loading {
+  display: grid;
+  gap: var(--space-12);
+  margin-top: 30px;
 }
 
-/* Phones (board 6.2): narrower padding, stacked numbers, and each batch as a card. */
-@media (width < 720px) {
-  .audit-top {
-    padding: var(--space-12) var(--space-24);
+.audit-loading__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+.audit-loading__stats .skeleton {
+  border-radius: var(--radius-full);
+}
+
+@media (width < 860px) {
+  .audit-check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+    padding: var(--space-24) 20px;
+    border-radius: 26px;
   }
 
-  /* Board 6.2: on a phone the bar holds just the mark and the theme toggle. */
+  .audit-stats,
+  .audit-loading__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audit-stat {
+    border-radius: 26px;
+  }
+
+  .audit-batch .ticket__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The status first, under the tag when there is one. */
+  .audit-batch__tag {
+    order: -2;
+  }
+
+  .audit-batch__status {
+    order: -1;
+    justify-content: flex-start;
+  }
+
+  .audit-batch__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audit-batch__winners {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 560px) {
+  .audit {
+    --audit-gutter: var(--space-16);
+  }
+
+  .audit__content {
+    padding-top: 40px;
+  }
+
   .audit-top__slash,
   .audit-top__event {
     display: none;
   }
 
-  .audit__content {
-    gap: var(--space-24);
-    padding: var(--space-24) 20px var(--space-48);
+  /* Tap targets at least 40px tall on a phone. */
+  .audit-top__how {
+    height: 40px;
+    padding: 0 10px;
   }
 
-  .audit-title {
-    font-size: 28px;
-  }
-
-  .audit-facts {
-    font-size: 15px;
-  }
-
-  .audit-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-12);
+  .audit-ticket {
+    padding: var(--space-16);
+    border-radius: 20px;
   }
 
   .audit-stat {
-    padding: var(--space-16);
+    gap: 10px;
+    padding: var(--space-8) var(--space-12) var(--space-8) var(--space-8);
   }
 
   .audit-stat dd {
-    font-size: 26px;
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
   }
 
-  .audit-table thead {
-    display: none;
+  .audit-stat dt {
+    font-size: 12.5px;
   }
 
-  .audit-table table,
-  .audit-table tbody,
-  .audit-table tr,
-  .audit-table td {
-    display: block;
+  .audit-statement {
+    gap: var(--space-12);
+    padding: var(--space-16);
   }
 
-  .audit-table tr + tr {
-    border-top: var(--border-default) solid var(--border);
+  .audit-check__paper .receipt {
+    padding: 20px 18px 30px;
   }
 
-  .audit-table td {
+  .audit-check__actions .button {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .audit-batch {
+    --ticket-stub-size: 62px;
+  }
+
+  .audit-batch__k {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .audit-batch .number-ball {
+    --number-ball-size: 34px;
+  }
+
+  .audit-batch .ticket__body {
+    gap: 10px;
+    padding: 14px 14px 14px 18px;
+  }
+
+  .audit-batch__fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .audit-batch__fields > div:not(.audit-batch__winners) {
     display: grid;
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: baseline;
     gap: var(--space-8);
-    padding: 6px 16px;
-    white-space: normal;
   }
 
-  .audit-table td:first-child {
-    padding-top: 14px;
+  .audit-batch__fields > div:not(.audit-batch__winners) dt {
+    margin: 0;
   }
 
-  .audit-table td:last-child {
-    padding-bottom: 14px;
+  .audit-live {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
   }
 
-  .audit-table td::before {
-    content: attr(data-label);
-    color: var(--muted);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 600;
+  .audit-live__body {
+    justify-self: stretch;
   }
 
-  .audit-table td > * {
-    min-width: 0;
+  .audit-live .countdown--panel {
+    font-size: 34px;
   }
 
-  .audit-table .badge {
-    justify-self: start;
-    max-width: 100%;
-    white-space: normal;
+  .audit-fingerprint {
+    padding: 14px var(--space-16);
+    border-radius: 22px;
+  }
+
+  .audit-fingerprint .button {
+    min-height: 40px;
+    margin-left: 0;
   }
 
   .audit-find .field {
     flex-basis: 100%;
   }
-}
 
-.audit-verify__hash {
-  font-family: var(--font-mono);
-}
+  .audit-verify__difference dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-/* Board 6.5: the record's shape while it loads. */
-.audit-loading {
-  display: grid;
-  gap: var(--space-16);
-}
-
-.audit-loading__stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--space-16);
+  .audit-verify__ne {
+    display: none;
+  }
 }

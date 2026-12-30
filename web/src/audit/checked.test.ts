@@ -11,11 +11,14 @@ const row: Row = {
   status: 'COMMITTED',
   commitmentHash: 'a'.repeat(64),
   beaconRound: 100,
+  batchSize: 3,
+  poolSize: null,
   revealed: false,
   winners: [],
   replacements: [],
   voidReason: null,
   lockedInAgain: false,
+  tag: null,
 }
 const check: BatchCheck = { round: 1, batch: 1, state: 'checked', commitmentHash: row.commitmentHash, status: 'COMMITTED', winners: [], redraws: 0 }
 

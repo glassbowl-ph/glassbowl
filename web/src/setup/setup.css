@@ -1,23 +1,56 @@
-/* The event setup steps (screens 3.1–3.6). The stepper sits 32 below the top bar, closer than other pages. */
+/* The event setup steps (screens 3.1–3.6): the step on the left, "Your bowl" on the right; on
+   narrow screens the card sits above the stepper. The stepper sits 32 below the top bar. */
 .page.setup {
   padding-top: var(--space-32);
   padding-bottom: var(--space-96);
 }
 
+.setup__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-48);
+  align-items: start;
+}
+
+.setup__main {
+  display: grid;
+  gap: var(--space-32);
+  min-width: 0;
+}
+
 .setup__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-32);
+  gap: var(--space-24);
+}
+
+/* A wide table scrolls in its own box rather than widening the step. */
+.setup__main > *,
+.setup__form > * {
+  min-width: 0;
 }
 
 .setup__heading {
   display: grid;
-  gap: var(--space-8);
-  padding-top: var(--space-16);
+  gap: var(--space-12);
+  padding-bottom: var(--space-8);
 }
 
-.setup__heading p {
-  max-width: 720px;
+.setup__heading .page-eyebrow {
+  margin: 0;
+}
+
+.setup__title {
+  font: var(--type-display);
+  font-size: clamp(34px, 4.2vw, 46px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.setup__intro {
+  max-width: 36em;
+  color: var(--muted);
+  font: var(--type-lead);
 }
 
 .setup__footer {
@@ -25,7 +58,141 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-12);
-  padding-top: var(--space-16);
+  margin-top: var(--space-8);
+  padding-top: var(--space-24);
+  border-top: var(--border-default) solid var(--border);
+}
+
+.setup__footnote {
+  flex-basis: 100%;
+}
+
+@media (width < 960px) {
+  .setup__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+  }
+
+  .setup__layout > .your-bowl {
+    order: -1;
+  }
+}
+
+@media (width < 560px) {
+  .setup__main {
+    gap: var(--space-24);
+  }
+}
+
+/* "Your bowl" (YourBowl.tsx): a still bowl sized to the list, its count and the plan's meter. */
+.your-bowl {
+  position: sticky;
+  top: var(--space-24);
+  display: grid;
+  gap: var(--space-16);
+  padding: 22px 22px 20px;
+  border-radius: var(--radius-xl);
+  /* .surface-card's hairline, with a lift */
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-1);
+}
+
+.your-bowl__stage {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-8) var(--space-16) 0;
+  background: radial-gradient(ellipse 80% 40% at 50% 96%, var(--primary-tint), transparent 70%);
+}
+
+.your-bowl__bowl {
+  width: 100%;
+  max-width: 240px;
+}
+
+.your-bowl__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.your-bowl__number {
+  font: 500 44px/1.1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.your-bowl__unit {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.your-bowl__note {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.your-bowl__meter {
+  margin-top: var(--space-16);
+}
+
+.your-bowl__plan {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.your-bowl__used {
+  font-weight: 600;
+}
+
+.your-bowl--over .meter > span {
+  background: var(--pending);
+}
+
+.your-bowl--over .your-bowl__used {
+  color: var(--pending);
+}
+
+@media (width < 960px) {
+  .your-bowl {
+    position: relative;
+    top: 0;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 0 18px;
+    align-items: center;
+    padding: 16px 18px;
+  }
+
+  .your-bowl__title {
+    grid-column: 1 / -1;
+  }
+
+  .your-bowl__stage {
+    margin-top: 10px;
+    padding: 0;
+  }
+
+  .your-bowl__number {
+    font-size: 34px;
+  }
+}
+
+@media (width < 560px) {
+  .your-bowl {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  .your-bowl__number {
+    font-size: 30px;
+  }
 }
 
 .setup__fields {
@@ -34,9 +201,10 @@
   max-width: 584px;
 }
 
+/* Two fields side by side (date and time zone), one per row, full width, once two no longer fit. */
 .setup__row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--space-24);
 }
 
@@ -59,8 +227,14 @@
 
 .setup__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 300px));
-  gap: var(--space-16);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+
+@media (width < 560px) {
+  .setup__stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .setup__problem {
@@ -113,28 +287,8 @@
   gap: var(--space-16);
 }
 
-.round-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  padding: 20px;
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
-}
-
-.round-card__text {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.round-card__title,
-.round-editor__title {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.3;
+.rounds .round-row .pips {
+  margin-top: var(--space-4);
 }
 
 .round-editor {
@@ -196,32 +350,45 @@
   }
 }
 
-/* The lock-in summary */
+/* The lock-in summary as a receipt: dashed rules between the rows, a torn foot. */
 .summary {
+  position: relative;
   display: grid;
-  gap: var(--space-16);
   max-width: 720px;
-  margin: 0;
-  padding: var(--space-24);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  margin: 0 0 12px;
+  padding: 6px var(--space-24) 18px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.summary::after {
+  position: absolute;
+  right: 0;
+  bottom: -12px;
+  left: 0;
+  height: 12px;
+  background: radial-gradient(circle at 10px -2px, transparent 10px, var(--surface) 10.5px) 0 0 / 20px 12px repeat-x;
+  content: '';
 }
 
 .summary__row {
   display: grid;
-  grid-template-columns: 160px 1fr;
+  grid-template-columns: 140px 1fr;
   gap: var(--space-16);
+  padding: 14px 0;
+  border-bottom: 1.5px dashed var(--border);
+}
+
+.summary__row:last-child {
+  border-bottom: 0;
 }
 
 .summary dt {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 24px;
+  line-height: 1.6;
 }
 
 .summary dd {
   margin: 0;
+  font-size: 15.5px;
 }
 
 .summary__line {
@@ -235,7 +402,7 @@
 
 .lock-points ul {
   display: grid;
-  gap: var(--space-12);
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -243,13 +410,16 @@
 
 .lock-points li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-12);
 }
 
 .lock-points svg {
+  box-sizing: content-box;
   flex: none;
-  margin-top: 2px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--primary-tint);
   color: var(--primary);
 }
 
@@ -269,40 +439,36 @@
   text-decoration: underline;
 }
 
-/* Screen 3.7: the list is bigger than the plan */
-.upgrade {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-16);
-  padding: var(--space-24);
-  border-radius: var(--radius-md);
-  background: var(--pending-tint);
-  color: var(--text);
+/* Screen 3.7: a limit of the plan reached, with the Event Pass offer as a ticket. */
+.upgrade__ticket {
+  --ticket-stub-size: 74px;
+  --ticket-body-padding: 20px 22px;
 }
 
-.upgrade > svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--pending);
-}
-
-.upgrade__body {
+/* The body's words: a grid of muted lines under the title. */
+.upgrade__ticket .ticket__body {
   display: grid;
   gap: var(--space-8);
-  max-width: var(--measure-max);
+  color: var(--muted);
+  font-size: 15px;
 }
 
 .upgrade__title {
-  font-size: 18px;
-  font-weight: 600;
+  color: var(--text);
 }
 
 .upgrade__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   margin-top: var(--space-8);
+}
+
+@media (width < 560px) {
+  .upgrade__ticket {
+    --ticket-stub-size: 56px;
+  }
 }
 
 /* The presenter's logo, in the details step. */
@@ -311,10 +477,6 @@
   gap: var(--space-16);
   max-width: 640px;
   margin-top: var(--space-48);
-}
-
-.logo-section__title {
-  margin: 0;
 }
 
 .logo-section__preview {
@@ -333,24 +495,179 @@
   object-fit: contain;
 }
 
-/* Free's live events before the lock (screen 3.6): info while slots are left, a warning for the last one. */
-/* The lock step's notices line up with its summary card. */
-.live-note,
+/* The lock step's notices line up with its summary card (LiveEventsNote.css sizes its own). */
 .summary ~ .upgrade,
 .upgrade:has(~ .summary) {
   max-width: 720px;
 }
 
-.live-note__body {
+/* The check step's list as ticket stubs (EntryStubs.tsx): two columns, one on phones. */
+.entry-stubs {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-12);
 }
 
-.live-note--warning {
-  background: var(--pending-tint);
-  color: var(--text);
+.entry-stubs__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.live-note--warning > svg {
-  color: var(--pending);
+.entry-stub {
+  --ticket-stub-size: 74px;
+  --ticket-body-padding: 13px var(--space-16);
+  --ticket-stub-padding: var(--space-8);
+  min-height: 78px;
+}
+
+.entry-stub__id {
+  overflow: hidden;
+  color: var(--primary);
+  font: var(--type-mono);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-stub__name {
+  margin-top: 3px;
+  overflow: hidden;
+  font: 700 17px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-stub__name--none {
+  color: var(--faint);
+  font: var(--type-small);
+  font-weight: 400;
+}
+
+/* Row and its number sit together, without the stub's gap. */
+.entry-stub .ticket__stub {
+  gap: 0;
+}
+
+.entry-stub__label {
+  font-size: 10.5px;
+}
+
+.entry-stub__row {
+  color: var(--muted);
+  font: var(--type-mono);
+  font-size: 15px;
+}
+
+.entry-stubs__showing {
+  color: var(--faint);
+  font-size: 13.5px;
+}
+
+@media (width < 560px) {
+  .entry-stubs__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The lock step's seal (LockSeal.tsx) beside what locking does; it presses down while locking. */
+.lock-moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: var(--space-32);
+  align-items: center;
+}
+
+.lock-seal {
+  display: block;
+  width: 160px;
+  aspect-ratio: 1;
+  transform: rotate(-8deg);
+}
+
+.lock-seal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 14px var(--seal-shadow));
+}
+
+.lock-seal__light {
+  stop-color: var(--seal-wax-light);
+}
+
+.lock-seal__mid {
+  stop-color: var(--seal-wax-mid);
+}
+
+.lock-seal__deep {
+  stop-color: var(--seal-wax-deep);
+}
+
+.lock-seal__ring {
+  fill: none;
+  stroke: var(--seal-ring);
+  stroke-width: 2;
+}
+
+.lock-seal__ring--inner {
+  stroke: var(--seal-ring-inner);
+  stroke-dasharray: 2 4;
+  stroke-width: 1.5;
+}
+
+.lock-seal__text {
+  fill: var(--seal-ink-soft);
+  font: 500 10px var(--font-mono);
+}
+
+.lock-seal__mark {
+  fill: none;
+  stroke: var(--seal-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.lock-seal__mark circle {
+  fill: var(--seal-ink);
+  stroke: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lock-seal--stamping {
+    animation: lock-seal-stamp 750ms var(--ease-lift) both;
+  }
+}
+
+@keyframes lock-seal-stamp {
+  0% {
+    opacity: 0.4;
+    transform: scale(1.5) rotate(-30deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-8deg);
+  }
+
+  100% {
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
+@media (width < 560px) {
+  /* The seal stays beside the points, small, at their top right, so it reads as part of the receipt. */
+  .lock-moment {
+    grid-template-columns: minmax(0, 1fr) 72px;
+    gap: var(--space-12);
+    align-items: start;
+  }
+
+  .lock-seal {
+    width: 72px;
+  }
 }

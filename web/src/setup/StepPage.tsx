@@ -1,15 +1,21 @@
-import type { FormEvent, ReactNode } from 'react'
+import { type FormEvent, type ReactNode, useContext, useEffect } from 'react'
 import { Link } from 'react-router'
 
 import { ArrowLeftIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 
+import { PageMain } from '../components/PageMain'
+import { useCrumbSub } from '../layouts/crumb'
+
+import { SetupContext } from './context'
 import { Stepper } from './Stepper'
-import type { StepPath } from './steps'
+import { STEPS, type StepPath, stepNumber } from './steps'
+import { YourBowl } from './YourBowl'
 import './setup.css'
 
-/** One setup screen: the stepper, the heading, the step's content, then Continue and Back. The
+/** One setup screen: the stepper, the heading with which step it is, the step's content, then
+ * Continue and Back, with the "Your bowl" card beside them (above them on narrow screens). The
  * whole step is a form, so Enter continues. */
 export function StepPage({
   step,
@@ -45,36 +51,50 @@ export function StepPage({
   onContinue: () => void
   children: ReactNode
 }) {
+  const at = stepNumber(step)
+  // Outside an event's setup (a new event) there is nothing done yet.
+  const setup = useContext(SetupContext)
+  const reach = setup?.reach
+  useEffect(() => reach?.(step), [reach, step])
+  useCrumbSub(`Setting up · step ${at} of ${STEPS.length}`)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!busy && !continueDisabled) onContinue()
   }
   return (
-    <main className="page setup">
-      <Stepper current={step} eventId={eventId} />
-      <form className="setup__form" onSubmit={submit} noValidate>
-        <div className="setup__heading">
-          <h1 className="heading-1">{title}</h1>
-          <p className="muted">{intro}</p>
+    <PageMain className="page setup">
+      <div className="setup__layout">
+        <div className="setup__main">
+          <Stepper current={step} eventId={eventId} doneThrough={setup?.doneThrough} />
+          <form className="setup__form" onSubmit={submit} noValidate>
+            <div className="setup__heading">
+              <p className="page-eyebrow">
+                Step {at} of {STEPS.length} · {STEPS[at - 1].name}
+              </p>
+              <h1 className="setup__title">{title}</h1>
+              <p className="setup__intro">{intro}</p>
+            </div>
+            {children}
+            {error && (
+              <p role="alert" className="alert">
+                {error}
+              </p>
+            )}
+            <div className="setup__footer">
+              <Button type="submit" size="large" disabled={continueDisabled} aria-busy={busy || undefined}>
+                {continueIcon}
+                {continueLabel}
+              </Button>
+              <Link to={back} className={buttonClass('ghost', 'large')}>
+                {backLabel === 'Back' && <ArrowLeftIcon />}
+                {backLabel}
+              </Link>
+              {footnote && <p className="small muted setup__footnote">{footnote}</p>}
+            </div>
+          </form>
         </div>
-        {children}
-        {error && (
-          <p role="alert" className="alert">
-            {error}
-          </p>
-        )}
-        <div className="setup__footer">
-          <Button type="submit" disabled={continueDisabled} aria-busy={busy || undefined}>
-            {continueIcon}
-            {continueLabel}
-          </Button>
-          <Link to={back} className={buttonClass('ghost')}>
-            {backLabel === 'Back' && <ArrowLeftIcon />}
-            {backLabel}
-          </Link>
-          {footnote && <p className="small muted">{footnote}</p>}
-        </div>
-      </form>
-    </main>
+        <YourBowl step={step} />
+      </div>
+    </PageMain>
   )
 }

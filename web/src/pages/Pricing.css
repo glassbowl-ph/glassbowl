@@ -1,135 +1,188 @@
-/* Screen 7.1, the pricing page: a 1440 board, content 1152 wide. */
-.pricing {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  /* One column no wider than the viewport, so wide content (the plan cards) wraps instead of widening the page. */
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
+/* Screen 7.1, the pricing page (pricing.html): layout only; the plan tickets and the receipt
+   style themselves. Content columns are the shared .public-inner. */
 .pricing__hero {
   display: grid;
   justify-items: center;
-  gap: var(--space-16);
-  max-width: 900px;
-  margin: 0 auto;
-  padding: var(--space-96) var(--space-24) var(--space-64);
+  padding-block: var(--space-64) var(--space-24);
   text-align: center;
 }
 
-.pricing__eyebrow {
-  margin: 0;
-  color: var(--primary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .pricing__headline {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  max-width: 12em;
+  margin: var(--space-12) 0 0;
 }
 
 .pricing__lead {
-  margin: 0;
-  color: var(--muted);
-  font-size: 1.125rem;
+  max-width: 36em;
+  margin: var(--space-16) 0 0;
+}
+
+.pricing__hero .pricing__lead {
+  margin-top: 22px;
 }
 
 .pricing__plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  align-items: start;
-  gap: var(--space-24);
-  max-width: 1152px;
-  margin: 0 auto;
-  padding: 0 var(--space-24);
-  list-style: none;
-}
-
-.plan {
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  gap: var(--space-24);
-  padding: var(--space-32);
-  border: var(--border-default) solid var(--border);
-  border-radius: 16px;
-  background: var(--bg);
-}
-
-.plan--featured {
-  border: var(--border-focus) solid var(--primary);
-}
-
-.plan__name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.plan__price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-8);
-  margin: calc(-1 * var(--space-16)) 0 0;
-}
-
-.plan__amount {
-  font-size: 3rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.plan__amount--soon {
-  color: var(--muted);
-  font-size: 2rem;
-}
-
-.plan__per {
-  color: var(--muted);
-}
-
-.plan__features {
-  display: grid;
-  align-content: start;
-  gap: var(--space-12);
-  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 26px;
+  max-width: 860px;
+  margin: 56px auto 0;
   padding: 0;
   list-style: none;
 }
 
-.plan__features li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-
-.plan__features svg {
-  flex: none;
-  color: var(--primary);
-}
-
-.pricing__footnote {
-  max-width: 1312px;
-  margin: var(--space-48) auto 0;
-  padding: 0 var(--space-24);
+/* Larger events: one quiet line, nothing to click. */
+.pricing__later {
+  width: fit-content;
+  max-width: 100%;
+  margin: 28px auto 0;
+  padding: var(--space-12) 22px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1.5px var(--border);
   color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 15.5px;
   text-align: center;
 }
 
-.pricing__pool {
-  margin-top: var(--space-48);
+.pricing__later strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
+.pricing__footnote {
+  max-width: 46em;
+  margin: 34px auto 0;
+  color: var(--faint);
+  font-size: 14px;
+  text-align: center;
+}
+
+.pricing__section {
+  padding: 88px 0;
+}
+
+.pricing__heading {
+  margin: 0;
+}
+
+/* Side by side */
+.pricing-compare {
+  margin-top: 44px;
+  overflow-x: auto;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
+}
+
+.pricing-compare table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 15.5px;
+}
+
+.pricing-compare th,
+.pricing-compare td {
+  padding: 18px 22px;
+  border-bottom: var(--border-default) solid var(--border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.pricing-compare tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.pricing-compare thead th {
+  background: var(--well);
+  color: var(--muted);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.pricing-compare thead th.pricing-compare__pass {
+  color: var(--primary);
+}
+
+.pricing-compare tbody th {
+  width: 32%;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pricing-compare td {
+  font-variant-numeric: tabular-nums;
+}
+
+.pricing-compare td.pricing-compare__pass {
+  background: var(--primary-tint);
+  font-weight: 600;
+}
+
+/* Never paywalled */
+.pricing-free {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  align-items: center;
+  gap: 72px;
+}
+
+.pricing-free__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.pricing-free__total strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--verified);
+  font: 800 34px/1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.pricing__more {
+  margin-block: 0;
+  padding-block: var(--space-64) var(--space-24);
+  text-align: center;
+}
+
+@media (width < 960px) {
+  .pricing__plans {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+  }
+
+  .pricing-free {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-48);
+  }
+}
+
+@media (width < 560px) {
+  .pricing__section {
+    padding: var(--space-64) 0;
+  }
+
+  /* A phone fits all three columns: tighter cells, and words that wrap. */
+  .pricing-compare table {
+    min-width: 0;
+    font: var(--type-small);
+    table-layout: fixed;
+  }
+
+  .pricing-compare th,
+  .pricing-compare td {
+    padding: var(--space-12);
+    overflow-wrap: break-word;
+    vertical-align: top;
+  }
+
+  .pricing-compare tbody th {
+    width: 36%;
+  }
+}

@@ -4,14 +4,15 @@ import { useNavigate } from 'react-router'
 import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent, listRounds, type Round } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
-import { useListSummary } from '../events/listSummary'
+import { counted, formatCount } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
 import { eventPath } from '../paths'
 
-import { useSetup } from './context'
+import { useList, useSetup } from './context'
 import { idRange } from './ids'
 import { LiveEventsNote } from './LiveEventsNote'
+import { LockSeal } from './LockSeal'
 import { FREE_LIVE_EVENTS, planSummary } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
@@ -33,6 +34,10 @@ function limitOf(error: unknown, total: number): Limit | null {
 /** Free's live events as the server last worked them out, for a free event not locked yet. */
 const liveEventsOf = (event: EventSummary) => (event.plan === 'FREE' ? (event.live_events ?? null) : null)
 
+/** The seal's rim: "386 ENTRIES · AUTUMN FAIR RAFFLE 2027 · ", the name cut to fit. */
+const sealText = (name: string, total: number | null) =>
+  `${total === null ? '' : `${counted(total, 'entry', 'entries').toUpperCase()} · `}${name.toUpperCase().slice(0, 26)} · `
+
 /** Screen 3.6: a last look, then lock the list in for good. */
 export function LockStep() {
   const { event, setEvent } = useSetup()
@@ -41,7 +46,7 @@ export function LockStep() {
   const [limit, setLimit] = useState<Limit | null>(null)
   // The event a refusal was answered for: a fresher read of it decides Free's live events instead.
   const [refusedFor, setRefusedFor] = useState<EventSummary | null>(null)
-  const { summary, failed } = useListSummary(event.id)
+  const { summary, failed } = useList()
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [checked, setChecked] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -115,9 +120,9 @@ export function LockStep() {
       {limit && limit.kind !== 'free_events' && (
         <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}
-      <dl className="summary">
+      <dl className="summary surface-card">
         <div className="summary__row">
-          <dt>Event</dt>
+          <dt className="label label--wide muted">Event</dt>
           <dd>
             {event.date
               ? `${event.name} · ${formatShortDay(event.date)}${event.date < todayIn(event.time_zone) ? ' (passed)' : ''}`
@@ -125,11 +130,11 @@ export function LockStep() {
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Entries</dt>
+          <dt className="label label--wide muted">Entries</dt>
           <dd>
             {summary
               ? [
-                  summary.total.toLocaleString('en-US'),
+                  formatCount(summary.total),
                   summary.first && summary.last && `IDs ${idRange(summary.first, summary.last)}`,
                   'no duplicates',
                 ]
@@ -139,7 +144,7 @@ export function LockStep() {
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Rounds</dt>
+          <dt className="label label--wide muted">Rounds</dt>
           <dd>
             {rounds === null
               ? '…'
@@ -147,35 +152,38 @@ export function LockStep() {
                 ? 'None yet'
                 : rounds.map((round) => (
                     <span key={round.number} className="summary__line">
-                      {round.prize} · {round.winners} {round.winners === 1 ? 'winner' : 'winners'}
+                      {round.prize} · {counted(round.winners, 'winner', 'winners')}
                     </span>
                   ))}
           </dd>
         </div>
         <div className="summary__row">
-          <dt>Plan</dt>
+          <dt className="label label--wide muted">Plan</dt>
           <dd>{planSummary(event)}</dd>
         </div>
       </dl>
       {liveLimit
         ? <UpgradeCallout event={event} limit={liveLimit} step="lock" pending={paying(checkout)} />
         : live && <LiveEventsNote live={live} timeZone={event.time_zone} date={event.date} />}
-      <div className="lock-points">
-        <p className="label muted">When you lock in</p>
-        <ul>
-          <li>
-            <LockIcon />
-            The IDs and their order are fixed for every round.
-          </li>
-          <li>
-            <VerifiedIcon />
-            The list’s fingerprint goes into the public record, so anyone can check it later.
-          </li>
-          <li>
-            <DownloadIcon size={16} />
-            You can still download the ID list and send people their numbers.
-          </li>
-        </ul>
+      <div className="lock-moment">
+        <div className="lock-points">
+          <p className="label label--wide muted">When you lock in</p>
+          <ul>
+            <li>
+              <LockIcon />
+              The IDs and their order are fixed for every round.
+            </li>
+            <li>
+              <VerifiedIcon />
+              The list’s fingerprint goes into the public record, so anyone can check it later.
+            </li>
+            <li>
+              <DownloadIcon size={16} />
+              You can still download the ID list and send people their numbers.
+            </li>
+          </ul>
+        </div>
+        <LockSeal text={sealText(event.name, summary?.total ?? null)} stamping={busy} />
       </div>
       <Checkbox checked={checked} onChange={(change) => setChecked(change.target.checked)}>
         I’ve checked the list. Lock it in.

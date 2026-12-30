@@ -1,10 +1,10 @@
-import { type ComponentProps, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { ApiError, apiUrl, drawBatch, getEvent, type RevealMode } from '../api'
 import { EventLoadFailed } from '../components/PageStatus'
 import { messageOf } from '../lib/errorMessages'
-import { useNow } from '../lib/time'
+import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath } from '../paths'
 import { type PublicIndex, publicEvent } from '../public/publicApi'
@@ -15,7 +15,19 @@ import { projectorClass, savedProjectorTheme } from './channel'
 import { ConfirmCard, ControlBar, Hint } from './Controls'
 import { useControlBar, useFullscreen } from './useControls'
 import { actionLabel, confirmOf, type NextAction, nextAction, sameAction } from './nextAction'
-import { BetweenScreen, CountdownScreen, DoneScreen, Message, Stage, UnlockedScreen, VoidScreen, WinnersScreen } from './Screens'
+import { type BatchBowl, type BatchBowlInput, useBatchBowl } from '../components/bowl/useBatchBowl'
+import { type RoundsSeen, stageCountOf, stagePoolOf } from './bowlCount'
+import {
+  BetweenScreen,
+  CountdownScreen,
+  DoneScreen,
+  Message,
+  Stage,
+  type StageProof,
+  UnlockedScreen,
+  VoidScreen,
+  WinnersScreen,
+} from './Screens'
 import { type BatchKey, initialShow, pastOf, showReducer } from './show'
 import { useConsoleLink } from './useConsoleLink'
 import { useOperatorView } from './useOperatorView'
@@ -72,17 +84,16 @@ function Presenter({ eventId }: { eventId: string }) {
 
   // Finish the draw puts up the thank-you screen until something new goes on screen.
   const [finishedOn, setFinishedOn] = useState<BatchKey | null | undefined>(undefined)
-  const modeOf = (round: number): RevealMode => overrides[round] ?? operator.modes[round] ?? 'batch'
-  const shown = viewOf({
-    index: fed,
-    results: live.results,
-    show,
-    modeOf,
-    labels: operator.labels,
-    finished: finishedOn !== undefined && finishedOn === show.current,
-  })
+  const modeOf = useCallback(
+    (round: number): RevealMode => overrides[round] ?? operator.modes[round] ?? 'batch',
+    [overrides, operator.modes],
+  )
+  const finishing = finishedOn !== undefined && finishedOn === show.current
+  const shown = useMemo(
+    () => viewOf({ index: fed, results: live.results, show, modeOf, labels: operator.labels, finished: finishing }),
+    [fed, live.results, show, modeOf, operator.labels, finishing],
+  )
   const counting = shown.view.kind === 'countdown'
-  const now = useNow(counting) + live.skew
   const { setFast, poke } = live
   useEffect(() => setFast(counting), [counting, setFast])
 
@@ -123,7 +134,6 @@ function Presenter({ eventId }: { eventId: string }) {
   const action = shown.last && !unlocked ? nextAction(operator.rounds) : null
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const [lockedAt, setLockedAt] = useState<Record<string, number>>({})
   // The confirm card takes the bar's place at the foot of the stage, clear of the winners; as it
   // closes the bar comes back, so focus can return to it.
   const bar = useControlBar(counting || asking !== null)
@@ -149,8 +159,7 @@ function Presenter({ eventId }: { eventId: string }) {
     setFailure(null)
     try {
       // Names the batch it means, so a batch drawn meanwhile from another screen isn't drawn twice.
-      const batch = await drawBatch(eventId, chosen.round.number, chosen.batch)
-      setLockedAt((all) => ({ ...all, [`${batch.round}/${batch.batch}`]: Date.now() }))
+      await drawBatch(eventId, chosen.round.number, chosen.batch)
       close()
       poke()
     } catch (error) {
@@ -173,6 +182,7 @@ function Presenter({ eventId }: { eventId: string }) {
   const brand = useBrand(eventId)
   const isLive = !unlocked && shown.view.kind !== 'done'
   const stage = { name: operator.name, online: live.online, checkUrl, theme, live: isLive, ...brand }
+  const seen: RoundsSeen = { rounds: operator.rounds, entries: operator.entries, denied: operator.denied }
   const step = shown.view.kind === 'winners' ? Math.min(show.step, shown.screens - 1) : 0
 
   return (
@@ -184,10 +194,10 @@ function Presenter({ eventId }: { eventId: string }) {
         unlocked={unlocked ? `${window.location.origin}${setupPath(eventId, 'lock')}` : null}
         view={shown.view}
         stage={stage}
-        now={now}
-        lockedAt={lockedAt}
+        seen={seen}
+        skew={live.skew}
       />
-      <Hint visible={hint} theme={theme} />
+      <Hint visible={hint} theme={theme} foot={shown.view.kind === 'winners'} />
       <div className={projectorClass(theme)}>
         {asking && (
           <ConfirmCard
@@ -217,72 +227,102 @@ function Presenter({ eventId }: { eventId: string }) {
 }
 
 /** What every screen's stage shows: the event, the connection, the audit link and the brand. */
-type StageProps = Omit<ComponentProps<typeof Stage>, 'pool' | 'resting' | 'jiggle' | 'strip' | 'children'>
+type StageProps = Pick<ComponentProps<typeof Stage>, 'name' | 'online' | 'checkUrl' | 'theme' | 'live' | 'logo' | 'badge'>
 
-/** The screen for what the window has to show, on its stage. */
+/** How many balls the bowl holds when nobody has said how many entries there are. */
+const UNKNOWN_POOL = 120
+
+/** The screen for what the window has to show, on its stage, with its bowl: still between draws,
+ * shaking while a batch waits for its random number, then lifting its winners into their tiles. */
 function Screen(props: {
   missing: boolean
   /** Setup's Lock in step, while the entry list isn't locked in; otherwise ``null``. */
   unlocked: string | null
   view: View
   stage: StageProps
-  now: number
-  lockedAt: Record<string, number>
+  seen: RoundsSeen
+  /** The server's clock minus this one's, in milliseconds. */
+  skew: number
 }) {
-  const { missing, view, stage, now } = props
+  const { missing, unlocked, view, stage, seen, skew } = props
+  // A wrong link, or a list not locked in yet: the bowl stands still, with no count.
+  const shown = missing || unlocked ? null : view
+  const pool = (shown && stagePoolOf(shown, seen)) ?? (seen.entries || UNKNOWN_POOL)
+  const reveal = useBatchBowl({
+    ...stageBatchOf(shown, pool),
+    due: useDue(view.kind === 'countdown' ? view.revealAt : null, skew),
+    // The projector replays each batch it shows: the room sees every winner lifted.
+    replay: true,
+  })
+  const count = shown && stageCountOf(shown, seen, reveal.landed)
+  const { body, extra } = screenOf(props, reveal)
+  return (
+    <Stage {...stage} bowl={reveal.bowl} count={count} {...extra}>
+      {body}
+    </Stage>
+  )
+}
+
+/** What goes in the stage's middle, and what else the stage shows for it. */
+function screenOf(
+  { missing, unlocked, view, stage, skew }: ComponentProps<typeof Screen>,
+  reveal: BatchBowl,
+): { body: ReactNode; extra?: Partial<ComponentProps<typeof Stage>> } {
   if (missing) {
-    return (
-      <Stage {...stage} pool="void">
-        <Message>This presenter link doesn’t match an event. Open it from the event’s console.</Message>
-      </Stage>
-    )
+    return {
+      body: <Message>This presenter link doesn’t match an event. Open it from the event’s console.</Message>,
+      // No event at this link, so no public record for the QR code to open.
+      extra: { checkUrl: null },
+    }
   }
-  if (props.unlocked) {
-    return (
-      <Stage {...stage} pool="between" resting>
-        <UnlockedScreen lockUrl={props.unlocked} />
-      </Stage>
-    )
-  }
+  if (unlocked) return { body: <UnlockedScreen lockUrl={unlocked} /> }
   switch (view.kind) {
     case 'loading':
-      return (
-        <Stage {...stage} pool="between">
-          <Message>{stage.online ? 'Loading the draw…' : 'Glassbowl can’t be reached yet. Trying again…'}</Message>
-        </Stage>
-      )
+      return { body: <Message>{stage.online ? 'Loading the draw…' : 'Glassbowl can’t be reached yet. Trying again…'}</Message> }
     case 'between':
-      return (
-        <Stage {...stage} pool="between" resting>
-          <BetweenScreen eyebrow={view.eyebrow} headline={view.headline} checkUrl={stage.checkUrl} />
-        </Stage>
-      )
+      return { body: <BetweenScreen eyebrow={view.eyebrow} headline={view.headline} next={view.next} /> }
     case 'done':
-      return (
-        <Stage {...stage} pool="between" resting>
-          <DoneScreen winners={view.winners} rounds={view.rounds} checkUrl={stage.checkUrl} />
-        </Stage>
-      )
-    case 'countdown': {
-      const left = (view.revealAt - now) / 1000
-      return (
-        <Stage {...stage} pool="countdown" jiggle={left > 0 && left <= 2} strip={{ kind: 'locked', fingerprint: view.fingerprint }}>
-          <CountdownScreen {...view} left={left} lockedAt={props.lockedAt[`${view.round}/${view.batch}`]} />
-        </Stage>
-      )
+      return { body: <DoneScreen winners={view.winners} rounds={view.rounds} /> }
+    case 'countdown':
+      return {
+        body: <CountdownScreen {...view} skew={skew} />,
+        extra: { drand: view.drand, proof: lockedProof(view.fingerprint) },
+      }
+    case 'winners': {
+      const later = view.winners.every((_, i) => reveal.hasLanded(view.from + i)) ? view.later : 0
+      return {
+        body: <WinnersScreen {...view} landed={reveal.hasLanded} ballRef={reveal.refFor} />,
+        extra: { drand: view.drand, proof: lockedProof(view.fingerprint), later },
+      }
     }
-    case 'winners':
-      return (
-        <Stage {...stage} pool="winners" strip={{ kind: 'verified' }}>
-          <WinnersScreen {...view} />
-        </Stage>
-      )
     case 'void':
-      return (
-        <Stage {...stage} pool="void" strip={{ kind: 'void' }}>
-          <VoidScreen {...view} />
-        </Stage>
-      )
+      return { body: <VoidScreen {...view} />, extra: { proof: { kind: 'aside' } } }
+  }
+}
+
+const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fingerprint })
+
+const NO_WINNERS: readonly string[] = []
+
+/** The batch the bowl is for, holding ``pool``: the batch on screen, or the next one between draws;
+ * ``null``: nothing to draw from yet (a wrong link, a list not locked in), so it stands still. */
+function stageBatchOf(view: View | null, pool: number): Omit<BatchBowlInput, 'due' | 'replay'> {
+  const still = { status: null, pool, winners: NO_WINNERS }
+  switch (view?.kind) {
+    case undefined:
+      return { ...still, drawKey: 'still' }
+    case 'loading':
+      return { ...still, drawKey: 'loading' }
+    case 'between':
+      return { ...still, drawKey: view.next ? `next/${view.next.round}/${view.next.batch}` : 'between' }
+    case 'done':
+      return { ...still, drawKey: 'done' }
+    case 'countdown':
+      return { ...still, drawKey: view.drawKey, status: 'COMMITTED' }
+    case 'winners':
+      return { drawKey: view.drawKey, status: 'REVEALED', pool, winners: view.lifted }
+    case 'void':
+      return { ...still, drawKey: view.drawKey, status: 'VOIDED' }
   }
 }
 

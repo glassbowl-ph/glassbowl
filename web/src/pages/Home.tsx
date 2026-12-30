@@ -1,41 +1,33 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 
-import {
-  BatchIcon,
-  LockIcon,
-  ProjectorIcon,
-  QrIcon,
-  RandomNumberIcon,
-  RedrawIcon,
-  TicketIcon,
-  TickIcon,
-  UploadIcon,
-  VerifiedIcon,
-} from '../components/icons'
-import { PoolBand } from '../components/PoolMotif'
+import { BatchIcon, ProjectorIcon, QrIcon, RedrawIcon, TicketIcon, TickIcon, UploadIcon } from '../components/icons'
+import { NumberBall } from '../components/public/NumberBall'
+import { PlanTicketShort } from '../components/public/PlanTicket'
+import { LARGER_EVENTS, PLANS } from '../components/public/plans'
+import { PublicPage } from '../components/public/PublicPage'
+import { Receipt, ReceiptChecks } from '../components/public/Receipt'
+import { CHECK_A_DRAW } from '../components/public/sections'
+import { useReceiptPrint } from '../components/public/useReceiptPrint'
+import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
-import { EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, FREE_ENTRIES } from '../setup/plan'
-import { HomePreview } from './HomePreview'
-import { PublicFooter, PublicNav } from './PublicNav'
+import { Button } from '../components/ui/Button'
+import { formatCount } from '../lib/counts'
+import { FREE_ENTRIES } from '../setup/plan'
+import { DEMO_LIST } from './demoEvent'
+import { HomeDemo } from './HomeDemo'
 import './Home.css'
-import './PublicNav.css'
-
-const count = (n: number) => n.toLocaleString('en-US')
 
 const STEPS = [
   {
-    icon: <LockIcon size={20} />,
     title: 'Lock in your list',
     body: 'Upload your entries from a spreadsheet. Once you lock the list in, it can’t change, and its fingerprint is published.',
   },
   {
-    icon: <RandomNumberIcon size={20} />,
     title: 'A public random number',
     body: 'Each batch is locked in before its random number exists. Nobody controls that number, so nobody can choose the winners.',
   },
   {
-    icon: <VerifiedIcon size={20} />,
     title: 'Anyone can check',
     body: 'Every draw goes on a public record. Anyone can scan the QR code and re-run the draw on their own phone. It’s free, on every plan.',
   },
@@ -55,12 +47,12 @@ const FEATURES = [
   {
     icon: <RedrawIcon size={24} />,
     title: 'Fair redraws',
-    body: 'Someone not there? The next in the locked-in order wins, so nobody picks the replacement. Every redraw is recorded with its reason.',
+    body: 'Someone not there? The next reserve in the locked-in order wins, so nobody picks the replacement. Every redraw is recorded with its reason.',
   },
   {
     icon: <QrIcon size={24} />,
     title: 'A public record',
-    body: 'Each event gets a page anyone can open from a QR code: every round, batch, redraw and void, updated as you go.',
+    body: 'Each event gets a page anyone can open from a QR code: every round, batch and redraw, and any batch set aside, updated as you go.',
   },
   {
     icon: <UploadIcon size={24} />,
@@ -70,18 +62,32 @@ const FEATURES = [
   {
     icon: <TicketIcon size={24} />,
     title: 'Pay per event',
-    body: `Free up to ${count(FREE_ENTRIES)} entries. Bigger events buy one Event Pass, with no subscription to cancel later.`,
+    body: `Free up to ${formatCount(FREE_ENTRIES)} entries. Bigger events buy one Event Pass, with no subscription to cancel later.`,
   },
 ]
 
-const CHECKED = ['The entry list matches its fingerprint', '6 random numbers, all genuine and signed', '17 winners, in the same order']
+/** The example check: the demo event's lines, as a phone shows them. */
+const CHECKED = [
+  `The entry list matches its fingerprint (${DEMO_LIST.fingerprint})`,
+  '6 public random numbers from drand, all genuine and signed',
+  '13 winners, in the same order',
+]
+
+/** The section ``#how-it-works`` names; a malformed escape (``#%``) names none. */
+function sectionId(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return ''
+  }
+}
 
 /** Scrolls to the section the address names (``/#how-it-works``), which the router leaves alone. */
 function useHashScroll() {
   // On the location's key, not the hash: following the same #link again still scrolls.
   const { hash, key } = useLocation()
   useEffect(() => {
-    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
+    if (hash) document.getElementById(sectionId(hash))?.scrollIntoView()
   }, [hash, key])
 }
 
@@ -90,122 +96,153 @@ function useHashScroll() {
 export function Home() {
   useHashScroll()
   return (
-    <div className="home">
-      <PublicNav />
-      <main>
-        <section className="home-hero" aria-labelledby="home-title">
-          <div className="home-hero__pitch home-in">
-            <p className="home__eyebrow">Raffle draws for events</p>
-            <h1 id="home-title" className="home-hero__title">
-              Draw winners everyone can check.
-            </h1>
-            <p className="home-hero__lead">
-              Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
-              shown on the projector, and anyone in the room can check the draw on their phone.
-            </p>
-            <div className="home__actions">
-              <Link to="/sign-in" className={buttonClass('primary', 'large')}>
-                Start free
-              </Link>
-              <a href="#how-it-works" className={buttonClass('secondary', 'large')}>
-                See how it works
-              </a>
-            </div>
-            <p className="home-hero__note">Free up to {count(FREE_ENTRIES)} entries. No card needed.</p>
+    <PublicPage>
+      <section className="public-inner home-hero" aria-labelledby="home-title">
+        <div className="home-hero__pitch">
+          <p className="page-eyebrow">Raffle draws for events</p>
+          <h1 id="home-title" className="hero home-hero__title">
+            Draw winners <em>everyone</em> can check.
+          </h1>
+          <p className="lead-large home-hero__lead">
+            Run every round of your raffle from one screen. Winners are drawn in batches from a public random number,
+            shown on the projector, and anyone in the room can check the draw on their phone.
+          </p>
+          <div className="home__actions">
+            <Link to="/sign-in" className={buttonClass('primary', 'large')}>
+              Start free
+            </Link>
+            <a href="#how-it-works" className={buttonClass('secondary', 'large')}>
+              See how it works
+            </a>
           </div>
-          <HomePreview />
-        </section>
+          <p className="home-hero__note">Free up to {formatCount(FREE_ENTRIES)} entries. No card needed.</p>
+        </div>
+        <HomeDemo />
+      </section>
 
-        <section id="how-it-works" className="home-band home-band--surface" aria-labelledby="how-title">
-          <div className="home__inner">
-            <p className="home__eyebrow">How it works</p>
-            <h2 id="how-title" className="home__heading">
-              Fair by design, not by promise.
-            </h2>
-            <p className="home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
-            <ol className="home-steps">
+      <section id="how-it-works" className="band" aria-labelledby="how-title">
+        <div className="public-inner">
+          <p className="page-eyebrow">How it works</p>
+          <h2 id="how-title" className="display home__heading">
+            Fair by design, not by promise.
+          </h2>
+          <p className="lead home__sub">The winners can’t be known or picked before they’re drawn, and every draw can be checked.</p>
+          <div className="home-steps">
+            <svg className="home-steps__path" viewBox="0 0 1136 110" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M36 36 C 208 -12, 308 118, 431 84 S 668 -12, 825 36" />
+            </svg>
+            <ol className="home-steps__list">
               {STEPS.map((step, i) => (
-                <li key={step.title} className="home-step home-reveal">
-                  <p className="home-step__label">
-                    <span className="home-step__icon">{step.icon}</span>
-                    Step {i + 1}
-                  </p>
-                  <h3 className="home-step__title">{step.title}</h3>
+                <li key={step.title} className="home-step">
+                  <NumberBall n={i + 1} size="xlarge" className="home-step__ball" />
+                  <h3 className="heading-3 home-step__title">{step.title}</h3>
                   <p className="home-step__body">{step.body}</p>
                 </li>
               ))}
             </ol>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="home-band" aria-labelledby="features-title">
-          <div className="home__inner">
-            <p className="home__eyebrow">What you get</p>
-            <h2 id="features-title" className="home__heading">
-              Everything for the night itself.
-            </h2>
-            <ul className="home-features">
-              {FEATURES.map((feature) => (
-                <li key={feature.title} className="home-feature home-reveal">
-                  <span className="home-feature__icon">{feature.icon}</span>
-                  <h3 className="home-feature__title">{feature.title}</h3>
-                  <p className="home-feature__body">{feature.body}</p>
-                </li>
-              ))}
-            </ul>
+      <section className="home-plain" aria-labelledby="features-title">
+        <div className="public-inner">
+          <p className="page-eyebrow">What you get</p>
+          <h2 id="features-title" className="display home__heading">
+            Everything for the night itself.
+          </h2>
+          <ul className="home-features">
+            {FEATURES.map((feature) => (
+              <li key={feature.title} className="home-feature">
+                <span className="home-feature__icon">{feature.icon}</span>
+                <h3 className="heading-3 home-feature__title">{feature.title}</h3>
+                <p className="home-feature__body">{feature.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <CheckSection />
+
+      <section className="public-inner home-closing" aria-labelledby="closing-title">
+        <h2 id="closing-title" className="display home__heading">
+          Ready for your next draw?
+        </h2>
+        <p className="lead home__sub">Pay per event, never a subscription. Checking a draw is free for everyone, on every plan.</p>
+        <ul className="home-plans" aria-label="Plans">
+          {PLANS.map((plan) => (
+            <PlanTicketShort key={plan.name} as="li" plan={plan} />
+          ))}
+        </ul>
+        <p className="home-plans__later">
+          {LARGER_EVENTS.question} {LARGER_EVENTS.answer}
+        </p>
+        <div className="home__actions home__actions--centre">
+          <Link to="/sign-in" className={buttonClass('primary', 'large')}>
+            Start free
+          </Link>
+          <Link to="/pricing" className={buttonClass('ghost', 'large')}>
+            See pricing
+          </Link>
+        </div>
+      </section>
+    </PublicPage>
+  )
+}
+
+/** "Don't take our word for it": what the audience's check says, printed as a receipt when it
+ * scrolls into view. Checking a real draw starts on its own page (``/check``). */
+function CheckSection() {
+  const { ref, print, key, replay } = useReceiptPrint()
+  return (
+    <section id="check-a-draw" className="band" aria-labelledby="check-title">
+      <div className="public-inner home-proof">
+        <div>
+          <p className="page-eyebrow">Don’t take our word for it</p>
+          <h2 id="check-title" className="display home__heading">
+            The audience checks the draw themselves.
+          </h2>
+          <p className="lead home__sub">
+            Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
+            phone and compares it with the winners you announced. If anything differs, it says exactly where.
+          </p>
+          <div className="home__actions home-proof__actions">
+            <Link to={CHECK_A_DRAW} className={buttonClass('primary')}>
+              Check a draw
+            </Link>
+            {replay && (
+              <Button variant="secondary" onClick={replay}>
+                Replay the example
+              </Button>
+            )}
           </div>
-        </section>
-
-        <section id="check-a-draw" className="home-band home-band--tint" aria-labelledby="check-title">
-          <div className="home__inner home-proof">
-            <div>
-              <p className="home__eyebrow">Don’t take our word for it</p>
-              <h2 id="check-title" className="home__heading">
-                The audience checks the draw themselves.
-              </h2>
-              <p className="home-proof__text">
-                Scanning the QR code on the projector opens the event’s public record. One tap re-runs every draw on the
-                phone and compares it with the winners you announced. If anything differs, it says exactly where.
+        </div>
+        <Receipt
+          key={key}
+          ref={ref}
+          print={print}
+          label="Example: a check on a phone"
+          head={[
+            <>
+              Spring Fair Raffle 2027 <Badge kind="neutral" size="small">Example</Badge>
+            </>,
+            'Re-run on this phone',
+          ]}
+          foot={
+            <div className="home-verdict">
+              <span className="home-verdict__seal">
+                <TickIcon size={28} />
+              </span>
+              <p>
+                <strong>Everything checks out</strong>
+                Every batch drawn so far gives exactly the published winners.
               </p>
             </div>
-            <figure className="home-result home-reveal" aria-label="A check on a phone">
-              <div className="home-result__verdict">
-                <VerifiedIcon size={28} />
-                <p className="home-result__title">Everything checks out</p>
-                <p>All 6 batches give exactly the published winners.</p>
-              </div>
-              <ul className="home-result__lines">
-                {CHECKED.map((line) => (
-                  <li key={line}>
-                    <TickIcon size={16} />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </figure>
-          </div>
-        </section>
-
-        <section className="home-closing" aria-labelledby="closing-title">
-          <h2 id="closing-title" className="home-closing__title">
-            Ready for your next draw?
-          </h2>
-          <p className="home__sub">
-            Free up to {count(FREE_ENTRIES)} entries. Up to {count(EVENT_PASS_ENTRIES)}: {EVENT_PASS_PRICE} per event,
-            paid once.
-          </p>
-          <div className="home__actions home__actions--centre">
-            <Link to="/sign-in" className={buttonClass('primary', 'large')}>
-              Start free
-            </Link>
-            <Link to="/pricing" className={buttonClass('ghost', 'large')}>
-              See pricing
-            </Link>
-          </div>
-        </section>
-      </main>
-      <PoolBand className="home__pool" />
-      <PublicFooter />
-    </div>
+          }
+        >
+          <ReceiptChecks lines={CHECKED} />
+        </Receipt>
+      </div>
+    </section>
   )
 }

@@ -1,8 +1,24 @@
-import type { LiveEvents } from '../api'
+import type { LiveEvent, LiveEvents } from '../api'
 import { InfoIcon } from '../components/icons'
 import { formatDayEnding, formatUntil } from '../lib/dates'
 
-import { todayIn } from './timeZones'
+import { browserZone, todayIn } from './timeZones'
+import './LiveEventsNote.css'
+
+/** "Autumn Fair holds a live slot until Mon 12 Apr, 17:00": ``zone`` is the clock the end is read in. An event
+ * holds its slot to the end of its day even once all its rounds are drawn, so this never says the event is "live":
+ * its ticket may say Finished. */
+const holdsSlotUntil = (other: LiveEvent, zone: string | null) =>
+  `${other.name} holds a live slot until ${formatUntil(other.live_until, zone)}`
+
+/** What a full set of slots means, and that an Event Pass is outside them. */
+function SlotRule({ full }: { full: boolean }) {
+  return (
+    <p>
+      {full && 'Until a slot frees up, you can’t lock another free event. '}An Event Pass doesn’t use a slot.
+    </p>
+  )
+}
 
 /** Screen 3.6 on Free, before the checkbox: what locking this event uses of Free's live events, while one is
  * left. With none left, the lock step offers the Event Pass instead (``UpgradeCallout``). Every time comes from the
@@ -22,7 +38,7 @@ export function LiveEventsNote({
   const until = formatDayEnding(live.would_be_live_until, timeZone)
   const lastDay = todayIn(timeZone, new Date(new Date(live.would_be_live_until).getTime() - 1))
   // The server keeps a locked event live to the end of its date, but at least to the end of the day after locking.
-  const why = date === lastDay ? '' : ', the day after you lock it: a locked event stays live at least that long'
+  const why = date === lastDay ? '' : ', the day after you lock it: a locked event holds its slot at least that long'
   const left = live.cap - live.others.length - 1
   if (left > 0) {
     return (
@@ -31,7 +47,7 @@ export function LiveEventsNote({
         <div className="live-note__body">
           <p className="callout__strong">This will use 1 of your {live.cap} live events on Free.</p>
           <p>
-            It counts as live from when you lock it until the end of {until}
+            It holds the slot from when you lock it until the end of {until}
             {why}. Then the slot is free again.
           </p>
           <p>
@@ -43,17 +59,40 @@ export function LiveEventsNote({
   }
   const [other] = live.others
   return (
-    <div className="callout live-note live-note--warning">
+    <div className="callout callout--warning live-note live-note--warning">
       <InfoIcon />
       <div className="live-note__body">
         <p className="callout__strong">This will use your last live event on Free.</p>
         {other && (
           <p>
-            {other.name} is live until {formatUntil(other.live_until, timeZone)}. This one would be live until the end of {until}
+            {holdsSlotUntil(other, timeZone)}. This one would hold the last slot until the end of {until}
             {why}.
           </p>
         )}
-        <p>Until one of them ends, you can’t lock another free event. An Event Pass doesn’t use a slot.</p>
+        <SlotRule full />
+      </div>
+    </div>
+  )
+}
+
+/** Your events on Free: how many of Free's live events are in use, and until when, so an owner can see why a
+ * draft can't be locked yet. The server works them out (``live_events`` on one of the owner's free events not
+ * locked yet); each other event's end is a midnight in its own zone, so it's shown as this device's clock reads it. */
+export function LiveEventsInUse({ live }: { live: LiveEvents }) {
+  const used = live.others.length
+  const full = used >= live.cap
+  const zone = browserZone()
+  return (
+    <div className={`callout live-note${full ? ' callout--warning live-note--warning' : ''}`}>
+      <InfoIcon />
+      <div className="live-note__body">
+        <p className="callout__strong">
+          {used} of your {live.cap} live events on Free in use.
+        </p>
+        {live.others.map((other) => (
+          <p key={`${other.name} ${other.live_until}`}>{holdsSlotUntil(other, zone)}.</p>
+        ))}
+        <SlotRule full={full} />
       </div>
     </div>
   )

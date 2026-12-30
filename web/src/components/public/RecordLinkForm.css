@@ -1,0 +1,43 @@
+/* The record link field (check.html): the label and hint, the field and its button on one row,
+   then what's wrong with the link. The field itself is styled by .field (components.css). */
+.record-link__row {
+  display: flex;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
+}
+
+/* The field keeps .field's rectangle, as sign-in's, the record's and the app's do; it takes the
+   row's room beside its button. */
+.record-link__row input {
+  flex: 1;
+}
+
+.record-link__row .button {
+  flex: none;
+}
+
+@media (width < 480px) {
+  .record-link__row {
+    flex-direction: column;
+  }
+}
+
+/* The form on its own card, under a page that has no record to show (audit.html's lost__card). */
+.record-link-card {
+  width: 100%;
+  margin-top: var(--space-32);
+  padding: 28px 28px var(--space-24);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  box-shadow:
+    0 24px 60px var(--shadow-3),
+    inset 0 0 0 var(--border-default) var(--border);
+}
+
+/* Tighter on a phone, as check.html's and audit.html's cards. */
+@media (width < 560px) {
+  .record-link-card {
+    padding: var(--space-24) 20px 22px;
+    border-radius: var(--radius-lg);
+  }
+}

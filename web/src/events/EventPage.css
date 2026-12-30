@@ -1,14 +1,56 @@
-.event-page__heading {
+/* The event page: the event as a ticket, its tabs as a pill row, then the open tab. */
+.event-page {
   display: grid;
-  gap: var(--space-8);
+  align-content: start;
+  gap: var(--space-24);
 }
 
-.event-page__status {
+.event-hero {
+  --ticket-stub-size: 148px;
+  --ticket-body-padding: var(--space-32);
+  border-radius: var(--radius-xl);
+}
+
+/* The body centres its words beside the taller stub. */
+.event-hero .ticket__body {
+  display: grid;
+  align-content: center;
+}
+
+.event-hero__body {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.event-hero__title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
-  margin-top: var(--space-8);
+  gap: var(--space-8) var(--space-16);
+}
+
+.event-hero__title h1 {
+  overflow-wrap: anywhere;
+}
+
+.event-hero__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+@media (width < 560px) {
+  .event-hero {
+    --ticket-body-padding: var(--space-24);
+    --ticket-stub-padding: var(--space-16) var(--space-24);
+  }
+
+  /* The stub on top: its count starts at the left, like the words under it. */
+  .event-hero .ticket__stub {
+    justify-items: start;
+  }
 }
 
 .event-page__section {
@@ -16,10 +58,103 @@
   gap: var(--space-16);
 }
 
+.event-page__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-16);
+}
+
 .event-page__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12);
+}
+
+/* Overview: the entries and the rounds drawn side by side, stacked when narrow. */
+.event-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-16);
+}
+
+@media (width < 960px) {
+  .event-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.event-stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  border-radius: var(--radius-lg);
+}
+
+.event-stat__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.event-stat__of {
+  font: var(--type-heading-3);
+}
+
+.event-rounds-progress {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-rounds-progress li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+  font-size: 14px;
+}
+
+.event-rounds-progress__name {
+  min-width: 0;
+  font-weight: 500;
+}
+
+/* What the console does next: a tinted pill under the stats. */
+.event-next {
+  padding: var(--space-12) var(--space-24);
+  border-radius: var(--radius-lg);
+  background: var(--primary-tint);
+}
+
+.event-next b {
+  font-weight: 600;
+}
+
+/* Rounds: a numbered ball, the round's settings, and where it stands. */
+.event-rounds {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-round {
+  column-gap: var(--space-24);
+  padding: var(--space-24);
+}
+
+.event-round__state {
+  max-width: 18rem;
+}
+
+@media (width < 560px) {
+  .event-round {
+    padding: var(--space-16);
+  }
 }
 
 .people {
@@ -51,28 +186,28 @@
   font-weight: 500;
 }
 
-
-.event-page__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-16);
-}
-
-/* Tabs (Penpot 10.1): text links on a rule; the open one is heavier and underlined. */
+/* Tabs: a pill row; the open one is a raised pill. Scrolls sideways rather than wrapping. */
 .event-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-32);
-  border-bottom: var(--border-default) solid var(--border);
+  gap: var(--space-4);
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--well);
+  box-shadow: inset 0 0 0 var(--border-default) var(--border);
 }
 
 .event-tabs__tab {
-  margin-bottom: -1px;
-  padding: var(--space-12) 0;
-  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: var(--radius-full);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
 }
 
@@ -81,9 +216,9 @@
 }
 
 .event-tabs__tab[aria-current='page'] {
-  border-bottom-color: var(--primary);
+  background: var(--surface);
   color: var(--text);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 var(--border-default) var(--border), var(--elevation-1);
 }
 
 /* People (Penpot 10.1–10.11): the list on the left, the invite card beside it. */
@@ -100,13 +235,17 @@
   }
 }
 
-.people-card {
+/* The list's card and, beside it, the invite card or the operator's note: .surface-card. */
+.people-card,
+.people-invite,
+.people-note {
   display: grid;
-  gap: var(--space-16);
   padding: var(--space-24);
-  border: var(--border-default) solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--card);
+  border-radius: var(--radius-lg);
+}
+
+.people-card {
+  gap: var(--space-16);
 }
 
 .people-card__head,
@@ -180,7 +319,6 @@
 }
 
 .people-note__title {
-  margin: 0;
   font-weight: 600;
 }
 
@@ -201,20 +339,36 @@
   color: var(--bg);
 }
 
-.toast p {
-  margin: 0;
-}
-
 .toast__title {
   font-weight: 600;
 }
 
-/* The retention note and, for the owner, deleting the private columns now. */
+/* The retention note and, for the owner, deleting the private columns now: a card with a mark. */
 .private-columns {
   display: grid;
-  gap: var(--space-12);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  border-radius: var(--radius-lg);
 }
 
-.private-columns p {
-  margin: 0;
+.private-columns__mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--well);
+  color: var(--muted);
+}
+
+.private-columns__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+}
+
+.private-columns__body > div {
+  margin-top: var(--space-8);
 }

@@ -32,6 +32,9 @@ const EVENTS = {
       pool_root: 'ab',
       plan: 'PASS',
       limits: { entries: 3000, rounds: null, operators: true, logo: true },
+      entry_count: 409,
+      round_count: 3,
+      finished: false,
     },
     {
       id: 'e2',
@@ -41,6 +44,9 @@ const EVENTS = {
       pool_root: null,
       plan: 'FREE',
       limits: { entries: 1000, rounds: 3, operators: false, logo: false },
+      entry_count: 0,
+      round_count: 0,
+      finished: false,
     },
   ],
 }
@@ -174,10 +180,13 @@ test('the start page lists the events with their plan, role and status', async (
   expect(bazaar?.querySelector('.badge--free')?.textContent).toBe('Free')
   expect(spring?.textContent).toContain('Owner')
   expect(spring?.textContent).toContain('List locked in')
-  expect(spring?.querySelector('a')?.textContent).toBe('Open console')
+  expect(within(spring!).getByRole('link', { name: 'Open console' }).getAttribute('href')).toBe('/events/e1/console')
+  expect(spring?.textContent).toContain('409 entries of 3,000')
+  expect(spring?.textContent).toContain('3 rounds · not all drawn yet')
   expect(bazaar?.textContent).toContain('Operator')
   expect(bazaar?.textContent).toContain('Setting up')
-  expect(bazaar?.querySelector('a')?.getAttribute('href')).toBe('/events/e2')
+  expect(bazaar?.textContent).toContain('No rounds yet')
+  expect(within(bazaar!).getByRole('link', { name: 'Continue setup' }).getAttribute('href')).toBe('/events/e2')
   expect(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }).textContent).toBe('JS')
 })
 
@@ -197,10 +206,12 @@ test('a finished event says so and links to its record', async () => {
   })
   open('/events')
   const card = (await screen.findByText('Spring Fair Raffle 2027')).closest('li')
-  expect(card?.textContent).toContain('Finished · all checked')
-  expect(card?.querySelector('a')?.textContent).toBe('View record')
-  expect(card?.querySelector('a')?.getAttribute('href')).toBe(`/v/${spring.id}`)
-  expect(within(card!).getByRole('link', { name: 'Event page' }).getAttribute('href')).toBe(`/events/${spring.id}`)
+  expect(card?.textContent).toContain('Finished')
+  expect(card?.textContent).not.toContain('checked') // "Checked" is only ever a verify result
+  expect(card?.textContent).toContain('All 3 rounds drawn')
+  expect(within(card!).getByRole('link', { name: 'View public record' }).getAttribute('href')).toBe(`/v/${spring.id}`)
+  // The event's name opens its page, which still has its entries, private data and winners.
+  expect(within(card!).getByRole('link', { name: 'Spring Fair Raffle 2027' }).getAttribute('href')).toBe(`/events/${spring.id}`)
 })
 
 test('an address that matches no page says so, without waking the API', async () => {
@@ -209,6 +220,94 @@ test('an address that matches no page says so, without waking the API', async ()
   await screen.findByRole('heading', { name: 'Page not found' })
   expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe('/')
   expect(calls).toHaveLength(0)
+})
+
+test('the not-found page has the public header and footer, the record link, other pages to try and a still bowl', async () => {
+  fakeApi({})
+  open('/no-such-page')
+  await screen.findByRole('heading', { name: 'Page not found' })
+  expect(screen.getByText('Error 404')).toBeDefined()
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(screen.getByRole('contentinfo')).toBeDefined()
+
+  const alert = screen.getByRole('alert', { name: 'We can’t find that page' })
+  expect(alert.textContent).toContain('paste the record link instead, or scan the QR code on the projector')
+  expect(within(alert).getByRole('link', { name: 'paste the record link' }).getAttribute('href')).toBe('/check')
+  const others = within(screen.getByRole('navigation', { name: 'Or try' }))
+  expect(others.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['Check a draw', '/check'],
+    ['How it works', '/how-it-works'],
+    ['Pricing', '/pricing'],
+    ['FAQ', '/faq'],
+  ])
+
+  // The figure: a still mark bowl, hidden from assistive tech, and one gold ball resting beside it.
+  const figure = document.querySelector('.error-page__figure figure') as HTMLElement
+  const bowl = figure.querySelector('.bowl')
+  expect(bowl?.classList.contains('bowl--mark')).toBe(true)
+  expect(bowl?.getAttribute('aria-hidden')).toBe('true')
+  expect(figure.querySelectorAll('.winner-ball--landed')).toHaveLength(1)
+  expect(within(figure).getByText('This one missed the bowl.')).toBeDefined()
+  expect(within(figure).queryByRole('button')).toBeNull()
+})
+
+test.each(['/', '/pricing', '/how-it-works', '/check', '/faq', '/privacy', '/terms', '/dpa', '/no-such-page'])(
+  '%s starts with the skip link, and has one main for it to jump to',
+  async (path) => {
+    fakeApi({})
+    open(path)
+    await screen.findByRole('main')
+    expect(document.body.querySelector('a')?.textContent).toBe('Skip to content')
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(screen.getByRole('main').id).toBe('main')
+  },
+)
+
+test('a new page opens at its top, or at its #hash, and Back returns to where the last one was left', async () => {
+  fakeApi({})
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const scrollIntoView = vi.fn()
+  const original = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = scrollIntoView
+  let y = 0
+  const scrollY = vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y)
+  try {
+    const router = open('/')
+    await screen.findByRole('main')
+    y = 303
+    scrollTo.mockClear()
+    await act(() => router.navigate('/check'))
+    await screen.findByRole('heading', { level: 1, name: /public record/ })
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+
+    y = 0
+    await act(() => router.navigate(-1))
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: /public record/ })).toBeNull())
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 303)
+
+    await act(() => router.navigate('/faq#faq-checking-a-draw'))
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(document.getElementById('faq-checking-a-draw'))
+  } finally {
+    scrollTo.mockRestore()
+    scrollY.mockRestore()
+    Element.prototype.scrollIntoView = original
+  }
+})
+
+test('the sign-in page and the app pages have one main for the skip link too', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
+  open('/sign-in')
+  await signInHeading()
+  expect(document.querySelectorAll('main')).toHaveLength(1)
+  expect(screen.getByRole('main').id).toBe('main')
+  cleanup()
+
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(document.querySelectorAll('main')).toHaveLength(1)
+  expect(screen.getByRole('main').id).toBe('main')
 })
 
 test('a session that ends while signed in goes back to sign-in', async () => {
@@ -239,7 +338,8 @@ test('when checking the session fails, it offers to try again instead of signing
 test('the design preview renders without an account or server', async () => {
   fakeApi({})
   open('/design')
-  await screen.findByRole('heading', { name: 'Design system' }, { timeout: 5000 })
+  await screen.findByRole('heading', { name: 'Design system', level: 1 }, { timeout: 5000 })
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
 })
 
@@ -261,7 +361,8 @@ test('an event the server fails to load shows its support reference', async () =
     'GET /events/e1/entries': { status: 200, body: { total: 0, frozen: false, entries: [] } },
   })
   open('/events/e1')
-  await screen.findByRole('heading', { name: 'Something went wrong on our side' })
+  await screen.findByRole('heading', { level: 1, name: 'Something went wrong on our side' })
+  expect(screen.getAllByText(/Something went wrong/)).toHaveLength(1)
   expect(screen.getByText('Error 500')).toBeDefined()
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
 })
@@ -269,7 +370,7 @@ test('an event the server fails to load shows its support reference', async () =
 test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
   open('/events/e9')
-  await screen.findByRole('heading', { name: 'Event unavailable' })
+  await screen.findByRole('heading', { name: 'This event isn’t available' })
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })
@@ -298,6 +399,27 @@ test('the account menu leads back to the events list', async () => {
   await screen.findByRole('heading', { name: 'Your events' })
   expect(router.state.location.pathname).toBe('/events')
   expect(screen.queryByRole('link', { name: 'Your events' })).toBeNull() // the menu closed
+})
+
+test('the top bar names the open event after Your events, with the setup step', async () => {
+  const event = {
+    ...EVENTS.body[1],
+    id: 'e2',
+    role: 'owner',
+    date: '2027-04-12',
+    time_zone: 'Asia/Manila',
+    organiser: 'Parish Council',
+    retention_days: 30,
+    private_deleted_at: null,
+    private_deletion_due: '2027-05-12T16:00:00Z',
+  }
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events/e2': { status: 200, body: event } })
+  open('/events/e2/setup/details')
+  const crumbs = await screen.findByRole('navigation', { name: 'Breadcrumb' })
+  await within(crumbs).findByText('Parish Bazaar Draw')
+  expect(within(crumbs).getByRole('link', { name: 'Your events' }).getAttribute('href')).toBe('/events')
+  expect(within(crumbs).getByText('Parish Bazaar Draw').getAttribute('aria-current')).toBe('page')
+  expect(screen.getByText('Setting up · step 1 of 6')).toBeDefined()
 })
 
 test('the public nav shows Sign in, or Your events once the browser has signed in, with no request', async () => {

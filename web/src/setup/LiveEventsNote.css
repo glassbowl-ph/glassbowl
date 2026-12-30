@@ -1,0 +1,10 @@
+/* Free's live events (LiveEventsNote.tsx), on the lock step and Your events: info while slots are
+   left, .callout--warning for the last one. As wide as the lock step's summary card. */
+.live-note {
+  max-width: 720px;
+}
+
+.live-note__body {
+  display: grid;
+  gap: var(--space-8);
+}

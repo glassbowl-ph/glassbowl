@@ -1,380 +1,207 @@
-/* Screen 8.1, the home page: a 1440 board, content 1312 wide (64 px sides). In dark, panels over
-   400 px wide recolour to the surface, cards on a band are raised (--surface-raised). */
-.home {
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.home__inner,
-.home-hero {
-  max-width: calc(1312px + 2 * var(--space-64));
-  margin: 0 auto;
-  padding: 0 var(--space-64);
-}
-
-.home__eyebrow {
-  margin: 0 0 var(--space-12);
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
+/* Screen 8.1, the home page (home.html): layout only; the pieces (bowl, tickets, receipt) style
+   themselves. Content columns are the shared .public-inner. */
 .home__heading {
+  max-width: 16em;
   margin: 0;
-  font-size: 40px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
 }
 
 .home__sub {
-  margin: var(--space-12) 0 0;
-  color: var(--muted);
-  font-size: 18px;
+  max-width: 36em;
+  margin: var(--space-16) 0 0;
 }
 
 .home__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12);
+  margin-top: var(--space-32);
 }
 
 .home__actions--centre {
   justify-content: center;
 }
 
-/* Hero */
+/* Hero: the pitch, and the demo draw beside it */
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 600px) minmax(0, 648px);
+  grid-template-columns: 1.05fr 1fr;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-64);
-  padding-top: var(--space-64);
-  padding-bottom: var(--space-96);
+  gap: var(--space-48);
+  min-height: 640px;
+  /* The bowl's canvas bleeds past its box for the shake: never past the page. */
+  overflow-x: clip;
+  padding-top: var(--space-24);
+  padding-bottom: var(--space-64);
 }
 
 .home-hero__title {
-  margin: 0;
-  font-size: clamp(40px, 5vw, 60px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  margin: var(--space-16) 0 0;
 }
 
 .home-hero__lead {
-  max-width: 560px;
-  margin: var(--space-24) 0 var(--space-32);
-  color: var(--muted);
-  font-size: 19px;
-  line-height: 1.5;
+  max-width: 33em;
+  margin: var(--space-24) 0 0;
 }
 
 .home-hero__note {
-  margin: var(--space-24) 0 0;
-  color: var(--muted);
-  font-size: 15px;
+  margin: var(--space-16) 0 0;
+  color: var(--faint);
+  font-size: 14px;
 }
 
-/* The projector, previewed: always dark, as the default presenter is. */
-.home-preview-wrap {
-  min-width: 0;
-}
-
-/* Screen 8.1's projector: always the dark stage, with its own border on a dark page. */
-.home-preview {
+/* The demo draw (HomeDemo.tsx): the chip on top, the ticket to the right, the bowl bottom left,
+   the illustration tag and the pause button along the foot. */
+.home-demo {
   position: relative;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  margin: 0;
-  border: 1px solid var(--preview-border);
-  border-radius: 16px;
-  background: var(--preview-bg);
-  box-shadow: var(--elevation-2);
-  color: var(--on-stage);
+  min-height: 560px;
 }
 
-.home-preview__top {
+/* The status pill (DrawStatusLine) floats over the scene. */
+.home-demo__chip {
   position: absolute;
-  top: 9%;
-  right: 6%;
-  left: 6%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  z-index: 3;
+  top: 44px;
+  left: 32%;
+  width: max-content;
+  max-width: 62%;
+  box-shadow:
+    inset 0 0 0 var(--border-default) var(--border),
+    var(--elevation-2);
+  translate: -50% 0;
 }
 
-.home-preview__eyebrow {
+.home-demo__ticket {
+  position: absolute;
+  z-index: 1;
+  top: 118px;
+  right: -8px;
+  width: 300px;
+  min-height: 96px;
+  --ticket-stub-size: 64px;
+  box-shadow:
+    inset 0 0 0 var(--ticket-edge-width) var(--ticket-edge),
+    var(--elevation-3);
+  opacity: 0;
+  rotate: 2deg;
+  transform: translateY(10px);
+  transition:
+    opacity var(--duration-base),
+    transform var(--duration-slow) var(--ease-lift);
+  visibility: hidden;
+}
+
+.home-demo__ticket--on {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+.home-demo__prize,
+.home-demo__name,
+.home-demo__id {
   margin: 0;
-  color: var(--muted);
+  white-space: pre;
+}
+
+.home-demo__prize {
+  color: var(--primary); /* gold is the winner ball's alone */
   font: var(--type-label);
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
 }
 
-.home-preview__live {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--primary);
-  font: var(--type-label);
+.home-demo__name {
+  margin-top: var(--space-8);
+  font: 700 23px/1.1 var(--font-display);
+  letter-spacing: -0.02em;
 }
 
-.home-preview__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-full);
-  background: currentColor;
-}
-
-.home-preview__countdown {
-  position: absolute;
-  top: 24%;
-  left: 6%;
-}
-
-.home-preview__locked {
-  margin: 0 0 var(--space-4);
-  color: var(--primary);
+.home-demo__id {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font: var(--type-mono);
   font-size: 13px;
-  font-weight: 600;
 }
 
-.home-preview__drawing {
-  margin: 0;
-  font-size: clamp(28px, 3.4vw, 44px);
-  font-weight: 700;
-}
-
-.home-preview__drawing span {
-  color: var(--primary);
-}
-
-.home-preview__winners {
+.home-demo__bowl {
   position: absolute;
-  top: 24%;
-  right: 6%;
-  left: 6%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  bottom: 0;
+  left: -2%;
+  width: 60%;
+  max-width: none;
 }
 
-.home-preview__winners li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-8);
+.home-demo__tag {
+  position: absolute;
+  bottom: -26px;
+  left: 0;
+  width: 58%;
   text-align: center;
 }
 
-.home-preview__ball {
-  width: 18px;
-  height: 18px;
-  border-radius: var(--radius-full);
-  background: var(--winner-fg);
-}
-
-.home-preview__name {
-  color: var(--winner-fg);
-  font-size: clamp(14px, 1.6vw, 20px);
-  font-weight: 700;
-}
-
-.home-preview__id {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-/* The presenter's pool scaled down to the preview: the preview is the 1920 × 1080 stage, so its
-   height and tops are the presenter's stage units (presenter.css) over 1080. The rest runs off
-   the bottom, as on the projector. */
-.home-preview__pool {
+.home-demo__control {
   position: absolute;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: calc(352 / 1080 * 100%);
+  z-index: 3;
+  right: 0;
+  bottom: -4px;
+  gap: var(--space-8);
 }
 
-.home-preview__pool--countdown {
-  top: calc(740 / 1080 * 100%);
-}
-
-.home-preview__pool--winners {
-  top: calc(868 / 1080 * 100%);
-}
-
-.home-preview__replay {
-  min-height: 44px;
-  margin-top: var(--space-12);
-  padding: var(--space-8) 0;
-  border: 0;
-  background: none;
-  color: var(--primary);
-  font: 500 14px/1.4 var(--font-sans);
-  cursor: pointer;
-}
-
-/* Motion from the home prototype: the hero rises in, balls lift to the winners, sections rise
-   as they scroll into view, cards lift on hover. All of it off with reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .home-in,
-  .home-preview-wrap {
-    animation: home-rise var(--duration-lift) cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-
-  .home-preview-wrap {
-    animation-delay: 250ms;
-  }
-
-  /* Each winner 140 ms after the one before, by position: the pre-rendered home page can't
-     carry a style attribute for it, as the CSP blocks inline styles. */
-  .home-preview__winners > li {
-    --i: 0;
-  }
-
-  .home-preview__winners > li:nth-child(2) {
-    --i: 1;
-  }
-
-  .home-preview__winners > li:nth-child(3) {
-    --i: 2;
-  }
-
-  .home-preview__ball {
-    animation: home-lift 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(var(--i) * 140ms);
-  }
-
-  .home-preview__name,
-  .home-preview__id {
-    animation: home-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(700ms + var(--i) * 140ms);
-  }
-
-  .home-preview__pool--shake {
-    animation: home-jiggle 0.25s linear infinite;
-  }
-
-  /* As on the presenter: the pool slides between the countdown's place and the winners'. */
-  .home-preview__pool {
-    transition: top var(--duration-lift) cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .home-step,
-  .home-result {
-    transition:
-      transform 0.25s,
-      box-shadow 0.25s;
-  }
-
-  .home-step:hover,
-  .home-result:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--elevation-2);
-  }
-
-  @supports (animation-timeline: view()) {
-    .home-reveal {
-      animation: home-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-  }
-}
-
-@keyframes home-rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
-@keyframes home-lift {
-  from {
-    transform: translateY(150px);
-  }
-}
-
-@keyframes home-pop {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
-}
-
-@keyframes home-jiggle {
-  25% {
-    transform: translate(-2px, 1px);
-  }
-
-  75% {
-    transform: translate(2px, -1px);
-  }
-}
-
-/* Bands */
-.home-band {
-  padding: var(--space-96) 0;
-}
-
-.home-band--surface {
-  background: var(--surface);
-}
-
-.home-band--tint {
-  background: var(--primary-tint);
+/* Between the bands (.band), a plain section as tall. */
+.home-plain {
+  padding-block: 104px;
 }
 
 .home-steps {
+  position: relative;
+  margin-top: var(--space-64);
+  --home-step-ball: 72px; /* NumberBall's xlarge size */
+}
+
+.home-steps__list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-24);
-  margin: var(--space-48) 0 0;
+  gap: var(--space-48);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* The numbered balls, joined by a dotted path (home.html). Across wide screens the path runs from
+   ball to ball, behind them, the middle step sitting lower; on narrow ones it runs down. */
+.home-steps__path {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 110px; /* the viewBox's height: its y units stay pixels */
+  overflow: visible;
+  pointer-events: none;
+}
+
+.home-steps__path path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
 .home-step {
-  padding: var(--space-32);
-  border: var(--border-default) solid light-dark(transparent, var(--border-strong));
-  border-radius: 16px;
-  background: var(--surface-raised);
+  position: relative;
 }
 
-.home-step__label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
+.home-step:nth-child(2) {
+  margin-top: var(--space-48);
 }
 
-.home-step__icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: var(--primary-tint);
-  color: var(--primary);
+.home-step__ball {
+  position: relative;
+  z-index: 1;
 }
 
 .home-step__title {
-  margin: var(--space-24) 0 var(--space-12);
-  font-size: 22px;
-  font-weight: 700;
+  margin: var(--space-24) 0 var(--space-8);
 }
 
 .home-step__body,
@@ -387,130 +214,225 @@
 .home-features {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-48) var(--space-24);
-  margin: var(--space-48) 0 0;
+  margin: 56px 0 0;
   padding: 0;
+  border-top: var(--border-default) solid var(--border);
   list-style: none;
 }
 
+.home-feature {
+  padding: var(--space-32) var(--space-32) 36px 0;
+  border-bottom: var(--border-default) solid var(--border);
+}
+
+.home-feature:not(:nth-child(3n + 1)) {
+  padding-left: var(--space-32);
+  border-left: var(--border-default) solid var(--border);
+}
+
 .home-feature__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--primary);
   color: var(--primary);
 }
 
 .home-feature__title {
-  margin: var(--space-12) 0;
-  font-size: 20px;
-  font-weight: 700;
+  margin: 20px 0 var(--space-8);
 }
 
 /* The audience check */
 .home-proof {
   display: grid;
-  grid-template-columns: minmax(0, 620px) minmax(0, 520px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-64);
+  gap: 72px;
 }
 
-.home-proof__text {
-  margin: var(--space-24) 0 0;
-  font-size: 18px;
-  line-height: 1.55;
+.home-proof__actions {
+  margin-top: 28px;
 }
 
-.home-result {
-  margin: 0;
-  padding: 28px;
-  border: var(--border-default) solid light-dark(transparent, var(--border-strong));
-  border-radius: 20px;
-  background: var(--surface-raised);
-  box-shadow: var(--elevation-2);
+.home-verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-.home-result__verdict {
-  padding: 20px;
-  border-radius: 14px;
+.home-verdict__seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   background: var(--verified-tint);
   color: var(--verified);
 }
 
-.home-result__verdict p {
+.home-verdict p {
   margin: 0;
+  color: var(--muted);
+  font: var(--type-body);
+  font-size: 14px;
+}
+
+.home-verdict strong {
+  display: block;
   color: var(--text);
-  font-size: 15px;
+  font: 700 20px var(--font-display);
 }
 
-.home-result__verdict .home-result__title {
-  margin: var(--space-12) 0 var(--space-8);
-  color: var(--verified);
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.home-result__lines {
-  display: grid;
-  gap: var(--space-16);
-  margin: var(--space-16) 0 0;
-  padding: 0;
-  font-size: 15px;
-  list-style: none;
-}
-
-.home-result__lines li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-}
-
-.home-result__lines svg {
-  color: var(--verified);
-}
-
-/* Closing */
+/* Closing: the two plans as tickets */
 .home-closing {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  padding: 112px var(--space-24) var(--space-64);
+  padding-block: 104px;
   text-align: center;
 }
 
-.home-closing__title {
-  margin: 0;
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+.home-plans {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  margin: 52px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-plans > li {
+  width: 380px;
+  max-width: 100%;
+}
+
+.home-plans__later {
+  margin: 18px 0 0;
+  color: var(--faint);
+  font-size: 14px;
 }
 
 .home-closing .home__actions {
-  margin-top: var(--space-32);
+  margin-top: 44px;
 }
 
-@media (width < 1000px) {
-  .home__inner,
-  .home-hero {
-    padding-right: var(--space-24);
-    padding-left: var(--space-24);
-  }
-
+@media (width < 960px) {
   .home-hero,
   .home-proof {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-steps,
+  .home-demo {
+    min-height: 470px;
+  }
+
+  .home-demo__chip {
+    top: 40px;
+  }
+
+  .home-demo__ticket {
+    top: 110px;
+    right: 0;
+    width: 250px;
+  }
+
+  .home-steps__list,
   .home-features {
     grid-template-columns: 1fr;
   }
 
-  .home-band {
-    padding: var(--space-64) 0;
+  /* Stacked: each ball beside its words, and the dots running down to the next ball. */
+  .home-steps__path {
+    display: none;
   }
 
-  .home__heading {
-    font-size: 32px;
+  .home-steps__list {
+    gap: var(--space-32);
   }
 
-  .home-closing__title {
-    font-size: 34px;
+  .home-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-24);
+    align-content: start;
+  }
+
+  .home-step:nth-child(2) {
+    margin-top: 0;
+  }
+
+  .home-step__ball {
+    grid-row: span 2;
+  }
+
+  .home-step__title {
+    margin-top: var(--space-12);
+  }
+
+  .home-step:not(:last-child)::after {
+    position: absolute;
+    top: calc(var(--home-step-ball) + var(--space-8));
+    bottom: calc(var(--space-8) - var(--space-32));
+    left: calc(var(--home-step-ball) / 2 - 1px);
+    border-left: 2px dotted var(--primary);
+    content: '';
+  }
+
+  .home-feature,
+  .home-feature:not(:nth-child(3n + 1)) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (width < 560px) {
+  .home-hero {
+    min-height: 0;
+    padding-bottom: var(--space-48);
+  }
+
+  .home-plain,
+  .home-closing {
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+
+  .home-demo {
+    min-height: 560px;
+  }
+
+  .home-demo__chip {
+    top: 0;
+    left: 50%;
+    max-width: 100%;
+  }
+
+  .home-demo__ticket {
+    top: 76px;
+    right: auto;
+    left: 50%;
+    width: min(300px, 100%);
+    translate: -50% 0;
+  }
+
+  .home-demo__bowl {
+    bottom: 44px;
+    left: 0;
+    width: 100%;
+  }
+
+  .home-demo__tag {
+    right: 132px;
+    bottom: 6px;
+    width: auto;
+    text-align: left;
+  }
+
+  .home-demo__control {
+    bottom: 0;
   }
 }

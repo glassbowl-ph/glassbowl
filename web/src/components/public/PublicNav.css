@@ -1,0 +1,229 @@
+/* The public pages' header and footer (plans/prototypes pricing.html and faq.html): a 1200 px
+   content width with 32 px sides, 20 px once folded, as the pages' .public-inner (components.css). The nav is a size container, so its width, not the window's,
+   decides when the sections fold behind the menu button (and /design can show it in a phone frame). */
+.public-nav {
+  container: public-nav / inline-size;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-glass);
+  backdrop-filter: blur(10px);
+}
+
+.public-nav__bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  max-width: 1200px;
+  min-height: var(--public-header-height);
+  margin: 0 auto;
+  padding: 0 var(--space-32);
+}
+
+.public-nav__links {
+  display: flex;
+  gap: 26px;
+  margin: 0 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.public-nav__links a,
+.public-footer__links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.public-nav__links a {
+  font: var(--type-body-compact);
+  font-weight: 500;
+}
+
+.public-nav__links a:hover,
+.public-footer__links a:hover,
+.public-nav__links a[aria-current='page'],
+.public-footer__links a[aria-current='page'] {
+  color: var(--text);
+}
+
+/* The current page: underlined in the brand colour, well below the text. */
+.public-nav__links a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: var(--border-focus);
+  text-underline-offset: var(--space-8);
+}
+
+.public-nav__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+.public-nav__menu-button {
+  display: none;
+}
+
+/* The phone menu: a panel below the bar, the sections between hairlines, then the way in. */
+.public-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: none;
+  gap: var(--space-12);
+  padding: var(--space-8) var(--space-16) var(--space-24);
+  border-bottom: var(--border-default) solid var(--border-strong);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--elevation-3);
+}
+
+/* The page under the open menu, dimmed so the panel's edge stands off it (the panel is white on
+   white cards in light mode). Only drawn while the menu is open and folded. */
+.public-menu-scrim {
+  display: none;
+}
+
+.public-menu__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-menu__links li {
+  border-bottom: var(--border-default) solid var(--border);
+}
+
+.public-menu__links a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 14px var(--space-8);
+  color: var(--text);
+  font: var(--type-heading-3);
+  text-decoration: none;
+}
+
+.public-menu__links a[aria-current='page'] {
+  color: var(--primary);
+}
+
+.public-menu__end {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+}
+
+@container public-nav (width < 1000px) {
+  .public-nav__bar {
+    gap: var(--space-12);
+    padding: 0 20px;
+  }
+
+  .public-nav__links,
+  .public-nav__end .button {
+    display: none;
+  }
+
+  /* The menu button and the theme toggle beside it: the same 44 px round buttons. */
+  .public-nav__menu-button {
+    display: inline-grid;
+  }
+
+  .public-nav__end .theme-toggle {
+    width: var(--target-min);
+    height: var(--target-min);
+  }
+
+  .public-menu:not([hidden]) {
+    display: grid;
+  }
+
+  /* Absolute, not fixed: the nav's backdrop filter makes it the containing block. Under the bar, to
+     the foot of the window, behind the panel. */
+  .public-menu-scrim {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: -1;
+    height: 100dvh;
+    display: block;
+    background: var(--scrim);
+    opacity: 0.5;
+  }
+}
+
+/* The footer: the ring motif, then a hairline across the 1200 px width, the year and the links in
+   from its ends as the header's are. */
+.public-footer {
+  padding: 72px 0 var(--space-48);
+  background: var(--bg);
+}
+
+.public-footer__motif {
+  display: block;
+  margin: 0 auto 40px;
+}
+
+.public-footer__ring {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  opacity: 0.5;
+}
+
+.public-footer__ball {
+  fill: var(--accent);
+}
+
+.public-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px var(--space-32) 0;
+  border-top: var(--border-default) solid var(--border);
+  color: var(--faint);
+  font: var(--type-small);
+  font-weight: 400;
+}
+
+.public-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each link's tap area is taller than its text: 24 px, and a full 44 px on a phone, where the rows
+   close up so the footer reads the same. */
+.public-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* The header's phone gutter, at the width the header folds (and .public-inner narrows). */
+@media (width < 1000px) {
+  .public-footer__inner {
+    padding-inline: 20px;
+  }
+}
+
+@media (width < 560px) {
+  .public-footer__links {
+    row-gap: 0;
+  }
+
+  .public-footer__links a {
+    min-height: var(--target-min);
+  }
+}

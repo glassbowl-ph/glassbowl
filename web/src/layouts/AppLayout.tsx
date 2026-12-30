@@ -10,16 +10,18 @@ import { CONTACT } from '../setup/plan'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { initials } from './initials'
 
-import { CrumbContext, TopbarActionsContext } from './crumb'
+import { CrumbContext, CrumbSubContext, TopbarActionsContext } from './crumb'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import './AppLayout.css'
 
-/** Signed-in pages: the top bar (lockup, the open event's name, the theme toggle, the page's
- * own actions, help and the account menu) over the page. */
+/** Signed-in pages: the top bar (lockup, the open event's name after "Your events", the theme
+ * toggle, the page's own actions, help and the account menu) over the page. On a phone the
+ * event's name wins the room: the wordmark and "Your events" go first, then the name ellipsizes. */
 export function AppLayout() {
   const { account, signOut } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [crumb, setCrumb] = useState<string | null>(null)
+  const [sub, setSub] = useState<string | null>(null)
   const [actions, setActions] = useState<HTMLElement | null>(null)
   const [signOutFailed, setSignOutFailed] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -48,12 +50,20 @@ export function AppLayout() {
         <div className="topbar__place">
           <Lockup small />
           {crumb && (
-            <>
-              <span className="topbar__slash" aria-hidden="true">
-                /
-              </span>
-              <span className="topbar__crumb">{crumb}</span>
-            </>
+            <div className="topbar__where">
+              <nav className="topbar__crumbs" aria-label="Breadcrumb">
+                <Link to={eventsPath} className="topbar__up">
+                  Your events
+                </Link>
+                <span className="topbar__slash" aria-hidden="true">
+                  /
+                </span>
+                <span className="topbar__crumb" aria-current="page" title={crumb}>
+                  {crumb}
+                </span>
+              </nav>
+              {sub && <span className="topbar__sub">{sub}</span>}
+            </div>
           )}
         </div>
         <div className="topbar__end">
@@ -76,7 +86,9 @@ export function AppLayout() {
             {menuOpen && (
               <div id="account-menu" className="account-menu">
                 <p className="small muted">Signed in as</p>
-                <p className="account-menu__email">{email}</p>
+                <p className="account-menu__email" title={email}>
+                  {email}
+                </p>
                 {/* The lockup goes home (#87), so the events list is reached from here. */}
                 <Link
                   to={eventsPath}
@@ -118,9 +130,11 @@ export function AppLayout() {
       </header>
       {deleting && <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />}
       <CrumbContext value={setCrumb}>
-        <TopbarActionsContext value={actions}>
-          <Outlet />
-        </TopbarActionsContext>
+        <CrumbSubContext value={setSub}>
+          <TopbarActionsContext value={actions}>
+            <Outlet />
+          </TopbarActionsContext>
+        </CrumbSubContext>
       </CrumbContext>
     </>
   )

@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 
 import { type CheckoutStep, type EventSummary, type LiveEvent, startCheckout } from '../api'
 import { TicketIcon, UploadIcon } from '../components/icons'
+import { EVENT_PASS_PLAN } from '../components/public/plans'
 import { buttonClass } from '../components/ui/buttonClass'
+import { TicketStub } from '../components/ui/TicketStub'
 import { formatUntil } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
 
@@ -32,7 +34,7 @@ function title(event: EventSummary, limit: Limit): string {
     case 'logo':
       return `On ${planName(event)}, the projector shows “Powered by Glassbowl”.`
     case 'free_events':
-      return `You’re using ${limit.cap === 2 ? 'both' : `all ${limit.cap}`} live events on ${planName(event)}.`
+      return `${limit.cap === 2 ? 'Both' : `All ${limit.cap}`} of your live events on ${planName(event)} are taken.`
   }
 }
 
@@ -47,14 +49,14 @@ function offer(event: EventSummary, limit: Limit): string {
     case 'free_events': {
       const [first] = limit.live
       const when = first
-        ? `The next slot frees up at ${formatUntil(first.live_until, event.time_zone)}, when ${first.name} ends.`
-        : 'The next slot frees up when one of them ends.'
+        ? `The next slot frees up at ${formatUntil(first.live_until, event.time_zone)}, when ${first.name} releases it.`
+        : 'The next slot frees up when one of your events releases it.'
       return `${when} Lock this list then, or get an Event Pass to lock it now: ${EVENT_PASS_PRICE}, paid once, and it doesn’t use a slot.`
     }
   }
 }
 
-/** Screen 3.7 and its kin: the event has reached a limit of its plan. Offers the Event Pass when
+/** Screen 3.7 and its kin, as an Event Pass ticket: the event has reached a limit of its plan. Offers the Event Pass when
  * it would lift it (paid on Polar's page, which sends the organiser back to ``step``); otherwise
  * says the Event Pass is the largest plan for now. Only the owner can buy one: an operator is told
  * so instead of offered the button. While a payment is ``pending``, it says the pass is on its way
@@ -98,9 +100,13 @@ export function UpgradeCallout({
 
   return (
     <div className="upgrade" role="region" aria-labelledby={`upgrade-${limit.kind}`}>
-      <TicketIcon size={20} />
-      <div className="upgrade__body">
-        <p id={`upgrade-${limit.kind}`} className="upgrade__title">
+      <TicketStub
+        tone="primary"
+        decorativeStub
+        className="upgrade__ticket"
+        stub={<span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>}
+      >
+        <p id={`upgrade-${limit.kind}`} className="heading-3 upgrade__title">
           {title(event, limit)}
         </p>
         {pending ? (
@@ -137,7 +143,7 @@ export function UpgradeCallout({
             </Link>
           )}
         </div>
-      </div>
+      </TicketStub>
     </div>
   )
 }
