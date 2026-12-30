@@ -1,0 +1,13 @@
+/* AccountDeletedNote.tsx: home's confirmation after an account is deleted, above the hero. */
+.account-deleted {
+  padding-top: var(--space-24);
+}
+
+.account-deleted__note {
+  align-items: center;
+}
+
+.account-deleted__note > p {
+  flex: 1;
+  margin: 0;
+}

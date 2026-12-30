@@ -142,6 +142,13 @@ test('deleting your account needs your email typed, then signs you out onto the 
   expect(calls.find((c) => c.method === 'DELETE')).toMatchObject({ path: '/me', body: { confirm: 'Jo.Smith@example.com' } })
   await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })
   expect(router.state.location.pathname).toBe('/')
+
+  // Home confirms it, with focus, once: the state that asked is cleared, so a reload won't.
+  const note = screen.getByText('Your account is deleted. Your events’ public records stay checkable.').closest<HTMLElement>('[role="status"]')!
+  expect(document.activeElement).toBe(note)
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  fireEvent.click(within(note).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/^Your account is deleted\./)).toBeNull()
 })
 
 test('the delete-account dialog lists the events you own, flags those not fully drawn, and starts in the field', async () => {

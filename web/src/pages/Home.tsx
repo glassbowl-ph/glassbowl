@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 
 import { BatchIcon, ProjectorIcon, QrIcon, RedrawIcon, TicketIcon, TickIcon, UploadIcon } from '../components/icons'
+import { AccountDeletedNote } from '../components/public/AccountDeletedNote'
 import { NumberBall } from '../components/public/NumberBall'
 import { PlanTicketShort } from '../components/public/PlanTicket'
 import { LARGER_EVENTS, PLANS } from '../components/public/plans'
@@ -97,6 +98,7 @@ export function Home() {
   useHashScroll()
   return (
     <PublicPage>
+      <AccountDeletedNote />
       <section className="public-inner home-hero" aria-labelledby="home-title">
         <div className="home-hero__pitch">
           <p className="page-eyebrow">Raffle draws for events</p>
