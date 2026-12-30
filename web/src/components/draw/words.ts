@@ -59,8 +59,12 @@ export const lockedBeforeLine = 'Locked in before the public random number exist
  * compare the projector with the public record by eye. The verifier checks the full hash. */
 export const shortCommitment = (commitmentHash: string) => shortHash(commitmentHash, 4, 4)
 
-/** "Locked in 4e1a…c09f": a batch's commitment, named as the public record names it. */
-export const commitmentLabel = (commitmentHash: string) => `Locked in ${shortCommitment(commitmentHash)}`
+/** What the projector and the record's batch rows call a batch's commitment, so the two can't
+ * drift apart. */
+export const COMMITMENT_NAME = 'Locked in'
+
+/** "Locked in 4e1a…c09f": a batch's commitment, named and cut as the public record shows it. */
+export const commitmentLabel = (commitmentHash: string) => `${COMMITMENT_NAME} ${shortCommitment(commitmentHash)}`
 
 /** "Next: Batch 4 · 3 winners · not locked in yet"; naming its round (``withRound``), "Next: Round 2 ·
  * batch 4 · 3 winners · not locked in yet". */

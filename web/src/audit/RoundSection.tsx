@@ -7,7 +7,7 @@ import { WinnerBall } from '../components/bowl/WinnerBall'
 import { BatchStatusBadge } from '../components/draw/BatchStatusBadge'
 import { BatchWinners } from '../components/draw/BatchWinners'
 import { Countdown } from '../components/draw/Countdown'
-import { bowlCaption, drandRound, numberInLine, publicRandomNumber, shortCommitment } from '../components/draw/words'
+import { bowlCaption, COMMITMENT_NAME, drandRound, numberInLine, publicRandomNumber, shortCommitment } from '../components/draw/words'
 import { LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
 import { NumberBall } from '../components/public/NumberBall'
 import { HOW_IT_WORKS } from '../components/public/sections'
@@ -145,7 +145,7 @@ function BatchRow({ row, check, live }: { row: Row; check: BatchCheck | undefine
         <div>
           <dt>
             <abbr title="The commitment: a hash of the batch’s settings, published before its random number existed, so nobody could change them afterwards">
-              Locked in
+              {COMMITMENT_NAME}
             </abbr>
           </dt>
           <dd className="audit-batch__mono">
