@@ -6,7 +6,7 @@ import { formatCount, plural } from '../lib/counts'
 import { SetupContext } from './context'
 import { idRange } from './ids'
 import { FREE_ENTRIES, PLAN_NAMES, planName } from './plan'
-import type { StepPath } from './steps'
+import { type StepPath, stepNumber } from './steps'
 
 /** The same balls every time for the same list, so the card doesn't reshuffle between steps. */
 const BOWL_SEED = 11
@@ -27,7 +27,7 @@ export function YourBowl({ step }: { step: StepPath }) {
   const note = pending
     ? `Read from ${pending.file.name}, not imported yet`
     : total === 0
-      ? 'Empty for now. Your entries go in at step 3.'
+      ? `Empty for now. Your entries go in at step ${stepNumber('entries')}.`
       : list?.first && list.last
         ? `IDs ${idRange(list.first, list.last)}`
         : null

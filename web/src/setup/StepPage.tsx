@@ -6,9 +6,10 @@ import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 
 import { PageMain } from '../components/PageMain'
+import { useCrumbSub } from '../layouts/crumb'
 
 import { Stepper } from './Stepper'
-import { STEPS, type StepPath } from './steps'
+import { STEPS, type StepPath, stepNumber } from './steps'
 import { YourBowl } from './YourBowl'
 import './setup.css'
 
@@ -49,7 +50,8 @@ export function StepPage({
   onContinue: () => void
   children: ReactNode
 }) {
-  const at = STEPS.findIndex((each) => each.path === step)
+  const at = stepNumber(step)
+  useCrumbSub(`Setting up · step ${at} of ${STEPS.length}`)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!busy && !continueDisabled) onContinue()
@@ -62,7 +64,7 @@ export function StepPage({
           <form className="setup__form" onSubmit={submit} noValidate>
             <div className="setup__heading">
               <p className="page-eyebrow">
-                Step {at + 1} of {STEPS.length} · {STEPS[at].name}
+                Step {at} of {STEPS.length} · {STEPS[at - 1].name}
               </p>
               <h1 className="setup__title">{title}</h1>
               <p className="setup__intro">{intro}</p>

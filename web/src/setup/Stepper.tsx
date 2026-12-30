@@ -2,13 +2,13 @@ import { Link } from 'react-router'
 
 import { TickIcon } from '../components/icons'
 
-import { STEPS, type StepPath, setupPath } from './steps'
+import { STEPS, type StepPath, setupPath, stepNumber } from './steps'
 
 /** Where the organiser is in setup. Steps before this one are done and link back; once the list is
  * locked in (``complete``), every step is done and none links back. */
 export function Stepper({ current, eventId }: { current: StepPath | 'complete'; eventId?: string }) {
   const complete = current === 'complete'
-  const at = complete ? STEPS.length : STEPS.findIndex((step) => step.path === current)
+  const at = complete ? STEPS.length : stepNumber(current) - 1
   return (
     <nav aria-label="Setup steps">
       <ol className="stepper">

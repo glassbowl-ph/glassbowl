@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, matchPath, Outlet, useLocation } from 'react-router'
+import { Link, Outlet } from 'react-router'
 
 import { useAuth } from '../auth/context'
 import { Lockup } from '../components/Logo'
@@ -7,29 +7,21 @@ import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 import { eventsPath } from '../paths'
 import { CONTACT } from '../setup/plan'
-import { STEPS } from '../setup/steps'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { initials } from './initials'
 
-import { CrumbContext, TopbarActionsContext } from './crumb'
+import { CrumbContext, CrumbSubContext, TopbarActionsContext } from './crumb'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import './AppLayout.css'
-
-/** "Setting up · step 3 of 6" under the event's name, on a setup step's page. */
-function setupStepLine(pathname: string): string | null {
-  const step = matchPath('/events/:eventId/setup/:step', pathname)?.params.step
-  const index = STEPS.findIndex((s) => s.path === step)
-  return index < 0 ? null : `Setting up · step ${index + 1} of ${STEPS.length}`
-}
 
 /** Signed-in pages: the top bar (lockup, the open event's name after "Your events", the theme
  * toggle, the page's own actions, help and the account menu) over the page. On a phone the
  * event's name wins the room: the wordmark and "Your events" go first, then the name ellipsizes. */
 export function AppLayout() {
   const { account, signOut } = useAuth()
-  const stepLine = setupStepLine(useLocation().pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [crumb, setCrumb] = useState<string | null>(null)
+  const [sub, setSub] = useState<string | null>(null)
   const [actions, setActions] = useState<HTMLElement | null>(null)
   const [signOutFailed, setSignOutFailed] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -70,7 +62,7 @@ export function AppLayout() {
                   {crumb}
                 </span>
               </nav>
-              {stepLine && <span className="topbar__sub">{stepLine}</span>}
+              {sub && <span className="topbar__sub">{sub}</span>}
             </div>
           )}
         </div>
@@ -138,9 +130,11 @@ export function AppLayout() {
       </header>
       {deleting && <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />}
       <CrumbContext value={setCrumb}>
-        <TopbarActionsContext value={actions}>
-          <Outlet />
-        </TopbarActionsContext>
+        <CrumbSubContext value={setSub}>
+          <TopbarActionsContext value={actions}>
+            <Outlet />
+          </TopbarActionsContext>
+        </CrumbSubContext>
       </CrumbContext>
     </>
   )
