@@ -266,9 +266,13 @@ export class BowlAnimator {
     const { state, input } = this
     if (!state || !input) return
     if (input.phase === 'done') this.landAllNow()
-    if (input.phase !== 'revealing' && input.phase !== 'done') return
-    const indices = this.unlifted(input)
-    if (indices.length === 0) return
+    const indices = input.phase === 'revealing' || input.phase === 'done' ? this.unlifted(input) : []
+    if (indices.length === 0) {
+      // Nothing left to lift (a void, say, ended the reveal while the pile settled): stop waiting
+      // for rest, or the loop would keep asking for frames.
+      this.stopAwaitingRest()
+      return
+    }
     const instant = input.phase === 'done' || !this.active || input.reducedMotion
     if (!instant && !force && this.canMove && !isAtRest(state)) {
       this.awaitRest()
