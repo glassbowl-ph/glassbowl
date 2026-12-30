@@ -849,6 +849,14 @@ test('Check IDs warns about a round larger than the list, with a way back to the
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
 })
 
+test('Check IDs says nothing about rounds while the list is empty', async () => {
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(NO_ENTRIES), 'GET /events/e1/rounds': ok([ROUND]) })
+  await open('/events/e1/setup/check')
+  await screen.findByText('Add your entries first.')
+
+  expect(screen.queryByText(/asks for/)).toBeNull()
+})
+
 test('the lock stays off while a round is larger than the list, and says why', async () => {
   const calls = fakeApi({
     ...SIGNED_IN,

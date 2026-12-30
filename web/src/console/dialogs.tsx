@@ -1,7 +1,7 @@
 import { type FormEvent, useId, useState } from 'react'
 
 import { type Batch, type RevealMode, type RoundState, redrawWinner, voidBatch } from '../api'
-import { CheckIcon, LockIcon, RedrawIcon, VoidIcon } from '../components/icons'
+import { CheckIcon, LockIcon, RedrawIcon, VoidIcon, WarningIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { Callout } from '../components/ui/controls'
 import { Dialog } from '../components/ui/Dialog'
@@ -214,7 +214,12 @@ export function DrawDialog({ round, mode, entries, onDraw, onClose }: {
             </li>
           ))}
         </ul>
-        <FailureAlert message={confirm.blocked} />
+        {confirm.blocked && (
+          <p className="callout callout--warning" role="status">
+            <WarningIcon />
+            <span>{confirm.blocked}</span>
+          </p>
+        )}
         <div className="dialog__actions">
           <Button onClick={onDraw} disabled={confirm.blocked !== null}>
             <LockIcon size={20} />

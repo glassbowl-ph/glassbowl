@@ -30,7 +30,7 @@ export function CheckStep() {
   const over = summary !== null && overPlan(event, summary.total)
   const paying = payingNow(checkout) // no second "Buy" meanwhile
   const limit = formatCount(event.limits.entries)
-  const oversized = summary && rounds ? oversizedRounds(summary.total, rounds) : []
+  const oversized = summary && !empty && rounds ? oversizedRounds(summary.total, rounds) : []
 
   return (
     <StepPage
