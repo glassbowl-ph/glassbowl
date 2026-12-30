@@ -160,6 +160,14 @@ async function whileLoading(router: Awaited<ReturnType<typeof openSlow>>['router
   expect(document.querySelector('main')).not.toBeNull()
 }
 
+/** A signed-out app page while sign-in loads: sign-in's own frame (the public header) around its
+ * card as placeholders, saying where it is going. */
+function expectSignInFrame() {
+  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(document.querySelector('.auth__card[aria-busy="true"] .skeleton')).not.toBeNull()
+}
+
 test('signing in with the link keeps "Signing you in…" up until the events page has loaded', async () => {
   const calls = fakeApi({
     'GET /health': HEALTHY,
@@ -183,7 +191,7 @@ test('signing out says it is taking you to sign in until the sign-in page has lo
   fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })))
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
   expect(router.state.location.pathname).toBe('/sign-in')
@@ -193,7 +201,7 @@ test('a session that ends says it is taking you to sign in until the sign-in pag
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': SIGNED_OUT })
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
 })
@@ -202,7 +210,7 @@ test('a signed-out visit to an app page never opens it, and says where it is goi
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT, 'GET /events': EVENTS })
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
   expect(calls.some((c) => c.path === '/events')).toBe(false)

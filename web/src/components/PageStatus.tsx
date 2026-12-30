@@ -116,12 +116,3 @@ export function EmptyState({
     </section>
   )
 }
-
-/** A page waiting for its data, when it has no skeleton of its own. */
-export function PageLoading({ children }: { children: ReactNode }) {
-  return (
-    <PageMain className="page" aria-busy="true">
-      <p className="muted">{children}</p>
-    </PageMain>
-  )
-}

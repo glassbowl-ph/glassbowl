@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { Bowl } from '../components/bowl/Bowl'
-import { PublicPage } from '../components/public/PublicPage'
 import { useMediaQuery } from '../lib/useMediaQuery'
-import './AuthLayout.css'
+import { AuthFrame } from './AuthFrame'
 
 /** How many balls rest in the sign-in page's bowl, and the pile they settle into (signin.html). */
 const RESTING_BALLS = 70
@@ -17,14 +16,10 @@ const WIDE = '(width >= 960px)'
 export function AuthLayout({ children }: { children: ReactNode }) {
   // Only where it shows: no bowl (and no pre-settling its pile) on narrow screens, nor on the server.
   const wide = useMediaQuery(WIDE)
-  return (
-    <PublicPage wayIn={false} className="public-inner auth">
-      <div className="auth__card">{children}</div>
-      {wide && (
-        <div className="auth__stage">
-          <Bowl entries={RESTING_BALLS} phase="idle" seed={RESTING_SEED} className="auth__bowl" />
-        </div>
-      )}
-    </PublicPage>
+  const stage = wide && (
+    <div className="auth__stage">
+      <Bowl entries={RESTING_BALLS} phase="idle" seed={RESTING_SEED} className="auth__bowl" />
+    </div>
   )
+  return <AuthFrame stage={stage}>{children}</AuthFrame>
 }
