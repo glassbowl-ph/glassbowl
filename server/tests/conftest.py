@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
+from typing import Protocol
 
 import pytest
 from alembic import command
@@ -124,6 +125,17 @@ def payment_gateway(clock: FakeClock) -> FakeGateway:
     return FakeGateway(clock)
 
 
+NO_VERSION_CACHE = LiveSettings(version_cache_ttl=timedelta(0))
+"""Tests see every change at once, unless they test the cache."""
+
+HELD_VERSION_CACHE = LiveSettings(version_cache_ttl=timedelta(minutes=1))
+"""Long enough that only forgetting, never expiry, moves a cached version during a test."""
+
+
+class MakeApp(Protocol):
+    def __call__(self, live: LiveSettings = NO_VERSION_CACHE) -> FastAPI: ...
+
+
 @pytest.fixture
 def make_app(
     database_url: str,
@@ -131,14 +143,12 @@ def make_app(
     outbox: Outbox,
     beacons: FakeBeacons,
     payment_gateway: FakeGateway,
-) -> Callable[[], FastAPI]:
+) -> MakeApp:
     """Apps for the test database. The resolver doesn't run on its own: tests call it."""
 
-    def make() -> FastAPI:
+    def make(live: LiveSettings = NO_VERSION_CACHE) -> FastAPI:
         settings = local_settings(
-            database_url,
-            live=LiveSettings(version_cache_ttl=timedelta(0)),  # tests see every change at once
-            polar=PolarSettings(webhook_secret=WEBHOOK_SECRET),
+            database_url, live=live, polar=PolarSettings(webhook_secret=WEBHOOK_SECRET)
         )
         return create_app(
             settings,
@@ -152,18 +162,16 @@ def make_app(
 
 
 @pytest.fixture
-def client(make_app: Callable[[], FastAPI]) -> Iterator[TestClient]:
+def client(make_app: MakeApp) -> Iterator[TestClient]:
     with TestClient(make_app(), headers=CLIENT_HEADERS) as client:
         yield client
 
 
-@pytest.fixture
-def sign_in(make_app: Callable[[], FastAPI], outbox: Outbox) -> Iterator[SignIn]:
-    """``sign_in(email)``: a client of its own (its own cookie jar), signed in as ``email``."""
+def _signed_in_clients(make: Callable[[], FastAPI], outbox: Outbox) -> Iterator[SignIn]:
     clients: list[TestClient] = []
 
     def sign_in(email: str) -> TestClient:
-        client = TestClient(make_app(), headers=CLIENT_HEADERS).__enter__()
+        client = TestClient(make(), headers=CLIENT_HEADERS).__enter__()
         clients.append(client)
         assert client.post("/auth/sign-in", json={"email": email}).status_code == 202
         token = outbox.sign_in_token(email.strip().lower())
@@ -173,3 +181,17 @@ def sign_in(make_app: Callable[[], FastAPI], outbox: Outbox) -> Iterator[SignIn]
     yield sign_in
     for client in clients:
         client.__exit__(None, None, None)
+
+
+@pytest.fixture
+def sign_in(make_app: MakeApp, outbox: Outbox) -> Iterator[SignIn]:
+    """``sign_in(email)``: a client of its own (its own cookie jar and app), signed in as
+    ``email``."""
+    yield from _signed_in_clients(make_app, outbox)
+
+
+@pytest.fixture
+def held_sign_in(make_app: MakeApp, outbox: Outbox) -> Iterator[SignIn]:
+    """Like ``sign_in``, but each app holds the public version for a minute. Each client has its
+    own app and caches, so a test acts and polls through one client."""
+    yield from _signed_in_clients(lambda: make_app(HELD_VERSION_CACHE), outbox)

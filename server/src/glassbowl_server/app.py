@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import logging
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,7 +18,7 @@ from glassbowl_server.api.csrf import require_client_header
 from glassbowl_server.api.memory_log import log_memory_after_changes
 from glassbowl_server.clock import Clock, system_clock
 from glassbowl_server.config import Settings
-from glassbowl_server.db import create_engine, create_sessionmaker
+from glassbowl_server.db import AfterLogged, create_engine, create_sessionmaker
 from glassbowl_server.draws.beacons import BeaconSource, DrandBeaconSource, FixtureBeaconSource
 from glassbowl_server.draws.replays import Replays
 from glassbowl_server.draws.resolver import Resolver
@@ -37,6 +38,24 @@ MAX_REQUEST_BYTES = MAX_FILE_BYTES + 64 * 1024
 """The largest upload plus room for the multipart framing and form fields."""
 
 
+def _add_public_caches(app: FastAPI, settings: Settings) -> None:
+    version_ttl = settings.live.version_cache_ttl.total_seconds()
+    app.state.versions = VersionCache(version_ttl)
+    app.state.results = ResultCache[bytes]()
+    app.state.replays = Replays()
+    app.state.bundles = BundleCaches(latest=VersionCache(version_ttl))
+
+
+def _cached_versions_forgetter(app: FastAPI) -> AfterLogged:
+    """Drops an event's cached public version and newest bundle once a change to it commits."""
+
+    def forget(event_id: uuid.UUID) -> None:
+        app.state.versions.forget(event_id)
+        app.state.bundles.latest.forget(event_id)
+
+    return forget
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -54,7 +73,9 @@ def create_app(
         cpu.warm_up()
         engine = create_engine(str(settings.database.url))
         app.state.engine = engine
-        app.state.sessionmaker = create_sessionmaker(engine)
+        app.state.sessionmaker = create_sessionmaker(
+            engine, after_logged=_cached_versions_forgetter(app)
+        )
         app.state.resolver = Resolver(
             app.state.sessionmaker,
             beacon_source or _default_beacon_source(settings, clock),
@@ -94,10 +115,7 @@ def create_app(
     app.state.clock = clock
     owns_payment_gateway = payment_gateway is None
     app.state.payment_gateway = payment_gateway or _default_payment_gateway(settings)
-    app.state.versions = VersionCache(settings.live.version_cache_ttl.total_seconds())
-    app.state.results = ResultCache[bytes]()
-    app.state.replays = Replays()
-    app.state.bundles = BundleCaches(latest_ttl=settings.live.version_cache_ttl.total_seconds())
+    _add_public_caches(app, settings)
     app.state.rate_limits = RateLimits(
         sign_in_per_email=RateLimiter("sign-in links", settings.limits.sign_in_per_email, clock),
         sign_in_per_ip=RateLimiter("sign-in requests", settings.limits.sign_in_per_ip, clock),

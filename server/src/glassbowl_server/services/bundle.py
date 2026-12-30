@@ -17,7 +17,6 @@ bundle is built at a time.
 
 import asyncio
 import json
-import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -30,7 +29,7 @@ from glassbowl_server.audit.chain import AuditRecord, format_time
 from glassbowl_server.cpu import in_thread
 from glassbowl_server.draws.replays import Replays
 from glassbowl_server.errors import NotFoundError
-from glassbowl_server.live.caches import ResultCache
+from glassbowl_server.live.caches import ResultCache, VersionCache
 from glassbowl_server.live.publication import DRAW_PREFIX, Publication
 from glassbowl_server.models import Event
 from glassbowl_server.repositories.audit import AuditRepository
@@ -71,9 +70,8 @@ class BundleCaches:
     """The frozen list's JSON per event (key ``(event, 0)``); it never changes after the freeze."""
     batches: ResultCache[Batches] = field(default_factory=_batches_cache)
     """Replayed batches per ``(event, seq of the last draw record included)``."""
-    latest_ttl: float = 1.0
-    """How long the newest bundle's ``upto`` is held, like the public version."""
-    latest: dict[uuid.UUID, tuple[float, int]] = field(default_factory=dict)
+    latest: VersionCache = field(default_factory=lambda: VersionCache(1.0))
+    """The newest bundle's ``upto`` per event, held and forgotten like the public version."""
     building: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
 
     def clear(self) -> None:
@@ -97,15 +95,12 @@ class BundleService:
         self.replays = replays
 
     async def latest(self, event_id: uuid.UUID) -> int:
-        """The newest bundle's ``upto``, held for a second like the public version."""
-        held = self.caches.latest.get(event_id)
-        if held is not None and held[0] > time.monotonic():
-            return held[1]
+        """The newest bundle's ``upto``, held like the public version."""
+        return await self.caches.latest.get_or_read(event_id, lambda: self._read_latest(event_id))
+
+    async def _read_latest(self, event_id: uuid.UUID) -> int:
         records, publication = await self._log(event_id)
-        upto = _public_prefix(records, publication)
-        if self.caches.latest_ttl > 0:
-            self.caches.latest[event_id] = (time.monotonic() + self.caches.latest_ttl, upto)
-        return upto
+        return _public_prefix(records, publication)
 
     async def bundle(self, event_id: uuid.UUID, upto: int) -> bytes:
         cached = self.caches.bundles.get((event_id, upto))

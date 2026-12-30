@@ -3,7 +3,7 @@
 import asyncio
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import pytest
@@ -12,8 +12,11 @@ from fakes import FakeBeacons, FakeClock, SignIn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from paid import paid_event
+from sqlalchemy import event
 
+from glassbowl_server.db import create_engine, create_sessionmaker
 from glassbowl_server.live.caches import VersionCache
+from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.services.live import stream_records
 
 pytestmark = pytest.mark.db
@@ -251,15 +254,120 @@ def test_a_live_off_round_shows_nothing_until_it_ends_but_logs_everything(
     assert client.get(held_index_url).content == held_index.content  # old versions don't change
 
 
+def _read_as(version: int) -> Callable[[], Awaitable[int]]:
+    async def read() -> int:
+        return version
+
+    return read
+
+
 def test_the_version_is_held_in_memory_between_reads() -> None:
-    cache = VersionCache(ttl=60)
-    event_id = uuid.uuid4()
-    assert cache.get(event_id) is None
-    cache.put(event_id, 7)
-    assert cache.get(event_id) == 7
-    off = VersionCache(ttl=0)
-    off.put(event_id, 7)
-    assert off.get(event_id) is None
+    async def run() -> None:
+        cache = VersionCache(ttl=60)
+        event_id = uuid.uuid4()
+        assert cache.get(event_id) is None
+        assert await cache.get_or_read(event_id, _read_as(7)) == 7
+        assert await cache.get_or_read(event_id, _read_as(8)) == 7
+        cache.forget(event_id)
+        assert await cache.get_or_read(event_id, _read_as(8)) == 8
+        off = VersionCache(ttl=0)
+        assert await off.get_or_read(event_id, _read_as(7)) == 7
+        assert off.get(event_id) is None
+
+    asyncio.run(run())
+
+
+def test_a_read_in_flight_when_the_version_is_forgotten_is_not_held() -> None:
+    async def run() -> None:
+        cache = VersionCache(ttl=60)
+        event_id = uuid.uuid4()
+        release = asyncio.Event()
+
+        async def slow_old_read() -> int:
+            await release.wait()
+            return 1
+
+        old_read = asyncio.create_task(cache.get_or_read(event_id, slow_old_read))
+        await asyncio.sleep(0)
+        cache.forget(event_id)  # a change commits while the old read is still running
+        assert await cache.get_or_read(event_id, _read_as(2)) == 2  # doesn't join the old read
+        release.set()
+        assert await old_read == 1
+        assert cache.get(event_id) == 2
+
+    asyncio.run(run())
+
+
+def test_the_version_moves_at_once_after_each_change_despite_the_cache(
+    held_sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
+) -> None:
+    ada = held_sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=2, batch_size=2, alternates=1)
+    url = f"/public/events/{event_id}/version"
+    versions = [ada.get(url).json()["version"]]
+
+    def moved() -> None:
+        version = ada.get(url).json()["version"]
+        assert version > versions[-1]
+        versions.append(version)
+
+    batch = draw(ada, event_id)  # the lock-in
+    moved()
+    clock.now = at(batch["beacon_round"])
+    beacons.publish(batch["beacon_round"], bytes(32))
+    assert resolve(ada) == 1  # the reveal, committed by the resolver in the background
+    moved()
+    winner = ada.get(f"/events/{event_id}/rounds/1").json()["batches"][0]["winners"][0]["id"]
+    batches = f"/events/{event_id}/rounds/1/batches/1"
+    redraw = {"entry_id": winner, "reason": "no-show"}
+    assert ada.post(f"{batches}/redraws", json=redraw).status_code == 200
+    moved()
+    assert ada.post(f"{batches}/void", json={"reason": "wrong list"}).status_code == 200
+    moved()
+
+
+def test_idle_polling_reads_the_version_once_per_ttl(held_sign_in: SignIn) -> None:
+    ada = held_sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    engine = ada.app.state.engine.sync_engine  # type: ignore[attr-defined]
+    statements: list[str] = []
+
+    def count(*args: Any) -> None:
+        statements.append(args[2])
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        first = ada.get(f"/public/events/{event_id}/version").json()
+        queried = len(statements)
+        polls = [ada.get(f"/public/events/{event_id}/version").json() for _ in range(9)]
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+    assert queried > 0
+    assert len(statements) == queried  # the nine polls after the first reach no database
+    assert polls == [first] * 9
+
+
+def test_only_a_committed_append_clears(
+    sign_in: SignIn, clock: FakeClock, database_url: str
+) -> None:
+    created = sign_in("ada@example.com").post("/events", json={"name": "F"})
+    event_id = uuid.UUID(created.json()["id"])
+    seen: list[uuid.UUID] = []
+
+    async def append_twice(commit: bool) -> None:
+        engine = create_engine(database_url)
+        async with create_sessionmaker(engine, after_logged=seen.append)() as session:
+            audit = AuditRepository(session, event_id)
+            await audit.append("event.renamed", {"name": "G"}, clock())
+            await audit.append("event.renamed", {"name": "H"}, clock())
+            await (session.commit() if commit else session.rollback())
+        await engine.dispose()
+
+    asyncio.run(append_twice(commit=False))
+    assert seen == []
+    asyncio.run(append_twice(commit=True))
+    assert seen == [event_id]  # once, however many records the transaction appended
 
 
 def test_the_event_details_are_public_and_briefly_cached(
