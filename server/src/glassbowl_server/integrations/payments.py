@@ -14,6 +14,7 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Protocol
 
 import httpx2
@@ -40,10 +41,23 @@ from glassbowl_server.models import Plan
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = httpx2.Timeout(10.0, connect=3.0)
+_STATUS_TIMEOUT = 3.0
+"""Seconds for a checkout's status: an event read may wait on it, so it gives up sooner."""
 _NOT_SET_UP = "payments aren't set up on this server"
 _UNREACHABLE = "the payment page couldn't be opened; try again"
 _DEAD_ENDS = frozenset({"expired", "failed"})
 """Checkout statuses whose page can't take a payment any more."""
+_PAID = frozenset({"confirmed", "succeeded"})
+"""Checkout statuses whose payment went through (or is going through) on Polar's side."""
+
+
+class CheckoutStatus(StrEnum):
+    OPEN = "open"
+    """The page can still take the payment."""
+    PAID = "paid"
+    """Paid, or the payment is going through: its order's webhook is on its way."""
+    DEAD = "dead"
+    """Expired, failed or unknown to Polar: sending the organiser back would be a dead end."""
 
 
 @dataclass(frozen=True)
@@ -70,11 +84,9 @@ class PaymentGateway(Protocol):
         """Create a checkout session for the Event Pass."""
         ...
 
-    async def is_checkout_live(self, checkout_id: str) -> bool:
-        """``False`` once the session expired or its payment failed, so sending the organiser
-        back would be a dead end. A confirmed or succeeded one is still live: its page shows the
-        payment going through, which beats a second charge while the order's webhook is on its
-        way."""
+    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+        """Where the checkout session stands in Polar. A paid one's page still shows the payment
+        going through, which beats a second charge while the order's webhook is on its way."""
         ...
 
     async def is_event_pass(self, order_id: str) -> bool:
@@ -135,15 +147,15 @@ class PolarGateway:
             raise _unavailable("create a checkout", error) from error
         return Checkout(created.id, created.url, datetime.fromisoformat(created.expires_at))
 
-    async def is_checkout_live(self, checkout_id: str) -> bool:
+    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
         polar = await self._client()
         try:
-            found = await polar.checkouts.get(checkout_id)
+            found = await polar.checkouts.get(checkout_id, request_timeout=_STATUS_TIMEOUT)
         except ResourceNotFound:
-            return False
+            return CheckoutStatus.DEAD
         except PolarError as error:
             raise _unavailable("read a checkout", error) from error
-        return found.status not in _DEAD_ENDS
+        return _status(found.status)
 
     async def is_event_pass(self, order_id: str) -> bool:
         polar = await self._client()
@@ -172,6 +184,14 @@ class PolarGateway:
             return self._polar
 
 
+def _status(polar_status: str) -> CheckoutStatus:
+    if polar_status in _PAID:
+        return CheckoutStatus.PAID
+    if polar_status in _DEAD_ENDS:
+        return CheckoutStatus.DEAD
+    return CheckoutStatus.OPEN
+
+
 def _names_field(error: HTTPValidationError, field: str) -> bool:
     """Whether Polar's 422 is about ``field`` (its ``loc`` names it), not some other input."""
     return any(field in detail.loc for detail in error.error.detail or [])
@@ -191,7 +211,7 @@ class NoGateway:
     async def create_checkout(self, request: CheckoutRequest) -> Checkout:
         raise PaymentsUnavailableError(_NOT_SET_UP)
 
-    async def is_checkout_live(self, checkout_id: str) -> bool:
+    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
         raise PaymentsUnavailableError(_NOT_SET_UP)
 
     async def is_event_pass(self, order_id: str) -> bool:

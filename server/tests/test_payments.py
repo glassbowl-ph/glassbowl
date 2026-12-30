@@ -174,7 +174,7 @@ def test_without_polar_settings_checkout_is_unavailable() -> None:
     with pytest.raises(PaymentsUnavailableError):
         asyncio.run(NoGateway().create_checkout(request))
     with pytest.raises(PaymentsUnavailableError):
-        asyncio.run(NoGateway().is_checkout_live("checkout-1"))
+        asyncio.run(NoGateway().checkout_status("checkout-1"))
     with pytest.raises(PaymentsUnavailableError):
         asyncio.run(NoGateway().is_event_pass("order-1"))
 

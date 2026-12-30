@@ -21,6 +21,7 @@ from glassbowl_server.clock import Clock
 from glassbowl_server.errors import ConflictError, PaymentNotRecordedError
 from glassbowl_server.integrations.payments import (
     CheckoutRequest,
+    CheckoutStatus,
     DisputeOpened,
     OrderPaid,
     OrderRefunded,
@@ -96,7 +97,7 @@ class CheckoutService:
         return (
             open_.expires_at > self.clock() + REUSE_MARGIN
             and not await payments.checkout_paid(open_.checkout_id)
-            and await self.gateway.is_checkout_live(open_.checkout_id)
+            and await self.gateway.checkout_status(open_.checkout_id) is not CheckoutStatus.DEAD
         )
 
 

@@ -9,9 +9,9 @@ from urllib.parse import parse_qs, urlparse
 from fastapi.testclient import TestClient
 
 from glassbowl_draw.drand import Beacon, BeaconSignatureInvalidError, BeaconUnavailableError
-from glassbowl_server.errors import EmailUnavailableError
+from glassbowl_server.errors import EmailUnavailableError, PaymentsUnavailableError
 from glassbowl_server.integrations.email import EmailMessage
-from glassbowl_server.integrations.payments import Checkout, CheckoutRequest
+from glassbowl_server.integrations.payments import Checkout, CheckoutRequest, CheckoutStatus
 
 SignIn = Callable[[str], TestClient]
 
@@ -84,13 +84,18 @@ class FakeBeacons:
 class FakeGateway:
     """Stands in for Polar: records each checkout and returns a made-up session and page that
     expire ``lifetime`` after the clock's time. ``dead_checkouts`` are those Polar would say
-    expired or failed; ``event_passes`` the orders it would say are ours."""
+    expired or failed, ``paid_checkouts`` those it would say are paid, and ``event_passes`` the
+    orders it would say are ours. ``status_reads`` lists each checkout whose status was asked
+    for; ``unavailable`` makes those reads fail the way Polar being unreachable does."""
 
     clock: FakeClock = field(default_factory=FakeClock)
     lifetime: timedelta = timedelta(hours=1)
     requests: list[CheckoutRequest] = field(default_factory=list)
     dead_checkouts: set[str] = field(default_factory=set)
+    paid_checkouts: set[str] = field(default_factory=set)
     event_passes: set[str] = field(default_factory=set)
+    status_reads: list[str] = field(default_factory=list)
+    unavailable: bool = False
 
     async def create_checkout(self, request: CheckoutRequest) -> Checkout:
         self.requests.append(request)
@@ -98,8 +103,15 @@ class FakeGateway:
         url = f"https://sandbox.polar.test/checkout/{checkout_id}"
         return Checkout(checkout_id, url, self.clock() + self.lifetime)
 
-    async def is_checkout_live(self, checkout_id: str) -> bool:
-        return checkout_id not in self.dead_checkouts
+    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+        self.status_reads.append(checkout_id)
+        if self.unavailable:
+            raise PaymentsUnavailableError("the payment page couldn't be opened; try again")
+        if checkout_id in self.dead_checkouts:
+            return CheckoutStatus.DEAD
+        if checkout_id in self.paid_checkouts:
+            return CheckoutStatus.PAID
+        return CheckoutStatus.OPEN
 
     async def is_event_pass(self, order_id: str) -> bool:
         return order_id in self.event_passes
