@@ -47,6 +47,12 @@ def test_both_versions_of_the_sign_in_email_carry_the_code_the_link_and_their_li
     assert 'class="gb-code gb-text"' in html
 
 
+def test_both_versions_of_the_sign_in_email_sign_off_with_the_site_s_tagline() -> None:
+    message = _sign_in()
+    for version in (message.body, _html(message)):
+        assert "Glassbowl · Raffle draws everyone can check" in version
+
+
 def test_the_code_stays_out_of_the_subject_and_the_preview_line() -> None:
     message = _sign_in()
     assert CODE not in message.subject and "481 203" not in message.subject
