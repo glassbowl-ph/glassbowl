@@ -138,6 +138,7 @@ export function ConsoleStrip() {
               amendable={shown.number === 2}
               offline={false}
               relocked={false}
+              titleAs="h3"
             />
           </div>
         </div>

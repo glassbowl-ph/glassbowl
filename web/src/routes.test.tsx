@@ -338,7 +338,8 @@ test('when checking the session fails, it offers to try again instead of signing
 test('the design preview renders without an account or server', async () => {
   fakeApi({})
   open('/design')
-  await screen.findByRole('heading', { name: 'Design system' }, { timeout: 5000 })
+  await screen.findByRole('heading', { name: 'Design system', level: 1 }, { timeout: 5000 })
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
 })
 

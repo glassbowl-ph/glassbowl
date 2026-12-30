@@ -62,6 +62,9 @@ export type PanelProps = {
   offline: boolean
   /** Whether the latest batch was locked in again after its random number came late (screen 4.6). */
   relocked: boolean
+  /** The title's level: the console page's own heading, or a level below where the panel is shown
+   * inside another page (the /design preview, which has its own h1). */
+  titleAs?: 'h1' | 'h3'
 }
 
 /** The round on screen: its heading, the pre-draw check before its first batch, then the draw card
@@ -82,6 +85,7 @@ export function RoundPanel(props: PanelProps) {
   const draw = useRoundBowl(round, due)
   const count = bowlCountFor(round, props.entries, latest, draw.landed)
   const check = usePreDrawCheck(eventId, first)
+  const Title = props.titleAs ?? 'h1'
 
   return (
     <>
@@ -90,9 +94,9 @@ export function RoundPanel(props: PanelProps) {
         {announcement(!props.offline, latest, draw.landed)}
       </p>
       <div className="console__heading">
-        <h1 className="heading-1">
+        <Title className="heading-1">
           Round {round.number} · {round.prize}
-        </h1>
+        </Title>
         <p className="muted">
           {first
             ? 'Before the first batch, we check that everything can reach everything else. There is no offline mode, so this matters.'
