@@ -1,9 +1,21 @@
-import type { LiveEvents } from '../api'
+import type { LiveEvent, LiveEvents } from '../api'
 import { InfoIcon } from '../components/icons'
 import { formatDayEnding, formatUntil } from '../lib/dates'
 
 import { browserZone, todayIn } from './timeZones'
 import './LiveEventsNote.css'
+
+/** "Autumn Fair is live until Mon 12 Apr, 17:00": ``zone`` is the clock the end is read in. */
+const liveUntil = (other: LiveEvent, zone: string | null) => `${other.name} is live until ${formatUntil(other.live_until, zone)}`
+
+/** What a full set of slots means, and that an Event Pass is outside them. */
+function SlotRule({ full }: { full: boolean }) {
+  return (
+    <p>
+      {full && 'Until one of them ends, you can’t lock another free event. '}An Event Pass doesn’t use a slot.
+    </p>
+  )
+}
 
 /** Screen 3.6 on Free, before the checkbox: what locking this event uses of Free's live events, while one is
  * left. With none left, the lock step offers the Event Pass instead (``UpgradeCallout``). Every time comes from the
@@ -50,11 +62,11 @@ export function LiveEventsNote({
         <p className="callout__strong">This will use your last live event on Free.</p>
         {other && (
           <p>
-            {other.name} is live until {formatUntil(other.live_until, timeZone)}. This one would be live until the end of {until}
+            {liveUntil(other, timeZone)}. This one would be live until the end of {until}
             {why}.
           </p>
         )}
-        <p>Until one of them ends, you can’t lock another free event. An Event Pass doesn’t use a slot.</p>
+        <SlotRule full />
       </div>
     </div>
   )
@@ -75,13 +87,9 @@ export function LiveEventsInUse({ live }: { live: LiveEvents }) {
           {used} of your {live.cap} live events on Free in use.
         </p>
         {live.others.map((other) => (
-          <p key={`${other.name} ${other.live_until}`}>
-            {other.name} is live until {formatUntil(other.live_until, zone)}.
-          </p>
+          <p key={`${other.name} ${other.live_until}`}>{liveUntil(other, zone)}.</p>
         ))}
-        <p>
-          {full && 'Until one of them ends, you can’t lock another free event. '}An Event Pass doesn’t use a slot.
-        </p>
+        <SlotRule full={full} />
       </div>
     </div>
   )
