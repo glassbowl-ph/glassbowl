@@ -2,7 +2,8 @@ import { type ReactNode, useMemo } from 'react'
 
 import type { Batch, RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
-import { batchPool, bowlCountFor, nextBatchOf } from '../components/draw/rules'
+import { batchPool, bowlCountFor, nextBatchOf, poolShortfall } from '../components/draw/rules'
+import { type Shortfall, shortfallWords } from '../components/draw/words'
 import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -85,6 +86,7 @@ export function RoundPanel(props: PanelProps) {
   const draw = useRoundBowl(round, due)
   const count = bowlCountFor(round, props.entries, latest, draw.landed)
   const check = usePreDrawCheck(eventId, first)
+  const shortfall = poolShortfall(round)
   const Title = props.titleAs ?? 'h1'
 
   return (
@@ -121,7 +123,7 @@ export function RoundPanel(props: PanelProps) {
               primary={
                 <Button
                   size="large"
-                  disabled={check.running || drawing || !canDraw(check.results)}
+                  disabled={check.running || drawing || !canDraw(check.results) || shortfall !== null}
                   aria-busy={drawing || undefined}
                   onClick={onDraw}
                 >
@@ -131,10 +133,11 @@ export function RoundPanel(props: PanelProps) {
               }
             >
               <CheckNote check={check} />
+              <ShortfallNote round={round.number} shortfall={shortfall} />
             </CardActions>
           </ReadyBody>
         ) : (
-          <DrawingBody {...props} draw={draw} due={due} />
+          <DrawingBody {...props} draw={draw} due={due} shortfall={shortfall} />
         )}
       </DrawCard>
       {/* The card comes first, so it's in view on opening; the checks and options follow it. */}
@@ -207,6 +210,12 @@ function CheckNote({ check }: { check: PreDrawCheckState }) {
   return null
 }
 
+/** Beside a lock-in the round can't make: redraws left it too few entries for its next batch, and
+ * the server would refuse it. */
+function ShortfallNote({ round, shortfall }: { round: number; shortfall: Shortfall | null }) {
+  return shortfall && <p className="small">{shortfallWords(round, shortfall)}</p>
+}
+
 function FailureAlert({ failure }: { failure: string | null }) {
   return failure ? (
     <p role="alert" className="alert">
@@ -255,8 +264,8 @@ function FirstBatchChecks({
 
 /** Screens 4.2–4.7: the card's body while drawing the round's batches. It shows the newest batch:
  * ready to lock in, waiting for its random number, or drawn, with what can be done next. */
-function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
-  const { round, current, lockedAt, presenter, drawing, draw, due } = props
+function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean; shortfall: Shortfall | null }) {
+  const { round, current, lockedAt, presenter, drawing, draw, due, shortfall } = props
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
@@ -293,7 +302,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   }
 
   const lockIn = (
-    <Button size="large" disabled={drawing} aria-busy={drawing || undefined} onClick={props.onDraw}>
+    <Button size="large" disabled={drawing || shortfall !== null} aria-busy={drawing || undefined} onClick={props.onDraw}>
       <LockIcon size={20} />
       Lock in and draw batch {nextBatchOf(round)}
     </Button>
@@ -301,7 +310,9 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   if (!revealed) {
     return (
       <ReadyBody round={round} setAside={latest?.status === 'VOIDED' ? latest : undefined}>
-        <CardActions primary={lockIn} />
+        <CardActions primary={lockIn}>
+          <ShortfallNote round={round.number} shortfall={shortfall} />
+        </CardActions>
       </ReadyBody>
     )
   }
@@ -324,6 +335,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
       )}
       <CardActions primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}>
         {voidButton}
+        <ShortfallNote round={round.number} shortfall={shortfall} />
       </CardActions>
     </ResultBody>
   )
