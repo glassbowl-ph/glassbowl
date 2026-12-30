@@ -316,3 +316,14 @@ test('the hero ticket shows the count against the plan, the lock-in and the fing
   expect(within(hero).getByText('List locked in').parentElement?.textContent).toContain('List locked in · 6 Mar, 12:40')
   expect(within(hero).getByText('list fingerprint')).toBeTruthy()
 })
+
+test('the entries table sets each ID in the mono type, like every other ID', async () => {
+  openEvent(
+    EVENT,
+    { 'GET /events/e1/entries': ok({ total: 1, frozen: true, entries: [{ position: 0, id: 'GB-0001', label: 'Ana', row: 2 }] }) },
+    '/events/e1?tab=entries',
+  )
+  const id = await screen.findByRole('cell', { name: 'GB-0001' })
+  expect(id.classList.contains('mono')).toBe(true)
+  expect(screen.getByRole('cell', { name: 'Ana' }).classList.contains('mono')).toBe(false)
+})

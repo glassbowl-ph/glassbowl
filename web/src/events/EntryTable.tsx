@@ -25,7 +25,7 @@ export function EntryTable({ eventId, actions }: { eventId: string; actions?: Re
           <tbody>
             {page?.entries.map((entry) => (
               <tr key={entry.position}>
-                <td>{entry.id}</td>
+                <td className="mono">{entry.id}</td>
                 <td className="table__text">{entry.label}</td>
                 <td>{entry.row}</td>
               </tr>
