@@ -409,7 +409,7 @@ class DrawService:
         except ReplayError as error:
             if error.code is ErrorCode.ALTERNATES_EXHAUSTED:
                 raise AlternatesExhaustedError(
-                    "this batch has no alternates left; void it to draw again"
+                    "this batch has no reserves left; void it to draw again"
                 ) from None
             raise DrawRuleError(str(error), {"rule": str(error.code)}) from None
         if draws.batches[-1].status is BatchStatus.COMMITTED and not batches[-1].counts:

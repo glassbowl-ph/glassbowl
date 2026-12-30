@@ -36,7 +36,7 @@ The answer is *commit, then reveal*: before each batch, Glassbowl publishes a co
 | **Batch** | A group of winners drawn together against one drand beacon. Its size is the round's batch size, or the winners still to draw if fewer. |
 | **Commitment** | What's published before a batch: pool root and size, batch size, alternates, prior-winner rule, the drand round and the previous commitment's hash. |
 | **Beacon** | drand quicknet's signed random value for one round (every 3 s). Each batch commits to a round about 10 s ahead. |
-| **Alternates** | Extra positions in a batch's committed sequence that redraws take, in order. Default: the batch size. |
+| **Alternates** | Extra positions in a batch's committed sequence that redraws take, in order. Default: the batch size. The app and its messages call them reserves. |
 | **Redraw** | Replaces one winner (a no-show) with the batch's next alternate. Nobody picks the replacement. |
 | **Void** | Cancels a batch or a whole round, with a public reason. The voided batch stays in the log; drawing again needs a new commitment to a later beacon round. |
 | **Audit log** | The event's append-only, hash-chained record of every change. It becomes public, so it holds account IDs, never emails. |

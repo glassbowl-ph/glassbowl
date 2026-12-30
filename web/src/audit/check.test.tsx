@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -72,7 +72,8 @@ test('one click checks every batch, and each one is marked checked', async () =>
   const round1 = () => screen.getByRole('region', { name: /Round 1/ })
   await openAndCheck(views(bundle()))
   const heading = await screen.findByRole('heading', { name: 'Everything checks out' }, { timeout: 5000 })
-  expect(document.activeElement).toBe(heading)
+  // The heading takes focus in an effect after it renders, so wait for it, not just for the heading.
+  await waitFor(() => expect(document.activeElement).toBe(heading))
   expect(screen.getAllByRole('status').some((status) => status.textContent === 'Everything checks out.')).toBe(true)
   expect(screen.getByText(/All 4 batches give exactly the published winners, including the redraw and the set-aside batch\./)).toBeDefined()
   // The finished slip keeps its heading, a full bar and a line per batch, as audit.html prints it.
