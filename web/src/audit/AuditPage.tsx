@@ -18,7 +18,7 @@ import { usePageTitle } from '../seo/title'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
-import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
+import { batchAnchor, CLOSED_EVENT, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
 import { DetailsFailed, type DetailsRetry, RecordTitle, TicketCheckLoading } from './RecordDetails'
 import { RecordTopBar } from './RecordTopBar'
 import { RoundSection } from './RoundSection'
@@ -143,12 +143,13 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
 }) {
   const entries = useEntries(eventId)
   const title = useFocusAfterRetry(detailsRetry?.retrying ?? false, about !== null)
+  const closed = about?.closed ?? false
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
     about?.entries ? counted(about.entries.count, 'entry', 'entries') : null,
     record ? counted(record.rounds.length, 'round', 'rounds') : null,
-    'updated after every batch',
+    closed ? null : 'updated after every batch',
   ].filter(Boolean)
   const rows = record?.rows ?? NO_ROWS
   const checks = check.phase === 'done' ? check.verdict.batches : null
@@ -162,6 +163,12 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
       <div className="audit-head">
         <RecordTitle name={about?.name ?? null} ref={title} />
         <p className="audit-facts">{facts.join(' · ')}</p>
+        {closed && (
+          <p className="callout audit-closed">
+            <InfoIcon />
+            <span>The organiser closed this event, so no more draws will happen. Every draw on this record still checks.</span>
+          </p>
+        )}
         {waiting && (
           <a className="audit-jump" href={`#${batchAnchor(waiting)}`}>
             <span className="audit-jump__dot" aria-hidden="true" />
@@ -217,18 +224,22 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
           checks={checks}
           isLive={live}
           pool={about?.entries?.count ?? 0}
+          closed={closed}
         />
       ))}
       {later.map((round) => (
         <p key={round.round.round} className="audit-later">
           Round {round.round.round}
-          {round.round.prize && ` · ${round.round.prize}`} · {counted(round.round.winners, 'winner', 'winners')} · not drawn yet
+          {round.round.prize && ` · ${round.round.prize}`} · {counted(round.round.winners, 'winner', 'winners')} ·{' '}
+          {closed ? `not drawn: ${CLOSED_EVENT}` : 'not drawn yet'}
         </p>
       ))}
       {about && (
         <EntryList
           eventId={eventId}
           entries={about.entries}
+          privateDeleted={about.privateDeleted}
+          closed={closed}
           timeZone={about.timeZone}
           record={record}
           load={entries.load}

@@ -82,6 +82,12 @@
   color: var(--muted);
 }
 
+/* An event whose owner deleted their account: no more draws. */
+.audit-closed {
+  max-width: 40em;
+  margin-top: 18px;
+}
+
 .audit-jump {
   display: inline-flex;
   align-items: center;
@@ -891,6 +897,7 @@
 }
 
 .audit-entries__facts,
+.audit-entries__deleted,
 .audit-entries > .muted {
   max-width: 40em;
   margin-top: var(--space-8);

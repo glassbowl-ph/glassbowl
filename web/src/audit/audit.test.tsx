@@ -501,6 +501,38 @@ test('before the list is locked in, the page says the record starts then', async
   await screen.findByText('The organiser hasn’t locked in the entry list yet. The record starts when they do.')
 })
 
+test('a closed event’s record says no more draws will happen, and why rounds won’t finish', async () => {
+  publicApi({ 'GET /public/events/e1': ok({ ...ABOUT, closed: true }) })
+  await open()
+  await screen.findByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds')
+  expect(screen.getByText('The organiser closed this event, so no more draws will happen. Every draw on this record still checks.')).toBeDefined()
+  expect(screen.getByText('Round 3 · Grand prize · 1 winner · not drawn: the organiser closed this event')).toBeDefined()
+  const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
+  expect(within(round2).getByText(/stopped: the organiser closed this event$/)).toBeDefined()
+  // A batch already locked in is still drawn, closed or not: the live link stays.
+  expect(screen.getByRole('link', { name: 'Live · Round 2 · Batch 2 is locked in' })).toBeDefined()
+})
+
+test('an event closed before its list was locked in says nothing will be drawn', async () => {
+  publicApi({
+    'GET /public/events/e1': ok({ ...ABOUT, entries: null, closed: true }),
+    'GET /public/events/e1/version': ok({ version: 0, index: '/public/events/e1/versions/0' }),
+    'GET /public/events/e1/versions/0': ok({ version: 0, rounds: [], batches: [] }),
+  })
+  await open()
+  await screen.findByText('The organiser closed this event before locking in an entry list, so nothing will be drawn.')
+})
+
+test.each([
+  ['owner', '20 April 2027: the organiser deleted names and private columns.'],
+  ['account deleted', '20 April 2027: the organiser closed their account, so names and private columns were deleted.'],
+] as const)('the entry list dates an early deletion and says who caused it (%s)', async (reason, said) => {
+  publicApi({ 'GET /public/events/e1': ok({ ...ABOUT, privateDeleted: { at: '2027-04-20T09:00:00Z', reason } }) })
+  await open()
+  const line = await screen.findByText(`${said} IDs and fingerprints are unchanged, so every draw still checks.`)
+  expect(line.closest('section')?.getAttribute('aria-labelledby')).toBe('entries-heading')
+})
+
 test('a page left open stops asking after a long quiet spell, and asks again when used', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   let first = true
