@@ -108,6 +108,20 @@
   font-size: 14px;
 }
 
+/* On phones a small button keeps its look, but its tap area grows to the 44 px minimum: an invisible
+   layer centred on it. ``:where`` keeps it from moving a small button another rule positions. */
+@media (width < 560px) {
+  :where(.button--small) {
+    position: relative;
+  }
+
+  .button--small::after {
+    position: absolute;
+    inset: min(0px, (100% - var(--target-min)) / 2) 0;
+    content: '';
+  }
+}
+
 .button--large {
   padding: 13px 23px; /* 55 px with the border, as on the home page */
   font-size: 18px;
@@ -546,6 +560,18 @@
   color: var(--on-primary);
 }
 
+/* On phones, a box that's easy to hit, on a line as tall as a tap target. */
+@media (width < 560px) {
+  .checkbox {
+    min-height: var(--target-min);
+  }
+
+  .checkbox__box {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 /* Callout: a note on a tinted panel */
 .callout {
   display: flex;
@@ -718,7 +744,8 @@
   color: transparent;
 }
 
-.stepper__step--done .stepper__line {
+.stepper__step--done .stepper__line,
+.stepper__step--line-done .stepper__line {
   background: var(--primary);
 }
 
@@ -731,6 +758,17 @@
 
   .stepper__line {
     top: 14px;
+  }
+
+  /* The smaller ball keeps a 44 px tap area around it. */
+  .stepper__step a::before {
+    position: absolute;
+    top: calc((32px - var(--target-min)) / 2);
+    left: 50%;
+    width: var(--target-min);
+    height: var(--target-min);
+    translate: -50% 0;
+    content: '';
   }
 
   /* Only the current step is named here, so its name may spill past its column ("Check IDs"). */

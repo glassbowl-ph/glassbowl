@@ -182,6 +182,38 @@
   }
 }
 
+/* The menu's items line their words up with "Signed in as", their hover pill reaching past them. */
+.account-menu .button {
+  margin-inline: calc(-13px - var(--border-default));
+}
+
+@media (width < 560px) {
+  /* Tap targets of at least 44 px, looking the same: Help and the avatar grow an invisible margin. */
+  .topbar__help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+  }
+
+  .avatar {
+    position: relative;
+    min-width: var(--target-min);
+  }
+
+  .avatar::after {
+    position: absolute;
+    inset: calc((100% - var(--target-min)) / 2) 0;
+    content: '';
+  }
+
+  /* Stacked items, so each is a full tap target rather than an overlapping larger area. */
+  .account-menu .button--small {
+    min-height: var(--target-min);
+  }
+}
+
 /* Set apart from signing out: deleting the account can't be undone. */
 .account-menu__delete {
   margin-top: var(--space-8);

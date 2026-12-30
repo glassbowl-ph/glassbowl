@@ -660,13 +660,14 @@
 }
 
 @media (width < 560px) {
+  /* The seal stays beside the points, small, at their top right, so it reads as part of the receipt. */
   .lock-moment {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-16);
+    grid-template-columns: minmax(0, 1fr) 72px;
+    gap: var(--space-12);
+    align-items: start;
   }
 
   .lock-seal {
-    order: -1;
-    width: 112px;
+    width: 72px;
   }
 }
