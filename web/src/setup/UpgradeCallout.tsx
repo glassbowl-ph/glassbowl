@@ -43,9 +43,9 @@ function offer(event: EventSummary, limit: Limit): string {
     case 'entries':
       return `An Event Pass covers this event up to ${count(EVENT_PASS_ENTRIES)} entries for ${EVENT_PASS_PRICE}, paid once.`
     case 'rounds':
-      return `An Event Pass gives this event unlimited rounds, helpers to run the draw and your logo on the projector, for ${EVENT_PASS_PRICE} paid once.`
+      return `An Event Pass gives this event unlimited rounds, operators to run the draw and your logo on the projector, for ${EVENT_PASS_PRICE} paid once.`
     case 'logo':
-      return `An Event Pass puts your logo there instead, with unlimited rounds and helpers to run the draw, for ${EVENT_PASS_PRICE} paid once.`
+      return `An Event Pass puts your logo there instead, with unlimited rounds and operators to run the draw, for ${EVENT_PASS_PRICE} paid once.`
     case 'free_events': {
       const [first] = limit.live
       const when = first

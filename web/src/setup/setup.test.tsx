@@ -898,6 +898,15 @@ test('the rounds step offers the Event Pass at the Free plan’s third round, an
   vi.unstubAllGlobals()
 })
 
+test('the Event Pass offer at the rounds limit calls the people who help run the draw operators', async () => {
+  const three = [1, 2, 3].map((number) => ({ ...ROUND, number }))
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES), 'GET /events/e1/rounds': ok(three) })
+  await open('/events/e1/setup/rounds')
+  const callout = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
+  expect(callout.textContent).toContain('operators to run the draw')
+  expect(callout.textContent).not.toMatch(/helpers/)
+})
+
 const LIVE = { cap: 2, others: [], would_be_live_until: '2027-04-12T16:00:00Z' }
 const AUTUMN = { name: 'Autumn Fair', live_until: '2027-04-03T16:00:00Z' }
 /** A London event: its end is a midnight there, 7 in the morning in Manila. */

@@ -622,6 +622,15 @@ test('the logo goes home from the signed-in pages', async () => {
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === '/events' && link.closest('.topbar__place'))).toBe(false)
 })
 
+test('Help opens the FAQ, and the account menu offers to email us', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(screen.getByRole('link', { name: 'Help' }).getAttribute('href')).toBe('/faq')
+  fireEvent.click(screen.getByRole('button', { name: `Account: ${ACCOUNT.email}` }))
+  expect(screen.getByRole('link', { name: 'Email us' }).getAttribute('href')).toMatch(/^mailto:/)
+})
+
 test('the account menu leads back to the events list', async () => {
   fakeApi({
     'GET /health': HEALTHY,
