@@ -144,6 +144,21 @@ test('deleting your account needs your email typed, then signs you out onto the 
   expect(router.state.location.pathname).toBe('/')
 })
 
+test('the delete-account dialog lists the events you own, flags those not fully drawn, and starts in the field', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Delete your account?' })
+  expect(document.activeElement).toBe(within(dialog).getByLabelText('Type jo.smith@example.com to confirm'))
+  const owned = await within(dialog).findByRole('list')
+  // Only the event Jo owns, not the one they help run.
+  expect(within(owned).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Spring Fair Raffle 2027'])
+  expect(within(dialog).getByText('Spring Fair Raffle 2027 isn’t fully drawn. After this, it never can be.')).toBeDefined()
+})
+
 /** Opens ``path`` with the page at ``slowPath`` held back until ``finish()`` (#133). */
 async function openSlow(path: string, slowPath: string) {
   const { router, finish } = await slowRouterAt(path, slowPath)
