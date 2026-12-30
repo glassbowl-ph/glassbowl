@@ -4,8 +4,6 @@ import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router'
 
 import { type EventSummary, getEvent, type ImportSummary } from '../api'
 import { EventLoadFailed } from '../components/EventLoadFailed'
-import { PageMain } from '../components/PageMain'
-import { Skeleton } from '../components/PageStatus'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
 import { fetchListSummary, type ListSummary } from '../events/listSummary'
@@ -13,8 +11,8 @@ import { eventPath } from '../paths'
 
 import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
-import { STEPS, type StepPath, stepNumber, stepsDoneBy } from './steps'
-import './setup.css'
+import { SetupLoading } from './SetupLoading'
+import { type StepPath, stepNumber, stepsDoneBy } from './steps'
 
 /** The setup steps of one event. Holds what the steps share (the event, a file being mapped) and
  * sends everyone to the event's page once the list is locked in. The owner and operators both set
@@ -116,37 +114,5 @@ function EventSetup({ eventId }: { eventId: string }) {
         )}
       <Outlet />
     </SetupContext>
-  )
-}
-
-/** A setup step's shape while the event loads (``StepPage``): the stepper, the heading, a few
- * fields and the Your bowl card, as placeholders, so nothing jumps when the step arrives. */
-function SetupLoading() {
-  return (
-    <PageMain className="page setup" aria-busy="true" aria-label="Loading the event">
-      <div className="setup__layout">
-        <div className="setup__main">
-          <div className="stepper">
-            {STEPS.map(({ path }) => (
-              <Skeleton key={path} width={96} height={24} />
-            ))}
-          </div>
-          <div className="setup__form">
-            <div className="setup__heading">
-              <Skeleton width={160} height={12} />
-              <Skeleton width="70%" height={46} />
-              <Skeleton width="90%" height={16} />
-            </div>
-            {[0, 1, 2].map((field) => (
-              <Skeleton key={field} width="100%" height={64} />
-            ))}
-          </div>
-        </div>
-        <div className="your-bowl surface-card">
-          <Skeleton width={80} height={12} />
-          <Skeleton width="100%" height={200} />
-        </div>
-      </div>
-    </PageMain>
   )
 }

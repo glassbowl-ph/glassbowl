@@ -274,7 +274,10 @@ test('waking up takes a while: after 10 seconds it says it still is, asking only
     await act(() => vi.advanceTimersByTimeAsync(9_000))
     expect(screen.queryByText(still)).toBeNull()
     await act(() => vi.advanceTimersByTimeAsync(1_000))
-    expect(screen.getByRole('status').textContent).toMatch(still)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toMatch(still)
+    // Announced: no busy element around it holds the update back.
+    expect(status.closest('[aria-busy="true"]')).toBeNull()
     expect(asked.length).toBeGreaterThan(0)
     expect(asked.every((url) => url.endsWith('/health'))).toBe(true)
   } finally {
@@ -492,7 +495,11 @@ test('the design preview shows the error, loading and waking states in both them
     expect(column.getByText('Some of this record didn’t load.')).toBeDefined()
     expect(column.getByLabelText('Loading the ticket check')).toBeDefined()
     expect(column.getByText(/^Still waking up/)).toBeDefined()
+    // The event page and setup loading, and the sign-in card while a signed-out page redirects.
+    expect(column.getAllByRole('group', { name: 'Loading the event' })).toHaveLength(2)
+    expect(column.getByText('Taking you to sign in…').closest('.auth__card')?.getAttribute('aria-busy')).toBe('true')
   }
+  expect(document.querySelectorAll('main')).toHaveLength(1)
   const presenter = within(screen.getByRole('region', { name: 'Presenter, large display' }))
   expect(presenter.getByRole('heading', { level: 2, name: 'This event isn’t available.' })).toBeDefined()
 })

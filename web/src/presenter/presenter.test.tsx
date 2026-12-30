@@ -341,10 +341,15 @@ async function expectUnavailableOnStage() {
   expect(screen.getByRole('link', { name: 'Go to your events' })).toBeDefined()
   expect(screen.queryByRole('img', { name: QR })).toBeNull()
   expect(screen.queryByText('Live')).toBeNull()
+  expect(screen.getByText('Presenter', { selector: '.present-eyebrow' })).toBeDefined()
+  expect(screen.queryByText('Error 404')).toBeNull()
 }
 
-test('an event this account can’t open shows as unavailable, on the stage', async () => {
-  publicApi(() => TWELVE, { 'GET /events/e1': { status: 404, body: { error: { code: 'not_found', message: 'no such event' } } } })
+test.each([
+  [404, 'not_found'],
+  [403, 'forbidden'],
+])('an event this account can’t open (%i) shows as unavailable, on the stage', async (status, code) => {
+  publicApi(() => TWELVE, { 'GET /events/e1': { status, body: { error: { code, message: 'no' } } } })
   await open()
   await expectUnavailableOnStage()
 })

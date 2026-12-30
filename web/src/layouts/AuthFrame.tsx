@@ -9,10 +9,17 @@ import './AuthLayout.css'
 export function AuthFrame({ stage, busy = false, children }: { stage?: ReactNode; busy?: boolean; children: ReactNode }) {
   return (
     <PublicPage wayIn={false} className="public-inner auth">
-      <div className="auth__card" aria-busy={busy || undefined}>
-        {children}
-      </div>
+      <AuthCard busy={busy}>{children}</AuthCard>
       {stage}
     </PublicPage>
+  )
+}
+
+/** The sign-in card alone: in the frame, or as a catalogue sample (/design). */
+export function AuthCard({ busy = false, children }: { busy?: boolean; children: ReactNode }) {
+  return (
+    <div className="auth__card" aria-busy={busy || undefined}>
+      {children}
+    </div>
   )
 }

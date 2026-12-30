@@ -188,14 +188,15 @@ export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
   )
 }
 
-/** An event this account can't open (2.8 on the projector): said on the dark stage, in the room's
- * layout, never as the app's page or the API's words. As a catalogue sample (/design) the headline
- * is an ``h2``, so the catalogue keeps one ``h1``. */
+/** An event this account can't open, not found or forbidden alike (2.8 on the projector): said on
+ * the dark stage, in the room's layout, never as the app's page or the API's words. As a catalogue
+ * sample (/design) the headline is an ``h2``, so the catalogue keeps one ``h1``. */
 export function UnavailableScreen({ sample = false }: { sample?: boolean }) {
   const Headline = sample ? 'h2' : 'h1'
   return (
     <div className="present-headline-block present-enter">
-      <p className="present-eyebrow">Error 404</p>
+      {/* Not "Error 404": it says the same for an event this account may not open (a 403). */}
+      <p className="present-eyebrow">Presenter</p>
       <Headline className="present-headline">This event isn’t available.</Headline>
       <p className="present-sub">
         Open the presenter from the event’s console, signed in as its owner or an operator.{' '}

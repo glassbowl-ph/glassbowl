@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { InfoIcon } from '../components/icons'
@@ -13,14 +13,14 @@ import { Button } from '../components/ui/Button'
 import { counted, formatCount, plural } from '../lib/counts'
 import { formatDay } from '../lib/dates'
 import { useDue } from '../lib/time'
-import { PublicError, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
+import { MissingEvent, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
 import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
-import { DetailsFailed, TicketCheckLoading } from './RecordDetails'
+import { DetailsFailed, type DetailsRetry, RecordTitle, TicketCheckLoading } from './RecordDetails'
 import { RoundSection } from './RoundSection'
 import { TicketCheck } from './TicketCheck'
 import { type CheckState, useCheck } from './useCheck'
@@ -42,9 +42,13 @@ function AuditEvent({ eventId }: { eventId: string }) {
   const live = usePublicState(eventId, { every: true, sleeps: true })
   const [about, setAbout] = useState<PublicEvent | null>(null)
   const [missing, setMissing] = useState(false)
-  const [detailsFailed, setDetailsFailed] = useState(false)
+  const [details, setDetails] = useState<DetailsLoad>('ok')
   // Bumped by Try again, to ask for the details once more.
   const [attempt, setAttempt] = useState(0)
+  const retryDetails = useCallback(() => {
+    setDetails('retrying')
+    setAttempt((n) => n + 1)
+  }, [])
 
   // The details are asked for again until the list is locked in: when the connection comes back,
   // when the record moves (the list may have been locked in since), and when Try again is pressed
@@ -59,14 +63,13 @@ function AuditEvent({ eventId }: { eventId: string }) {
       .then((found) => {
         if (!current) return
         setAbout(found)
-        setDetailsFailed(false)
+        setDetails('ok')
       })
       .catch((error: unknown) => {
         if (!current) return
-        // No such record (a 422 is an ID that isn't one); anything else leaves the details as they
-        // were, and says so.
-        if (isMissingRecord(error)) setMissing(true)
-        else setDetailsFailed(true)
+        // Anything but no such record leaves the details as they were, and says so.
+        if (error instanceof MissingEvent) setMissing(true)
+        else setDetails('failed')
       })
     return () => {
       current = false
@@ -132,8 +135,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
             skew={live.skew}
             check={check.state}
             onCheck={() => void check.start()}
-            detailsFailed={detailsFailed}
-            onRetryDetails={() => setAttempt((n) => n + 1)}
+            detailsRetry={details === 'ok' ? null : { retry: retryDetails, retrying: details === 'retrying' }}
           />
         )}
       </PageMain>
@@ -141,10 +143,10 @@ function AuditEvent({ eventId }: { eventId: string }) {
   )
 }
 
-/** Whether the public details say there's no record here: a 404, or a 422 for an ID that isn't one. */
-const isMissingRecord = (error: unknown) => error instanceof PublicError && (error.status === 404 || error.status === 422)
+/** Where the details stand: loading or loaded (``ok``), failed, or asked for again by Try again. */
+type DetailsLoad = 'ok' | 'failed' | 'retrying'
 
-function Record({ eventId, about, record, online, asleep, skew, check, onCheck, detailsFailed, onRetryDetails }: {
+function Record({ eventId, about, record, online, asleep, skew, check, onCheck, detailsRetry }: {
   eventId: string
   about: PublicEvent | null
   record: EventRecord | null
@@ -154,11 +156,11 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
   skew: number
   check: CheckState
   onCheck: () => void
-  /** The details failed to load the last time they were asked for. */
-  detailsFailed: boolean
-  onRetryDetails: () => void
+  /** Set while the details have failed to load: the way to ask again. */
+  detailsRetry: DetailsRetry | null
 }) {
   const entries = useEntries(eventId)
+  const title = useFocusAfterRetry(detailsRetry?.retrying ?? false, about !== null)
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
@@ -176,17 +178,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
   return (
     <>
       <div className="audit-head">
-        <p className="page-eyebrow">Public record</p>
-        <h1 className="hero audit-title">
-          {about ? (
-            about.name
-          ) : (
-            <>
-              <span className="visually-hidden">Raffle record</span>
-              <Skeleton width="60%" height={48} />
-            </>
-          )}
-        </h1>
+        <RecordTitle name={about?.name ?? null} ref={title} />
         <p className="audit-facts">{facts.join(' · ')}</p>
         {waiting && (
           <a className="audit-jump" href={`#${batchAnchor(waiting)}`}>
@@ -204,7 +196,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
             Glassbowl can’t be reached right now. This is the record as last loaded; it updates when the connection is back.
           </p>
         )}
-        {online && detailsFailed && <DetailsFailed onRetry={onRetryDetails} />}
+        {online && detailsRetry && <DetailsFailed {...detailsRetry} />}
         {online && asleep && (
           <p className="audit-status__note">Nothing has happened for a while, so updates are paused. Tap the page to check for new draws.</p>
         )}
@@ -266,6 +258,22 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
 }
 
 const NO_ROWS: Row[] = []
+
+/** A ref for the title, which takes focus when the details arrive after Try again: the button had
+ * focus and goes with the note, which would leave focus on the page itself. */
+function useFocusAfterRetry(retrying: boolean, loaded: boolean) {
+  const title = useRef<HTMLHeadingElement>(null)
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (retrying) {
+      pressed.current = true
+      return
+    }
+    if (pressed.current && loaded) title.current?.focus()
+    pressed.current = false
+  }, [retrying, loaded])
+  return title
+}
 
 /** ``items`` split by ``test``: those that pass, then the rest. */
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {

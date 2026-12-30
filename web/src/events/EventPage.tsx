@@ -13,7 +13,6 @@ import {
 import { DownloadIcon } from '../components/icons'
 import { PageMain } from '../components/PageMain'
 import { EventLoadFailed } from '../components/EventLoadFailed'
-import { Skeleton } from '../components/PageStatus'
 import { NumberBall } from '../components/public/NumberBall'
 import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
@@ -31,6 +30,7 @@ import { roundSummary } from '../setup/rounds'
 import { setupPath } from '../setup/steps'
 
 import { EntryCount } from './EntryCount'
+import { EventPageLoading } from './EventPageLoading'
 import { EntryTable } from './EntryTable'
 import { PeopleSection } from './PeopleSection'
 import { PrivateColumns } from './PrivateColumns'
@@ -134,31 +134,6 @@ export function EventPage() {
       )}
       {tab === 'rounds' && <Rounds rounds={rounds} states={states} />}
       {tab === 'people' && <PeopleSection key={event.id} event={event} />}
-    </PageMain>
-  )
-}
-
-/** The event page's shape while the event loads: the ticket, the tabs and a section, as
- * placeholders, so nothing jumps when it arrives. */
-function EventPageLoading() {
-  return (
-    <PageMain className="page event-page" aria-busy="true" aria-label="Loading the event">
-      <TicketStub stubAt="start" stackNarrow className="event-hero" stub={<Skeleton width={96} height={56} />}>
-        <div className="event-hero__body">
-          <Skeleton width="60%" height={44} />
-          <Skeleton width={240} height={16} />
-          <Skeleton width={320} height={24} />
-        </div>
-      </TicketStub>
-      <div className="event-tabs">
-        {[0, 1, 2].map((tab) => (
-          <Skeleton key={tab} width={88} height={20} />
-        ))}
-      </div>
-      <section className="event-page__section">
-        <Skeleton width={200} height={28} />
-        <Skeleton width="100%" height={160} />
-      </section>
     </PageMain>
   )
 }

@@ -22,23 +22,27 @@ export function WakeGate({ children }: { children: ReactNode }) {
   }, [awake])
   if (awake) return children
   return (
-    <PageMain className="centered" aria-busy="true">
+    <PageMain className="centered">
       <WakingUp slow={slow} />
     </PageMain>
   )
 }
 
 /** The holding screen's content: the still bowl, what's happening, and once it has taken a while
- * (``slow``), that it still is. The bowl's box keeps its size before the bowl arrives. */
+ * (``slow``), that it still is. The bowl's box keeps its size before the bowl arrives. The busy
+ * part leaves out the status line: assistive tech may hold back updates inside a busy element, and
+ * the 10-second line must be announced. */
 export function WakingUp({ slow }: { slow: boolean }) {
   return (
     <div className="waking-up">
-      <div className="waking-up__figure">
-        <Suspense fallback={null}>
-          <StillBowl />
-        </Suspense>
+      <div className="waking-up__now" aria-busy="true">
+        <div className="waking-up__figure">
+          <Suspense fallback={null}>
+            <StillBowl />
+          </Suspense>
+        </div>
+        <p className="lead">Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.</p>
       </div>
-      <p className="lead">Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.</p>
       <p className="muted" role="status">
         {slow && 'Still waking up: Glassbowl’s server sleeps when it’s quiet, and this page opens as soon as it answers.'}
       </p>
