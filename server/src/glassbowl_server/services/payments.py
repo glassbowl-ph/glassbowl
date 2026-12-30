@@ -12,7 +12,6 @@ details.
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -53,6 +52,14 @@ REUSE_MARGIN = timedelta(minutes=5)
 """An open checkout closer than this to expiring isn't handed out again."""
 CHECKOUT_STATUS_TTL = timedelta(seconds=30)
 """How long Polar's answer about a checkout is believed before it's asked again."""
+CHECKOUT_FAILURE_TTL = timedelta(seconds=20)
+"""How long Polar failing to answer is believed: while it's down, an event read gives up at once
+instead of waiting out another timeout."""
+CHECKOUT_STATUS_TIMEOUT = 3.0
+"""Seconds the event read waits for Polar, sooner than the client's own timeout."""
+ABANDONED_AFTER = timedelta(days=1)
+"""A checkout this far past its expiry isn't asked about: it was abandoned, or paid so long ago
+that Polar's webhook retries would have landed it."""
 
 
 class PassCheckoutStatus(StrEnum):
@@ -72,52 +79,67 @@ _PASS_CHECKOUT = {
 
 
 class CheckoutStatusCache:
-    """Polar's answer about each checkout, held for ``CHECKOUT_STATUS_TTL``, so everyone with a
-    pending event open costs at most one Polar read per checkout per 30 seconds. In memory, one
-    per app: nothing refreshes it, and a restart only means asking once more. Expired answers
-    are dropped whenever one is stored."""
+    """Polar's answer about each checkout, for the event read: held for ``CHECKOUT_STATUS_TTL``,
+    so everyone with a pending event open costs at most one Polar read per checkout per 30
+    seconds, and a failure for ``CHECKOUT_FAILURE_TTL``, so an outage costs one wait per
+    checkout, not one per page open. In memory, one per app, holding the app's ``gateway``:
+    nothing refreshes it, and a restart only means asking once more. Expired answers are dropped
+    whenever one is stored."""
 
-    def __init__(self, clock: Clock) -> None:
+    def __init__(self, gateway: PaymentGateway, clock: Clock) -> None:
+        self.gateway = gateway
         self.clock = clock
-        self._statuses: dict[str, tuple[datetime, CheckoutStatus]] = {}
+        self._held: dict[str, tuple[datetime, CheckoutStatus | None]] = {}
+        """By checkout: until when, and the status, or ``None`` for a failed read."""
         self._flights: SingleFlight[CheckoutStatus] = SingleFlight()
 
-    async def get_or_read(
-        self, checkout_id: str, read: Callable[[], Awaitable[CheckoutStatus]]
-    ) -> CheckoutStatus:
-        """The held status, or ``read()``'s, shared by every caller that asks meanwhile. A read
-        that fails isn't held."""
-        held = self._statuses.get(checkout_id)
+    def __len__(self) -> int:
+        """How many checkouts have an answer held, expired ones not yet dropped included."""
+        return len(self._held)
+
+    async def status(self, checkout_id: str) -> CheckoutStatus:
+        """The held status, or Polar's, read once for every caller that asks meanwhile. Raises
+        ``PaymentsUnavailableError`` when Polar can't answer, and again without asking while
+        that failure is held."""
+        held = self._held.get(checkout_id)
         if held is not None and held[0] > self.clock():
+            if held[1] is None:
+                raise PaymentsUnavailableError("Polar was unreachable a moment ago")
             return held[1]
+        return await self._flights.run(checkout_id, lambda: self._read(checkout_id))
 
-        async def read_and_hold() -> CheckoutStatus:
-            status = await read()
-            now = self.clock()
-            self._statuses = {k: v for k, v in self._statuses.items() if v[0] > now}
-            self._statuses[checkout_id] = (now + CHECKOUT_STATUS_TTL, status)
-            return status
+    async def _read(self, checkout_id: str) -> CheckoutStatus:
+        try:
+            status = await self.gateway.checkout_status(
+                checkout_id, timeout=CHECKOUT_STATUS_TIMEOUT
+            )
+        except PaymentsUnavailableError:
+            self._hold(checkout_id, None, CHECKOUT_FAILURE_TTL)
+            raise
+        self._hold(checkout_id, status, CHECKOUT_STATUS_TTL)
+        return status
 
-        return await self._flights.run(checkout_id, read_and_hold)
+    def _hold(self, checkout_id: str, status: CheckoutStatus | None, ttl: timedelta) -> None:
+        now = self.clock()
+        self._held = {key: held for key, held in self._held.items() if held[0] > now}
+        self._held[checkout_id] = (now + ttl, status)
 
 
 class CheckoutService:
-    def __init__(  # noqa: PLR0913 - its collaborators, bound by FastAPI
+    def __init__(
         self,
         session: AsyncSession,
         events: EventService,
-        gateway: PaymentGateway,
+        statuses: CheckoutStatusCache,
         app_url: str,
         clock: Clock,
-        *,
-        statuses: CheckoutStatusCache,
     ) -> None:
         self.session = session
         self.events = events
-        self.gateway = gateway
+        self.statuses = statuses
+        self.gateway = statuses.gateway
         self.app_url = app_url
         self.clock = clock
-        self.statuses = statuses
 
     async def start(self, event_id: uuid.UUID, step: str = "check") -> str:
         """The URL of Polar's payment page for this event's Event Pass. Owners only, before the
@@ -151,20 +173,20 @@ class CheckoutService:
     async def pass_checkout(self, view: EventView) -> PassCheckoutStatus | None:
         """Where the event's Event Pass checkout stands, while one is pending: a Free event not
         locked in, with a checkout whose order isn't recorded and that Polar doesn't call dead.
-        ``None`` otherwise, and when Polar can't be reached, so an outage never breaks the event
-        read. Polar is asked through the cache, and only here: nothing asks on a timer."""
+        ``None`` otherwise, for a checkout abandoned over a day ago (``ABANDONED_AFTER``), and when
+        Polar can't be reached, so an outage never breaks the event read. Polar is asked through
+        the cache, and only here: nothing asks on a timer."""
         event = view.event
         if event.plan != Plan.FREE or event.frozen_at is not None:
             return None
         payments = PaymentRepository(self.session)
         open_ = await payments.open_checkout(event.id)
-        if open_ is None or await payments.checkout_paid(open_.checkout_id):
+        if open_ is None or open_.expires_at < self.clock() - ABANDONED_AFTER:
             return None
-        checkout_id = open_.checkout_id
+        if await payments.checkout_paid(open_.checkout_id):
+            return None
         try:
-            status = await self.statuses.get_or_read(
-                checkout_id, lambda: self.gateway.checkout_status(checkout_id)
-            )
+            status = await self.statuses.status(open_.checkout_id)
         except PaymentsUnavailableError:
             return None  # the gateway logged why
         return _PASS_CHECKOUT.get(status)
@@ -174,7 +196,8 @@ class CheckoutService:
         not dead in Polar, and not already paid. One whose order we've recorded is spent even
         though Polar still calls it succeeded: the event is free again only because that payment
         was refunded or didn't apply, and its page can't take another. Polar is asked afresh,
-        not through the cache: a stale "open" would send the organiser to a dead page."""
+        not through the cache (a stale "open" would send the organiser to a dead page), and
+        with the client's usual timeout: nobody's event read waits on Buy."""
         return (
             open_.expires_at > self.clock() + REUSE_MARGIN
             and not await payments.checkout_paid(open_.checkout_id)

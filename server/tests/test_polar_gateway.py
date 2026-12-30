@@ -136,9 +136,17 @@ def test_a_checkout_is_open_until_it_is_paid_expires_or_fails(
     polar.answer = lambda _: httpx2.Response(200, json=checkout(status=polar_status))
 
     assert _run(lambda g: g.checkout_status("checkout-1")) is status
-    [sent] = polar.sent
-    assert sent.url.path == "/v1/checkouts/checkout-1"
-    assert sent.extensions["timeout"]["read"] == 3.0  # an event read may be waiting on it
+    assert polar.sent[0].url.path == "/v1/checkouts/checkout-1"
+
+
+def test_a_checkout_status_read_can_give_up_sooner_than_the_client(polar: FakePolar) -> None:
+    polar.answer = lambda _: httpx2.Response(200, json=checkout())
+
+    _run(lambda g: g.checkout_status("checkout-1"))
+    _run(lambda g: g.checkout_status("checkout-1", timeout=3.0))
+
+    usual, sooner = (sent.extensions["timeout"]["read"] for sent in polar.sent)
+    assert (usual, sooner) == (10.0, 3.0)
 
 
 def test_a_checkout_or_order_polar_doesnt_know_is_dead_and_not_ours(polar: FakePolar) -> None:

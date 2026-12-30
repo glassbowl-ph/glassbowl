@@ -116,7 +116,7 @@ def create_app(
     app.state.clock = clock
     owns_payment_gateway = payment_gateway is None
     app.state.payment_gateway = payment_gateway or _default_payment_gateway(settings)
-    app.state.checkout_statuses = CheckoutStatusCache(clock)
+    app.state.checkout_statuses = CheckoutStatusCache(app.state.payment_gateway, clock)
     _add_public_caches(app, settings)
     app.state.rate_limits = RateLimits(
         sign_in_per_email=RateLimiter("sign-in links", settings.limits.sign_in_per_email, clock),

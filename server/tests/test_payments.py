@@ -40,6 +40,7 @@ from glassbowl_server.errors import (
 )
 from glassbowl_server.integrations.payments import (
     CheckoutRequest,
+    CheckoutStatus,
     NoGateway,
     OrderPaid,
     PolarGateway,
@@ -51,7 +52,7 @@ from glassbowl_server.repositories.accounts import AccountRepository
 from glassbowl_server.repositories.audit import AuditRepository
 from glassbowl_server.services.entries import EntryService
 from glassbowl_server.services.events import EventService
-from glassbowl_server.services.payments import PaymentWebhooks
+from glassbowl_server.services.payments import CheckoutStatusCache, PaymentWebhooks
 
 db = pytest.mark.db
 
@@ -189,6 +190,57 @@ def test_a_server_gets_polar_only_with_a_token_and_a_product() -> None:
     polar = PolarSettings(access_token="polar_oat_test", event_pass_product="product-pass")
     app = create_app(local_settings(email=log_only, polar=polar))
     assert isinstance(app.state.payment_gateway, PolarGateway)
+
+
+# Polar's checkout statuses, held for the event read.
+
+
+def _statuses() -> tuple[CheckoutStatusCache, FakeGateway, FakeClock]:
+    clock = FakeClock()
+    gateway = FakeGateway(clock)
+    return CheckoutStatusCache(gateway, clock), gateway, clock
+
+
+def test_a_checkout_status_is_held_for_30_seconds() -> None:
+    statuses, gateway, clock = _statuses()
+    assert asyncio.run(statuses.status("checkout-1")) is CheckoutStatus.OPEN
+    gateway.paid_checkouts.add("checkout-1")
+
+    clock.advance(timedelta(seconds=29))
+    held = asyncio.run(statuses.status("checkout-1"))
+    clock.advance(timedelta(seconds=2))
+    fresh = asyncio.run(statuses.status("checkout-1"))
+
+    assert (held, fresh) == (CheckoutStatus.OPEN, CheckoutStatus.PAID)
+    assert gateway.status_reads == ["checkout-1", "checkout-1"]
+
+
+def test_a_failed_read_is_held_for_20_seconds() -> None:
+    statuses, gateway, clock = _statuses()
+    gateway.unavailable = True
+    with pytest.raises(PaymentsUnavailableError):
+        asyncio.run(statuses.status("checkout-1"))
+    gateway.unavailable = False
+
+    clock.advance(timedelta(seconds=19))
+    with pytest.raises(PaymentsUnavailableError):
+        asyncio.run(statuses.status("checkout-1"))  # not asked again
+    clock.advance(timedelta(seconds=2))
+
+    assert asyncio.run(statuses.status("checkout-1")) is CheckoutStatus.OPEN
+    assert gateway.status_reads == ["checkout-1", "checkout-1"]
+
+
+def test_expired_answers_are_dropped_when_another_is_held() -> None:
+    statuses, _, clock = _statuses()
+    for checkout_id in ("checkout-1", "checkout-2"):
+        asyncio.run(statuses.status(checkout_id))
+    assert len(statuses) == 2
+
+    clock.advance(timedelta(seconds=31))
+    asyncio.run(statuses.status("checkout-3"))
+
+    assert len(statuses) == 1
 
 
 # Starting a checkout.
@@ -540,6 +592,7 @@ def test_buying_again_returns_to_the_open_payment_page(
     clock.advance(timedelta(minutes=54))  # another tab, a reload: still payable
     assert ada.post(f"/events/{event_id}/checkout").json()["url"] == first
     assert len(payment_gateway.requests) == 1
+    assert payment_gateway.status_timeouts == [None]  # asked afresh, with Polar's usual time
 
     clock.advance(timedelta(minutes=2))  # under five minutes left: a fresh one
     second = ada.post(f"/events/{event_id}/checkout").json()["url"]
@@ -633,29 +686,72 @@ def test_a_dead_checkout_is_not_pending(sign_in: SignIn, payment_gateway: FakeGa
 
 
 @db
-@pytest.mark.parametrize("case", ["no checkout", "locked in", "paid plan", "refunded"])
-def test_polar_isnt_asked_about_an_event_with_no_pending_checkout(
-    sign_in: SignIn,
-    client: TestClient,
-    database_url: str,
-    payment_gateway: FakeGateway,
-    case: str,
+def test_polar_isnt_asked_about_an_event_with_no_checkout(
+    sign_in: SignIn, payment_gateway: FakeGateway
 ) -> None:
     ada = sign_in("ada@example.com")
     event_id = event_with(ada, 10)
-    if case != "no checkout":
-        ada.post(f"/events/{event_id}/checkout")
-    if case == "locked in":
-        assert ada.post(f"/events/{event_id}/entries/freeze").status_code == 200
-    if case == "paid plan":
-        set_plan(database_url, event_id)  # granted
-    if case == "refunded":
-        pay(client, event_id, checkout_id="checkout-1")
-        refund(client, event_id, "order-1", PASS_PRICE, checkout_id="checkout-1")
-        assert _plan(ada, event_id) == "FREE"
 
     assert _pass_checkout(ada, event_id) is None
     assert payment_gateway.status_reads == []
+
+
+@db
+def test_polar_isnt_asked_about_a_locked_in_event(
+    sign_in: SignIn, payment_gateway: FakeGateway
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 10)
+    ada.post(f"/events/{event_id}/checkout")
+    assert ada.post(f"/events/{event_id}/entries/freeze").status_code == 200
+
+    assert _pass_checkout(ada, event_id) is None
+    assert payment_gateway.status_reads == []
+
+
+@db
+def test_polar_isnt_asked_about_an_event_already_on_a_paid_plan(
+    sign_in: SignIn, database_url: str, payment_gateway: FakeGateway
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 10)
+    ada.post(f"/events/{event_id}/checkout")
+    set_plan(database_url, event_id)  # granted
+
+    assert _pass_checkout(ada, event_id) is None
+    assert payment_gateway.status_reads == []
+
+
+@db
+def test_a_checkout_refunded_back_to_free_is_spent_not_pending(
+    sign_in: SignIn, client: TestClient, payment_gateway: FakeGateway
+) -> None:
+    """Polar still calls it succeeded, but its order is recorded: nothing is on its way."""
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 10)
+    ada.post(f"/events/{event_id}/checkout")
+    pay(client, event_id, checkout_id="checkout-1")
+    refund(client, event_id, "order-1", PASS_PRICE, checkout_id="checkout-1")
+    assert _plan(ada, event_id) == "FREE"
+
+    assert _pass_checkout(ada, event_id) is None
+    assert payment_gateway.status_reads == []
+
+
+@db
+def test_polar_isnt_asked_about_a_checkout_abandoned_over_a_day_ago(
+    sign_in: SignIn, payment_gateway: FakeGateway, clock: FakeClock
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")  # expires in an hour
+    clock.advance(timedelta(hours=24, minutes=59))
+    assert _pass_checkout(ada, event_id) == {"status": "open"}  # a day past expiry: still asked
+
+    clock.advance(timedelta(minutes=2))
+
+    assert _pass_checkout(ada, event_id) is None
+    assert payment_gateway.status_reads == ["checkout-1"]
 
 
 @db
@@ -671,6 +767,26 @@ def test_the_event_read_still_answers_while_polar_is_unavailable(
 
     assert response.status_code == 200, response.text
     assert response.json()["pass_checkout"] is None
+
+
+@db
+def test_while_polar_is_down_the_event_read_doesnt_wait_on_it_again_for_20_seconds(
+    sign_in: SignIn, payment_gateway: FakeGateway, clock: FakeClock
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = event_with(ada, 1_500)
+    ada.post(f"/events/{event_id}/checkout")
+    payment_gateway.unavailable = True
+    assert _pass_checkout(ada, event_id) is None
+
+    payment_gateway.unavailable = False
+    clock.advance(timedelta(seconds=19))
+    assert _pass_checkout(ada, event_id) is None  # the failure is held
+    assert payment_gateway.status_reads == ["checkout-1"]
+
+    clock.advance(timedelta(seconds=2))
+    assert _pass_checkout(ada, event_id) == {"status": "open"}
+    assert payment_gateway.status_timeouts == [3.0, 3.0]  # sooner than the client's own
 
 
 @db

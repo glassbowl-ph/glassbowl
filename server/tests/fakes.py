@@ -86,7 +86,8 @@ class FakeGateway:
     expire ``lifetime`` after the clock's time. ``dead_checkouts`` are those Polar would say
     expired or failed, ``paid_checkouts`` those it would say are paid, and ``event_passes`` the
     orders it would say are ours. ``status_reads`` lists each checkout whose status was asked
-    for; ``unavailable`` makes those reads fail the way Polar being unreachable does."""
+    for, and ``status_timeouts`` the timeout each read asked for; ``unavailable`` makes those
+    reads fail the way Polar being unreachable does."""
 
     clock: FakeClock = field(default_factory=FakeClock)
     lifetime: timedelta = timedelta(hours=1)
@@ -95,6 +96,7 @@ class FakeGateway:
     paid_checkouts: set[str] = field(default_factory=set)
     event_passes: set[str] = field(default_factory=set)
     status_reads: list[str] = field(default_factory=list)
+    status_timeouts: list[float | None] = field(default_factory=list)
     unavailable: bool = False
 
     async def create_checkout(self, request: CheckoutRequest) -> Checkout:
@@ -103,8 +105,11 @@ class FakeGateway:
         url = f"https://sandbox.polar.test/checkout/{checkout_id}"
         return Checkout(checkout_id, url, self.clock() + self.lifetime)
 
-    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+    async def checkout_status(
+        self, checkout_id: str, *, timeout: float | None = None
+    ) -> CheckoutStatus:
         self.status_reads.append(checkout_id)
+        self.status_timeouts.append(timeout)
         if self.unavailable:
             raise PaymentsUnavailableError("the payment page couldn't be opened; try again")
         if checkout_id in self.dead_checkouts:

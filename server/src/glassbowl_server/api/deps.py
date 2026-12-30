@@ -156,15 +156,14 @@ def get_account_service(
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
 
 
-def get_checkout_service(  # noqa: PLR0913, PLR0917 - FastAPI binds the dependencies
+def get_checkout_service(
     session: SessionDep,
     events: EventServiceDep,
-    gateway: PaymentGatewayDep,
+    statuses: CheckoutStatusesDep,
     settings: SettingsDep,
     clock: ClockDep,
-    statuses: CheckoutStatusesDep,
 ) -> CheckoutService:
-    return CheckoutService(session, events, gateway, settings.app.url, clock, statuses=statuses)
+    return CheckoutService(session, events, statuses, settings.app.url, clock)
 
 
 CheckoutServiceDep = Annotated[CheckoutService, Depends(get_checkout_service)]

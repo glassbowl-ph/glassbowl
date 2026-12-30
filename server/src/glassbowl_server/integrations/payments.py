@@ -41,8 +41,6 @@ from glassbowl_server.models import Plan
 logger = logging.getLogger(__name__)
 
 _TIMEOUT = httpx2.Timeout(10.0, connect=3.0)
-_STATUS_TIMEOUT = 3.0
-"""Seconds for a checkout's status: an event read may wait on it, so it gives up sooner."""
 _NOT_SET_UP = "payments aren't set up on this server"
 _UNREACHABLE = "the payment page couldn't be opened; try again"
 _DEAD_ENDS = frozenset({"expired", "failed"})
@@ -84,9 +82,12 @@ class PaymentGateway(Protocol):
         """Create a checkout session for the Event Pass."""
         ...
 
-    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+    async def checkout_status(
+        self, checkout_id: str, *, timeout: float | None = None
+    ) -> CheckoutStatus:
         """Where the checkout session stands in Polar. A paid one's page still shows the payment
-        going through, which beats a second charge while the order's webhook is on its way."""
+        going through, which beats a second charge while the order's webhook is on its way.
+        ``timeout`` (seconds) gives up sooner than the client's own."""
         ...
 
     async def is_event_pass(self, order_id: str) -> bool:
@@ -147,10 +148,12 @@ class PolarGateway:
             raise _unavailable("create a checkout", error) from error
         return Checkout(created.id, created.url, datetime.fromisoformat(created.expires_at))
 
-    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+    async def checkout_status(
+        self, checkout_id: str, *, timeout: float | None = None
+    ) -> CheckoutStatus:
         polar = await self._client()
         try:
-            found = await polar.checkouts.get(checkout_id, request_timeout=_STATUS_TIMEOUT)
+            found = await polar.checkouts.get(checkout_id, request_timeout=timeout)
         except ResourceNotFound:
             return CheckoutStatus.DEAD
         except PolarError as error:
@@ -211,7 +214,9 @@ class NoGateway:
     async def create_checkout(self, request: CheckoutRequest) -> Checkout:
         raise PaymentsUnavailableError(_NOT_SET_UP)
 
-    async def checkout_status(self, checkout_id: str) -> CheckoutStatus:
+    async def checkout_status(
+        self, checkout_id: str, *, timeout: float | None = None
+    ) -> CheckoutStatus:
         raise PaymentsUnavailableError(_NOT_SET_UP)
 
     async def is_event_pass(self, order_id: str) -> bool:
