@@ -140,7 +140,8 @@ export function HomeDemo() {
         decorativeStub
         stub={<WinnerBall ref={batch.refFor(0)} landed={won} size="medium" />}
       >
-        <div aria-live="polite" aria-atomic="true">
+        {/* Not a live region: the illustration plays by itself, and its made-up winners shouldn't be read out. */}
+        <div>
           <p className="home-demo__prize">{drawing ? prizeLine(draw) : ' '}</p>
           <p className="home-demo__name">{won ? draw.name : ' '}</p>
           <p className="home-demo__id">{won ? draw.id : ' '}</p>
