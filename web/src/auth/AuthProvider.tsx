@@ -9,8 +9,8 @@ import { PageMain } from '../components/PageMain'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccountState] = useState<Account | null | undefined>(undefined)
   // Every change goes through here, so the public pages' hint stays in step: sign-in sets it;
-  // sign-out, deletion and a 401 clear it. Written now, not in an effect, because the page can
-  // unmount with the change (account deletion lands on the home page).
+  // sign-out and a 401 clear it. Written now, not in an effect, because the page can unmount with
+  // the change. (Account deletion clears the hint itself and leaves for home: DeleteAccountDialog.)
   const changed = useRef(false)
   const setAccount = useCallback((next: Account | null) => {
     changed.current = true
