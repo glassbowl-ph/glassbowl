@@ -164,6 +164,32 @@ def _ineligible(batches: list[Batch], round_: Round) -> set[str]:
     return taken
 
 
+@dataclass(frozen=True)
+class _Shortfall:
+    """A round whose next batch needs more entries than it has left to draw from."""
+
+    round: int
+    eligible: int
+    needs: int
+
+    @property
+    def message(self) -> str:
+        can_win = f"only {self.eligible:,} can win" if self.eligible else "none can win"
+        return (
+            f"Round {self.round} has too few entries left to draw: {can_win}, and the next"
+            f" batch needs {self.needs:,}."
+        )
+
+
+def _refusal(error: ReplayError, shortfall: _Shortfall | None = None) -> DrawRuleError:
+    """The engine's refusal for people, its code kept in ``details["rule"]``: a pool too small
+    for the next batch in words, when the caller knows the numbers, else the engine's sentence."""
+    details = {"rule": str(error.code)}
+    if error.code is ErrorCode.POOL_TOO_SMALL and shortfall is not None:
+        return DrawRuleError(shortfall.message, details)
+    return DrawRuleError(error.message, details)
+
+
 def _shown(batches: list[Batch]) -> set[str]:
     return {i for b in batches for i in [*b.sequence, *b.winners]}
 
@@ -429,7 +455,7 @@ class DrawService:
                 raise AlternatesExhaustedError(
                     "this batch has no reserves left; void it to draw again"
                 ) from None
-            raise DrawRuleError(str(error), {"rule": str(error.code)}) from None
+            raise _refusal(error) from None
         if draws.batches[-1].status is BatchStatus.COMMITTED and not batches[-1].counts:
             await self.pending.remove(event_id)
         for payload in new:
@@ -486,7 +512,9 @@ class DrawService:
         try:
             batch = (await self._replay(event_id, [*logged, event_json(commit)], logged=False))[-1]
         except ReplayError as error:
-            raise DrawRuleError(str(error), {"rule": str(error.code)}) from None
+            eligible = await EntryRepository(self.session, event_id).count()
+            eligible -= len(_ineligible(batches, round_))
+            raise _refusal(error, _Shortfall(number, eligible, commit.batch_size)) from None
         assert batch.status is BatchStatus.COMMITTED
         self._require_lead(beacon_round, latest, latest_at)
 

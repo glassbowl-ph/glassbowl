@@ -531,6 +531,54 @@ def test_redraws_stop_when_the_alternates_run_out_and_only_a_void_moves_on(
     assert (again["batch"], again["status"]) == (1, "REVEALED")
 
 
+def _redraw_first_winner(client: TestClient, event_id: str, batch: dict[str, Any]) -> None:
+    url = f"/events/{event_id}/rounds/{batch['round']}/batches/{batch['batch']}/redraws"
+    response = client.post(url, json={"entry_id": batch["winners"][0]["id"], "reason": "no-show"})
+    assert response.status_code == 200, response.text
+
+
+def _pool_too_small(response: Any) -> str:
+    assert response.status_code == 409, response.text
+    error = response.json()["error"]
+    assert (error["code"], error["details"]) == ("draw_rule", {"rule": "POOL_TOO_SMALL"})
+    assert "POOL_TOO_SMALL" not in error["message"]
+    message: str = error["message"]
+    return message
+
+
+def test_a_draw_after_redraws_emptied_the_pool_is_refused_in_words(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=10, batch_size=5, alternates=5)
+    _redraw_first_winner(ada, event_id, revealed(ada, clock, beacons, event_id))
+
+    message = _pool_too_small(ada.post(f"/events/{event_id}/rounds/1/batches"))
+
+    assert message == (
+        "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5."
+    )
+
+
+def test_a_round_excluding_earlier_winners_is_refused_in_words_once_redraws_empty_it(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=6, batch_size=3, prior_winners="EXCLUDE")
+    revealed(ada, clock, beacons, event_id)
+    _redraw_first_winner(ada, event_id, revealed(ada, clock, beacons, event_id, 2))
+
+    message = _pool_too_small(ada.post(f"/events/{event_id}/rounds/2/batches"))
+
+    assert message == (
+        "Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3."
+    )
+    assert ada.get(f"/events/{event_id}/rounds/2").json()["eligible"] == 2
+
+
 def test_committing_the_next_batch_closes_redraws_on_the_previous_one(
     sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
 ) -> None:
