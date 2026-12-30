@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { deleteAccount } from '../api'
-import { useAuth } from '../auth/context'
+import { setSignedInHint } from '../auth/signedInHint'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TextField } from '../components/ui/TextField'
@@ -11,7 +11,6 @@ import { messageOf } from '../lib/errorMessages'
 /** Deleting the signed-in account, confirmed by typing its email address. Afterwards the person
  * is signed out and back on the home page. */
 export function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
-  const { setAccount } = useAuth()
   const navigate = useNavigate()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,9 +24,13 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
     setFailure(null)
     try {
       await deleteAccount(typed)
-      // Home first, once there: it's public, so being signed out there sends nobody to sign in.
+      // Signed out on home, which is public, so nobody is sent to sign in. Home sits outside the
+      // signed-in pages (WithAccount), so going there drops the account with them; only the
+      // public pages' hint needs clearing. Setting the account to null here instead could render
+      // this page signed out before home's render landed (it waits on home's lazy route, #126),
+      // and its RequireAccount would send the person to sign in.
+      setSignedInHint(false)
       await navigate('/', { replace: true })
-      setAccount(null)
     } catch (error) {
       setFailure(messageOf(error))
       setBusy(false)

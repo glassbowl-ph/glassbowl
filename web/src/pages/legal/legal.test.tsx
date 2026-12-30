@@ -1,25 +1,25 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../../routes'
+import { routerAt } from '../../test/router'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
 
-function open(path: string) {
+async function open(path: string) {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+  render(<RouterProvider router={await routerAt(path)} />)
   return fetch
 }
 
 const sections = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
 
 test('the privacy notice names the operator, the roles, retention and rights, and needs no server', async () => {
-  const fetch = open('/privacy')
+  const fetch = await open('/privacy')
 
   await screen.findByRole('heading', { name: 'Privacy notice', level: 1 })
   expect(screen.getByText('Last updated 23 December 2026')).toBeDefined()
@@ -46,7 +46,7 @@ test('the privacy notice names the operator, the roles, retention and rights, an
 })
 
 test('the terms date their own change and say which code is open source', async () => {
-  open('/terms')
+  await open('/terms')
 
   await screen.findByRole('heading', { name: 'Terms of use', level: 1 })
   expect(screen.getByText('Last updated 22 December 2026')).toBeDefined()
@@ -55,7 +55,7 @@ test('the terms date their own change and say which code is open source', async 
 })
 
 test('the terms put the draw’s legality on the organiser, name Philippine law, and need no server', async () => {
-  const fetch = open('/terms')
+  const fetch = await open('/terms')
 
   await screen.findByRole('heading', { name: 'Terms of use', level: 1 })
   expect(sections()).toContain('If you run a draw')
@@ -69,7 +69,7 @@ test('the terms put the draw’s legality on the organiser, name Philippine law,
 })
 
 test('the data processing terms cover Article 28 and list the sub-processors, and need no server', async () => {
-  const fetch = open('/dpa')
+  const fetch = await open('/dpa')
 
   await screen.findByRole('heading', { name: 'Data processing terms', level: 1 })
   expect(screen.getByText('Last updated 19 December 2026')).toBeDefined()
@@ -89,7 +89,7 @@ test('the data processing terms cover Article 28 and list the sub-processors, an
 })
 
 test('the public footer links home, the sections, the terms and the privacy notice, then contact', async () => {
-  open('/faq')
+  await open('/faq')
 
   const footer = within(await screen.findByRole('contentinfo'))
   expect(footer.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([

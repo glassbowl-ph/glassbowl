@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
+import type { Manifest } from 'vite'
 
 import { Root } from './layouts/Root'
 import { Check } from './pages/Check'
@@ -11,6 +12,7 @@ import { Dpa } from './pages/legal/Dpa'
 import { Privacy } from './pages/legal/Privacy'
 import { Terms } from './pages/legal/Terms'
 import { Pricing } from './pages/Pricing'
+import { ROUTE_MODULES, routeAssets } from './routeChunks'
 import { pageDocument } from './seo/document'
 import { llmsTxt, PUBLIC_PAGES, type PublicPage, sitemap } from './seo/site'
 
@@ -48,9 +50,21 @@ export function renderPage(page: PublicPage): string {
   )
 }
 
-/** Every file the pre-render writes into ``dist``, by name, from the built shell. */
-export function prerender(shell: string): Record<string, string> {
+/** The scripts and stylesheets of ``page``'s own lazy chunk, from the client build's manifest. */
+function pageAssets(manifest: Manifest, page: PublicPage) {
+  const modules = ROUTE_MODULES[page.path]
+  if (!modules) throw new Error(`no modules listed for ${page.path} in ROUTE_MODULES`)
+  return routeAssets(manifest, modules)
+}
+
+/** Every file the pre-render writes into ``dist``, by name, from the built shell and the client
+ * build's manifest (``dist/.vite/manifest.json``). */
+export function prerender(shell: string, manifest: Manifest): Record<string, string> {
   const files: Record<string, string> = { 'sitemap.xml': sitemap(), 'llms.txt': llmsTxt() }
-  for (const page of PUBLIC_PAGES) files[page.file] = pageDocument(shell, page, renderPage(page))
+  for (const page of PUBLIC_PAGES)
+    files[page.file] = pageDocument(shell, page, renderPage(page), pageAssets(manifest, page))
   return files
 }
+
+// For scripts/prerender.mjs, which checks the build's chunks with it.
+export { routeChunkReport } from './routeChunks'

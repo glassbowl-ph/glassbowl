@@ -1,8 +1,8 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 
 afterEach(() => {
   cleanup()
@@ -12,7 +12,7 @@ afterEach(() => {
 test('the home page pitches the draw, links to sign-in and pricing, and needs no server', async () => {
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />)
+  render(<RouterProvider router={await routerAt('/')} />)
 
   await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })
   const steps = within(screen.getByRole('region', { name: 'Fair by design, not by promise.' }))
@@ -50,7 +50,7 @@ test('the home page pitches the draw, links to sign-in and pricing, and needs no
 
 test('the hero is an illustrated draw, labelled as one, with a pause button', async () => {
   vi.stubGlobal('fetch', vi.fn())
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />)
+  render(<RouterProvider router={await routerAt('/')} />)
   const demo = within(await screen.findByRole('group', { name: /^Example draw/ }))
   expect(demo.getByText('Illustration · not a real draw')).toBeDefined()
   expect(demo.getByRole('button', { name: 'Pause demo' })).toBeDefined()
@@ -59,6 +59,6 @@ test('the hero is an illustrated draw, labelled as one, with a pause button', as
 
 test('a malformed section link still opens the home page', async () => {
   vi.stubGlobal('fetch', vi.fn())
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/#%'] })} />)
+  render(<RouterProvider router={await routerAt('/#%')} />)
   expect(await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })).toBeDefined()
 })

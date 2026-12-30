@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { roundTime } from '../public/drand'
 import type { PublicEvent, PublicIndex, PublicResult, PublicRound } from '../public/publicApi'
 import { SLEEP_AFTER_MS, usePublicState } from '../public/usePublicState'
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 import { asideMarks, batchLabel, dueUntil, isDue, recordOf, replacedBefore, roundSummary, voidWords, waitingWords } from './record'
 
@@ -166,8 +166,8 @@ function publicApi(more: Replies = {}) {
   })
 }
 
-function open(path = '/v/e1') {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+async function open(path = '/v/e1') {
+  render(<RouterProvider router={await routerAt(path)} />)
 }
 
 beforeEach(() => vi.unstubAllGlobals())
@@ -178,7 +178,7 @@ afterEach(() => {
 
 test('anyone sees the rounds, batches, proofs, redraws and voids, with the void count up top', async () => {
   const calls = publicApi()
-  open()
+  await open()
   await screen.findByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
   expect(calls.some((call) => call.path === '/me')).toBe(false) // nobody's account is asked for
   expect(screen.getByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds · updated after every batch')).toBeDefined()
@@ -228,7 +228,7 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
 
 test('a batch set aside, and the one locked in in its place, each say which is which, without alarm colours', async () => {
   publicApi()
-  open()
+  await open()
   const round2 = await screen.findByRole('region', { name: 'Round 2 · Door prizes' })
   const [, aside, again] = batchesOf(round2)
   expect(within(aside).getByRole('heading', { name: 'Batch 2 (set aside)', level: 3 })).toBeDefined()
@@ -248,7 +248,7 @@ test('the full record downloads as a file, not a page of JSON', async () => {
   const made: Blob[] = []
   vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: (blob: Blob) => (made.push(blob), 'blob:x'), revokeObjectURL: () => {} }))
   const clicked = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-  open()
+  await open()
   await screen.findByText('batch set aside')
   await act(async () => fireEvent.click(screen.getByRole('button', { name: /Download the full record/ })))
   expect(calls.some((c) => c.path === '/public/events/e1/bundle')).toBe(true)
@@ -260,7 +260,7 @@ test('the full record downloads as a file, not a page of JSON', async () => {
 test('a batch voided before its reveal says its number wasn’t used', async () => {
   const unused = result(14, { round: 2, batch: 2, status: 'VOIDED', beacon: null, winners: [], voidReason: 'BeaconUnavailable' })
   publicApi({ 'GET /public/events/e1/results/14': ok(unused) })
-  open()
+  await open()
   const round2 = await screen.findByRole('region', { name: 'Round 2 · Door prizes' })
   const rows = batchesOf(round2)
   expect(rows[1].textContent).toContain('drand round #8,412,907not used')
@@ -285,7 +285,7 @@ test('the details are asked for again after a failure, and once the list is lock
     'GET /public/events/e1/version': () => ok({ version, index: `/public/events/e1/versions/${version}` }),
     'GET /public/events/e1/versions/17': ok({ ...INDEX, version: 17 }),
   })
-  open()
+  await open()
   await screen.findByText('The organiser hasn’t locked in the entry list yet. The record starts when they do.')
   version = 17
   await screen.findByText('sha256 9f3c 61d0 a2e8 … 7b14', {}, { timeout: 4000 })
@@ -294,7 +294,7 @@ test('the details are asked for again after a failure, and once the list is lock
 
 test('find your ID: loads the list only when asked, and says whether it won', async () => {
   const calls = publicApi()
-  open()
+  await open()
   await screen.findByText('batch set aside')
   expect(screen.getByText(/1,284 entries, locked in before the first draw on 14 March 2027 at 19:02/)).toBeDefined()
   expect(screen.getByText('sha256 9f3c 61d0 a2e8 … 7b14')).toBeDefined()
@@ -338,7 +338,7 @@ test('before the list is locked in, the page says the record starts then', async
     'GET /public/events/e1/version': ok({ version: 0, index: '/public/events/e1/versions/0' }),
     'GET /public/events/e1/versions/0': ok({ version: 0, rounds: [], batches: [] }),
   })
-  open()
+  await open()
   await screen.findByText('The organiser hasn’t locked in the entry list yet. The record starts when they do.')
 })
 
@@ -373,7 +373,7 @@ test('a wrong link says so', async () => {
     'GET /public/events/e1': { status: 404 },
     'GET /public/events/e1/version': { status: 404 },
   })
-  open()
+  await open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
   expect(screen.getByText('Public record')).toBeDefined()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
@@ -390,7 +390,7 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
     'GET /public/events/e1': { status: 500 },
     'GET /public/events/e1/version': { status: 500 },
   })
-  open()
+  await open()
   expect(await screen.findByRole('heading', { name: 'We couldn’t load this record', level: 1 }, { timeout: 4000 })).toBeDefined()
   expect(screen.getByText(/The record is stored safely, and nothing in it can be changed or removed\./)).toBeDefined()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
@@ -400,7 +400,7 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
 
 test('the top bar links to how it works, and the ticket check comes right under the title', async () => {
   const calls = publicApi()
-  open()
+  await open()
   const title = await screen.findByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
   expect(screen.getAllByRole('link', { name: /How this works/ }).map((link) => link.getAttribute('href'))).toContain('/how-it-works')
   const ticket = screen.getByRole('form', { name: 'Check your ticket' })
@@ -431,7 +431,7 @@ test('the top bar links to how it works, and the ticket check comes right under 
 
 test('the ticket field starts loading the list on focus, not on pointer-enter, and Check joins the same load', async () => {
   const calls = publicApi()
-  open()
+  await open()
   const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
   const field = within(ticket).getByLabelText('Your ticket ID')
   await act(async () => fireEvent.pointerEnter(field))
@@ -453,7 +453,7 @@ test('after a failed load, focus does not ask again: only pressing Check retries
         ? { status: 503, body: { error: { code: 'unavailable', message: 'Down' } } }
         : ok(ids(1, 412).map((id) => ({ id, privateHash: 'aa', leafHash: 'bb' }))),
   })
-  open()
+  await open()
   const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
   const field = within(ticket).getByLabelText('Your ticket ID')
   await act(async () => fireEvent.focus(field))
@@ -477,7 +477,7 @@ test('the first Check keeps its focus while the list loads, and the answer is st
     if (url.endsWith('/entries')) await gate
     return reply(url, init)
   })
-  open()
+  await open()
   const ticket = await screen.findByRole('form', { name: 'Check your ticket' })
   fireEvent.change(within(ticket).getByLabelText('Your ticket ID'), { target: { value: 'gb-412' } })
   const button = within(ticket).getByRole('button', { name: 'Check' })
@@ -499,7 +499,7 @@ test('a batch waiting for its number is shown in place, with the bowl, its capti
   const soon = Math.floor((Date.now() + 8000 - roundTime(1)) / 3000) + 1
   const waiting = result(16, { round: 2, batch: 2, status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: soon, batchSize: 3, poolSize: 1280 } })
   publicApi({ 'GET /public/events/e1/results/16': ok(waiting) })
-  open()
+  await open()
   const round2 = await screen.findByRole('region', { name: 'Round 2 · Door prizes' })
   const live = batchesOf(round2)[2]
   expect(live.classList).toContain('audit-batch--live')
@@ -530,7 +530,7 @@ test('when its number arrives, the waiting batch is drawn in place: its winners 
     }),
     'GET /public/events/e1/results/17': ok(drawn),
   })
-  open()
+  await open()
   const round2 = await screen.findByRole('region', { name: 'Round 2 · Door prizes' })
   expect(batchesOf(round2)[2].classList).toContain('audit-batch--live')
   version = 17

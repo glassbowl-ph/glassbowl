@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
-import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router'
+import { matchRoutes, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import shell from '../../index.html?raw'
@@ -9,7 +9,9 @@ import redirects from '../../public/_redirects?raw'
 import robots from '../../public/robots.txt?raw'
 import { FAQ_GROUPS } from '../pages/faqQuestions'
 import { prerender, renderPage } from '../prerender'
+import { ROUTE_MODULES } from '../routeChunks'
 import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { EVENT_PASS_ENTRIES, FREE_ENTRIES } from '../setup/plan'
 import { faqPage, PUBLIC_PAGES, type PublicPage, publicPage, SITE_URL, softwareApplication } from './site'
 
@@ -23,7 +25,23 @@ function parse(html: string) {
   return new DOMParser().parseFromString(html, 'text/html')
 }
 
-const files = prerender(shell)
+/** A client build's manifest, made up: each pre-rendered page's chunk with its own CSS, all
+ * importing one shared chunk. */
+const chunkName = (path: string) => (path === '/' ? 'home' : path.slice(1))
+const manifest = Object.fromEntries([
+  ['_shared.js', { file: 'assets/shared-test.js' }],
+  ...PUBLIC_PAGES.map((page) => [
+    ROUTE_MODULES[page.path][0],
+    {
+      file: `assets/${chunkName(page.path)}-test.js`,
+      css: [`assets/${chunkName(page.path)}-test.css`],
+      imports: ['_shared.js'],
+      isDynamicEntry: true,
+    },
+  ]),
+])
+
+const files = prerender(shell, manifest)
 
 test('the shell, served for every route not pre-rendered, says noindex', () => {
   const doc = parse(shell)
@@ -55,6 +73,23 @@ test.each(PUBLIC_PAGES)('$path is pre-rendered with its content, title, descript
   expect(doc.querySelector('script[type="module"]')).not.toBeNull()
 })
 
+test.each(PUBLIC_PAGES)('$path links its own chunk, styles and all, from /assets/', (page) => {
+  const doc = parse(files[page.file])
+  const name = chunkName(page.path)
+  const hrefs = (rel: string) => [...doc.querySelectorAll(`head link[rel="${rel}"]`)].map((link) => link.getAttribute('href'))
+  // Styled before any JavaScript runs, and the page's code fetched alongside the entry.
+  expect(hrefs('stylesheet')).toEqual([`/assets/${name}-test.css`])
+  expect(hrefs('modulepreload')).toEqual([`/assets/${name}-test.js`, '/assets/shared-test.js'])
+  for (const link of doc.querySelectorAll('head link[rel="stylesheet"], head link[rel="modulepreload"]'))
+    expect(link.hasAttribute('crossorigin')).toBe(true)
+})
+
+test('a chunk the shell already links is not linked twice', () => {
+  const built = `${shell.replace('</head>', '<link rel="modulepreload" crossorigin href="/assets/shared-test.js">\n</head>')}`
+  const doc = parse(prerender(built, manifest)['home.html'])
+  expect(doc.querySelectorAll('link[href="/assets/shared-test.js"]')).toHaveLength(1)
+})
+
 test('no pre-rendered page has an inline script the CSP would block: JSON-LD is a data block', () => {
   for (const page of PUBLIC_PAGES) {
     const scripts = [...parse(files[page.file]).querySelectorAll('script:not([src])')]
@@ -84,8 +119,8 @@ test('the home page carries Organization and WebSite data', () => {
   expect(graph.map((node) => node['@type'])).toEqual(['Organization', 'WebSite'])
 })
 
-test('the offers in the pricing data match the pricing page', () => {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/pricing'] })} />)
+test('the offers in the pricing data match the pricing page', async () => {
+  render(<RouterProvider router={await routerAt('/pricing')} />)
   const offers = softwareApplication().offers as { name: string; price: string; priceCurrency: string }[]
   expect(offers.map(({ name, price, priceCurrency }) => [name, price, priceCurrency])).toEqual([
     ['Free', '0', 'USD'],
@@ -101,8 +136,8 @@ test('the offers in the pricing data match the pricing page', () => {
   expect(plans.getByText(`Up to ${EVENT_PASS_ENTRIES.toLocaleString('en-US')} entries`)).toBeDefined()
 })
 
-test('the FAQ data holds every question and answer the FAQ page shows', () => {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/faq'] })} />)
+test('the FAQ data holds every question and answer the FAQ page shows', async () => {
+  render(<RouterProvider router={await routerAt('/faq')} />)
   const shown = [...document.querySelectorAll('.faq-item')].map((item) => [
     item.querySelector('summary')?.textContent,
     item.querySelector('.faq-item__answer p')?.textContent,
@@ -116,7 +151,9 @@ test('the FAQ data holds every question and answer the FAQ page shows', () => {
 })
 
 /** Hydrates ``page``'s pre-rendered markup at ``at`` in a browser whose media queries in
- * ``matching`` match, and returns the recoverable errors (mismatches) React reported. */
+ * ``matching`` match, with the router built as ``main.tsx`` builds it (the page's lazy route
+ * loaded first). Returns the recoverable errors (mismatches) React reported, the warnings logged
+ * and the markup's own ``h1``. */
 async function hydrate(page: PublicPage, matching: string[], at = page.path) {
   // Rendered first, as at build time: no media query matches there.
   const markup = renderPage(page)
@@ -130,29 +167,44 @@ async function hydrate(page: PublicPage, matching: string[], at = page.path) {
   const container = document.createElement('div')
   container.innerHTML = markup
   document.body.append(container)
+  const prerenderedH1 = container.querySelector('h1')?.textContent
+  const warn = vi.spyOn(console, 'warn')
   const onRecoverableError = vi.fn()
-  const root = await act(async () =>
-    hydrateRoot(container, <RouterProvider router={createMemoryRouter(routes, { initialEntries: [at] })} />, {
-      onRecoverableError,
-    }),
-  )
-  return { container, onRecoverableError, unmount: () => { act(() => root.unmount()); container.remove() } }
+  const router = await routerAt(at)
+  const root = await act(async () => hydrateRoot(container, <RouterProvider router={router} />, { onRecoverableError }))
+  const unmount = () => {
+    act(() => root.unmount())
+    container.remove()
+    warn.mockRestore()
+  }
+  return { container, onRecoverableError, warn, prerenderedH1, unmount }
+}
+
+/** No mismatch, no fallback in between (react-router warns when it would render one), and the
+ * pre-rendered heading still there: the page hydrated in place, with no flash (#126). */
+function expectHydratedInPlace({ container, onRecoverableError, warn, prerenderedH1 }: Awaited<ReturnType<typeof hydrate>>) {
+  expect(onRecoverableError).not.toHaveBeenCalled()
+  expect(warn.mock.calls.flat().join(' ')).not.toMatch(/HydrateFallback/)
+  expect(prerenderedH1).toBeTruthy()
+  expect(container.querySelector('h1')?.textContent).toBe(prerenderedH1)
 }
 
 const DARK = '(prefers-color-scheme: dark)'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
-test.each(PUBLIC_PAGES)('$path hydrates without a mismatch', async (page) => {
-  const { container, onRecoverableError, unmount } = await hydrate(page, [DARK])
-  expect(onRecoverableError).not.toHaveBeenCalled()
+test.each(PUBLIC_PAGES)('$path hydrates in place, without a mismatch or a fallback', async (page) => {
+  const hydrated = await hydrate(page, [DARK])
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   // Then the device's theme, known only in the browser, takes over.
   expect(container.querySelector('[aria-label="Switch to light theme"]')).not.toBeNull()
   unmount()
 })
 
 test.each(PUBLIC_PAGES)('$path hydrates without a mismatch for someone who prefers reduced motion', async (page) => {
-  const { container, onRecoverableError, unmount } = await hydrate(page, [DARK, REDUCED_MOTION])
-  expect(onRecoverableError).not.toHaveBeenCalled()
+  const hydrated = await hydrate(page, [DARK, REDUCED_MOTION])
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   // Then the home page's demo draw stands still, with nothing to play or pause.
   expect(container.querySelector('.home-demo__control')).toBeNull()
   unmount()
@@ -161,8 +213,9 @@ test.each(PUBLIC_PAGES)('$path hydrates without a mismatch for someone who prefe
 test('the home page also hydrates at /home, where Pages serves home.html as well', async () => {
   expect(matchRoutes(routes, '/home')?.at(-1)?.route.path).toBe('/home')
   const home = publicPage('/') as PublicPage
-  const { container, onRecoverableError, unmount } = await hydrate(home, [], '/home')
-  expect(onRecoverableError).not.toHaveBeenCalled()
+  const hydrated = await hydrate(home, [], '/home')
+  const { container, unmount } = hydrated
+  expectHydratedInPlace(hydrated)
   expect(container.querySelector('h1')?.textContent).toBe(parse(files['home.html']).querySelector('#root h1')?.textContent)
   // Its canonical URL stays /.
   expect(parse(files['home.html']).querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE_URL}/`)

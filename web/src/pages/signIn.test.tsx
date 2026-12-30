@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { routes } from '../routes'
+import { routerAt } from '../test/router'
 import { type Call, type Replies, fakeApi } from '../test/fakeApi'
 
 const HEALTHY = { status: 200, body: { status: 'ok' } }
@@ -30,7 +30,7 @@ async function toCodeScreen(replies: Replies) {
     'GET /events': { status: 200, body: [] },
     ...replies,
   })
-  const router = createMemoryRouter(routes, { initialEntries: ['/sign-in'] })
+  const router = await routerAt('/sign-in')
   render(
     <StrictMode>
       <RouterProvider router={router} />
@@ -173,7 +173,7 @@ function windowWide(wide: boolean) {
 test('sign-in sits between the public header and footer, with a still bowl beside the form and no way in to itself', async () => {
   windowWide(true)
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/sign-in'] })} />)
+  render(<RouterProvider router={await routerAt('/sign-in')} />)
   await screen.findByRole('heading', { name: 'Sign in' })
   expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
   expect(screen.getByRole('contentinfo')).toBeDefined()
@@ -187,7 +187,7 @@ test('sign-in sits between the public header and footer, with a still bowl besid
 test('on a narrow window sign-in has no bowl at all, so none is settled behind the form', async () => {
   windowWide(false)
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT })
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/sign-in'] })} />)
+  render(<RouterProvider router={await routerAt('/sign-in')} />)
   await screen.findByRole('heading', { name: 'Sign in' })
   expect(document.querySelector('.auth__stage, .bowl')).toBeNull()
 })
