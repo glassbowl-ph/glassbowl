@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, Navigate, Outlet, useParams } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router'
 
 import { type EventSummary, getEvent, type ImportSummary } from '../api'
 import { EventLoadFailed, PageLoading } from '../components/PageStatus'
@@ -28,6 +28,9 @@ function EventSetup({ eventId }: { eventId: string }) {
   const [autoIds, setAutoIds] = useState<boolean | null>(null)
   const [list, setList] = useState<ListSummary | null>(null)
   const [listFailed, setListFailed] = useState(false)
+  // Bumped by each import, so a read still on its way for the list before it is dropped.
+  const [imports, setImports] = useState(0)
+  const { pathname } = useLocation()
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
 
@@ -42,9 +45,11 @@ function EventSetup({ eventId }: { eventId: string }) {
   }, [eventId])
 
   // The list's size and first and last IDs come from the server once, for all the steps: on a direct
-  // load, and again after an import that kept the file's IDs (the answer doesn't say them).
+  // load, and again after an import that kept the file's IDs (the answer doesn't say them). A read
+  // that failed is tried again on the next step, as each step used to read the list itself.
   const total = list?.total ?? event?.entry_count ?? 0
   const needsIds = event !== null && (list === null || (total > 0 && list.first === null))
+  const retry = listFailed ? pathname : null
   useEffect(() => {
     if (!needsIds) return
     let current = true
@@ -58,11 +63,13 @@ function EventSetup({ eventId }: { eventId: string }) {
     return () => {
       current = false
     }
-  }, [eventId, needsIds, total])
+  }, [eventId, needsIds, total, imports, retry])
 
   const recordImport = useCallback((summary: Pick<ImportSummary, 'count' | 'auto_ids'>) => {
     setAutoIds(summary.auto_ids)
     setList(importedList(summary))
+    setListFailed(false)
+    setImports((n) => n + 1)
   }, [])
 
   const setup = useMemo<Setup | null>(

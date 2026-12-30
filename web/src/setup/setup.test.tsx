@@ -1243,3 +1243,16 @@ test('the list summary is read once for the steps, not again on each step', asyn
   const summaryReads = calls.filter((c) => /\/entries\?.*limit=1(&|$)/.test(c.path))
   expect(summaryReads.length).toBe(2) // the first and the last entry, once
 })
+
+test('a list summary that failed to load is read again on the next step', async () => {
+  let failures = 1
+  openLock(null, {
+    'GET /events/e1/entries': () =>
+      failures-- > 0 ? { status: 500, body: { error: { code: 'internal_error', message: 'down', details: {} } } } : ok(ENTRIES),
+  })
+  expect(await screen.findByText('The list didn’t load. Reload the page to try again.')).toBeDefined()
+  fireEvent.click(screen.getByRole('link', { name: 'Back' }))
+  await heading('Check the IDs')
+  expect(await yourBowl().findByText('IDs GB-0001 to GB-0003')).toBeDefined()
+  expect(screen.queryByText('The list didn’t load. Reload the page to try again.')).toBeNull()
+})
