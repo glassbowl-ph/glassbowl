@@ -47,6 +47,8 @@ The sweep runs at most every `GB_RETENTION_SWEEP_EVERY` (1 hour), and only when 
 
 **Deleting them early.** The owner can delete the private columns at once (`DELETE /events/{id}/entries/private`, the event page's Entries tab), to honour an entrant's request to be erased, say. It clears the same columns the sweep would and logs `entries.private_deleted` (`{count, by, reason: "owner"}`): who and why, never what. Deleting an account does the same for each event it owns, with `reason: "account deleted"`. The sweep itself logs nothing. Verifiers ignore the record; the draws verify from the kept IDs and private hashes as before. Importing the list again (before the freeze) brings the columns back, as after the sweep.
 
+The public record shows an early deletion of the frozen list's columns under the entry list, dated in the event's time zone, with its cause: "the organiser deleted names and private columns", or "the organiser closed their account, so names and private columns were deleted", and that every draw still checks. A deletion before the freeze was of an earlier list and isn't shown; nor is the sweep's, which logs nothing. On the Entries tab, the dialog says how many entries lose their names, a note above the table confirms it, and the table then has no Name column and searches by ID. Operators see that only the owner can delete early.
+
 **A public ID that looks personal.** The ID column is published. When the chosen column's header looks like a name, email, phone, address or birth date, or its preview values hold an email address or a phone number, the columns step warns and suggests numbering the rows instead (`GB-0001`…). It doesn't block.
 
 ## Large lists
