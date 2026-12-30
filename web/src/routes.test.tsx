@@ -166,7 +166,42 @@ function expectSignInFrame() {
   expect(screen.getByText('Taking you to sign in…')).toBeDefined()
   expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
   expect(document.querySelector('.auth__card[aria-busy="true"] .skeleton')).not.toBeNull()
+  // The bowl's column is kept, empty, so nothing moves when sign-in's bowl arrives.
+  expect(document.querySelector('.auth__stage')?.childElementCount).toBe(0)
 }
+
+/** ``/me`` never answers, so the session stays unknown; whether it has been asked. */
+function sessionNeverChecked(): () => boolean {
+  let asked = false
+  fakeApi({ 'GET /health': HEALTHY, 'GET /events': EVENTS })
+  const fetchStub = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!url.endsWith('/me')) return fetchStub(url, init)
+    asked = true
+    return new Promise<Response>(() => {})
+  })
+  return () => asked
+}
+
+test('while the session is checked, an app page shows sign-in’s frame, not a blank page', async () => {
+  sessionNeverChecked()
+  await open('/events')
+  await screen.findByText('Taking you to sign in…')
+  expectSignInFrame()
+})
+
+test('while the session is checked, a browser signed in here last stays blank, so sign-in never flashes by', async () => {
+  localStorage.setItem('glassbowl-signed-in', '1')
+  try {
+    const asked = sessionNeverChecked()
+    await open('/events')
+    await waitFor(() => expect(asked()).toBe(true))
+    expect(document.querySelector('.auth__card')).toBeNull()
+    expect(screen.queryByText('Taking you to sign in…')).toBeNull()
+  } finally {
+    localStorage.removeItem('glassbowl-signed-in')
+  }
+})
 
 test('signing in with the link keeps "Signing you in…" up until the events page has loaded', async () => {
   const calls = fakeApi({
