@@ -2,9 +2,11 @@ import { type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutE
 import { useParams } from 'react-router'
 
 import { ApiError, apiUrl, drawBatch, getEvent, type RevealMode } from '../api'
+import { PageMain } from '../components/PageMain'
 import { isEventNotFound, messageOf } from '../lib/errorMessages'
 import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { auditPath } from '../paths'
 import { type PublicIndex, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
@@ -54,9 +56,22 @@ export function PresenterPage() {
 /** Whether the event won't open for this account: not found (or an ID that isn't one), or forbidden. */
 const isRefusal = (error: unknown) => isEventNotFound(error) || (error instanceof ApiError && error.status === 403)
 
+/** Where the 16:9 stage, scaled to fit, would leave the words too small to read: a phone held
+ * upright, say. */
+const NARROW = '(orientation: portrait), (width < 600px)'
+
 /** An event that won't open, said on the projector's own dark stage with the bowl still: no event
- * name, no Live badge and no QR code, since there's no record to open. */
+ * name, no Live badge and no QR code, since there's no record to open. On a narrow or upright
+ * screen, an unscaled column instead, as nobody projects from there. */
 function PresenterUnavailable() {
+  const narrow = useMediaQuery(NARROW)
+  if (narrow) {
+    return (
+      <PageMain className={`present-column ${projectorClass('dark')}`}>
+        <UnavailableScreen />
+      </PageMain>
+    )
+  }
   return (
     <Stage name={null} online checkUrl={null} theme="dark" live={false} bowl={{ entries: UNKNOWN_POOL, phase: 'idle' }}>
       <UnavailableScreen />

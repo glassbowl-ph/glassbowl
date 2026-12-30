@@ -354,6 +354,20 @@ test.each([
   await expectUnavailableOnStage()
 })
 
+test('on a phone held upright, an event that won’t open is said in a readable column, not the scaled stage', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('portrait'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  publicApi(() => TWELVE, { 'GET /events/e1': { status: 404, body: { error: { code: 'not_found', message: 'no' } } } })
+  await open()
+  const heading = await screen.findByRole('heading', { level: 1, name: 'This event isn’t available.' })
+  expect(heading.closest('main')?.classList.contains('present-column')).toBe(true)
+  expect(document.querySelector('.present')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Go to your events' })).toBeDefined()
+})
+
 test('a presenter address whose ID isn’t one shows as unavailable, never the validation message', async () => {
   publicApi(() => TWELVE, {
     'GET /events/not-a-uuid': {
