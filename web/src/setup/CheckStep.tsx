@@ -15,7 +15,6 @@ import { StepPage } from './StepPage'
 import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
 import { paying as payingNow, useCheckoutReturn } from './useCheckoutReturn'
 
-
 /** Screen 3.5: the list the draw will use, with the ID-to-row download. */
 export function CheckStep() {
   const { event, setEvent, upload, autoIds } = useSetup()
