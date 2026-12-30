@@ -73,12 +73,21 @@ const CHECKED = [
   '13 winners, in the same order',
 ]
 
+/** The section ``#how-it-works`` names; a malformed escape (``#%``) names none. */
+function sectionId(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1))
+  } catch {
+    return ''
+  }
+}
+
 /** Scrolls to the section the address names (``/#how-it-works``), which the router leaves alone. */
 function useHashScroll() {
   // On the location's key, not the hash: following the same #link again still scrolls.
   const { hash, key } = useLocation()
   useEffect(() => {
-    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
+    if (hash) document.getElementById(sectionId(hash))?.scrollIntoView()
   }, [hash, key])
 }
 

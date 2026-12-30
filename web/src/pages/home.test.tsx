@@ -56,3 +56,9 @@ test('the hero is an illustrated draw, labelled as one, with a pause button', as
   expect(demo.getByRole('button', { name: 'Pause demo' })).toBeDefined()
   expect(document.querySelector('.home-preview, .pool-band')).toBeNull()
 })
+
+test('a malformed section link still opens the home page', async () => {
+  vi.stubGlobal('fetch', vi.fn())
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/#%'] })} />)
+  expect(await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })).toBeDefined()
+})
