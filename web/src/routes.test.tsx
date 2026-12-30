@@ -622,13 +622,24 @@ test('the logo goes home from the signed-in pages', async () => {
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === '/events' && link.closest('.topbar__place'))).toBe(false)
 })
 
-test('Help opens the FAQ, and the account menu offers to email us', async () => {
+test('Help opens the FAQ in a new tab, so the page it was pressed on stays open', async () => {
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
   await open('/events')
   await screen.findByRole('heading', { name: 'Your events' })
-  expect(screen.getByRole('link', { name: 'Help' }).getAttribute('href')).toBe('/faq')
-  fireEvent.click(screen.getByRole('button', { name: `Account: ${ACCOUNT.email}` }))
-  expect(screen.getByRole('link', { name: 'Email us' }).getAttribute('href')).toMatch(/^mailto:/)
+  const help = screen.getByRole('link', { name: 'Help (opens in a new tab)' })
+  expect(help.getAttribute('href')).toBe('/faq')
+  expect(help.getAttribute('target')).toBe('_blank')
+  expect(help.getAttribute('rel')).toBe('noopener')
+})
+
+test('the account menu offers to email us, and closes once it is pressed', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  fireEvent.click(await screen.findByRole('button', { name: `Account: ${ACCOUNT.email}` }))
+  const email = screen.getByRole('link', { name: 'Email us' })
+  expect(email.getAttribute('href')).toMatch(/^mailto:/)
+  fireEvent.click(email)
+  expect(screen.queryByRole('link', { name: 'Email us' })).toBeNull()
 })
 
 test('the account menu leads back to the events list', async () => {

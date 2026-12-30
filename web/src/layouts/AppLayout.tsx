@@ -70,9 +70,10 @@ export function AppLayout() {
         <div className="topbar__end">
           <ThemeToggle />
           <div className="topbar__actions" ref={setActions} />
-          <Link className="topbar__help" to={FAQ}>
-            Help
-          </Link>
+          {/* A new tab, so an operator mid-draw keeps the console. */}
+          <a className="topbar__help" href={FAQ} target="_blank" rel="noopener">
+            Help <span className="visually-hidden">(opens in a new tab)</span>
+          </a>
           <div className="topbar__account" ref={accountRef}>
             <button
               type="button"
@@ -98,7 +99,7 @@ export function AppLayout() {
                 >
                   Your events
                 </Link>
-                <a href={`mailto:${CONTACT}`} className={buttonClass('ghost', 'small')}>
+                <a href={`mailto:${CONTACT}`} className={buttonClass('ghost', 'small')} onClick={() => setMenuOpen(false)}>
                   Email us
                 </a>
                 <Button
