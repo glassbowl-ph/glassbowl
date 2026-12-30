@@ -5,7 +5,7 @@ import { DropZone } from '../components/ui/controls'
 import { Button } from '../components/ui/Button'
 import { messageOf } from '../lib/errorMessages'
 
-import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
+import { UpgradeCallout } from './UpgradeCallout'
 import { type CheckoutReturn, paying } from './useCheckoutReturn'
 
 const ACCEPT = '.png,.svg,image/png,image/svg+xml'
@@ -41,7 +41,6 @@ export function LogoSection({
       <h2 id="logo-heading" className="heading-3 logo-section__title">
         On the projector
       </h2>
-      <CheckoutNote status={checkout} event={event} />
       {!event.limits.logo ? (
         <UpgradeCallout event={event} limit={{ kind: 'logo' }} step="details" pending={paying(checkout)} />
       ) : (

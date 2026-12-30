@@ -14,7 +14,7 @@ import { overPlan, passCovers, planName } from './plan'
 import { oversizedRounds } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
-import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
+import { UpgradeCallout } from './UpgradeCallout'
 import { paying as payingNow } from './useCheckoutReturn'
 import { useRounds } from './useRounds'
 
@@ -54,7 +54,6 @@ export function CheckStep() {
       }
       onContinue={() => navigate(setupPath(event.id, 'lock'))}
     >
-      <CheckoutNote status={checkout} event={event} />
       {over && (
         <UpgradeCallout event={event} limit={{ kind: 'entries', total: summary.total }} step="check" pending={paying} />
       )}

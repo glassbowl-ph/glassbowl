@@ -13,7 +13,7 @@ import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
 import { SetupLoading } from './SetupLoading'
 import { type StepPath, stepNumber, stepsDoneBy } from './steps'
-import { useCheckoutReturn } from './useCheckoutReturn'
+import { useCheckoutNote, useCheckoutReturn } from './useCheckoutReturn'
 
 /** The setup steps of one event. Holds what the steps share (the event, a file being mapped, a
  * payment on its way) and
@@ -38,6 +38,7 @@ function EventSetup({ eventId }: { eventId: string }) {
   const [reached, setReached] = useState(0)
   const reach = useCallback((step: StepPath) => setReached((n) => Math.max(n, stepNumber(step) - 1)), [])
   const checkout = useCheckoutReturn(eventId, event, setEvent)
+  const { note: checkoutNote, dismiss: dismissCheckoutNote } = useCheckoutNote(checkout)
   const { pathname } = useLocation()
   useCrumb(event?.name)
   const actionsSlot = useContext(TopbarActionsContext)
@@ -96,8 +97,23 @@ function EventSetup({ eventId }: { eventId: string }) {
         doneThrough: Math.max(reached, stepsDoneBy(event, list?.total ?? event.entry_count)),
         reach,
         checkout,
+        checkoutNote,
+        dismissCheckoutNote,
       },
-    [event, upload, autoIds, list, needsIds, listFailed, recordImport, reached, reach, checkout],
+    [
+      event,
+      upload,
+      autoIds,
+      list,
+      needsIds,
+      listFailed,
+      recordImport,
+      reached,
+      reach,
+      checkout,
+      checkoutNote,
+      dismissCheckoutNote,
+    ],
   )
 
   if (failure) return <EventLoadFailed error={failure} />

@@ -12,6 +12,7 @@ import { autoId, autoIdRange, looksPersonal } from './ids'
 import { overPlan, overPlanWords, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
+import { paying as payingNow } from './useCheckoutReturn'
 
 const NONE = ''
 const PREVIEW_ROWS = 4
@@ -24,7 +25,7 @@ const guess = (headers: string[], pattern: RegExp) => headers.find((header) => p
 
 /** Screen 3.4: pick the ID and name columns of an uploaded CSV or Excel file. */
 export function ColumnsStep() {
-  const { event, upload, setUpload, recordImport } = useSetup()
+  const { event, upload, setUpload, recordImport, checkout } = useSetup()
   const navigate = useNavigate()
   const headers = upload?.inspection.headers ?? []
   const [idColumn, setIdColumn] = useState(() => guess(headers, ID_HEADER))
@@ -129,7 +130,7 @@ export function ColumnsStep() {
       {overPlan(event, rows) && (
         <p className="callout callout--warning" role="status">
           <WarningIcon />
-          <span>{overWords(event, rows)}</span>
+          <span>{overWords(event, rows, payingNow(checkout))}</span>
         </p>
       )}
       {personalId && (
@@ -201,11 +202,12 @@ function RoleBadge({ role }: { role: keyof typeof ROLES }) {
 }
 
 /** Said as soon as the file's size is known, so nobody maps 3,001 rows to learn it at Check IDs. */
-const overWords = (event: EventSummary, rows: number) =>
+const overWords = (event: EventSummary, rows: number, paying: boolean) =>
   overPlanWords(event, rows, {
     opening: `This file has ${formatCount(rows)} rows, more than the ${formatCount(event.limits.entries)} entries ${planName(event)} covers.`,
     then: 'import this one',
     where: 'on the next step',
+    paying,
   })
 
 /** The import's answers about the ID column itself: blank IDs (with any repeats), or repeats. */

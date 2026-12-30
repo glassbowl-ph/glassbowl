@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { type EventSummary, getEvent } from '../api'
 
@@ -19,13 +19,12 @@ const POLLS = 30
 const pendingKey = (eventId: string) => `glassbowl:checkout:${eventId}`
 
 /** Paid by what this tab saw (Polar's redirect, or the flag a reload kept) or by what the server
- * heard from Polar (``pass_checkout``), which every tab and device sees. */
+ * heard from Polar (``pass_checkout``), which every tab and device sees. The server's word beats
+ * Polar's back link in another tab: after a payment, nothing says "Nothing was charged". */
 function initial(event: EventSummary, checkout: string | null): CheckoutReturn {
-  if (checkout === 'cancelled') return 'cancelled'
-  const paid =
-    checkout === 'done' ||
-    sessionStorage.getItem(pendingKey(event.id)) !== null ||
-    event.pass_checkout?.status === 'paid'
+  const serverPaid = event.pass_checkout?.status === 'paid'
+  if (checkout === 'cancelled' && !serverPaid) return 'cancelled'
+  const paid = serverPaid || checkout === 'done' || sessionStorage.getItem(pendingKey(event.id)) !== null
   if (!paid) return 'none'
   return event.plan === 'FREE' ? 'waiting' : 'done'
 }
@@ -93,4 +92,24 @@ export function useCheckoutReturn(
   }, [status, eventId, onPaid])
 
   return status
+}
+
+const settled = (status: CheckoutReturn) => status === 'done' || status === 'cancelled'
+
+/** Which checkout note the setup shows, and a way to close it. While the payment is on its way the
+ * note shows on every step. Once it's settled (the pass arrived, or the payment was cancelled), it
+ * shows on the step it settled on, until the organiser closes it or moves to another step. */
+export function useCheckoutNote(status: CheckoutReturn): { note: CheckoutReturn; dismiss: () => void } {
+  const { pathname } = useLocation()
+  const [seen, setSeen] = useState(status)
+  // The step a settled note shows on, or ``null`` once it's gone.
+  const [shownOn, setShownOn] = useState<string | null>(settled(status) ? pathname : null)
+  if (status !== seen) {
+    setSeen(status)
+    setShownOn(settled(status) ? pathname : null)
+  } else if (shownOn !== null && shownOn !== pathname) {
+    setShownOn(null)
+  }
+  const dismiss = useCallback(() => setShownOn(null), [])
+  return { note: settled(status) && shownOn !== pathname ? 'none' : status, dismiss }
 }

@@ -19,7 +19,7 @@ import { oversizedRounds } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
 import { todayIn } from './timeZones'
-import { CheckoutNote, type Limit, UpgradeCallout } from './UpgradeCallout'
+import { type Limit, UpgradeCallout } from './UpgradeCallout'
 import { paying } from './useCheckoutReturn'
 import { useRounds } from './useRounds'
 
@@ -118,7 +118,6 @@ export function LockStep() {
       footnote={lockFootnote(oversized.length > 0, liveLimit !== null)}
       onContinue={() => void lock()}
     >
-      <CheckoutNote status={checkout} event={event} />
       {limit && limit.kind !== 'free_events' && (
         <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}

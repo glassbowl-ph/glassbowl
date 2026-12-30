@@ -968,6 +968,70 @@ test('moving to another step keeps the wait where it was, without polling afresh
   expect(reads()).toBe(readsWhenSlow)
 })
 
+test('the pass arriving shows on the step it lands on, until the organiser moves on', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(PASS),
+    'GET /events/e1/entries': ok(listOf(1500)),
+    'GET /events/e1/rounds': ok([ROUND]),
+  })
+  const router = await open('/events/e1/setup/check?checkout=done')
+  expect(await screen.findByText(/^Event Pass added to Spring Fair/)).toBeDefined()
+
+  await act(async () => router.navigate('/events/e1/setup/rounds'))
+  await heading('Set up the rounds')
+  expect(screen.queryByText(/^Event Pass added to Spring Fair/)).toBeNull()
+
+  await act(async () => router.navigate('/events/e1/setup/check'))
+  await heading('Check the IDs')
+  expect(screen.queryByText(/^Event Pass added to Spring Fair/)).toBeNull()
+})
+
+test('the pass arriving can be closed', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(PASS), 'GET /events/e1/entries': ok(listOf(1500)) })
+  await open('/events/e1/setup/check?checkout=done')
+  await screen.findByText(/^Event Pass added to Spring Fair/)
+
+  await press('Dismiss')
+
+  expect(screen.queryByText(/^Event Pass added to Spring Fair/)).toBeNull()
+})
+
+test('a payment on its way shows on every step, for operators too', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const pending = { ...EVENT, role: 'operator', entry_count: 1240, pass_checkout: { status: 'paid' } }
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(pending), 'GET /events/e1/entries': ok(listOf(1240)) })
+  const router = await open('/events/e1/setup/details')
+  await heading('The event')
+  expect(screen.getByText('Payment received, updating your event…')).toBeDefined()
+
+  await act(async () => router.navigate('/events/e1/setup/entries'))
+  await heading('Add your entries')
+
+  expect(screen.getByText('Payment received, updating your event…')).toBeDefined()
+  expect(
+    await screen.findByText(
+      'That’s 240 over Free’s limit of 1,000 entries. Your Event Pass is on its way, so you can continue.',
+    ),
+  ).toBeDefined()
+})
+
+test('a payment the server knows of beats Polar’s back link in another tab', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok({ ...EVENT, pass_checkout: { status: 'paid' } }),
+    'GET /events/e1/entries': ok(listOf(1500)),
+  })
+  await open('/events/e1/setup/check?checkout=cancelled')
+
+  expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
+  expect(screen.queryByText(/Nothing was charged/)).toBeNull()
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+})
+
 test('the pass arriving says what it added, and shows the owner where to use it', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(PASS), 'GET /events/e1/entries': ok(listOf(1500)) })

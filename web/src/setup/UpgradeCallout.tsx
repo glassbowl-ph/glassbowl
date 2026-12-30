@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { type CheckoutStep, type EventSummary, type LiveEvent, startCheckout } from '../api'
-import { InfoIcon, TicketIcon, UploadIcon, WarningIcon } from '../components/icons'
+import { CloseIcon, InfoIcon, TicketIcon, UploadIcon, WarningIcon } from '../components/icons'
 import { EVENT_PASS_PLAN } from '../components/public/plans'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TicketStub } from '../components/ui/TicketStub'
@@ -178,7 +178,7 @@ export function UpgradeCallout({
 }
 
 /** The Event Pass arrived: what it added to the event, and for the owner, where to use it. */
-function PassAdded({ event }: { event: EventSummary }) {
+function PassAdded({ event, onDismiss }: { event: EventSummary; onDismiss: () => void }) {
   return (
     <div role="status" className="callout callout--pass">
       <TicketIcon />
@@ -194,6 +194,9 @@ function PassAdded({ event }: { event: EventSummary }) {
           </p>
         )}
       </div>
+      <button type="button" className="callout__close" aria-label="Dismiss" onClick={onDismiss}>
+        <CloseIcon />
+      </button>
     </div>
   )
 }
@@ -204,12 +207,20 @@ const NOTES = {
   cancelled: 'Payment cancelled. Nothing was charged.',
 } as const
 
-/** Where a payment stands after Polar sent the organiser back here, or the server heard it was
- * paid: a note while it's on its way, a warning (not an error: nothing failed) when it's slow, and
- * what the pass added once it lands. */
-export function CheckoutNote({ status, event }: { status: CheckoutReturn; event: EventSummary }) {
+/** Where a payment stands after Polar sent the organiser back, or the server heard it was paid: a
+ * note while it's on its way, a warning (not an error: nothing failed) when it's slow, and what the
+ * pass added once it lands, which ``onDismiss`` closes. */
+export function CheckoutNote({
+  status,
+  event,
+  onDismiss,
+}: {
+  status: CheckoutReturn
+  event: EventSummary
+  onDismiss: () => void
+}) {
   if (status === 'none') return null
-  if (status === 'done') return <PassAdded event={event} />
+  if (status === 'done') return <PassAdded event={event} onDismiss={onDismiss} />
   const slow = status === 'slow'
   return (
     <div role="status" className={slow ? 'callout callout--warning' : 'callout'} aria-busy={status === 'waiting'}>

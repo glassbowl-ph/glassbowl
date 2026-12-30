@@ -640,6 +640,32 @@
   gap: var(--space-16);
 }
 
+/* A callout that can be closed: its words take the room, the button sits at the end, as a dialog's
+   (.dialog__close). */
+.callout:has(> .callout__close) > .callout__body {
+  flex: 1;
+}
+
+.callout__close {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  margin: calc(var(--space-4) * -1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.callout__close:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
 /* A meter: a well with a primary fill, its width set inline (Your bowl's plan, the record's check).
    --animated eases the fill as it grows. */
 .meter {

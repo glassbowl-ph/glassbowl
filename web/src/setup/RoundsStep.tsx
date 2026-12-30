@@ -15,7 +15,7 @@ import { RoundEditor } from './RoundEditor'
 import { roundSummary } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
-import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
+import { UpgradeCallout } from './UpgradeCallout'
 import { paying } from './useCheckoutReturn'
 
 /** A round's batches as pips, none drawn yet: "2 batches". */
@@ -84,7 +84,6 @@ export function RoundsStep() {
       back={setupPath(event.id, 'details')}
       onContinue={proceed}
     >
-      <CheckoutNote status={checkout} event={event} />
       <div className="rounds">
         {rounds?.map((round) =>
           editing === round.number ? (

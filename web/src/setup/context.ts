@@ -29,6 +29,9 @@ export type Setup = {
   reach: (step: StepPath) => void
   /** Where an Event Pass payment stands, for every step: one wait, whichever step is open. */
   checkout: CheckoutReturn
+  /** The checkout note ``StepPage`` shows (``useCheckoutNote``), and closing it. */
+  checkoutNote: CheckoutReturn
+  dismissCheckoutNote: () => void
 }
 
 export const SetupContext = createContext<Setup | null>(null)
