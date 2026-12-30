@@ -332,11 +332,33 @@ test('signed out, the presenter sends you to sign in', async () => {
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
 })
 
-test('an event this account can’t open shows as unavailable', async () => {
+/** The presenter's refusal, said on the dark stage with no event, Live badge or QR code. */
+async function expectUnavailableOnStage() {
+  const heading = await screen.findByRole('heading', { level: 1, name: 'This event isn’t available.' })
+  const stage = heading.closest('.present')
+  expect(stage?.classList.contains('projector')).toBe(true)
+  expect(stage?.classList.contains('projector--light')).toBe(false)
+  expect(screen.getByRole('link', { name: 'Go to your events' })).toBeDefined()
+  expect(screen.queryByRole('img', { name: QR })).toBeNull()
+  expect(screen.queryByText('Live')).toBeNull()
+}
+
+test('an event this account can’t open shows as unavailable, on the stage', async () => {
   publicApi(() => TWELVE, { 'GET /events/e1': { status: 404, body: { error: { code: 'not_found', message: 'no such event' } } } })
   await open()
-  await screen.findByText('This event isn’t available')
-  expect(screen.getByRole('link', { name: 'Go to your events' })).toBeDefined()
+  await expectUnavailableOnStage()
+})
+
+test('a presenter address whose ID isn’t one shows as unavailable, never the validation message', async () => {
+  publicApi(() => TWELVE, {
+    'GET /events/not-a-uuid': {
+      status: 422,
+      body: { detail: [{ type: 'uuid_parsing', loc: ['path', 'event_id'], msg: 'Input should be a valid UUID', input: 'not-a-uuid' }] },
+    },
+  })
+  render(<RouterProvider router={await routerAt('/events/not-a-uuid/present')} />)
+  await expectUnavailableOnStage()
+  expect(screen.queryByText(/valid UUID/)).toBeNull()
 })
 
 test('signed in: the event name and display labels, and the console can switch the mode and press Next', async () => {

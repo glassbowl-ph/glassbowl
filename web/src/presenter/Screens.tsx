@@ -1,4 +1,5 @@
 import type { ReactNode, RefCallback } from 'react'
+import { Link } from 'react-router'
 
 import { Bowl } from '../components/bowl/Bowl'
 import type { BatchBowlProps } from '../components/bowl/useBatchBowl'
@@ -19,6 +20,7 @@ import { ProjectorWinnerGrid } from '../components/presenter/Projector'
 import { displayUrl } from '../components/public/recordLink'
 import type { Winner } from '../components/ui/winner'
 import { useSecondsLeft } from '../lib/time'
+import { eventsPath } from '../paths'
 import type { Theme } from '../theme/theme'
 import { projectorClass } from './channel'
 import { QrCode } from './QrCode'
@@ -181,6 +183,25 @@ export function UnlockedScreen({ lockUrl }: { lockUrl: string }) {
         <a href={lockUrl} target="_blank" rel="noreferrer" className="present-unlocked__link">
           Go to Lock in
         </a>
+      </p>
+    </div>
+  )
+}
+
+/** An event this account can't open (2.8 on the projector): said on the dark stage, in the room's
+ * layout, never as the app's page or the API's words. As a catalogue sample (/design) the headline
+ * is an ``h2``, so the catalogue keeps one ``h1``. */
+export function UnavailableScreen({ sample = false }: { sample?: boolean }) {
+  const Headline = sample ? 'h2' : 'h1'
+  return (
+    <div className="present-headline-block present-enter">
+      <p className="present-eyebrow">Error 404</p>
+      <Headline className="present-headline">This event isn’t available.</Headline>
+      <p className="present-sub">
+        Open the presenter from the event’s console, signed in as its owner or an operator.{' '}
+        <Link to={eventsPath} className="present-unlocked__link">
+          Go to your events
+        </Link>
       </p>
     </div>
   )

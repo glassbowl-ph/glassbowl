@@ -2,8 +2,7 @@ import { type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutE
 import { useParams } from 'react-router'
 
 import { ApiError, apiUrl, drawBatch, getEvent, type RevealMode } from '../api'
-import { EventLoadFailed } from '../components/EventLoadFailed'
-import { messageOf } from '../lib/errorMessages'
+import { isEventNotFound, messageOf } from '../lib/errorMessages'
 import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath } from '../paths'
@@ -24,6 +23,7 @@ import {
   Message,
   Stage,
   type StageProof,
+  UnavailableScreen,
   UnlockedScreen,
   VoidScreen,
   WinnersScreen,
@@ -41,14 +41,27 @@ const HINT_MS = 8000
 const LABEL_WAIT_MS = 2000
 
 /** The presenter window (issue #21): what the room sees on the projector, for someone signed in
- * on the event. An event they can't open shows as unavailable (2.8). */
+ * on the event. An event they can't open shows as unavailable (2.8), on the stage. */
 export function PresenterPage() {
   const { eventId = '' } = useParams()
   const load = useCallback(() => getEvent(eventId), [eventId])
   const { failed, error } = useLoaded(load)
   // Only a refusal replaces the projector; a dropped connection shows as Reconnecting on it.
-  if (failed && error instanceof ApiError && [403, 404].includes(error.status)) return <EventLoadFailed error={error} />
+  if (failed && isRefusal(error)) return <PresenterUnavailable />
   return <Presenter key={eventId} eventId={eventId} />
+}
+
+/** Whether the event won't open for this account: not found (or an ID that isn't one), or forbidden. */
+const isRefusal = (error: unknown) => isEventNotFound(error) || (error instanceof ApiError && error.status === 403)
+
+/** An event that won't open, said on the projector's own dark stage with the bowl still: no event
+ * name, no Live badge and no QR code, since there's no record to open. */
+function PresenterUnavailable() {
+  return (
+    <Stage name={null} online checkUrl={null} theme="dark" live={false} bowl={{ entries: UNKNOWN_POOL, phase: 'idle' }}>
+      <UnavailableScreen />
+    </Stage>
+  )
 }
 
 /** It shows only results that are already public, polled from the public views; the countdown to
