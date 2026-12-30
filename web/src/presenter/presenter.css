@@ -410,7 +410,8 @@
 }
 
 /* The keyboard hint: on the stage's right, between the head and the QR card (whose top is at
-   about 676), clear of the bowl in the middle and of the facts at the bottom left. */
+   about 676), clear of the bowl in the middle and of the facts at the bottom left. With winners on
+   screen the grid's second row reaches there, so it moves to the foot (--foot). */
 .present-hint {
   position: fixed;
   top: calc(50% - 60 * var(--px));
@@ -432,6 +433,21 @@
   line-height: 1.4;
   pointer-events: none;
   transition: opacity 600ms;
+}
+
+.present-hint--foot {
+  /* Winners on screen: in the control bar's place, on one line, so no winner tile is covered. */
+  top: calc(50% + 320 * var(--px));
+  right: auto;
+  left: 50%;
+  flex-wrap: nowrap;
+  max-width: none;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.present-hint--foot .present-hint__group--click {
+  display: none; /* kept short, clear of the facts at the bottom left */
 }
 
 .present-hint__group {

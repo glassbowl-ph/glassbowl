@@ -44,7 +44,8 @@ export type View =
       replay: string
       /** The drand round it was revealed with. */
       drand: number | null
-      /** The newest redraw, on its own line under the heading: "GB-0009 replaces GB-0002". */
+      /** The newest redraw whose replacement is on this screen, on its own line under the heading:
+       * "GB-0009 replaces GB-0002". */
       redraw: string | null
       fingerprint: string
       /** How the batch is shown: one at a time, up to three in a row, or the 5 × 2 grid. */
@@ -143,7 +144,10 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   if (mode === 'one') eyebrow = `${roundLine} · Batch ${result.batch} · Winner ${step + 1} of ${total}`
   else if (total > WINNERS_PER_SCREEN) eyebrow = `${roundLine} · Batch ${result.batch} · Winners ${from + 1}–${to} of ${total}`
   else eyebrow = `${roundLine} · ${batchLine} · ${total === 1 ? '1 winner' : `${total} winners`}`
-  const latestRedraw = result.replacements.at(-1)
+  const onScreen = new Set(result.winners.slice(from, to))
+  // The newest redraw whose replacement stands on this screen: on another screen it would sit
+  // over winners it has nothing to do with.
+  const latestRedraw = result.replacements.findLast((r) => onScreen.has(r.replacedBy))
   const winners = result.winners.slice(from, to).map((id) => {
     const name = nameOf({ id, label: labels[id] })
     return name ? { id, label: name } : { id }

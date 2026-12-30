@@ -177,10 +177,15 @@ function Actions(props: { confirm: Confirm; busy: boolean; failure: string | nul
   )
 }
 
-/** The keyboard hint for the first seconds, on the right above the QR card, clear of the bowl. */
-export function Hint({ visible, theme }: { visible: boolean; theme: Theme }) {
+/** The keyboard hint for the first seconds: on the right above the QR card, clear of the bowl; with
+ * winners on screen (the grid's second row reaches that spot), in the control bar's place along the
+ * stage's foot, as the bar and the hint never show together. */
+export function Hint({ visible, theme, foot }: { visible: boolean; theme: Theme; foot: boolean }) {
   return (
-    <p className={`present-hint ${projectorClass(theme)}${visible ? '' : ' present-hint--off'}`} aria-hidden={!visible}>
+    <p
+      className={`present-hint ${projectorClass(theme)}${foot ? ' present-hint--foot' : ''}${visible ? '' : ' present-hint--off'}`}
+      aria-hidden={!visible}
+    >
       <span className="present-hint__group">
         <kbd>Space</kbd>
         <kbd>→</kbd>
@@ -194,7 +199,7 @@ export function Hint({ visible, theme }: { visible: boolean; theme: Theme }) {
         <kbd>F</kbd>
         Full screen
       </span>
-      <span className="present-hint__group">or click anywhere</span>
+      <span className="present-hint__group present-hint__group--click">or click anywhere</span>
     </p>
   )
 }

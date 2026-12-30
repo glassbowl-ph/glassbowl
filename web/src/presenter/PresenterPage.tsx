@@ -197,7 +197,7 @@ function Presenter({ eventId }: { eventId: string }) {
         seen={seen}
         skew={live.skew}
       />
-      <Hint visible={hint} theme={theme} />
+      <Hint visible={hint} theme={theme} foot={shown.view.kind === 'winners'} />
       <div className={projectorClass(theme)}>
         {asking && (
           <ConfirmCard
