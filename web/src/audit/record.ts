@@ -2,8 +2,17 @@ import type { BatchDisplayStatus } from '../components/draw/words'
 import { arrivingLine, lateNumberCause, waitingLine } from '../components/draw/words'
 import type { PipState } from '../components/ui/ProgressPips'
 import { counted, formatCount } from '../lib/counts'
+import { formatLongDay } from '../lib/dates'
 import { roundTime } from '../public/drand'
-import type { PublicBatchStatus, PublicEntry, PublicIndex, PublicReplacement, PublicResult, PublicRound } from '../public/publicApi'
+import type {
+  PrivateDeleted,
+  PublicBatchStatus,
+  PublicEntry,
+  PublicIndex,
+  PublicReplacement,
+  PublicResult,
+  PublicRound,
+} from '../public/publicApi'
 import type { BatchCheck } from './verify'
 
 /** The public record of an event's draws, as the audit page lists it: every commitment, voided
@@ -147,8 +156,22 @@ export function replacedBefore(row: Row, id: string): string[] {
   return chain
 }
 
-/** "5 winners · 1 batch · all entries could win · drawing now". */
-export function roundSummary(record: RoundRecord, first: boolean): string {
+/** Why nothing more will be drawn on an event whose owner deleted their account. */
+export const CLOSED_EVENT = 'the organiser closed this event'
+
+/** The record's line for an early deletion of names and private columns: when, and why. */
+export function privateDeletedLine(deleted: PrivateDeleted, timeZone: string | null): string {
+  const day = formatLongDay(deleted.at, timeZone)
+  const what =
+    deleted.reason === 'owner'
+      ? 'the organiser deleted names and private columns'
+      : 'the organiser closed their account, so names and private columns were deleted'
+  return `${day}: ${what}. IDs and fingerprints are unchanged, so every draw still checks.`
+}
+
+/** "5 winners · 1 batch · all entries could win · in progress"; a round left part drawn on a
+ * ``closed`` event says it stopped, and why. */
+export function roundSummary(record: RoundRecord, first: boolean, closed = false): string {
   const { round, state } = record
   const batches = Math.ceil(round.winners / round.batchSize)
   const parts = [
@@ -157,7 +180,7 @@ export function roundSummary(record: RoundRecord, first: boolean): string {
     first ? 'all entries could win' : round.priorWinners === 'EXCLUDE' ? 'earlier winners left out' : 'earlier winners could win again',
   ]
   if (!round.liveView && state !== 'complete') parts.push('winners published when the round ends')
-  if (state === 'drawing') parts.push('in progress')
+  if (state === 'drawing') parts.push(closed ? `stopped: ${CLOSED_EVENT}` : 'in progress')
   return parts.join(' · ')
 }
 

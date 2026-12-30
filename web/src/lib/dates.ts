@@ -66,3 +66,15 @@ export function formatDayTime(iso: string, timeZone: string | null): string {
   }).format(new Date(iso))
   return timeZone ? text : `${text} UTC`
 }
+
+/** "20 April 2027": the day of a moment as the clock read in ``timeZone`` (the event's), such as when its names
+ * were deleted. Without a time zone, in UTC, saying so. */
+export function formatLongDay(iso: string, timeZone: string | null): string {
+  const text = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: timeZone ?? 'UTC',
+  }).format(new Date(iso))
+  return timeZone ? text : `${text} UTC`
+}

@@ -7,7 +7,18 @@ import type { PublicEvent, PublicIndex, PublicResult, PublicRound } from '../pub
 import { SLEEP_AFTER_MS, usePublicState } from '../public/usePublicState'
 import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
-import { asideMarks, batchLabel, dueUntil, isDue, recordOf, replacedBefore, roundSummary, voidWords, waitingWords } from './record'
+import {
+  asideMarks,
+  batchLabel,
+  dueUntil,
+  isDue,
+  privateDeletedLine,
+  recordOf,
+  replacedBefore,
+  roundSummary,
+  voidWords,
+  waitingWords,
+} from './record'
 
 /** A round's batches, one ticket each. */
 const batchesOf = (round: HTMLElement) => Array.from(round.querySelectorAll<HTMLElement>('.audit-batches > li'))
@@ -58,6 +69,8 @@ const ABOUT: PublicEvent = {
   timeZone: 'Europe/London',
   organiser: 'PTA',
   entries: { count: 1284, poolRoot: `9f3c61d0a2e8${'0'.repeat(48)}7b14`, frozenAt: '2027-03-14T19:02:00Z' },
+  privateDeleted: null,
+  closed: false,
   logo: null,
   badge: true,
 }
@@ -112,6 +125,23 @@ describe('the record', () => {
     const held = { ...record.rounds[1], round: { ...ROUNDS[1], liveView: false } }
     expect(roundSummary(held, false)).toContain('winners published when the round ends')
     expect(roundSummary(record.rounds[2], false)).toBe('1 winner · 1 batch · earlier winners could win again')
+  })
+
+  test('a round left part drawn on a closed event says it stopped, not that it’s in progress', () => {
+    const record = recordOf(INDEX, results)
+    expect(roundSummary(record.rounds[1], false, true)).toBe(
+      '6 winners · 3 per batch · earlier winners left out · stopped: the organiser closed this event',
+    )
+  })
+
+  test('dates an early deletion in the event’s time zone, or in UTC saying so', () => {
+    const deleted = { at: '2027-04-19T23:30:00Z', reason: 'owner' } as const
+    expect(privateDeletedLine(deleted, 'Europe/London')).toBe(
+      '20 April 2027: the organiser deleted names and private columns. IDs and fingerprints are unchanged, so every draw still checks.',
+    )
+    expect(privateDeletedLine({ ...deleted, reason: 'account deleted' }, null)).toBe(
+      '19 April 2027 UTC: the organiser closed their account, so names and private columns were deleted. IDs and fingerprints are unchanged, so every draw still checks.',
+    )
   })
 
   test('a redraw of a redraw keeps the whole chain', () => {

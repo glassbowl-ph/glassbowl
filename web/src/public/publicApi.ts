@@ -123,11 +123,20 @@ export type PublicEvent = {
   organiser: string | null
   /** The frozen list; ``null`` until the organiser locks it in. */
   entries: { count: number; poolRoot: string; frozenAt: string } | null
+  /** When the frozen list's names and private columns were deleted early, and whether the owner
+   * chose to or deleted their account; ``null`` if they weren't (or only by the retention sweep,
+   * which logs nothing). */
+  privateDeleted: PrivateDeleted | null
+  /** Whether the event has no owner any more (they deleted their account), so nobody can draw. */
+  closed: boolean
   /** The organiser's logo for the presenter, a path on the API, on a paid plan. */
   logo: string | null
   /** Whether the presenter shows "Powered by Glassbowl" (the Free plan). */
   badge: boolean
 }
+
+/** An early deletion of a list's private columns. The reasons are the server's own. */
+export type PrivateDeleted = { at: string; reason: 'owner' | 'account deleted' }
 
 /** One entry of the frozen list: its public ID, the hash of its private columns, and its leaf
  * in the Merkle tree whose root is the list's fingerprint. */
