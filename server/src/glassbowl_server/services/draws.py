@@ -47,7 +47,7 @@ from glassbowl_server.repositories.draws import PendingBatchRepository, RoundRep
 from glassbowl_server.repositories.entries import EntryRepository
 from glassbowl_server.repositories.events import EventView
 from glassbowl_server.rules import plans
-from glassbowl_server.rules.rounds import RoundSize, check_change
+from glassbowl_server.rules.rounds import RoundSize, Shortfall, check_change, check_first_batch
 from glassbowl_server.services.events import EventService
 from glassbowl_server.services.permissions import Action
 
@@ -164,24 +164,16 @@ def _ineligible(batches: list[Batch], round_: Round) -> set[str]:
     return taken
 
 
-@dataclass(frozen=True)
-class _Shortfall:
-    """A round whose next batch needs more entries than it has left to draw from."""
-
-    round: int
-    eligible: int
-    needs: int
-
-    @property
-    def message(self) -> str:
-        can_win = f"only {self.eligible:,} can win" if self.eligible else "none can win"
-        return (
-            f"Round {self.round} has too few entries left to draw: {can_win}, and the next"
-            f" batch needs {self.needs:,}."
-        )
+def _voidable_redraws(batches: list[Batch]) -> int | None:
+    """The latest batch's number when it had winners redrawn: voiding it puts those entries,
+    and its winners, back in the round's pool."""
+    latest = batches[-1] if batches else None
+    if latest is None or not latest.counts or not latest.replacements:
+        return None
+    return latest.batch
 
 
-def _refusal(error: ReplayError, shortfall: _Shortfall | None = None) -> DrawRuleError:
+def _draw_refusal(error: ReplayError, shortfall: Shortfall | None = None) -> DrawRuleError:
     """The engine's refusal for people, its code kept in ``details["rule"]``: a pool too small
     for the next batch in words, when the caller knows the numbers, else the engine's sentence."""
     details = {"rule": str(error.code)}
@@ -355,8 +347,22 @@ class DrawService:
         mine = [b for b in draws.batches if b.round == number]
         entries = EntryRepository(self.session, event_id)
         labels = await entries.labels(_shown(mine))
-        eligible = await entries.count() - len(_ineligible(draws.batches, draws.round))
+        eligible = await self._eligible(event_id, draws.round, draws.batches)
         return RoundState(draws.round, mine, _drawn(draws.batches, number), labels, eligible)
+
+    async def _eligible(self, event_id: uuid.UUID, round_: Round, batches: list[Batch]) -> int:
+        """How many entries the round's next batch would draw from."""
+        entries = await EntryRepository(self.session, event_id).count()
+        return entries - len(_ineligible(batches, round_))
+
+    async def _check_first_batch(
+        self, event_id: uuid.UUID, round_: Round, batches: list[Batch]
+    ) -> None:
+        """Refuse a round's first batch if the round can't have all its winners
+        (``rules.rounds.check_first_batch``): an event frozen before the freeze checked rounds."""
+        entries = await EntryRepository(self.session, event_id).count()
+        eligible = entries - len(_ineligible(batches, round_))
+        check_first_batch(round_.number, round_.winners, entries=entries, eligible=eligible)
 
     async def _draws(self, event_id: uuid.UUID, number: int) -> _Draws:
         round_ = await self._round(event_id, number)
@@ -455,7 +461,7 @@ class DrawService:
                 raise AlternatesExhaustedError(
                     "this batch has no reserves left; void it to draw again"
                 ) from None
-            raise _refusal(error) from None
+            raise _draw_refusal(error) from None
         if draws.batches[-1].status is BatchStatus.COMMITTED and not batches[-1].counts:
             await self.pending.remove(event_id)
         for payload in new:
@@ -499,6 +505,8 @@ class DrawService:
         remaining = round_.winners - _drawn(batches, number)
         if remaining <= 0:
             raise ConflictError(f"round {number} has all its {round_.winners} winners")
+        if not any(b.round == number for b in batches):
+            await self._check_first_batch(event_id, round_, batches)
 
         beacon_round = self._beacon_round(batches, latest)
         commit = Commit(
@@ -512,9 +520,9 @@ class DrawService:
         try:
             batch = (await self._replay(event_id, [*logged, event_json(commit)], logged=False))[-1]
         except ReplayError as error:
-            eligible = await EntryRepository(self.session, event_id).count()
-            eligible -= len(_ineligible(batches, round_))
-            raise _refusal(error, _Shortfall(number, eligible, commit.batch_size)) from None
+            eligible = await self._eligible(event_id, round_, batches)
+            shortfall = Shortfall(number, eligible, commit.batch_size, _voidable_redraws(batches))
+            raise _draw_refusal(error, shortfall) from None
         assert batch.status is BatchStatus.COMMITTED
         self._require_lead(beacon_round, latest, latest_at)
 

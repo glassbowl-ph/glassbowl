@@ -4,7 +4,15 @@ import pytest
 
 from glassbowl_draw.raffle import PriorWinners
 from glassbowl_server.errors import RoundTooLargeError, status_code_for
-from glassbowl_server.rules.rounds import RoundSize, TooLarge, check_change, check_fit, too_large
+from glassbowl_server.rules.rounds import (
+    RoundSize,
+    Shortfall,
+    TooLarge,
+    check_change,
+    check_first_batch,
+    check_fit,
+    too_large,
+)
 
 EXCLUDE, INCLUDE = PriorWinners.EXCLUDE, PriorWinners.INCLUDE
 
@@ -119,3 +127,28 @@ def test_a_round_too_large_already_is_refused_when_it_is_saved() -> None:
 
     with pytest.raises(RoundTooLargeError):
         check_change(10, before, after, changed=1)
+
+
+def test_a_first_batch_is_refused_when_the_round_cant_have_all_its_winners() -> None:
+    with pytest.raises(RoundTooLargeError) as caught:
+        check_first_batch(3, 5, entries=10, eligible=2)
+
+    assert caught.value.message == TooLarge(3, 5, 2, 8).message
+    assert caught.value.details == {"round": 3, "winners": 5, "maximum": 2}
+
+
+def test_a_first_batch_counts_the_real_pool_not_the_worst_case() -> None:
+    check_first_batch(3, 5, entries=10, eligible=5)
+
+
+def test_a_shortfall_says_how_many_can_win_and_how_many_the_batch_needs() -> None:
+    assert Shortfall(1, 0, 1_200).message == (
+        "Round 1 has too few entries left to draw: none can win, and the next batch needs 1,200."
+    )
+
+
+def test_a_shortfall_after_redraws_in_the_latest_batch_says_voiding_it_helps() -> None:
+    assert Shortfall(2, 2, 3, void_batch=1).message == (
+        "Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3."
+        " Void batch 1 to put its entries back."
+    )

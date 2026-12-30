@@ -412,6 +412,42 @@ def test_a_round_edited_after_the_freeze_may_not_break_a_later_round(sign_in: Si
     assert [r["winners"] for r in ada.get(f"/events/{event_id}/rounds").json()] == [4, 4]
 
 
+async def _set_winners(url: str, event_id: str, number: int, winners: int) -> None:
+    """Change a round's winners behind the rules' back, as an event frozen before the freeze
+    checked rounds could have them."""
+    engine = create_engine(url)
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(
+                text("UPDATE rounds SET winners = :w WHERE event_id = :event AND number = :n"),
+                {"w": winners, "event": event_id, "n": number},
+            )
+    finally:
+        await engine.dispose()
+
+
+def test_a_round_too_large_from_before_the_rule_is_refused_at_its_first_batch_until_edited(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=4, batch_size=4, prior_winners="EXCLUDE")
+    asyncio.run(_set_winners(database_url, event_id, 2, 7))
+    revealed(ada, clock, beacons, event_id)  # round 1 fits, and draws as before
+
+    error = _round_too_large(ada.post(f"/events/{event_id}/rounds/2/batches"))
+
+    assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
+    assert error["message"] == (
+        "Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds' 4 winners"
+        " are left out."
+    )
+    smaller = {"prize": "Hamper", "winners": 6, "batch_size": 4, "prior_winners": "EXCLUDE"}
+    assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200
+    assert draw(ada, event_id, 2)["batch"] == 1
+
+
 def test_a_round_keeps_its_reveal_mode_out_of_the_audit_log(
     sign_in: SignIn, database_url: str
 ) -> None:
@@ -558,6 +594,7 @@ def test_a_draw_after_redraws_emptied_the_pool_is_refused_in_words(
 
     assert message == (
         "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5."
+        " Void batch 1 to put its entries back."
     )
 
 
@@ -575,6 +612,7 @@ def test_a_round_excluding_earlier_winners_is_refused_in_words_once_redraws_empt
 
     assert message == (
         "Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3."
+        " Void batch 1 to put its entries back."
     )
     assert ada.get(f"/events/{event_id}/rounds/2").json()["eligible"] == 2
 

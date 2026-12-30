@@ -5,11 +5,17 @@ engine refuses its last batch and every later round waits behind it. A round tha
 winners win again (and round 1) draws from the whole list. One that leaves them out loses every
 earlier round's winners, counted at each round's full size: the worst case, so a round that
 passes can always be drawn, unless redraws take more entries out of its pool than planned. The
-console blocks that case when it happens (``RoundState.eligible``).
+console blocks that case when it happens (``RoundState.eligible``), and ``Shortfall`` words the
+server's refusal.
 
 The rule runs at the freeze and on a round change after it, never on events already frozen, so
 an event frozen with an oversized round before the rule existed can still change its other
-rounds.
+rounds. Such a round is caught at its first batch instead (``check_first_batch``), while it can
+still be edited.
+
+The web app says the same before asking: keep the rule and its sentences in step with
+``web/src/setup/rounds.ts`` (``oversizedRounds``, ``oversizedWords``, ``unstartedOversized``) and
+``web/src/components/draw/words.ts`` (``shortfallWords``).
 """
 
 from collections.abc import Sequence
@@ -50,6 +56,7 @@ class TooLarge:
 
     @property
     def message(self) -> str:
+        # Keep in step with oversizedWords in web/src/setup/rounds.ts.
         asks = f"Round {self.number} asks for {_count(self.winners, 'winner', 'winners')}"
         if not self.earlier_winners:
             return f"{asks}, but the list has {_count(self.maximum, 'entry', 'entries')}."
@@ -91,6 +98,40 @@ def check_fit(entries: int, rounds: Sequence[RoundSize]) -> None:
     breaks = too_large(entries, rounds)
     if breaks:
         raise _refusal(breaks[0], saving=False)
+
+
+def check_first_batch(number: int, winners: int, *, entries: int, eligible: int) -> None:
+    """Before round ``number``'s first batch: refuse if its ``winners`` don't fit the ``eligible``
+    entries it draws from, of the list's ``entries``. Only an event frozen before the freeze
+    checked rounds can get here; the round can still be edited, which it can't once a batch is
+    committed. The pool is the round's real one, so earlier winners who won twice (an earlier
+    round let them) don't count twice, and a round that can be drawn never is refused."""
+    if winners > eligible:
+        raise _refusal(TooLarge(number, winners, eligible, entries - eligible), saving=False)
+
+
+@dataclass(frozen=True)
+class Shortfall:
+    """A round whose next batch needs more entries than it has left to draw from: redraws took
+    them. ``void_batch`` is the latest batch, when its redraws took some, as voiding it puts them
+    back."""
+
+    round: int
+    eligible: int
+    needs: int
+    void_batch: int | None = None
+
+    @property
+    def message(self) -> str:
+        # Keep in step with shortfallWords in web/src/components/draw/words.ts.
+        can_win = f"only {self.eligible:,} can win" if self.eligible else "none can win"
+        sentence = (
+            f"Round {self.round} has too few entries left to draw: {can_win}, and the next"
+            f" batch needs {self.needs:,}."
+        )
+        if self.void_batch is None:
+            return sentence
+        return f"{sentence} Void batch {self.void_batch} to put its entries back."
 
 
 def check_change(
