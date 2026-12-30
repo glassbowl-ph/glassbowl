@@ -118,7 +118,7 @@ export function LockStep() {
       footnote={lockFootnote(oversized.length > 0, liveLimit !== null)}
       onContinue={() => void lock()}
     >
-      <CheckoutNote status={checkout} />
+      <CheckoutNote status={checkout} event={event} />
       {limit && limit.kind !== 'free_events' && (
         <UpgradeCallout event={event} limit={limit} step="lock" pending={paying(checkout)} />
       )}

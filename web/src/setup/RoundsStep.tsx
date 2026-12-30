@@ -84,7 +84,7 @@ export function RoundsStep() {
       back={setupPath(event.id, 'details')}
       onContinue={proceed}
     >
-      <CheckoutNote status={checkout} />
+      <CheckoutNote status={checkout} event={event} />
       <div className="rounds">
         {rounds?.map((round) =>
           editing === round.number ? (

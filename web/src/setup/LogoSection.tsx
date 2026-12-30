@@ -41,7 +41,7 @@ export function LogoSection({
       <h2 id="logo-heading" className="heading-3 logo-section__title">
         On the projector
       </h2>
-      <CheckoutNote status={checkout} />
+      <CheckoutNote status={checkout} event={event} />
       {!event.limits.logo ? (
         <UpgradeCallout event={event} limit={{ kind: 'logo' }} step="details" pending={paying(checkout)} />
       ) : (

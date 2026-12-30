@@ -893,7 +893,7 @@ test('back from Polar, the step waits for the payment to land, then carries on',
   await waitFor(() => expect(router.state.location.search).toBe('')) // cleared by an effect
 
   for (const _ of [1, 2]) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
-  expect(await screen.findByText('Event Pass added. Thank you!')).toBeDefined()
+  expect(await screen.findByText(/^Event Pass added to Spring Fair/)).toBeDefined()
   expect(screen.getByText('Event Pass plan: up to 3,000')).toBeDefined()
   expect(screen.queryByRole('region', { name: /This list has/ })).toBeNull()
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
@@ -949,7 +949,9 @@ test('moving to another step keeps the wait where it was, without polling afresh
   const router = await open('/events/e1/setup/check')
   await screen.findByText('Payment received, updating your event…')
   for (let n = 0; n < 30; n++) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
-  await screen.findByText(/taking longer than usual/)
+  const slow = (await screen.findByText(/taking longer than usual/)).closest('[role="status"]') as HTMLElement
+  expect(slow.classList).toContain('callout--warning') // a warning: nothing failed
+  expect(slow.closest('.alert')).toBeNull()
   const reads = () => calls.filter((c) => c.method === 'GET' && c.path === '/events/e1').length
   const readsWhenSlow = reads()
 
@@ -959,6 +961,49 @@ test('moving to another step keeps the wait where it was, without polling afresh
 
   expect(screen.getByText(/taking longer than usual/)).toBeDefined()
   expect(reads()).toBe(readsWhenSlow)
+})
+
+test('the pass arriving says what it added, and shows the owner where to use it', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(PASS), 'GET /events/e1/entries': ok(listOf(1500)) })
+  await open('/events/e1/setup/check?checkout=done')
+
+  const note = (await screen.findByText(/^Event Pass added to Spring Fair/)).closest('[role="status"]') as HTMLElement
+  expect(note.textContent).toContain(
+    'Event Pass added to Spring Fair: up to 3,000 entries, unlimited rounds, up to 3 operators, your logo on the projector.',
+  )
+  expect(within(note).getByRole('link', { name: 'Invite operators' }).getAttribute('href')).toBe('/events/e1?tab=people')
+  expect(within(note).getByRole('link', { name: 'Add your logo' }).getAttribute('href')).toBe(
+    '/events/e1/setup/details',
+  )
+})
+
+test('an operator sees the pass arrive, without the owner’s links', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let gets = 0
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': () =>
+      ok(++gets === 1 ? { ...EVENT, role: 'operator', pass_checkout: { status: 'paid' } } : { ...PASS, role: 'operator' }),
+    'GET /events/e1/entries': ok(listOf(1500)),
+  })
+  await open('/events/e1/setup/check')
+  expect(await screen.findByText('Payment received, updating your event…')).toBeDefined()
+
+  await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
+
+  const note = (await screen.findByText(/^Event Pass added to Spring Fair/)).closest('[role="status"]') as HTMLElement
+  expect(within(note).queryByRole('link')).toBeNull()
+})
+
+test('Buy steps back beside Continue where the step can go on without the pass', async () => {
+  const three = [1, 2, 3].map((number) => ({ ...ROUND, number }))
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/rounds': ok(three) })
+  await open('/events/e1/setup/rounds')
+
+  const callout = await screen.findByRole('region', { name: 'Free covers up to 3 rounds.' })
+  expect(within(callout).getByRole('button', { name: 'Buy Event Pass · $9' }).className).toContain('button--secondary')
+  expect(callout.textContent).toContain('Secure checkout by Polar, our reseller. You’ll come back here.')
 })
 
 test('while a payment is on its way, the rounds step keeps the Free limit and no Add a round', async () => {

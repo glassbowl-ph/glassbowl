@@ -54,7 +54,7 @@ export function CheckStep() {
       }
       onContinue={() => navigate(setupPath(event.id, 'lock'))}
     >
-      <CheckoutNote status={checkout} />
+      <CheckoutNote status={checkout} event={event} />
       {over && (
         <UpgradeCallout event={event} limit={{ kind: 'entries', total: summary.total }} step="check" pending={paying} />
       )}
