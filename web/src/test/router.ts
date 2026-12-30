@@ -10,7 +10,9 @@ export async function routerAt(path: string) {
 }
 
 /** Like ``routerAt``, but the page at ``slowPath`` waits to download until ``finish()``, so a
- * test can look at the screen while a navigation to it is pending (#133). */
+ * test can look at the screen while a navigation to it is pending (#133). ``slowPath`` is a route's
+ * own absolute ``path`` as ``routes.tsx`` writes it (``'/events'``), not the starting page's:
+ * that one is loaded before the router starts, so it would wait on the gate for ever. */
 export async function slowRouterAt(path: string, slowPath: string) {
   const gate = Promise.withResolvers<void>()
   const slow = (tree: RouteObject[]): RouteObject[] =>
