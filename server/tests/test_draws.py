@@ -19,6 +19,7 @@ from drawing import (
     audit_records,
     draw,
     frozen_event,
+    imported_event,
     resolve,
     revealed,
     statuses,
@@ -342,6 +343,73 @@ def test_round_settings_are_fixed_once_the_round_starts(sign_in: SignIn) -> None
     assert bad.status_code == 422
     # Names the field, so the setup form can mark it.
     assert bad.json()["detail"][0]["loc"] == ["body", "batch_size"]
+
+
+def _round_too_large(response: Any) -> dict[str, Any]:
+    assert response.status_code == 422, response.text
+    error: dict[str, Any] = response.json()["error"]
+    assert error["code"] == "round_too_large"
+    return error
+
+
+def test_the_freeze_is_refused_while_a_round_asks_for_more_winners_than_its_pool(
+    sign_in: SignIn,
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = imported_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=7, batch_size=7, prior_winners="EXCLUDE")
+
+    error = _round_too_large(ada.post(f"/events/{event_id}/entries/freeze"))
+
+    assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
+    assert error["message"] == (
+        "Round 2 asks for 7 winners, but only 6 entries are left once earlier rounds' 4 winners"
+        " are left out."
+    )
+    smaller = {"prize": "Hamper", "winners": 6, "batch_size": 6, "prior_winners": "EXCLUDE"}
+    assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200
+    assert ada.post(f"/events/{event_id}/entries/freeze").status_code == 200
+
+
+def test_a_round_added_after_the_freeze_must_fit_its_pool(sign_in: SignIn) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    url = f"/events/{event_id}/rounds"
+
+    everyone = _round_too_large(
+        ada.post(url, json={"prize": "Bike", "winners": 11, "batch_size": 5})
+    )
+    add_round(ada, event_id, winners=4, batch_size=4)
+    rest = _round_too_large(
+        ada.post(
+            url,
+            json={"prize": "Bike", "winners": 7, "batch_size": 7, "prior_winners": "EXCLUDE"},
+        )
+    )
+
+    message = "Round 1 asks for 11 winners, but the list has 10 entries."
+    assert everyone["details"] == {
+        "round": 1,
+        "winners": 11,
+        "maximum": 10,
+        "fields": {"winners": message},
+    }
+    assert (rest["details"]["round"], rest["details"]["maximum"]) == (2, 6)
+    assert [r["number"] for r in ada.get(url).json()] == [1]
+
+
+def test_a_round_edited_after_the_freeze_may_not_break_a_later_round(sign_in: SignIn) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=4, batch_size=4, prior_winners="EXCLUDE")
+    larger = {"prize": "Hamper", "winners": 8, "batch_size": 4}
+
+    error = _round_too_large(ada.put(f"/events/{event_id}/rounds/1", json=larger))
+
+    assert error["details"] == {"round": 2, "winners": 4, "maximum": 2}
+    assert [r["winners"] for r in ada.get(f"/events/{event_id}/rounds").json()] == [4, 4]
 
 
 def test_a_round_keeps_its_reveal_mode_out_of_the_audit_log(

@@ -47,6 +47,7 @@ from glassbowl_server.repositories.draws import PendingBatchRepository, RoundRep
 from glassbowl_server.repositories.entries import EntryRepository
 from glassbowl_server.repositories.events import EventView
 from glassbowl_server.rules import plans
+from glassbowl_server.rules.rounds import RoundSize, check_change
 from glassbowl_server.services.events import EventService
 from glassbowl_server.services.permissions import Action
 
@@ -225,10 +226,11 @@ class DrawService:
         return await RoundRepository(self.session, event_id).all()
 
     async def add_round(self, event_id: uuid.UUID, settings: RoundSettings) -> Round:
-        event = (await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)).event
+        view = await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
         rounds = RoundRepository(self.session, event_id)
         number = await rounds.next_number()
-        plans.check_rounds(event, number)
+        plans.check_rounds(view.event, number)
+        await self._check_round_sizes(view, number, settings)
         round_ = Round(event_id=event_id, number=number, **self._columns(settings))
         await rounds.add(round_)
         await self._log("round.configured", event_id, self._by(settings.audit_payload(number)))
@@ -239,11 +241,12 @@ class DrawService:
         self, event_id: uuid.UUID, number: int, settings: RoundSettings
     ) -> Round:
         """Change a round's settings; refused once its first batch is committed."""
-        await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
+        view = await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
         round_ = await self._round(event_id, number)
         events = await draw_events(self.events.audit(event_id))
         if any(e["type"] == "commit" and e["round"] == number for e in events):
             raise ConflictError(f"round {number} has started; its settings are fixed")
+        await self._check_round_sizes(view, number, settings)
         columns = self._columns(settings)
         # Reveal mode isn't audited: changing only that adds no record.
         audited_change = any(
@@ -257,6 +260,21 @@ class DrawService:
             await self._log("round.configured", event_id, self._by(settings.audit_payload(number)))
         await self.session.commit()
         return round_
+
+    async def _check_round_sizes(
+        self, view: EventView, number: int, settings: RoundSettings
+    ) -> None:
+        """Once the list is frozen, refuse saving round ``number`` with ``settings`` if it, or
+        a round it changes the pool of, asks for more winners than it can draw (``rules.rounds``).
+        Before the freeze the list can still change; the freeze checks every round."""
+        if view.event.frozen_at is None:
+            return
+        event_id = view.event.id
+        before = [RoundSize.of(r) for r in await RoundRepository(self.session, event_id).all()]
+        saved = RoundSize(number, settings.winners, settings.prior_winners)
+        after = [*(r for r in before if r.number != number), saved]
+        entries = await EntryRepository(self.session, event_id).count()
+        check_change(entries, before, after, number)
 
     @staticmethod
     def _columns(settings: RoundSettings) -> dict[str, object]:
