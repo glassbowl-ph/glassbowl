@@ -659,17 +659,29 @@ test('the owner can delete the private columns now, after confirming', async () 
   })
   await open('/events/e1?tab=entries')
   await screen.findByText('Ana Cruz')
+  expect(screen.getByRole('columnheader', { name: 'Name' })).toBeDefined()
+  expect(screen.getByPlaceholderText('Search by ID or name')).toBeDefined()
   fireEvent.click(await screen.findByRole('button', { name: 'Delete private data now' }))
-  expect(screen.getByRole('dialog', { name: 'Delete the private data now?' }).textContent).toContain(
-    'The public record stays as it is',
-  )
+  const dialog = screen.getByRole('dialog', { name: 'Delete the private data now?' })
+  expect(dialog.textContent).toContain('deleted for good, for all 3 entries.')
+  expect(dialog.textContent).toContain('It shows the date and that the owner deleted the private data')
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete private data' })))
 
   expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1)
+  // Confirmed at the top, above the table, with focus: the button that opened the dialog is gone.
+  const note = screen.getByText(/^Names and private columns deleted for 3 entries\./).closest('[role="status"]')!
+  expect(note.textContent).toBe(
+    'Names and private columns deleted for 3 entries. IDs and fingerprints are unchanged, so every draw still checks.',
+  )
+  expect(document.activeElement).toBe(note)
+  expect(note.compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   await screen.findByText('Names and other private columns were deleted on 20 April 2027. Entries show their IDs.')
   expect(screen.queryByRole('button', { name: 'Delete private data now' })).toBeNull()
-  // The table loads again, without the names.
+  // The table loads again, without the names, and searches by ID.
   await waitFor(() => expect(screen.queryByText('Ana Cruz')).toBeNull())
+  expect(screen.queryByRole('columnheader', { name: 'Name' })).toBeNull()
+  expect(screen.getByPlaceholderText('Search by ID')).toBeDefined()
+  expect(document.activeElement).toBe(note)
 })
 
 test('an owner isn’t offered to delete the private columns of an empty list', async () => {
@@ -687,13 +699,14 @@ test('an owner isn’t offered to delete the private columns of an empty list', 
 test('an operator sees when private columns go, but can’t delete them', async () => {
   fakeApi({
     ...SIGNED_IN,
-    'GET /events/e1': ok({ ...FROZEN, role: 'operator' }),
+    'GET /events/e1': ok({ ...FROZEN, role: 'operator', entry_count: 3 }),
     'GET /events/e1/rounds': ok([ROUND]),
     'GET /events/e1/entries': ok(ENTRIES),
   })
   await open('/events/e1?tab=entries')
   await screen.findByText(/Names and other private columns are deleted on/)
   expect(screen.queryByRole('button', { name: 'Delete private data now' })).toBeNull()
+  expect(screen.getByText('Only the owner can delete these early.')).toBeDefined()
 })
 
 test('a shorter retention that deletes the names at once has to be confirmed', async () => {

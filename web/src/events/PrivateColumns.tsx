@@ -1,23 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { deletePrivateColumns, type EventSummary } from '../api'
-import { LockIcon } from '../components/icons'
+import { LockIcon, TickIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
+import { counted } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { retentionNote } from './retention'
 
 /** What happens to the list's private columns, or what happened to them; the owner can delete
- * them now, to honour an entrant's request to be erased, say. Not offered without a list. */
+ * them now, to honour an entrant's request to be erased, say, and operators are told only the owner
+ * can. Not offered without a list. */
 export function PrivateColumns({ event, entries, onDeleted }: {
   event: EventSummary
   /** How many entries the list has. */
   entries: number
-  onDeleted: () => void
+  /** Called with how many entries lost their private columns. */
+  onDeleted: (entries: number) => void
 }) {
   const [confirming, setConfirming] = useState(false)
-  const canDelete = event.role === 'owner' && !event.private_deleted_at && entries > 0
+  const deletable = !event.private_deleted_at && entries > 0
+  const canDelete = deletable && event.role === 'owner'
   return (
     <section className="private-columns surface-card" aria-labelledby="private-columns-heading">
       <span className="private-columns__mark" aria-hidden="true">
@@ -36,14 +40,16 @@ export function PrivateColumns({ event, entries, onDeleted }: {
             </Button>
           </div>
         )}
+        {deletable && event.role === 'operator' && <p className="small muted">Only the owner can delete these early.</p>}
       </div>
       {confirming && (
         <DeleteDialog
           eventId={event.id}
+          entries={entries}
           onClose={() => setConfirming(false)}
-          onDeleted={() => {
+          onDeleted={(deleted) => {
             setConfirming(false)
-            onDeleted()
+            onDeleted(deleted)
           }}
         />
       )}
@@ -51,7 +57,12 @@ export function PrivateColumns({ event, entries, onDeleted }: {
   )
 }
 
-function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClose: () => void; onDeleted: () => void }) {
+function DeleteDialog({ eventId, entries, onClose, onDeleted }: {
+  eventId: string
+  entries: number
+  onClose: () => void
+  onDeleted: (entries: number) => void
+}) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -59,8 +70,8 @@ function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClos
     setBusy(true)
     setFailure(null)
     try {
-      await deletePrivateColumns(eventId)
-      onDeleted()
+      const deleted = await deletePrivateColumns(eventId)
+      onDeleted(deleted.entries)
     } catch (error) {
       setFailure(messageOf(error))
       setBusy(false)
@@ -71,12 +82,12 @@ function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClos
     <Dialog title="Delete the private data now?" tone="danger" onClose={onClose}>
       <div className="dialog__form">
         <p>
-          Names and every other private column of the list are deleted for good. Entries then show only their IDs, here,
-          in the console and on the projector.
+          Names and every other private column of the list are deleted for good, for all{' '}
+          {counted(entries, 'entry', 'entries')}. Entries then show only their IDs, here, in the console and on the projector.
         </p>
         <p className="small muted">
-          The public record stays as it is, IDs and fingerprints included, so every draw can still be checked. It notes
-          that the owner deleted the private data, but not what it held.
+          The public record stays as it is, IDs and fingerprints included, so every draw can still be checked. It shows
+          the date and that the owner deleted the private data, but not what it held.
         </p>
         {failure && (
           <p role="alert" className="alert">
@@ -94,5 +105,21 @@ function DeleteDialog({ eventId, onClose, onDeleted }: { eventId: string; onClos
         </div>
       </div>
     </Dialog>
+  )
+}
+
+/** Says the private columns were deleted, once the dialog that did it is gone. It takes focus, as
+ * the button that opened the dialog goes too. */
+export function PrivateDeletedNote({ entries }: { entries: number }) {
+  const note = useRef<HTMLParagraphElement>(null)
+  useEffect(() => note.current?.focus(), [])
+  return (
+    <p ref={note} className="callout" role="status" tabIndex={-1}>
+      <TickIcon />
+      <span>
+        Names and private columns deleted for {counted(entries, 'entry', 'entries')}. IDs and fingerprints are unchanged, so
+        every draw still checks.
+      </span>
+    </p>
   )
 }
