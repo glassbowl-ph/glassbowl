@@ -2,8 +2,11 @@
 
 The publishing rule: a round's settings and every commitment are public as soon as they're logged.
 A batch's reveal, redraws and void are public at once in a live round; in a round with live view
-off, only once the round has all its winners, and then all together. Publication never goes back:
-a record published when a live-off round ended stays public even if a later void reopens the round.
+off, only once the round has all its winners, and then all together. An ``event.closed`` record
+(its owner deleted their account) ends every unfinished live-off round: what they hold is published
+at the closure, and from then on their records are public at once, as in a live round. Publication
+never goes back: a record published when a live-off round ended stays public even if a later void
+reopens the round.
 
 Everything is a pure function of the log, so it's the same on every server and every request. Each
 record gets ``published_at``, the ``seq`` of the record whose arrival made it public (its own seq
@@ -16,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 ROUND_CONFIGURED = "round.configured"
+EVENT_CLOSED = "event.closed"
 DRAW_PREFIX = "draw."
 
 
@@ -78,11 +82,19 @@ def publish(records: Iterable[LogRecord], rules: Mapping[int, RoundRule]) -> Pub
     rounds: dict[int, int] = {}
     current: dict[tuple[int, int], Commitment] = {}
     held: dict[int, list[int]] = {}  # live-off records waiting for their round to end
+    closed = False  # once the event closes, nothing is held back
 
     for record in records:
         if record.type == ROUND_CONFIGURED:
             rounds[record.seq] = int(record.payload["round"])
             published_at[record.seq] = record.seq
+            continue
+        if record.type == EVENT_CLOSED:
+            # The closure itself isn't put in published_at: the version moves only when it
+            # releases something, and then to the closure's seq, later than any existing version.
+            _release([seq for seqs in held.values() for seq in seqs], record.seq, published_at)
+            held.clear()
+            closed = True
             continue
         if not record.type.startswith(DRAW_PREFIX):
             continue
@@ -98,7 +110,7 @@ def publish(records: Iterable[LogRecord], rules: Mapping[int, RoundRule]) -> Pub
             commitment.revealed |= event["type"] == "reveal"
             commitment.voided |= event["type"] == "void"
             rule = rules[commitment.round]
-            if rule.live_view:
+            if rule.live_view or closed:
                 published_at[record.seq] = record.seq
             else:
                 held.setdefault(commitment.round, []).append(record.seq)
@@ -111,6 +123,11 @@ def publish(records: Iterable[LogRecord], rules: Mapping[int, RoundRule]) -> Pub
             c.batch_size for c in commitments if c.round == number and c.revealed and not c.voided
         )
         if not rule.live_view and drawn >= rule.winners:
-            for seq in held.pop(number, []):
-                published_at[seq] = record.seq
+            _release(held.pop(number, []), record.seq, published_at)
     return Publication(published_at, commitments, about, rounds)
+
+
+def _release(seqs: Iterable[int], at: int, published_at: dict[int, int]) -> None:
+    """Publish held records ``seqs`` at seq ``at``."""
+    for seq in seqs:
+        published_at[seq] = at

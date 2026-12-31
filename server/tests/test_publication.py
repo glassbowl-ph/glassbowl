@@ -67,3 +67,49 @@ def test_publication_never_goes_back_when_a_void_reopens_a_live_off_round() -> N
     first, second = publication.commitments
     assert publication.latest_public(first, publication.version) == 3
     assert publication.latest_public(second, publication.version) == 5
+
+
+def _closed(seq: int) -> LogRecord:
+    return LogRecord(seq, "event.closed", {"by": "owner", "reason": "account deleted"})
+
+
+def test_closing_the_event_releases_what_a_live_off_round_holds() -> None:
+    log = [
+        _configured(1, 1),
+        _commit(2, 1, 1),
+        _draw(3, "reveal", 1, 1),
+        _commit(4, 1, 2),
+        _closed(5),
+    ]
+    publication = publish(log, {1: RoundRule(winners=2, live_view=False)})
+    assert publication.published_at == {1: 1, 2: 2, 3: 5, 4: 4}
+    assert publication.version == 5
+    assert not publication.is_public(3, version=4)  # the view as of version 4 stays as it was
+    assert not publication.is_public(5)  # the closure itself isn't a draw record
+
+
+def test_after_the_event_closes_a_live_off_round_publishes_at_once() -> None:
+    log = [
+        _configured(1, 1),
+        _commit(2, 1, 1),
+        _closed(3),
+        _draw(4, "reveal", 1, 1),
+        _commit(5, 1, 2),
+        _draw(6, "reveal", 1, 2),
+    ]
+    publication = publish(log, {1: RoundRule(winners=3, live_view=False)})
+    assert publication.published_at == {1: 1, 2: 2, 4: 4, 5: 5, 6: 6}
+    assert publication.version == 6
+
+
+def test_closing_an_event_with_nothing_held_moves_nothing() -> None:
+    log = [
+        _configured(1, 1),
+        _commit(2, 1, 1),
+        _draw(3, "reveal", 1, 1),
+    ]
+    rules = {1: RoundRule(winners=1, live_view=False)}
+    before = publish(log, rules)
+    after = publish([*log, _closed(4)], rules)
+    assert after.published_at == before.published_at == {1: 1, 2: 2, 3: 3}
+    assert after.version == before.version == 3
