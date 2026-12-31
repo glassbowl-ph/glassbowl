@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type RefObject, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { deleteAccount, type EventSummary, listEvents } from '../api'
@@ -13,8 +13,14 @@ import { messageOf } from '../lib/errorMessages'
 import { useLoaded } from '../lib/useLoaded'
 
 /** Deleting the signed-in account, confirmed by typing its email address, with the events it owns
- * listed first. Afterwards the person is signed out and back on the home page, which says so. */
-export function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
+ * listed first. Afterwards the person is signed out and back on the home page, which says so.
+ * Cancelled, focus goes to ``returnFocus`` (the account button), as the menu item that opened it is
+ * gone. */
+export function DeleteAccountDialog({ email, onClose, returnFocus }: {
+  email: string
+  onClose: () => void
+  returnFocus: RefObject<HTMLElement | null>
+}) {
   const navigate = useNavigate()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,7 +48,7 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
   }
 
   return (
-    <Dialog title="Delete your account?" tone="danger" onClose={onClose}>
+    <Dialog title="Delete your account?" tone="danger" onClose={onClose} returnFocus={returnFocus}>
       <form className="dialog__form" onSubmit={submit}>
         <p>Your email address and sign-ins are deleted, and you lose access to every event you’re on.</p>
         <p className="small muted">

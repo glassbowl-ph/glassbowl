@@ -166,6 +166,18 @@ test('the delete-account dialog lists the events you own, flags those not fully 
   expect(within(dialog).getByText('Spring Fair Raffle 2027 isn’t fully drawn. After this, it never can be.')).toBeDefined()
 })
 
+test('cancelling the delete-account dialog returns focus to the account button', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+  // The menu item that opened it went with the menu, so focus goes to the button that opens the menu.
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete your account?' })).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+})
+
 /** Opens ``path`` with the page at ``slowPath`` held back until ``finish()`` (#133). */
 async function openSlow(path: string, slowPath: string) {
   const { router, finish } = await slowRouterAt(path, slowPath)
