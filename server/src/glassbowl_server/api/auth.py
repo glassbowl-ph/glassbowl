@@ -12,9 +12,11 @@ from glassbowl_server.api.deps import (
     AuthServiceDep,
     ClientIp,
     CurrentAccount,
+    EventServiceDep,
     SessionCookie,
     SettingsDep,
 )
+from glassbowl_server.api.events import LiveSlotsOut
 from glassbowl_server.config import Settings
 from glassbowl_server.services.auth import SignedIn
 
@@ -100,9 +102,16 @@ async def sign_out(
     response.delete_cookie(SESSION_COOKIE)
 
 
+class MeOut(AccountOut):
+    live_events: LiveSlotsOut
+    """Free's live events of this account as an owner, so New event and the events list can say
+    when both are taken before a draft gets as far as the lock."""
+
+
 @router.get("/me")
-async def me(account: CurrentAccount) -> AccountOut:
-    return AccountOut(id=account.id, email=account.email)
+async def me(account: CurrentAccount, events: EventServiceDep) -> MeOut:
+    slots = await events.live_slots()
+    return MeOut(id=account.id, email=account.email, live_events=LiveSlotsOut.of(slots))
 
 
 class AccountDeletion(BaseModel):

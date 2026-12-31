@@ -20,7 +20,7 @@ from glassbowl_server.errors import InvalidInputError
 from glassbowl_server.models import Plan, Role
 from glassbowl_server.repositories.events import EventDetails, EventView, Member
 from glassbowl_server.rules import plans, retention
-from glassbowl_server.services.events import LiveEvents
+from glassbowl_server.services.events import LiveEvents, LiveSlots
 from glassbowl_server.services.live import logo_url
 from glassbowl_server.services.payments import PassCheckoutStatus
 
@@ -101,23 +101,36 @@ class LiveEventOut(BaseModel):
     live_until: datetime
 
 
-class LiveEventsOut(BaseModel):
-    """Free's live events, for the lock step to say what locking this event would use."""
+class LiveSlotsOut(BaseModel):
+    """Free's live events of an owner: how many may be live and which are."""
 
     cap: int
     """How many free events one account may have live at once."""
     others: list[LiveEventOut]
-    """The owner's other live free events, soonest to end first."""
+    """The owner's live free events (but the event asked about, if any), soonest to end first."""
+
+    @classmethod
+    def of(cls, live: LiveSlots) -> "LiveSlotsOut":
+        return cls(cap=live.cap, others=_live_events_out(live.others))
+
+
+class LiveEventsOut(LiveSlotsOut):
+    """Free's live events, for the lock step to say what locking this event would use."""
+
     would_be_live_until: datetime
     """Until when this event would count as live if it were locked now."""
 
     @classmethod
-    def of(cls, live: LiveEvents) -> "LiveEventsOut":
+    def of_event(cls, live: LiveEvents) -> "LiveEventsOut":
         return cls(
             cap=live.cap,
-            others=[LiveEventOut(name=o.name, live_until=o.live_until) for o in live.others],
+            others=_live_events_out(live.others),
             would_be_live_until=live.would_be_live_until,
         )
+
+
+def _live_events_out(events: list[plans.LiveEvent]) -> list[LiveEventOut]:
+    return [LiveEventOut(name=e.name, live_until=e.live_until) for e in events]
 
 
 class PassCheckoutOut(BaseModel):
@@ -199,7 +212,7 @@ class EventOut(BaseModel):
             entry_count=view.entry_count,
             round_count=view.round_count,
             finished=finished,
-            live_events=LiveEventsOut.of(live_events) if live_events else None,
+            live_events=LiveEventsOut.of_event(live_events) if live_events else None,
             pass_checkout=PassCheckoutOut(status=pass_checkout.value) if pass_checkout else None,
         )
 

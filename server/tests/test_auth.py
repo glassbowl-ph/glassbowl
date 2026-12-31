@@ -22,6 +22,9 @@ from glassbowl_server.services.auth import CODE_ATTEMPTS, AuthService
 
 pytestmark = pytest.mark.db
 
+NO_LIVE_EVENTS = {"cap": 2, "others": []}
+"""A new account's live free events, as ``GET /me`` carries them."""
+
 
 def _request_link(client: TestClient, outbox: Outbox, email: str) -> str:
     assert client.post("/auth/sign-in", json={"email": email}).status_code == 202
@@ -54,7 +57,7 @@ def test_sign_in_by_link_opens_a_cookie_session(client: TestClient, outbox: Outb
     assert "glassbowl_session=" in cookie
     assert "httponly" in cookie and "samesite=lax" in cookie
 
-    assert client.get("/me").json() == response.json()
+    assert client.get("/me").json() == {**response.json(), "live_events": NO_LIVE_EVENTS}
 
 
 def test_session_cookie_is_secure_by_default(
@@ -232,7 +235,7 @@ def test_the_code_signs_in_once_and_spends_the_link(client: TestClient, outbox: 
     assert response.json()["email"] == "ada@example.com"
     cookie = response.headers["set-cookie"].lower()
     assert "glassbowl_session=" in cookie and "httponly" in cookie
-    assert client.get("/me").json() == response.json()
+    assert client.get("/me").json() == {**response.json(), "live_events": NO_LIVE_EVENTS}
 
     assert _error(_try_code(client, "ada@example.com", code)) == (401, "sign_in_code_expired")
     link = client.post("/auth/sign-in/complete", json={"token": token})
