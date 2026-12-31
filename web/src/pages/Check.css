@@ -40,3 +40,9 @@
     padding-block: 40px 64px;
   }
 }
+
+/* A field's error scrolled into view (focus, a #hash) clears the sticky public header. Scoped to
+   this page, as the Explainer sets its own scroll-margin, which a global padding would add to. */
+html:has(.check__column) {
+  scroll-padding-top: var(--anchor-offset);
+}
