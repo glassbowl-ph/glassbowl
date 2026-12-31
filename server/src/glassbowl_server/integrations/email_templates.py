@@ -154,7 +154,8 @@ def operator_invite(email: OperatorInvite, app_url: str) -> EmailMessage:
     preheader = f"{email.inviter} added you to {email.event_name}. Sign in to help run its draws."
     return EmailMessage(
         to=email.to,
-        subject=f"You're an operator on {email.event_name}",
+        # A name may hold line breaks (only its ends are trimmed), which a subject line can't.
+        subject=f"You're an operator on {' '.join(email.event_name.split())}",
         body=text,
         html=_page(preheader, card, app_url),
     )

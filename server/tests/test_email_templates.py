@@ -86,6 +86,11 @@ def test_both_versions_of_the_invite_say_who_added_you_to_what_and_link_to_the_e
     assert "token" not in message.body  # the ordinary sign-in page, not a one-time link
 
 
+def test_the_invite_subject_keeps_an_event_name_with_line_breaks_on_one_line() -> None:
+    message = _invite(event="Spring Fair\r\n  Raffle")
+    assert message.subject == "You're an operator on Spring Fair Raffle"
+
+
 @pytest.mark.parametrize(
     "message",
     [
