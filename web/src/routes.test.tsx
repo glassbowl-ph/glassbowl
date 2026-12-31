@@ -190,6 +190,7 @@ test('while the session is checked, an app page shows sign-in’s frame, not a b
   // The frame comes from a lazily loaded route, which can take more than a second on a loaded machine.
   await screen.findByText('Taking you to sign in…', {}, { timeout: 5000 })
   expectSignInFrame()
+  expect(document.title).toBe('Sign in · Glassbowl')
 })
 
 test('while the session is checked, a browser signed in here last stays blank, so sign-in never flashes by', async () => {
@@ -248,6 +249,7 @@ test('a signed-out visit to an app page never opens it, and says where it is goi
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
   expectSignInFrame()
+  expect(document.title).toBe('Sign in · Glassbowl')
   await act(async () => finish())
   await signInHeading()
   expect(calls.some((c) => c.path === '/events')).toBe(false)
@@ -565,12 +567,14 @@ test('an event the server fails to load shows its support reference', async () =
   expect(screen.getAllByText(/Something went wrong/)).toHaveLength(1)
   expect(screen.getByText('Error 500')).toBeDefined()
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
+  expect(document.title).toBe('Something went wrong · Glassbowl')
 })
 
 test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
   await open('/events/e9')
   await screen.findByRole('heading', { name: 'This event isn’t available' })
+  expect(document.title).toBe('Not available · Glassbowl')
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })
@@ -594,6 +598,7 @@ test.each(['/events/not-a-uuid', '/events/not-a-uuid/console', '/events/not-a-uu
     await open(path)
     await screen.findByRole('heading', { level: 1, name: 'This event isn’t available' })
     expect(screen.queryByText(/valid UUID/)).toBeNull()
+    expect(document.title).toBe('Not available · Glassbowl')
   },
 )
 

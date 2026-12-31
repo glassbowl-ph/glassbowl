@@ -352,6 +352,7 @@ async function expectUnavailableOnStage() {
   expect(screen.queryByRole('img', { name: QR })).toBeNull()
   expect(screen.queryByText('Live')).toBeNull()
   expect(screen.getByText('Presenter', { selector: '.present-eyebrow' })).toBeDefined()
+  expect(document.title).toBe('Not available · Glassbowl')
   expect(screen.queryByText('Error 404')).toBeNull()
 }
 

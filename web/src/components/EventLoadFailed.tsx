@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../api'
 import { isEventNotFound, messageOf } from '../lib/errorMessages'
 import { eventsPath } from '../paths'
+import { usePageTitle } from '../seo/title'
 import { AppErrorPage } from './PageStatus'
 import { MissedBall } from './public/MissedBall'
 import { StillBowl } from './public/StillBowl'
@@ -64,11 +65,21 @@ export function SomethingWentWrong({ error, onRetry, sample = false }: { error: 
   )
 }
 
+const isServerFailure = (error: unknown) => error instanceof ApiError && error.status >= 500
+
+/** The tab's title for each of ``EventLoadFailed``'s states. */
+function failureTitle(error: unknown): string {
+  if (isEventNotFound(error)) return 'Not available'
+  return isServerFailure(error) ? 'Something went wrong' : 'Didn’t load'
+}
+
 /** What a page shows when its event didn't load: not found becomes 2.8, a server failure 2.9,
- * anything else (a dropped connection, say) the reason in plain words with Try again. */
+ * anything else (a dropped connection, say) the reason in plain words with Try again. It titles
+ * the tab itself, so the page that renders it must not call ``usePageTitle`` in this state. */
 export function EventLoadFailed({ error }: { error: unknown }) {
+  usePageTitle(failureTitle(error))
   if (isEventNotFound(error)) return <EventUnavailable />
-  if (error instanceof ApiError && error.status >= 500) return <SomethingWentWrong error={error} />
+  if (isServerFailure(error)) return <SomethingWentWrong error={error} />
   return (
     <AppErrorPage
       heading="This didn’t load"

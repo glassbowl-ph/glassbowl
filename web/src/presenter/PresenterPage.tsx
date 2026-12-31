@@ -53,9 +53,7 @@ export function PresenterPage() {
 
 function PresenterEvent({ eventId }: { eventId: string }) {
   const load = useCallback(() => getEvent(eventId), [eventId])
-  const { value: event, failed, error } = useLoaded(load)
-  // Titled here, so an event that won't open is still titled; the name once it has loaded.
-  usePageTitle('Projector', event?.name)
+  const { failed, error } = useLoaded(load)
   // Only a refusal replaces the projector; a dropped connection shows as Reconnecting on it.
   if (failed && isRefusal(error)) return <PresenterUnavailable />
   return <Presenter eventId={eventId} />
@@ -72,6 +70,7 @@ const NARROW = '(orientation: portrait), (width < 600px)'
  * name, no Live badge and no QR code, since there's no record to open. On a narrow or upright
  * screen, an unscaled column instead, as nobody projects from there. */
 function PresenterUnavailable() {
+  usePageTitle('Not available')
   const narrow = useMediaQuery(NARROW)
   if (narrow) {
     return (
@@ -95,6 +94,8 @@ function Presenter({ eventId }: { eventId: string }) {
   const live = usePublicState(eventId)
   const rounds = useMemo(() => live.index?.rounds.map((r) => r.round) ?? [], [live.index])
   const operator = useOperatorView(eventId, live.index?.version ?? null, rounds)
+  // The name the stage shows, once the operator's view has it.
+  usePageTitle('Projector', operator.name)
   const [overrides, setOverrides] = useState<Record<number, RevealMode>>({})
   const [theme, setTheme] = useState(() => savedProjectorTheme(eventId))
 

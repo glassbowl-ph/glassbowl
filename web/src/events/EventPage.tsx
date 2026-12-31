@@ -67,7 +67,6 @@ export function EventPage() {
 }
 
 function EventView({ eventId }: { eventId: string }) {
-  const [params] = useSearchParams()
   // Bumped to load the event again, after its private columns are deleted.
   const [version, setVersion] = useState(0)
   const load = useCallback(async (): Promise<Loaded> => {
@@ -76,7 +75,16 @@ function EventView({ eventId }: { eventId: string }) {
     const event = await getEvent(eventId)
     return { event, rounds: await listRounds(eventId) }
   }, [eventId, version])
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
   const { value: loaded, failed, error } = useLoaded(load)
+  // Before the page's own title: the failure titles the tab itself.
+  if (failed) return <EventLoadFailed error={error} />
+  return <EventShown eventId={eventId} loaded={loaded} version={version} onReload={reload} />
+}
+
+/** The event page while it loads and once it has. */
+function EventShown({ eventId, loaded, version, onReload }: { eventId: string; loaded: Loaded | null; version: number; onReload: () => void }) {
+  const [params] = useSearchParams()
   useCrumb(loaded?.event.name)
   usePageTitle(loaded?.event.name)
   const asked = tabOf(params.get('tab'))
@@ -86,7 +94,6 @@ function EventView({ eventId }: { eventId: string }) {
   const showsRounds = loaded?.event.frozen_at != null && (tab === 'overview' || tab === 'rounds')
   const states = useOverviewRoundStates(eventId, loaded?.rounds ?? null, showsRounds)
 
-  if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <EventPageLoading />
 
   const { event, rounds } = loaded
@@ -136,7 +143,7 @@ function EventView({ eventId }: { eventId: string }) {
               </a>
             }
           />
-          <PrivateColumns event={event} entries={entries} onDeleted={() => setVersion((v) => v + 1)} />
+          <PrivateColumns event={event} entries={entries} onDeleted={onReload} />
         </section>
       )}
       {tab === 'rounds' && <Rounds rounds={rounds} states={states} />}

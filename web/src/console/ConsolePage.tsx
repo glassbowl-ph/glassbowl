@@ -61,8 +61,8 @@ function ConsoleEvent({ eventId }: { eventId: string }) {
   }, [eventId])
   const { value: loaded, failed, error } = useLoaded(load)
   useCrumb(loaded?.event.name)
-  usePageTitle('Console', loaded?.event.name)
 
+  // Each state titles the tab itself: a failure as EventLoadFailed says, the rest as the console.
   if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <ConsoleLoading />
   if (loaded.event.frozen_at === null) return <Navigate to={eventPath(eventId)} replace />
@@ -71,6 +71,7 @@ function ConsoleEvent({ eventId }: { eventId: string }) {
 
 function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   const { event, head } = initial
+  usePageTitle('Console', event.name)
   const { rounds, applyRound, reloadRound, reloadAll } = useRoundStates(eventId, initial.rounds)
   // The round on screen: the one being drawn, until the operator moves on ("Finish round"), so
   // a round's last batch stays in view once it's drawn.
@@ -352,6 +353,7 @@ function useRelockAfterLateNumber(
 
 /** Screen 4.8: the console's shape, with placeholders where the rounds and the panel will be. */
 function ConsoleLoading() {
+  usePageTitle('Console')
   return (
     <div className="console" aria-busy="true" aria-label="Loading the console">
       <nav className="console__rounds">
