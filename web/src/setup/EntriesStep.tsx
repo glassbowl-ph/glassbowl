@@ -6,7 +6,7 @@ import { InfoIcon, WarningIcon } from '../components/icons'
 import { DropZone } from '../components/ui/controls'
 import { pastedLines } from '../components/ui/pasted'
 import { PasteBox } from '../components/ui/TextField'
-import { formatCount, plural } from '../lib/counts'
+import { counted, formatCount, plural } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -36,9 +36,14 @@ export function EntriesStep() {
   const [failure, setFailure] = useState<string | null>(null)
   const [pasteFailure, setPasteFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** The file being read, named in the drop zone while it is. */
+  const [reading, setReading] = useState<string | null>(null)
+  /** How many pasted entries are being imported, said on Continue while they are. */
+  const [importing, setImporting] = useState<number | null>(null)
 
   const chooseFile = async (file: File) => {
     setBusy(true)
+    setReading(file.name)
     setFailure(null)
     try {
       const inspection = await inspectUpload(event.id, file)
@@ -55,6 +60,7 @@ export function EntriesStep() {
     } catch (error) {
       setFailure(messageOf(error))
       setBusy(false)
+      setReading(null)
     }
   }
 
@@ -67,6 +73,7 @@ export function EntriesStep() {
       return
     }
     setBusy(true)
+    setImporting(pastedLines(text).length)
     try {
       const summary = await importPaste(event.id, text)
       setUpload(null) // the paste replaced any file's entries
@@ -75,6 +82,7 @@ export function EntriesStep() {
     } catch (error) {
       setPasteFailure(messageOf(error))
       setBusy(false)
+      setImporting(null)
     }
   }
 
@@ -89,6 +97,7 @@ export function EntriesStep() {
       intro="One row per person or ticket. Each row can win once per round."
       error={failure}
       busy={busy}
+      continueLabel={importing === null ? undefined : `Importing ${counted(importing, 'entry', 'entries')}…`}
       back={setupPath(event.id, 'rounds')}
       onContinue={() => void proceed()}
     >
@@ -112,6 +121,7 @@ export function EntriesStep() {
           accept={ACCEPT}
           note={`CSV, Excel (.xlsx) or TXT · ${planName(event)}: up to ${formatCount(event.limits.entries)} entries`}
           disabled={busy}
+          reading={reading}
           onFile={(file) => void chooseFile(file)}
         />
         <PasteBox

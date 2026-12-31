@@ -259,6 +259,41 @@ test('an Event Pass bought mid-setup raises the paste limit on the entries step'
   expect(screen.getByText('0 / 3,000 lines · One entry per line. IDs are given automatically. Your list has its own IDs? Upload a file.')).toBeDefined()
 })
 
+test('while a file is read and a paste imports, the drop zone and Continue look busy and say what’s happening', async () => {
+  let answerInspect: (reply: Response) => void = () => {}
+  let answerPaste: (reply: Response) => void = () => {}
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(NO_ENTRIES) })
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url.endsWith('/entries/inspect')
+      ? new Promise<Response>((resolve) => (answerInspect = resolve))
+      : url.endsWith('/entries/paste')
+        ? new Promise<Response>((resolve) => (answerPaste = resolve))
+        : answer(url, init),
+  )
+  await open('/events/e1/setup/entries')
+  await heading('Add your entries')
+
+  const file = new File(['Ticket\n'], 'list.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  const zone = screen.getByText('Reading list.csv…').closest('.dropzone') as HTMLElement
+  expect(zone.getAttribute('aria-busy')).toBe('true')
+  expect(screen.getByText('Reading list.csv…').getAttribute('role')).toBe('status')
+  expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBe('true')
+  const refused = { error: { code: 'invalid_input', message: 'this file is empty' } }
+  await act(async () => answerInspect(new Response(JSON.stringify(refused), { status: 422 })))
+  expect(screen.getByText('Drop a file here, or choose one')).toBeDefined()
+  expect(zone.getAttribute('aria-busy')).toBeNull()
+
+  type('Or paste up to 1,000 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
+  await press('Continue')
+  const importing = screen.getByRole('button', { name: 'Importing 3 entries…' })
+  expect(importing.getAttribute('aria-busy')).toBe('true')
+  const failed = { error: { code: 'invalid_input', message: 'line 2 is longer than 200 characters' } }
+  await act(async () => answerPaste(new Response(JSON.stringify(failed), { status: 422 })))
+  expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBeNull()
+})
+
 test('an uploaded file has its columns chosen, and blank and duplicate IDs are listed with their rows', async () => {
   let attempt = 0
   const calls = fakeApi({
