@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
+import { LOCKED_STATE } from '../events/lockedState'
 import { counted, formatCount } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
@@ -81,7 +82,7 @@ export function LockStep() {
     setLimit(null)
     try {
       await freezeEntries(event.id)
-      navigate(eventPath(event.id), { replace: true })
+      navigate(eventPath(event.id), { replace: true, state: LOCKED_STATE })
     } catch (error) {
       const reached = limitOf(error, summary?.total ?? 0)
       if (reached) setLimit(reached)

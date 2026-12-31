@@ -372,3 +372,13 @@
 .private-columns__body > div {
   margin-top: var(--space-8);
 }
+
+/* LockedNote.tsx: the confirmation right after the list is locked in, above the ticket. */
+.locked-note {
+  align-items: center;
+}
+
+.locked-note > p {
+  flex: 1;
+  margin: 0;
+}

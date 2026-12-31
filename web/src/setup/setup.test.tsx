@@ -6,6 +6,8 @@ import { API_URL } from '../api'
 import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 
+import { formatDayTime } from '../lib/dates'
+
 import { POLL_MS } from './useCheckoutReturn'
 
 const SIGNED_IN = { 'GET /health': ok({ status: 'ok' }), 'GET /me': ok({ id: 'a1', email: 'jo@example.com' }) }
@@ -29,6 +31,8 @@ const EVENT = {
 }
 const PASS = { ...EVENT, plan: 'PASS', limits: { entries: 3000, rounds: null, operators: true, logo: true } }
 const FROZEN = { ...EVENT, frozen_at: '2027-04-01T10:00:00Z', pool_root: 'ab'.repeat(32) }
+/** ``FROZEN``'s lock, as the event's clock read it. */
+const LOCKED_AT = formatDayTime(FROZEN.frozen_at, FROZEN.time_zone)
 const ENTRIES = {
   total: 3,
   frozen: false,
@@ -574,7 +578,16 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
 
   await screen.findByText('List locked in')
   expect(router.state.location.pathname).toBe('/events/e1')
-  expect(screen.getByText('abababab…abab')).toBeDefined()
+  expect(document.querySelector('.chip__value')?.textContent).toBe('abababab…abab')
+  // The lock step is gone, so focus goes to the note that says it's done, not to the page.
+  const note = screen.getByText(/List locked in at/).closest('.callout') as HTMLElement
+  expect(note.getAttribute('role')).toBe('status')
+  expect(note.textContent).toContain(`List locked in at ${LOCKED_AT}. Its fingerprint abababab…abab is now public.`)
+  expect(document.activeElement).toBe(note)
+  // Said once: the history entry forgets it, so a reload or Back won't say it again.
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  fireEvent.click(within(note).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/List locked in at/)).toBeNull()
   fireEvent.click(screen.getByRole('link', { name: 'Entries' }))
   await screen.findByText('Ben Reyes')
   expect(screen.queryByRole('button', { name: /Edit|Save|Add/ })).toBeNull()
