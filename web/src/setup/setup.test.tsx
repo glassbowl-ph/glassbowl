@@ -439,16 +439,18 @@ test('a public ID column that looks like it holds people’s details is warned a
   expect(screen.queryByText(warning)).toBeNull()
 })
 
+const FILE_NOT_KEPT = 'Choosing columns needs the file, and we don’t keep it once you leave this step or reload the page. Choose it again.'
+
 test('the columns step without a file goes back to the entries step, which says why', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES) })
   const router = await open('/events/e1/setup/columns')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
-  const note = screen.getByText('We didn’t keep your file after the reload. Choose it again.').closest('.callout')
+  const note = screen.getByText(FILE_NOT_KEPT).closest('.callout')
   expect(note?.getAttribute('role')).toBe('status')
   // Said once: the history entry forgets it, so a reload or Back won't say it again.
   await waitFor(() => expect(router.state.location.state).toBeNull())
-  expect(screen.getByText('We didn’t keep your file after the reload. Choose it again.')).toBeDefined()
+  expect(screen.getByText(FILE_NOT_KEPT)).toBeDefined()
 })
 
 test('rounds are added and edited, checked in the browser, with the API’s field errors shown', async () => {
@@ -549,6 +551,34 @@ test('Continue saves the round being edited, then goes on to the entries', async
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toMatchObject({ prize: 'Grand hamper' })
+})
+
+test('Continue pressed while Save round is on its way adds the round once', async () => {
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'POST /events/e1/rounds': ({ body }) => ok({ ...ROUND, ...(body as object), number: 2 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+  })
+  // Holds the round's POST until ``release``, so Continue comes while it's still out.
+  const fetchNow = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST' && url.endsWith('/events/e1/rounds')) await held
+    return fetchNow(url, init)
+  })
+  const router = await open('/events/e1/setup/rounds')
+  await screen.findByRole('heading', { name: 'Round 1 · Raffle prizes' })
+  await press('Add a round')
+  type('Prize', 'Grand hamper')
+  await press('Save round')
+  await press('Continue')
+  await act(async () => release())
+  await heading('Add your entries')
+  expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
 })
 
 test('locking in needs the box ticked, then the list is read-only', async () => {

@@ -33,7 +33,7 @@ export function ColumnsStep() {
   const [failure, setFailure] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
-  // The file lives in memory only, so a reload loses it: the entries step says why it's back there.
+  // The file lives in memory only, so a reload or leaving the step loses it: the entries step says why it's back there.
   if (!upload) return <Navigate to={setupPath(event.id, 'entries')} replace state={{ fileDropped: true }} />
   const { file, inspection } = upload
 

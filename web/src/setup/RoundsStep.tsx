@@ -135,9 +135,9 @@ export function RoundsStep() {
                 disabled={editing !== null}
                 aria-label={`Edit round ${round.number}`}
                 onClick={() => {
-                setJustSaved(null)
-                setEditing(round.number)
-              }}
+                  setJustSaved(null)
+                  setEditing(round.number)
+                }}
               >
                 Edit
               </Button>

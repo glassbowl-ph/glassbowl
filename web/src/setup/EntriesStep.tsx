@@ -117,7 +117,7 @@ export function EntriesStep() {
       {dropped && (
         <p className="callout callout--warning" role="status">
           <WarningIcon />
-          <span>We didn’t keep your file after the reload. Choose it again.</span>
+          <span>Choosing columns needs the file, and we don’t keep it once you leave this step or reload the page. Choose it again.</span>
         </p>
       )}
       {loaded ? (

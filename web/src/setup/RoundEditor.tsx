@@ -63,7 +63,15 @@ export function RoundEditor({
 
   const problems = { prize: draft.prize.trim() ? undefined : 'Name the prize.', ...numberErrors(draft) }
   const own: Partial<typeof problems> = tried ? problems : {}
-  const save = async (): Promise<boolean> => {
+  // A save on its way, which Continue (outside the editor's fieldset) joins instead of adding the round twice.
+  const pending = useRef<Promise<boolean> | null>(null)
+  const save = (): Promise<boolean> => {
+    pending.current ??= send().finally(() => {
+      pending.current = null
+    })
+    return pending.current
+  }
+  const send = async (): Promise<boolean> => {
     setTried(true)
     if (Object.values(problems).some(Boolean)) return false
     const fields: RoundFields = {
