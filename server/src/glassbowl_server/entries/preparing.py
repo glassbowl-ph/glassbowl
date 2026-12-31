@@ -71,8 +71,9 @@ def prepare_file(source: SourceFormat, data: bytes, choice: ColumnChoice) -> Pre
     return _prepared(entries, auto_ids=choice.id_column is None)
 
 
-def prepare_paste(text: str) -> Prepared:
-    lines = parsing.read_lines(text, limit=parsing.PASTE_LINE_LIMIT)
+def prepare_paste(text: str, limit: int) -> Prepared:
+    """A paste of up to ``limit`` non-blank lines: the event's plan limit."""
+    lines = parsing.read_lines(text, limit=limit)
     return _prepared(parsing.entries_from_lines(lines), auto_ids=True)
 
 

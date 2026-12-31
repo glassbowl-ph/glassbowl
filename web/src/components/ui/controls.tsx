@@ -62,23 +62,27 @@ export function StatCard({
   )
 }
 
-/** Drop a file here or choose one. Calls ``onFile`` with the file either way. */
+/** Drop a file here or choose one. Calls ``onFile`` with the file either way. While ``reading`` (the file's
+ * name), it's busy and says so. */
 export function DropZone({
   accept,
   note,
   onFile,
   disabled,
+  reading,
 }: {
   accept: string
   note: string
   onFile: (file: File) => void
   disabled?: boolean
+  reading?: string | null
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   return (
     <div
       className={over ? 'dropzone dropzone--over' : 'dropzone'}
+      aria-busy={reading ? true : undefined}
       onDragOver={(event) => {
         event.preventDefault()
         setOver(true)
@@ -92,7 +96,10 @@ export function DropZone({
       }}
     >
       <UploadIcon />
-      <p className="dropzone__title">Drop a file here, or choose one</p>
+      {/* A live region from the start, so the change to "Reading …" is announced. */}
+      <p className="dropzone__title" role="status">
+        {reading ? `Reading ${reading}…` : 'Drop a file here, or choose one'}
+      </p>
       <p className="dropzone__note">{note}</p>
       <label className="button button--secondary button--small">
         Choose a file

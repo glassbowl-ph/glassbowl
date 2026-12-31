@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import { type EventSummary, importPaste, importUpload, inspectUpload } from '../api'
 import { InfoIcon, WarningIcon } from '../components/icons'
 import { DropZone } from '../components/ui/controls'
 import { pastedLines } from '../components/ui/pasted'
 import { PasteBox } from '../components/ui/TextField'
-import { formatCount, plural } from '../lib/counts'
+import { counted, formatCount, plural } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
@@ -27,18 +27,36 @@ const loadedOverWords = (event: EventSummary, total: number, paying: boolean) =>
     paying,
   })
 
+/** Whether the columns step sent us back for want of a file (a reload loses it). */
+const fileDropped = (state: unknown) =>
+  typeof state === 'object' && state !== null && (state as { fileDropped?: unknown }).fileDropped === true
+
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
   const { event, setUpload, list, recordImport, checkout } = useSetup()
   const loaded = list.total
   const navigate = useNavigate()
+  const location = useLocation()
+  // Read once, then cleared from the history entry, so a reload or Back doesn't say it again.
+  const [dropped, setDropped] = useState(() => fileDropped(location.state))
+  useEffect(() => {
+    if (!fileDropped(location.state)) return
+    const { pathname, search, hash } = location
+    void navigate({ pathname, search, hash }, { replace: true, state: null })
+  }, [location, navigate])
   const [text, setText] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
   const [pasteFailure, setPasteFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** The file being read, named in the drop zone while it is. */
+  const [reading, setReading] = useState<string | null>(null)
+  /** How many pasted entries are being imported, said on Continue while they are. */
+  const [importing, setImporting] = useState<number | null>(null)
 
   const chooseFile = async (file: File) => {
+    setDropped(false)
     setBusy(true)
+    setReading(file.name)
     setFailure(null)
     try {
       const inspection = await inspectUpload(event.id, file)
@@ -55,6 +73,7 @@ export function EntriesStep() {
     } catch (error) {
       setFailure(messageOf(error))
       setBusy(false)
+      setReading(null)
     }
   }
 
@@ -67,6 +86,7 @@ export function EntriesStep() {
       return
     }
     setBusy(true)
+    setImporting(pastedLines(text).length)
     try {
       const summary = await importPaste(event.id, text)
       setUpload(null) // the paste replaced any file's entries
@@ -75,10 +95,13 @@ export function EntriesStep() {
     } catch (error) {
       setPasteFailure(messageOf(error))
       setBusy(false)
+      setImporting(null)
     }
   }
 
   const lines = pastedLines(text).length
+  // The plan's limit: it rises as soon as an Event Pass bought mid-setup refreshes the event.
+  const maxLines = event.limits.entries
   return (
     <StepPage
       step="entries"
@@ -87,9 +110,16 @@ export function EntriesStep() {
       intro="One row per person or ticket. Each row can win once per round."
       error={failure}
       busy={busy}
+      continueLabel={importing === null ? undefined : `Importing ${counted(importing, 'entry', 'entries')}…`}
       back={setupPath(event.id, 'rounds')}
       onContinue={() => void proceed()}
     >
+      {dropped && (
+        <p className="callout callout--warning" role="status">
+          <WarningIcon />
+          <span>Choosing columns needs the file, and we don’t keep it once you leave this step or reload the page. Choose it again.</span>
+        </p>
+      )}
       {loaded ? (
         <p className="callout">
           <InfoIcon />
@@ -110,16 +140,18 @@ export function EntriesStep() {
           accept={ACCEPT}
           note={`CSV, Excel (.xlsx) or TXT · ${planName(event)}: up to ${formatCount(event.limits.entries)} entries`}
           disabled={busy}
+          reading={reading}
           onFile={(file) => void chooseFile(file)}
         />
         <PasteBox
-          label="Or paste up to 10 lines"
+          label={`Or paste up to ${formatCount(maxLines)} lines`}
           rows={6}
           value={text}
+          maxLines={maxLines}
           helper={
-            lines > 0 && lines <= 10
-              ? `IDs ${autoIdRange(lines)} are given automatically. More than 10? Upload a file.`
-              : 'One entry per line. IDs are given automatically. More than 10? Upload a file.'
+            lines > 0 && lines <= maxLines
+              ? `IDs ${autoIdRange(lines)} are given automatically. Your list has its own IDs? Upload a file.`
+              : 'One entry per line. IDs are given automatically. Your list has its own IDs? Upload a file.'
           }
           error={pasteFailure ?? undefined}
           onChange={(change) => {

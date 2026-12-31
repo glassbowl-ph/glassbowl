@@ -32,6 +32,7 @@ import { setupPath } from '../setup/steps'
 
 import { EntryCount } from './EntryCount'
 import { EventPageLoading } from './EventPageLoading'
+import { LockedNote } from './LockedNote'
 import { EntryTable } from './EntryTable'
 import { PeopleSection } from './PeopleSection'
 import { PrivateColumns, PrivateDeletedNote } from './PrivateColumns'
@@ -141,6 +142,7 @@ function EventShown({
 
   return (
     <PageMain className="page event-page">
+      <LockedNote event={event} />
       <EventHero event={event} entries={entries} />
 
       <nav className="event-tabs" aria-label="Event">

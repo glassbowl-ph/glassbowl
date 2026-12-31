@@ -6,6 +6,8 @@ import { API_URL } from '../api'
 import { routerAt } from '../test/router'
 import { fakeApi, ok, type Replies } from '../test/fakeApi'
 
+import { formatDayTime } from '../lib/dates'
+
 import { POLL_MS } from './useCheckoutReturn'
 
 const SIGNED_IN = { 'GET /health': ok({ status: 'ok' }), 'GET /me': ok({ id: 'a1', email: 'jo@example.com' }) }
@@ -29,6 +31,8 @@ const EVENT = {
 }
 const PASS = { ...EVENT, plan: 'PASS', limits: { entries: 3000, rounds: null, operators: true, logo: true } }
 const FROZEN = { ...EVENT, frozen_at: '2027-04-01T10:00:00Z', pool_root: 'ab'.repeat(32) }
+/** ``FROZEN``'s lock, as the event's clock read it. */
+const LOCKED_AT = formatDayTime(FROZEN.frozen_at, FROZEN.time_zone)
 const ENTRIES = {
   total: 3,
   frozen: false,
@@ -105,6 +109,32 @@ test('a new event is created from its details, then asks for the rounds', async 
     retention_days: 7,
   })
   expect(await screen.findByText('Spring Fair')).toBeDefined() // in the top bar
+})
+
+const ME_WITH = (others: { name: string; live_until: string }[]) =>
+  ok({ id: 'a1', email: 'jo@example.com', live_events: { cap: 2, others } })
+
+test('New event says when both of Free’s live slots are taken, before the draft gets to the lock', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /me': ME_WITH([
+      { name: 'Autumn Fair', live_until: '2027-04-03T16:00:00Z' },
+      { name: 'Winter Fete', live_until: '2027-04-04T16:00:00Z' },
+    ]),
+  })
+  await open('/events/new')
+  await heading('Name your event')
+  const note = (await screen.findByText('2 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
+  expect(note.textContent).toMatch(/Autumn Fair holds a live slot until .+\./)
+  expect(note.textContent).toContain('Until a slot frees up, you can’t lock another free event. An Event Pass doesn’t use a slot.')
+})
+
+test('New event says nothing while a live slot is left', async () => {
+  fakeApi({ ...SIGNED_IN, 'GET /me': ME_WITH([{ name: 'Autumn Fair', live_until: '2027-04-03T16:00:00Z' }]) })
+  await open('/events/new')
+  await heading('Name your event')
+  await act(async () => {})
+  expect(screen.queryByText(/live events on Free in use/)).toBeNull()
 })
 
 test('a field the API refuses shows its message on that field', async () => {
@@ -194,14 +224,14 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   await press('Continue')
   expect(screen.getByText('Add a file or paste your entries first.')).toBeDefined()
 
-  type('Or paste up to 10 lines', Array.from({ length: 11 }, (_, i) => `Person ${i}`).join('\n'))
-  expect(screen.getByText(/More than 10 lines/)).toBeDefined()
+  type('Or paste up to 1,000 lines', Array.from({ length: 1001 }, (_, i) => `Person ${i}`).join('\n'))
+  expect(screen.getByText('More than 1,000 lines: paste up to 1,000, or upload a file.')).toBeDefined()
 
-  type('Or paste up to 10 lines', 'Ana\nbad')
+  type('Or paste up to 1,000 lines', 'Ana\nbad')
   await press('Continue')
   expect(screen.getByText('Line 2 is longer than 200 characters.')).toBeDefined()
 
-  type('Or paste up to 10 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
+  type('Or paste up to 1,000 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
   expect(screen.getByText(/IDs GB-0001 to GB-0003 are given automatically/)).toBeDefined()
   await press('Continue')
   await heading('Check the IDs')
@@ -215,6 +245,57 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   expect(screen.getByRole('link', { name: 'Download the ID list' }).getAttribute('href')).toBe(
     `${API_URL}/events/e1/entries/export.csv`,
   )
+})
+
+test('an Event Pass bought mid-setup raises the paste limit on the entries step', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let gets = 0
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': () => ok(++gets <= 2 ? EVENT : PASS), // the webhook lands on the third look
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+  })
+  await open('/events/e1/setup/entries?checkout=done')
+  expect(await screen.findByLabelText('Or paste up to 1,000 lines')).toBeDefined()
+
+  for (const _ of [1, 2]) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
+  expect(await screen.findByLabelText('Or paste up to 3,000 lines')).toBeDefined()
+  expect(screen.getByText('0 / 3,000 lines · One entry per line. IDs are given automatically. Your list has its own IDs? Upload a file.')).toBeDefined()
+})
+
+test('while a file is read and a paste imports, the drop zone and Continue look busy and say what’s happening', async () => {
+  let answerInspect: (reply: Response) => void = () => {}
+  let answerPaste: (reply: Response) => void = () => {}
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(NO_ENTRIES) })
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    url.endsWith('/entries/inspect')
+      ? new Promise<Response>((resolve) => (answerInspect = resolve))
+      : url.endsWith('/entries/paste')
+        ? new Promise<Response>((resolve) => (answerPaste = resolve))
+        : answer(url, init),
+  )
+  await open('/events/e1/setup/entries')
+  await heading('Add your entries')
+
+  const file = new File(['Ticket\n'], 'list.csv', { type: 'text/csv' })
+  await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
+  const zone = screen.getByText('Reading list.csv…').closest('.dropzone') as HTMLElement
+  expect(zone.getAttribute('aria-busy')).toBe('true')
+  expect(screen.getByText('Reading list.csv…').getAttribute('role')).toBe('status')
+  expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBe('true')
+  const refused = { error: { code: 'invalid_input', message: 'this file is empty' } }
+  await act(async () => answerInspect(new Response(JSON.stringify(refused), { status: 422 })))
+  expect(screen.getByText('Drop a file here, or choose one')).toBeDefined()
+  expect(zone.getAttribute('aria-busy')).toBeNull()
+
+  type('Or paste up to 1,000 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
+  await press('Continue')
+  const importing = screen.getByRole('button', { name: 'Importing 3 entries…' })
+  expect(importing.getAttribute('aria-busy')).toBe('true')
+  const failed = { error: { code: 'invalid_input', message: 'line 2 is longer than 200 characters' } }
+  await act(async () => answerPaste(new Response(JSON.stringify(failed), { status: 422 })))
+  expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBeNull()
 })
 
 test('an uploaded file has its columns chosen, and blank and duplicate IDs are listed with their rows', async () => {
@@ -311,6 +392,7 @@ test('the upload box names the event’s plan, and a file over it is flagged at 
   await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(screen.getByText(/Event Pass: up to 3,000 entries/)).toBeDefined()
+  expect(screen.getByLabelText('Or paste up to 3,000 lines')).toBeDefined()
 
   const file = new File(['Ticket\n'], 'entries-3001.csv', { type: 'text/csv' })
   await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))
@@ -357,11 +439,18 @@ test('a public ID column that looks like it holds people’s details is warned a
   expect(screen.queryByText(warning)).toBeNull()
 })
 
-test('the columns step without a file goes back to the entries step', async () => {
+const FILE_NOT_KEPT = 'Choosing columns needs the file, and we don’t keep it once you leave this step or reload the page. Choose it again.'
+
+test('the columns step without a file goes back to the entries step, which says why', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES) })
   const router = await open('/events/e1/setup/columns')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  const note = screen.getByText(FILE_NOT_KEPT).closest('.callout')
+  expect(note?.getAttribute('role')).toBe('status')
+  // Said once: the history entry forgets it, so a reload or Back won't say it again.
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  expect(screen.getByText(FILE_NOT_KEPT)).toBeDefined()
 })
 
 test('rounds are added and edited, checked in the browser, with the API’s field errors shown', async () => {
@@ -389,8 +478,11 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
+  // Continue saves the open round, so it checks it first: an empty prize stays here, said under the field.
   await press('Continue')
-  expect(screen.getByText('Save round 1 first.')).toBeDefined()
+  expect(screen.getByText('Name the prize.')).toBeDefined()
+  expect(router.state.location.pathname).toBe('/events/e1/setup/rounds')
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
 
   // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
@@ -416,7 +508,6 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   // Enter in a field saves the round rather than continuing the step.
   fireEvent.click(screen.getByLabelText('One at a time'))
   await act(async () => fireEvent.keyDown(screen.getByLabelText('Reserves per batch'), { key: 'Enter' }))
-  expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
     winners: 10,
@@ -427,8 +518,11 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     reveal_mode: 'one',
   })
   await screen.findByText('10 winners · batches of 5 · 2 reserves per batch · one at a time on screen')
+  // The editor is gone, so focus goes to the saved round, not to the page.
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Round 1 · Raffle prizes' }))
 
   await press('Edit round 1')
+  expect(document.activeElement).toBe(screen.getByLabelText('Prize'))
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
   fireEvent.click(screen.getByRole('switch', { name: 'Publish each batch as it’s drawn' }))
   await press('Save round')
@@ -438,6 +532,53 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   await press('Continue')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+})
+
+test('Continue saves the round being edited, then goes on to the entries', async () => {
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'POST /events/e1/rounds': ({ body }) => ok({ ...ROUND, ...(body as object), number: 2 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+  })
+  const router = await open('/events/e1/setup/rounds')
+  await screen.findByRole('heading', { name: 'Round 1 · Raffle prizes' })
+  await press('Add a round')
+  expect(document.activeElement).toBe(screen.getByLabelText('Prize'))
+  type('Prize', 'Grand hamper')
+  await press('Continue')
+  await heading('Add your entries')
+  expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toMatchObject({ prize: 'Grand hamper' })
+})
+
+test('Continue pressed while Save round is on its way adds the round once', async () => {
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'POST /events/e1/rounds': ({ body }) => ok({ ...ROUND, ...(body as object), number: 2 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+  })
+  // Holds the round's POST until ``release``, so Continue comes while it's still out.
+  const fetchNow = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if (init.method === 'POST' && url.endsWith('/events/e1/rounds')) await held
+    return fetchNow(url, init)
+  })
+  const router = await open('/events/e1/setup/rounds')
+  await screen.findByRole('heading', { name: 'Round 1 · Raffle prizes' })
+  await press('Add a round')
+  type('Prize', 'Grand hamper')
+  await press('Save round')
+  await press('Continue')
+  await act(async () => release())
+  await heading('Add your entries')
+  expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
 })
 
 test('locking in needs the box ticked, then the list is read-only', async () => {
@@ -467,7 +608,16 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
 
   await screen.findByText('List locked in')
   expect(router.state.location.pathname).toBe('/events/e1')
-  expect(screen.getByText('abababab…abab')).toBeDefined()
+  expect(document.querySelector('.chip__value')?.textContent).toBe('abababab…abab')
+  // The lock step is gone, so focus goes to the note that says it's done, not to the page.
+  const note = screen.getByText(/List locked in at/).closest('.callout') as HTMLElement
+  expect(note.getAttribute('role')).toBe('status')
+  expect(note.textContent).toContain(`List locked in at ${LOCKED_AT}. Its fingerprint abababab…abab is now public.`)
+  expect(document.activeElement).toBe(note)
+  // Said once: the history entry forgets it, so a reload or Back won't say it again.
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  fireEvent.click(within(note).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/List locked in at/)).toBeNull()
   fireEvent.click(screen.getByRole('link', { name: 'Entries' }))
   await screen.findByText('Ben Reyes')
   expect(screen.queryByRole('button', { name: /Edit|Save|Add/ })).toBeNull()
@@ -786,6 +936,26 @@ test('searching the list asks the API', async () => {
   await screen.findByText('Showing 1 of 1 matching “ben”')
   expect(calls.some((c) => c.path.includes('q=ben'))).toBe(true)
   expect(screen.queryByText('Cara Lim')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull() // only when nothing matches
+})
+
+test('a search that finds nothing offers Clear search, which empties it, refocuses it and shows the list again', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([LOCKABLE]),
+    'GET /events/e1/entries': ({ path }) => ok(path.includes('q=zed') ? { ...ENTRIES, total: 0, entries: [] } : ENTRIES),
+  })
+  await open('/events/e1/setup/check')
+  await screen.findByText('Cara Lim')
+  type('Search entries', 'zed')
+  await screen.findByText('No entries match “zed”.')
+  await press('Clear search')
+  const box = screen.getByLabelText('Search entries')
+  expect(box).toHaveProperty('value', '')
+  expect(document.activeElement).toBe(box)
+  await screen.findByText('Cara Lim')
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
 })
 
 const listOf = (total: number) => ({ ...ENTRIES, total })
@@ -1258,7 +1428,8 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
   ).toBeDefined()
   expect(within(callout).queryByRole('link')).toBeNull()
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
-  fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
+  // The box is off with the lock: there's nothing to tick that couldn't be locked.
+  expect(screen.getByLabelText('I’ve checked the list. Lock it in.')).toHaveProperty('disabled', true)
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
   expect(screen.getByText('Lock opens when a slot frees up, or with an Event Pass.')).toBeDefined()
   expect(screen.queryByText(/This will use/)).toBeNull()

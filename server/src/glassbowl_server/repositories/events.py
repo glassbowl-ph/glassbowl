@@ -186,23 +186,27 @@ class EventRepository:
             .with_for_update(key_share=True)
         )
 
-    async def live_free_events(self, other_than: uuid.UUID, now: datetime) -> list[plans.LiveEvent]:
-        """The free events but ``other_than`` that ``other_than``'s owner owns and that are live
-        at ``now``, soonest to end first; none if this account can't see ``other_than``. Call
-        ``lock_owner`` first when the answer decides a freeze, so two of the owner's freezes
-        check this one at a time."""
+    async def live_free_events(
+        self, now: datetime, other_than: uuid.UUID | None = None
+    ) -> list[plans.LiveEvent]:
+        """The free events that are live at ``now``, soonest to end first, of their owner: with
+        ``other_than``, that event's owner, leaving it out (none if this account can't see it);
+        without, this account. Call ``lock_owner`` first when the answer decides a freeze, so two
+        of the owner's freezes check this one at a time."""
+        owner = self.account_id if other_than is None else self._owner_of(other_than)
         query = (
             select(Event.name, Event.live_until)
             .join(EventMember, EventMember.event_id == Event.id)
             .where(
-                EventMember.account_id == self._owner_of(other_than),
+                EventMember.account_id == owner,
                 EventMember.role == Role.OWNER,
                 Event.plan == Plan.FREE,
                 Event.live_until > now,
-                Event.id != other_than,
             )
             .order_by(Event.live_until, Event.name)
         )
+        if other_than is not None:
+            query = query.where(Event.id != other_than)
         rows = await self.session.execute(query)
         return [plans.LiveEvent(name, until) for name, until in rows if until is not None]
 

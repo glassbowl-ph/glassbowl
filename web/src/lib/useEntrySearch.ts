@@ -33,7 +33,13 @@ export function useEntrySearch(eventId: string, limit: number) {
     }
   }, [eventId, limit, search])
 
-  return { query, setQuery, search, page, failed }
+  /** Empties the search at once, without waiting for a typing pause. */
+  const clear = () => {
+    setQuery('')
+    setSearch('')
+  }
+
+  return { query, setQuery, search, page, failed, clear }
 }
 
 /** "Showing 12 of 386 · search to find the rest", or why nothing shows. */

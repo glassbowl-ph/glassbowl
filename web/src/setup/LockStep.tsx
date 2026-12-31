@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { ApiError, type EventSummary, freezeEntries, getEvent, type LiveEvent } from '../api'
 import { DownloadIcon, LockIcon, VerifiedIcon } from '../components/icons'
 import { Checkbox } from '../components/ui/controls'
+import { LOCKED_STATE } from '../events/lockedState'
 import { counted, formatCount } from '../lib/counts'
 import { formatShortDay } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
@@ -21,6 +22,7 @@ import { StepPage } from './StepPage'
 import { todayIn } from './timeZones'
 import { type Limit, UpgradeCallout } from './UpgradeCallout'
 import { paying } from './useCheckoutReturn'
+import { slotsFull } from './useLiveSlots'
 import { useRounds } from './useRounds'
 
 /** The plan limit a refused lock ran into, if the wizard can offer a way past it. Limits checked
@@ -80,7 +82,7 @@ export function LockStep() {
     setLimit(null)
     try {
       await freezeEntries(event.id)
-      navigate(eventPath(event.id), { replace: true })
+      navigate(eventPath(event.id), { replace: true, state: LOCKED_STATE })
     } catch (error) {
       const reached = limitOf(error, summary?.total ?? 0)
       if (reached) setLimit(reached)
@@ -98,7 +100,7 @@ export function LockStep() {
   const oversized = ready ? oversizedRounds(summary.total, rounds) : []
   // With no live event left on Free, the lock is offered only with the Event Pass, before trying.
   const live = liveEventsOf(event)
-  const full = live !== null && live.others.length >= live.cap
+  const full = live !== null && slotsFull(live)
   const refused = limit?.kind === 'free_events' && event.plan === 'FREE' && refusedFor === event ? limit : null
   const liveLimit: Limit | null =
     refused ?? (full ? { kind: 'free_events', cap: live.cap, live: live.others } : null)
@@ -188,7 +190,12 @@ export function LockStep() {
         </div>
         <LockSeal text={sealText(event.name, summary?.total ?? null)} stamping={busy} />
       </div>
-      <Checkbox checked={checked} onChange={(change) => setChecked(change.target.checked)}>
+      {/* Off whenever the lock is, but for the box itself: nothing to tick that couldn't be locked. */}
+      <Checkbox
+        checked={checked}
+        disabled={!ready || liveLimit !== null || oversized.length > 0}
+        onChange={(change) => setChecked(change.target.checked)}
+      >
         I’ve checked the list. Lock it in.
       </Checkbox>
     </StepPage>

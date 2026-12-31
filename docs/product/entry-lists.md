@@ -6,7 +6,7 @@ Related: [Overview](overview.md) · [Plans and payments](plans-and-payments.md) 
 
 ## Importing
 
-The owner imports the list as CSV, Excel (.xlsx, choosing the sheet), TXT, or a paste of up to 10 lines. `POST /events/{id}/entries/inspect` shows an upload's sheets, columns and first rows before choosing.
+The owner imports the list as CSV, Excel (.xlsx, choosing the sheet), TXT, or a paste of up to the event's plan limit of lines (1,000 on Free, 3,000 with the Event Pass; more is refused with `invalid_input` and `details` `{lines, limit}`, and the answer is to upload a file). `POST /events/{id}/entries/inspect` shows an upload's sheets, columns and first rows before choosing.
 
 - **CSV and Excel:** the owner picks the public ID column (none: `GB-0001`… in row order, zero-padded to the list size) and an optional label column (none: the ID is shown). Every column except the ID is private, the label included, so the pool root binds it too. Duplicate or blank IDs are refused, with their rows in the file (the header is row 1, as in the Entries tab's "Row in file") listed in `details`: `duplicate_ids` for repeats, `missing_ids` for blanks, which lists any repeats in the same answer so one upload shows everything to fix. The Columns step names the rows and points to "None: give IDs GB-0001…" as the other way out.
 - **TXT and paste:** one entry per line, blank lines dropped. The line is the label and IDs are assigned.

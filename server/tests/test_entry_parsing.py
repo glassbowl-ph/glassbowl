@@ -9,7 +9,6 @@ from glassbowl_server.entries.parsing import (
     MAX_ENTRIES,
     MAX_FILE_BYTES,
     MAX_UNZIPPED_BYTES,
-    PASTE_LINE_LIMIT,
     SourceFormat,
     assign_ids,
     entries_from_lines,
@@ -168,17 +167,22 @@ def test_txt_lines_become_labels_with_assigned_ids() -> None:
     assert entries[0].private == {"label": "Ada"}
 
 
-def test_a_paste_may_have_at_most_ten_lines() -> None:
-    ten = "\n".join(f"Entrant {n}" for n in range(PASTE_LINE_LIMIT)) + "\n\n\n"
-    assert len(read_lines(ten, limit=PASTE_LINE_LIMIT)) == 10  # blank lines don't count
+def test_a_paste_may_have_at_most_its_limit_of_lines() -> None:
+    three = "\n".join(f"Entrant {n}" for n in range(3)) + "\n\n\n"
+    assert len(read_lines(three, limit=3)) == 3  # blank lines don't count
     with pytest.raises(InvalidInputError, match="upload") as caught:
-        read_lines(ten + "one more", limit=PASTE_LINE_LIMIT)
-    assert caught.value.details == {"lines": 11, "limit": 10}
+        read_lines(three + "one more", limit=3)
+    assert caught.value.details == {"lines": 4, "limit": 3}
+
+
+def test_the_paste_limit_is_written_with_thousands_separators() -> None:
+    with pytest.raises(InvalidInputError, match="paste up to 1,000 lines"):
+        read_lines("\n".join(["x"] * 1001), limit=1000)
 
 
 def test_an_all_blank_paste_is_rejected() -> None:
     with pytest.raises(InvalidInputError, match="blank"):
-        read_lines("\n  \n", limit=PASTE_LINE_LIMIT)
+        read_lines("\n  \n", limit=3)
 
 
 @pytest.mark.parametrize(

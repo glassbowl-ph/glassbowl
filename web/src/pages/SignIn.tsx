@@ -10,6 +10,7 @@ import { emptyCode } from '../components/ui/code'
 import { CodeField } from '../components/ui/CodeField'
 import { TextField } from '../components/ui/TextField'
 import { AuthLayout } from '../layouts/AuthLayout'
+import { LOOKS_LIKE_EMAIL } from '../lib/email'
 import { useRedirect } from '../lib/useRedirect'
 import { eventsPath } from '../paths'
 import { usePageTitle } from '../seo/title'
@@ -46,11 +47,21 @@ function failureOf(error: unknown): string {
   return `Too many sign-in emails were asked for. ${waitOf(error)}`
 }
 
+/** What's wrong with ``email`` as typed into the sign-in form, or ``null`` if it's worth sending. */
+function emailProblemOf(email: string): string | null {
+  const address = email.trim()
+  if (!address) return 'Enter your email address.'
+  return LOOKS_LIKE_EMAIL.test(address) ? null : 'Enter an email address like you@example.org.'
+}
+
 /** Screen 2.1, then the code screen once the email is on its way. */
 function RequestLink() {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const [failure, setFailure] = useState(TRY_AGAIN)
+  // Checked here, in words under the field, rather than by the browser's bubble.
+  const [emailProblem, setEmailProblem] = useState<string | null>(null)
+  const field = useRef<HTMLDivElement>(null)
 
   const send = async () => {
     setState('sending')
@@ -68,7 +79,10 @@ function RequestLink() {
   }
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    void send()
+    const problem = emailProblemOf(email)
+    setEmailProblem(problem)
+    if (problem) field.current?.querySelector('input')?.focus()
+    else void send()
   }
   return (
     <>
@@ -76,17 +90,22 @@ function RequestLink() {
         <h1 className="display">Sign in</h1>
         <p className="lead">We’ll email you a code and a link. No password to remember.</p>
       </div>
-      <form className="auth__form" onSubmit={submit}>
-        <TextField
-          label="Email"
-          id="email"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.org"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
+      <form className="auth__form" onSubmit={submit} noValidate>
+        <div ref={field}>
+          <TextField
+            label="Email"
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.org"
+            value={email}
+            error={emailProblem ?? undefined}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setEmailProblem(null)
+            }}
+          />
+        </div>
         <Button type="submit" className="auth__primary" disabled={state === 'sending'}>
           Email me a sign-in code
         </Button>

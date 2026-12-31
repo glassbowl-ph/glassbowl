@@ -54,7 +54,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | `POST /auth/sign-in/complete` | anyone | Redeem a link, set the session cookie |
 | `POST /auth/sign-in/code` | anyone | Sign in with `{email, code}` instead, as the link does |
 | `POST /auth/sign-out` | signed in | End the session |
-| `GET /me` | signed in | The signed-in account |
+| `GET /me` | signed in | The signed-in account (`id`, `email`) and its live free events as an owner, `live_events`: `{"cap", "others": [{"name", "live_until"}]}`, worked out on request |
 | `DELETE /me` | signed in | Delete the account, confirmed with `{"confirm": email}` (422 otherwise); events it owns lose their private columns and operators and stay as public records. 204, and the cookie is cleared |
 
 ### Events and lists

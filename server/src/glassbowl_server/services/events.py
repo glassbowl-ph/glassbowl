@@ -41,6 +41,15 @@ MEMBER_REMOVED = "member.removed"
 
 
 @dataclass(frozen=True)
+class LiveSlots:
+    """Free's live events for this account as an owner: the ``cap`` and its free events that are
+    live (soonest to end first), so New event and the events list can say when both are taken."""
+
+    cap: int
+    others: list[plans.LiveEvent]
+
+
+@dataclass(frozen=True)
 class LiveEvents:
     """Free's live events, as a free event about to be locked sees them: the ``cap``, the
     owner's ``others`` that are live (soonest to end first), and until when this one would be
@@ -274,7 +283,7 @@ class EventService:
         the owner's, not the caller's, since an operator may lock the list too. Call after
         ``authorize`` and before locking the event, keeping the account-then-event order."""
         await self.events.lock_owner(event_id)
-        return await self.events.live_free_events(event_id, now)
+        return await self.events.live_free_events(now, other_than=event_id)
 
     async def live_events(self, view: EventView) -> LiveEvents | None:
         """Free's live events, for the owner of a free event that isn't locked yet; ``None`` for
@@ -283,8 +292,13 @@ class EventService:
         if view.role is not Role.OWNER or event.plan != Plan.FREE or event.frozen_at is not None:
             return None
         now = self.clock()
-        others = await self.events.live_free_events(event.id, now)
+        others = await self.events.live_free_events(now, other_than=event.id)
         return LiveEvents(plans.FREE_LIVE_EVENTS, others, plans.live_until(event, now))
+
+    async def live_slots(self) -> LiveSlots:
+        """This account's own live free events. Read on request only, without the lock."""
+        others = await self.events.live_free_events(self.clock())
+        return LiveSlots(plans.FREE_LIVE_EVENTS, others)
 
     async def operator_count(self, event_id: uuid.UUID) -> int:
         return await self.events.operator_count(event_id)

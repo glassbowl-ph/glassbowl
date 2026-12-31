@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { createEvent, type EventFields, type EventSummary, updateEvent } from '../api'
@@ -9,11 +9,13 @@ import { fieldError, messageOf } from '../lib/errorMessages'
 import { eventsPath } from '../paths'
 
 import { useSetup } from './context'
+import { LiveEventsInUse } from './LiveEventsNote'
 import { setupPath } from './steps'
 import { LogoSection } from './LogoSection'
 import { StepPage } from './StepPage'
 import { browserZone, todayIn, zoneOptions } from './timeZones'
 import type { CheckoutReturn } from './useCheckoutReturn'
+import { slotsFull, useLiveSlots } from './useLiveSlots'
 
 const DEFAULT_RETENTION_DAYS = 30
 const RETENTION_CHOICES = [7, 14, 30, 60, 90]
@@ -37,9 +39,11 @@ function retentionOptions(current: number) {
 const dateReadBack = (date: string, zone: string) =>
   date ? `${formatDay(date)} · ${zone.replaceAll('_', ' ')}` : undefined
 
-/** Screen 3.1 for a new event: creating it is the first step. */
+/** Screen 3.1 for a new event: creating it is the first step. With both of Free's live slots taken, it says so
+ * before the draft gets as far as the lock (an Event Pass still locks). */
 export function NewEvent() {
-  return <DetailsForm />
+  const slots = useLiveSlots(true)
+  return <DetailsForm note={slots && slotsFull(slots) ? <LiveEventsInUse live={slots} /> : null} />
 }
 
 /** Screen 3.1 again, from the stepper: change the event's details. Only the owner can; an operator
@@ -89,10 +93,13 @@ function DetailsForm({
   event,
   onSaved,
   checkout = 'none',
+  note,
 }: {
   event?: EventSummary
   onSaved?: (event: EventSummary) => void
   checkout?: CheckoutReturn
+  /** Shown above the fields. */
+  note?: ReactNode
 }) {
   const navigate = useNavigate()
   const [name, setName] = useState(event?.name ?? '')
@@ -155,6 +162,7 @@ function DetailsForm({
       backLabel="Cancel"
       onContinue={() => void save()}
     >
+      {note}
       <div className="setup__fields">
         <TextField
           label="Event name"

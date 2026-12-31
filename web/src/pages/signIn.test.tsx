@@ -52,6 +52,31 @@ async function type(code: string) {
   }
 }
 
+test('the email is checked in words under the field, not by the browser’s bubble, and nothing is sent until it’s right', async () => {
+  const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT, 'POST /auth/sign-in': { status: 202 } })
+  render(<RouterProvider router={await routerAt('/sign-in')} />)
+  const email = await screen.findByLabelText('Email')
+  expect(email.closest('form')?.noValidate).toBe(true)
+  expect(email.hasAttribute('required')).toBe(false)
+  const send = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in code' })))
+
+  await send()
+  expect(screen.getByText('Enter your email address.')).toBeDefined()
+  expect(email.getAttribute('aria-invalid')).toBe('true')
+  expect(document.activeElement).toBe(email)
+
+  fireEvent.change(email, { target: { value: 'org@example' } })
+  expect(screen.queryByText('Enter your email address.')).toBeNull() // gone as soon as it's typed into
+  await send()
+  expect(screen.getByText('Enter an email address like you@example.org.')).toBeDefined()
+  expect(calls.some((c) => c.path === '/auth/sign-in')).toBe(false)
+
+  fireEvent.change(email, { target: { value: 'org@example.com' } })
+  await send()
+  await screen.findByRole('heading', { name: 'Check your email' })
+  expect(calls.find((c) => c.path === '/auth/sign-in')?.body).toEqual({ email: 'org@example.com' })
+})
+
 test('typing the code box by box signs in once the last box is filled', async () => {
   const { calls, router } = await toCodeScreen({ 'POST /auth/sign-in/code': SIGNED_IN })
   expect(box(1).getAttribute('autocomplete')).toBe('one-time-code')

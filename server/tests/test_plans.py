@@ -335,6 +335,44 @@ def test_the_owner_sees_what_locking_a_free_event_would_use(
 
 
 @db
+def test_me_says_which_of_the_accounts_free_events_are_live(
+    sign_in: SignIn, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    assert ada.get("/me").json()["live_events"] == {"cap": 2, "others": []}
+    event_with(ada, 10, "Draft fair")  # a draft holds no slot
+    autumn = event_with(ada, 10, "Autumn fair")
+    assert _freeze(ada, autumn) == 200
+    winter = event_with(ada, 10, "Winter fete")
+    ada.patch(f"/events/{winter}", json={"date": "2027-04-01", "time_zone": "Europe/London"})
+    assert _freeze(ada, winter) == 200
+    paid = event_with(ada, 10, "Winter gala")
+    set_plan(database_url, paid, Plan.PASS)
+    assert _freeze(ada, paid) == 200  # a paid event isn't a free one
+    # Both slots taken, with no draft to ask about: the case New event has to say.
+    assert ada.get("/me").json()["live_events"] == {
+        "cap": 2,
+        "others": [  # soonest to end first
+            {"name": "Winter fete", "live_until": "2027-04-02T23:00:00Z"},
+            {"name": "Autumn fair", "live_until": "2027-04-03T00:00:00Z"},
+        ],
+    }
+
+
+@db
+def test_an_operators_me_shows_only_their_own_live_events(
+    sign_in: SignIn, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    assert _freeze(ada, event_with(ada, 10, "Spring fair")) == 200
+    _refunded_with_operator(ada, database_url)
+    cy = sign_in("cy@example.com")
+    assert cy.get("/me").json()["live_events"]["others"] == []
+    assert _freeze(cy, event_with(cy, 10, "Cy's fete")) == 200
+    assert [e["name"] for e in cy.get("/me").json()["live_events"]["others"]] == ["Cy's fete"]
+
+
+@db
 def test_an_operator_never_sees_the_owners_live_events(sign_in: SignIn, database_url: str) -> None:
     # Only reachable by refund: an Event Pass event keeps its operators when it's moved back to
     # Free before the freeze.

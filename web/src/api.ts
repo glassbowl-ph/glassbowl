@@ -112,6 +112,13 @@ export async function currentAccount(): Promise<Account | null> {
   }
 }
 
+/** The signed-in account's own live free events (``GET /me``), for New event and the events list to say when
+ * Free's slots are taken; ``null`` from a server that doesn't say. */
+export async function liveSlots(): Promise<LiveSlots | null> {
+  const me = await request<Account & { live_events?: LiveSlots | null }>('GET', '/me')
+  return me.live_events ?? null
+}
+
 export const requestSignIn = (email: string) =>
   request<void>('POST', '/auth/sign-in', { json: { email } })
 
@@ -144,12 +151,16 @@ export type Limits = {
 /** One of the owner's free events that counts as live, and until when (ISO). */
 export type LiveEvent = { name: string; live_until: string }
 
-/** Free's live events, as a free event about to be locked sees them; worked out by the server. */
-export type LiveEvents = {
+/** Free's live events of an owner: how many may be live at once, and which are; worked out by the server. */
+export type LiveSlots = {
   /** How many free events one account may have live at once. */
   cap: number
-  /** The owner's other live free events, soonest to end first. */
+  /** The owner's live free events (but the event asked about, if any), soonest to end first. */
   others: LiveEvent[]
+}
+
+/** Free's live events, as a free event about to be locked sees them. */
+export type LiveEvents = LiveSlots & {
   /** Until when this event would count as live if it were locked now (ISO). */
   would_be_live_until: string
 }

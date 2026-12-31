@@ -9,9 +9,17 @@ const PAGE = 50
 /** The entry list as the draw uses it, searchable by ID or name; once its private columns are
  * deleted (``showNames`` off), by ID, with no Name column. ``actions`` sit beside the search box. */
 export function EntryTable({ eventId, showNames, actions }: { eventId: string; showNames: boolean; actions?: ReactNode }) {
-  const { query, setQuery, search, page, failed } = useEntrySearch(eventId, PAGE)
+  const { query, setQuery, search, page, failed, clear } = useEntrySearch(eventId, PAGE)
   return (
-    <EntrySearchBar query={query} onQuery={setQuery} showNames={showNames} actions={actions} failed={failed}>
+    <EntrySearchBar
+      query={query}
+      onQuery={setQuery}
+      showNames={showNames}
+      actions={actions}
+      failed={failed}
+      noMatch={page?.total === 0 && search !== ''}
+      onClear={clear}
+    >
       <div className="table" aria-busy={page === null || undefined}>
         <table>
           <caption className="visually-hidden">Entries</caption>

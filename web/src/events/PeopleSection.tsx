@@ -15,6 +15,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TextField } from '../components/ui/TextField'
+import { LOOKS_LIKE_EMAIL } from '../lib/email'
 import { fieldError, messageOf } from '../lib/errorMessages'
 
 import { countLine, initials } from './people'
@@ -24,10 +25,6 @@ const AVATAR_TONES = 4
 
 /** How long a toast stays before it goes by itself. */
 const TOAST_MS = 6000
-
-/** Enough of an address to send to: something, an @, a domain with a dot. The server checks
- * the rest (someone already on the event, the owner's own address). */
-const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export type Toast = { title: string; detail: string }
 

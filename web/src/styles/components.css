@@ -195,6 +195,26 @@
   cursor: not-allowed;
 }
 
+/* Busy: a button or drop zone whose work is on its way looks it, with no spinner (#141). The
+   pulse is motion, so only where it's welcome; the progress cursor always. */
+.button[aria-busy='true'],
+.dropzone[aria-busy='true'] {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button[aria-busy='true'],
+  .dropzone[aria-busy='true'] {
+    animation: busy-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
 /* Segmented control (a radio group) */
 .segmented {
   display: inline-flex;

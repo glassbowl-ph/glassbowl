@@ -5,6 +5,7 @@ import csv
 import io
 import uuid
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from drawing import audit_records
@@ -72,14 +73,30 @@ def test_a_paste_becomes_entries_with_assigned_ids(sign_in: SignIn) -> None:
     ]
 
 
-def test_a_paste_over_ten_lines_is_refused(sign_in: SignIn) -> None:
+def _paste(client: TestClient, event_id: str, lines: int) -> Any:
+    text_ = "\n".join(f"Entrant {n}" for n in range(lines))
+    return client.post(f"/events/{event_id}/entries/paste", json={"text": text_}).json()
+
+
+def test_a_free_paste_takes_up_to_the_free_limit(sign_in: SignIn) -> None:
     ada = sign_in("ada@example.com")
     event_id = _event(ada)
-    text_ = "\n".join(f"Entrant {n}" for n in range(11))
-    response = ada.post(f"/events/{event_id}/entries/paste", json={"text": text_})
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "invalid_input"
-    assert response.json()["error"]["details"] == {"lines": 11, "limit": 10}
+    assert _paste(ada, event_id, 1000)["count"] == 1000
+    refused = _paste(ada, event_id, 1001)
+    assert refused["error"] == {
+        "code": "invalid_input",
+        "message": "paste up to 1,000 lines; for more, upload a CSV, Excel or TXT file",
+        "details": {"lines": 1001, "limit": 1000},
+    }
+
+
+def test_an_event_pass_paste_takes_up_to_the_pass_limit(sign_in: SignIn, database_url: str) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = _event(ada)
+    set_plan(database_url, event_id)
+    assert _paste(ada, event_id, 3000)["count"] == 3000
+    refused = _paste(ada, event_id, 3001)
+    assert refused["error"]["details"] == {"lines": 3001, "limit": 3000}
 
 
 def test_a_csv_with_id_and_label_columns(sign_in: SignIn) -> None:

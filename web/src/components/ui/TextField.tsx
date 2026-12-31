@@ -5,9 +5,10 @@ import {
   useId,
 } from 'react'
 
+import { formatCount } from '../../lib/counts'
 import { ChevronDownIcon, SearchIcon } from '../icons'
 
-import { PASTE_MAX_LINES, pastedLines } from './pasted'
+import { pastedLines } from './pasted'
 
 type FieldText = {
   label: string
@@ -63,29 +64,29 @@ export function TextField({
   )
 }
 
-/** The paste box for a short entry list: one entry per line, up to ``maxLines``. It counts the
+/** The paste box for an entry list: one entry per line, up to ``maxLines`` (the plan's limit). It counts the
  * lines as you type and says when there are too many. */
 export function PasteBox({
   label,
   helper,
   error,
   value,
-  maxLines = PASTE_MAX_LINES,
+  maxLines,
   id: givenId,
   'aria-describedby': own,
   ...textarea
 }: FieldText & {
   value: string
-  maxLines?: number
+  maxLines: number
 } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'>) {
   const generated = useId()
   const id = givenId ?? generated
   const count = pastedLines(value).length
   const tooMany = count > maxLines
   // Fixed text: the count is in the helper, so the alert isn't re-announced on every keystroke.
-  const shownError =
-    error ?? (tooMany ? `More than ${maxLines} lines: paste up to ${maxLines}, or upload a file.` : undefined)
-  const counter = `${count} / ${maxLines} lines`
+  const most = formatCount(maxLines)
+  const shownError = error ?? (tooMany ? `More than ${most} lines: paste up to ${most}, or upload a file.` : undefined)
+  const counter = `${formatCount(count)} / ${most} lines`
   const shownHelper = helper ? `${counter} · ${helper}` : counter
   return (
     <div className="field">

@@ -25,7 +25,6 @@ from glassbowl_server.errors import DuplicateIdsError, InvalidInputError, Missin
 MAX_ENTRIES = 20_000
 """The largest list any plan allows; plan limits below this are enforced at freeze."""
 MAX_FILE_BYTES = 10 * 1024 * 1024
-PASTE_LINE_LIMIT = 10
 LABEL_KEY = "label"
 """The private column a TXT or pasted line is stored under."""
 
@@ -251,7 +250,7 @@ def read_lines(text: str, *, limit: int | None = None) -> list[tuple[int, str]]:
         raise InvalidInputError("there are no entries: every line is blank")
     if limit is not None and len(lines) > limit:
         raise InvalidInputError(
-            f"paste up to {limit} lines; for more, upload a CSV, Excel or TXT file",
+            f"paste up to {limit:,} lines; for more, upload a CSV, Excel or TXT file",
             {"lines": len(lines), "limit": limit},
         )
     return lines
