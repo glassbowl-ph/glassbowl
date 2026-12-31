@@ -608,6 +608,15 @@
   vertical-align: middle;
 }
 
+/* "Batch 2" never breaks inside; a set-aside or locked-in-again tag takes its own line under it. */
+.batches__batch {
+  white-space: nowrap;
+}
+
+.batches__tag {
+  display: block;
+}
+
 .batches__tag,
 .batches__sub,
 .batches__why {
