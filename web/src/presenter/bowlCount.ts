@@ -7,7 +7,9 @@ import type { OnStage, View } from './view'
 export type RoundsSeen = { rounds: readonly RoundState[]; entries: number; denied: boolean }
 
 /** How many entries the bowl holds for what's on screen: the next batch's pool between draws (from
- * the operator's rounds), the batch's from lock-in; ``null`` when nobody has said. */
+ * the operator's rounds), the batch's from lock-in, and on the thank-you screen what the last
+ * round left (none without the operator's rounds), so the bowl isn't full again once it's all
+ * drawn; ``null`` when nobody has said. */
 export function stagePoolOf(view: View, seen: RoundsSeen): number | null {
   switch (view.kind) {
     case 'between': {
@@ -18,6 +20,8 @@ export function stagePoolOf(view: View, seen: RoundsSeen): number | null {
     case 'winners':
     case 'void':
       return view.poolSize ?? committedPool(roundOf(seen, view.round), view.batch)
+    case 'done':
+      return seen.denied ? 0 : (seen.rounds.at(-1)?.eligible ?? 0)
     default:
       return null
   }

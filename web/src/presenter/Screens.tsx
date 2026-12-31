@@ -9,16 +9,14 @@ import {
   bowlCaptionParts,
   type BowlCountData,
   commitmentLabel,
-  drandRound,
   lockedBeforeLine,
   nextBatchLine,
   waitingLine,
 } from '../components/draw/words'
 import { Symbol } from '../components/Logo'
 import type { WinnerLayout } from '../components/presenter/layout'
-import { ProjectorWinnerGrid } from '../components/presenter/Projector'
+import { type ProjectorWinnerData, ProjectorWinnerGrid } from '../components/presenter/Projector'
 import { displayUrl } from '../components/public/recordLink'
-import type { Winner } from '../components/ui/winner'
 import { useSecondsLeft } from '../lib/time'
 import { eventsPath } from '../paths'
 import type { Theme } from '../theme/theme'
@@ -238,9 +236,8 @@ export function CountdownScreen(props: { eyebrow: string; drand: number; revealA
  * lands. ``replay`` starts the screen afresh when it changes. */
 export function WinnersScreen(props: {
   eyebrow: string
-  drand: number | null
   redraw: string | null
-  winners: Winner[]
+  winners: ProjectorWinnerData[]
   from: number
   layout: WinnerLayout
   replay: string
@@ -250,9 +247,9 @@ export function WinnersScreen(props: {
   const { winners, layout, from } = props
   return (
     <>
+      {/* The caption under the bowl names the batch's public random number, so the heading doesn't. */}
       <p className="present-batchhead">
         <span className="present-batchhead__round">{props.eyebrow}</span>
-        {props.drand !== null && <span className="present-batchhead__drand">Public random number · {drandRound(props.drand)}</span>}
       </p>
       {props.redraw && <p className="present-batchhead__redraw">{props.redraw}</p>}
       <div className={`present-winners present-winners--${layout}`} key={props.replay}>

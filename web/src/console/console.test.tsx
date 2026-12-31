@@ -151,7 +151,12 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   await screen.findByText('This device can reach Glassbowl')
   expect(screen.getByText(/The public random number service answered/)).toBeDefined()
   await screen.findByText('The presenter window isn’t open yet', undefined, { timeout: 3000 })
-  expect(screen.getAllByRole('button', { name: 'Open presenter window' })).toHaveLength(2) // top bar and check
+  // Only the top bar's: the check's presenter row points there rather than repeating it.
+  expect(screen.getAllByRole('button', { name: 'Open presenter window' })).toHaveLength(1)
+  expect(screen.getByText(/Open it with Open presenter window at the top/)).toBeDefined()
+  // Under the title, the round's settings, as in every state; why the checks matter goes with them.
+  expect(screen.getByText('3 winners per batch · 1 batch · earlier winners left out · 409 entries can win')).toBeDefined()
+  expect(screen.getByText(/^Before the first batch, we check/).closest('.console__checks')).not.toBeNull()
   expect(screen.getByText('Event Pass · up to 3,000')).toBeDefined()
   // The draw card comes before the checks, so it's in view on opening.
   const card = document.querySelector('.draw-card')!
@@ -198,10 +203,12 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   // Once every winner has landed, both say so.
   await screen.findByText('Every round is drawn.', undefined, { timeout: 4000 })
   expect(screen.getByRole('status').textContent).toBe('Batch 1 drawn: GB-0088, GB-0251, GB-0399.')
+  // With no round after it, the card has no primary action, so no bar along a phone's foot.
+  expect(document.querySelector('.draw-card__primary')).toBeNull()
   expect(screen.getByRole('button', { name: /3 winners · complete/ })).toBeDefined()
-})
+}, 15_000) // it waits on real timers (the checks, then every winner landing): about 4 s unloaded
 
-test('the round’s completion and Finish wait for its last winner to land', async () => {
+test('the round’s completion and Next wait for its last winner to land', async () => {
   const two = { ...ROUND, number: 2, prize: 'Hampers', batches: [] }
   let state: RoundState = { ...ROUND, batches: [batch()] }
   consoleApi(() => state, { 'GET /events/e1/rounds': () => ok([state, two]), 'GET /events/e1/rounds/2': ok(two) })
@@ -212,9 +219,24 @@ test('the round’s completion and Finish wait for its last winner to land', asy
   await act(async () => stream().send(8, 'draw.reveal', { event: { type: 'reveal', round: 1, batch: 1 } }))
   await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
   expect(screen.queryByText('Round 1 complete.')).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Finish round 1' })).toBeNull()
-  await screen.findByRole('button', { name: 'Finish round 1' }, { timeout: 4000 })
+  expect(screen.queryByRole('button', { name: 'Next: Round 2 · Hampers' })).toBeNull()
+  await screen.findByRole('button', { name: 'Next: Round 2 · Hampers' }, { timeout: 4000 })
   expect(screen.getByText('Round 1 complete.')).toBeDefined()
+  expect(screen.queryByText('Every round is drawn.')).toBeNull()
+  await press('Next: Round 2 · Hampers')
+  await screen.findByRole('heading', { name: 'Round 2 · Hampers', level: 1 })
+})
+
+test('a round after the one being drawn says to draw that one first', async () => {
+  const two = { ...ROUND, number: 2, prize: 'Hampers', batches: [] }
+  consoleApi(() => ({ ...ROUND, batches: [REVEALED], drawn: 3, winners: 6 }), {
+    'GET /events/e1/rounds': () => ok([{ ...ROUND, batches: [REVEALED], drawn: 3, winners: 6 }, two]),
+    'GET /events/e1/rounds/2': ok(two),
+  })
+  await open()
+  await screen.findByRole('heading', { name: 'Round 1 · Door prizes', level: 1 })
+  await press(/^Round 2 · Hampers/)
+  await screen.findByText(/^Draw round 1 first: rounds are drawn in order\./)
 })
 
 test('after a redraw, focus goes to the draw card’s status heading', async () => {
@@ -397,6 +419,10 @@ test('voiding needs a reason, which goes on the public record', async () => {
   })
   await open()
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  // Void sits in the batches table, on the newest batch's row, away from the card's main action.
+  const voidButton = screen.getByRole('button', { name: 'Void batch 1' })
+  expect(voidButton.closest('.draw-card__actions')).toBeNull()
+  expect(voidButton.closest('tr')?.querySelector('.batches__batch')?.textContent).toBe('Batch 1')
   await press('Void batch 1')
   const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
   expect(within(dialog).getByText('Voids are counted publicly, with the reason. This would be the first in this event.')).toBeDefined()
@@ -411,6 +437,28 @@ test('voiding needs a reason, which goes on the public record', async () => {
   await press('Lock in and draw batch 1')
   const again = screen.getByRole('dialog', { name: 'Lock in batch 1 of round 1 again?' })
   expect(within(again).getByRole('button', { name: 'Draw now' })).toBeDefined()
+})
+
+test('the projector’s colours can be switched mid-round', async () => {
+  consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }))
+  await open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  const colours = screen.getByRole('group', { name: 'Projector colours' })
+  expect(screen.getByRole('group', { name: 'Reveal on the projector' })).toBeDefined()
+  fireEvent.click(within(colours).getByRole('radio', { name: 'Light' }))
+  expect(localStorage.getItem('glassbowl-projector-theme-e1')).toBe('light')
+  localStorage.clear()
+})
+
+test('only the newest batch’s row has Void', async () => {
+  const second = batch({ batch: 2, status: 'REVEALED', winners: [{ id: 'GB-0102', label: 'Ana' }], reveal_at: inSeconds(-2) })
+  consoleApi(() => ({ ...ROUND, winners: 9, drawn: 4, batches: [REVEALED, second] }))
+  await open()
+  await screen.findByRole('heading', { name: 'Batch 2 · drawn' })
+  const rows = screen.getAllByRole('row').filter((row) => row.querySelector('.batches__batch'))
+  expect(within(rows[0]).queryByRole('button', { name: /^Void/ })).toBeNull()
+  expect(within(rows[1]).getByRole('button', { name: 'Void batch 2' })).toBeDefined()
+  expect(screen.getAllByRole('button', { name: /^Void batch/ })).toHaveLength(1)
 })
 
 test('an operator draws, voids and adds rounds, as the owner does', async () => {
@@ -992,7 +1040,7 @@ test('a batch locked in elsewhere brings its round up, and a batch the projector
     await screen.findByRole('heading', { name: 'Round 2 · Grand prize', level: 1 })
     await press(/^Round 1 · Door prizes/)
     await screen.findByText('Shown on the projector.')
-    expect(screen.getByRole('button', { name: 'Finish round 1' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Next: Round 2 · Grand prize' })).toBeDefined()
 
     // The presenter's bar starts round 2: the console follows.
     second = { ...round2, batches: [batch({ round: 2, batch: 1, batch_size: 1 })] }

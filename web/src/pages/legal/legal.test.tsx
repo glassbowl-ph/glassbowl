@@ -103,3 +103,12 @@ test('the public footer links home, the sections, the terms and the privacy noti
     ['Contact', 'mailto:hello@glassbowl.app'],
   ])
 })
+
+test.each(['/privacy', '/terms', '/dpa'])('%s opens with a contents list linking to each section', async (path) => {
+  await open(path)
+  await screen.findByRole('heading', { level: 1 })
+  const links = within(screen.getByRole('navigation', { name: 'Contents' })).getAllByRole('link')
+  expect(links.map((link) => link.textContent)).toEqual(sections())
+  const ids = screen.getAllByRole('heading', { level: 2 }).map((h) => `#${h.id}`)
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(ids)
+})

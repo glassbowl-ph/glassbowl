@@ -187,7 +187,7 @@ function EventShown({
           <PrivateColumns event={event} entries={entries} onDeleted={onDeleted} />
         </section>
       )}
-      {tab === 'rounds' && <Rounds rounds={rounds} states={states} />}
+      {tab === 'rounds' && <Rounds eventId={event.id} rounds={rounds} states={states} />}
       {tab === 'people' && <PeopleSection key={event.id} event={event} />}
     </PageMain>
   )
@@ -310,8 +310,11 @@ function Overview({ event, rounds, entries, states }: { event: EventSummary; rou
   )
 }
 
-function Rounds({ rounds, states }: { rounds: Round[]; states: States }) {
+/** The rounds and how far each has got; once any hasn't started, a way to the console, where
+ * rounds not started are changed after the lock. */
+function Rounds({ eventId, rounds, states }: { eventId: string; rounds: Round[]; states: States }) {
   const current = states.value ? currentRound(states.value) : undefined
+  const unstarted = states.value?.some((state) => state.batches.length === 0) ?? false
   return (
     <section className="event-page__section" aria-labelledby="rounds-heading">
       <h2 id="rounds-heading" className="heading-2">
@@ -341,6 +344,11 @@ function Rounds({ rounds, states }: { rounds: Round[]; states: States }) {
             )
           })}
         </ul>
+      )}
+      {unstarted && (
+        <p className="small">
+          <Link to={consolePath(eventId)}>Edit rounds not started in the console</Link>
+        </p>
       )}
     </section>
   )

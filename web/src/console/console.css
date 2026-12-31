@@ -151,6 +151,11 @@
   max-width: var(--measure-max);
 }
 
+.console__checks > p {
+  max-width: var(--measure-max);
+  margin-bottom: var(--space-12);
+}
+
 .console__offline {
   padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-sm);
@@ -603,6 +608,15 @@
   vertical-align: middle;
 }
 
+/* "Batch 2" never breaks inside; a set-aside or locked-in-again tag takes its own line under it. */
+.batches__batch {
+  white-space: nowrap;
+}
+
+.batches__tag {
+  display: block;
+}
+
 .batches__tag,
 .batches__sub,
 .batches__why {
@@ -870,12 +884,14 @@
   }
 
   .batches .table td[data-label],
-  .batches .table td.batches__file {
+  .batches .table td.batches__file,
+  .batches .table td.batches__act {
     grid-column: 1 / -1;
   }
 
   .batches .table td.batches__file:empty,
-  .batches .table td.batches__file:has(> .batches__nofile) {
+  .batches .table td.batches__file:has(> .batches__nofile),
+  .batches .table td.batches__act:empty {
     display: none;
   }
 }

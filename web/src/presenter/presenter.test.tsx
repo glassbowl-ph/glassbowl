@@ -173,6 +173,10 @@ describe('what goes on screen', () => {
     expect(on(1)).toMatchObject({ kind: 'winners', redraw: null })
     expect(on(1, 'one')).toMatchObject({ redraw: 'GB-0079 replaces GB-0012' })
     expect(on(2, 'one')).toMatchObject({ redraw: null })
+    // The replacement's tile is marked; no other winner's is.
+    const tiles = on(0)
+    if (tiles.kind !== 'winners') throw new Error('expected winners')
+    expect(tiles.winners.filter((w) => w.redraw).map((w) => w.id)).toEqual(['GB-0079'])
   })
 
   test('a round with live view off is held after its random number is due', () => {
@@ -287,11 +291,15 @@ test('IDs stand in for names when there are none; 10 per screen, Next by keyboar
   // The tiles wait for the bowl to lift each winner into them.
   expect(screen.getByText('GB-0010').closest('.projector-tile--waiting')).not.toBeNull()
   expect(screen.getByText('Locked in 9f3a…c21e')).toBeDefined()
-  expect(screen.getByText('Public random number · drand round #12,483,281')).toBeDefined()
+  // The caption names the random number, so the heading over the tiles doesn't repeat it.
+  expect(document.querySelector('.present-batchhead')?.textContent).not.toMatch(/Public random number ·/)
+  expect(caption()).toContain('#12,483,281')
   expect(screen.getByText('Locked in before the public random number existed')).toBeDefined()
   expect(screen.getByRole('status').textContent).toBe('Live')
-  // The keyboard hint keeps off the winners' tiles: along the foot, in the bar's place.
+  // The keyboard hint keeps off the winners' tiles: along the foot, in the bar's place. Opened on
+  // an event already drawing, the operator has seen it before: it never shows.
   expect(document.querySelector('.present-hint')?.classList.contains('present-hint--foot')).toBe(true)
+  expect(document.querySelector('.present-hint')?.classList.contains('present-hint--off')).toBe(true)
 
   await key('ArrowRight')
   expect(screen.getByText('Round 1 · Door prizes · Batch 1 · Winners 11–12 of 12')).toBeDefined()
@@ -318,8 +326,9 @@ test('before a round starts: what’s next, and the QR code for the public recor
   await screen.findByText('9 in the bowl') // the round's eligible entries, from the operator's rounds
   expect(screen.getByRole('img', { name: QR })).toBeDefined()
   expect(screen.getByText(`${window.location.host}/v/e1`)).toBeDefined()
-  // No tiles: the keyboard hint stands on the right, above the QR card.
+  // No tiles: the keyboard hint stands on the right, above the QR card; nothing drawn yet, so it shows.
   expect(document.querySelector('.present-hint')?.classList.contains('present-hint--foot')).toBe(false)
+  expect(document.querySelector('.present-hint')?.classList.contains('present-hint--off')).toBe(false)
   // Nothing names the random number before lock-in.
   expect(caption()).toBe('The bowl only shows the winners. They come from a public random number drawn after lock-in.')
   expect(document.body.textContent).not.toMatch(/#\d/)
@@ -451,6 +460,10 @@ test('a redraw says who replaced whom', async () => {
   await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
   // The redraw has its own line under the heading, which stays as it was.
   expect(screen.getByText('GB-0009 replaces GB-0002').classList.contains('present-batchhead__redraw')).toBe(true)
+  // The replacement's tile carries a small Redraw tag; the others don't.
+  const tags = [...document.querySelectorAll('.projector-tile__tag')]
+  expect(tags.map((tag) => tag.closest('.projector-tile')?.querySelector('.projector-tile__name')?.textContent)).toEqual(['GB-0009'])
+  expect(tags[0].textContent).toBe('Redraw')
 })
 
 test('the console’s nudge makes the window look at once, even when it has gone quiet', async () => {

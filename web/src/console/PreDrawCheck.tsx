@@ -1,33 +1,20 @@
-import type { ReactNode } from 'react'
-
-import { ProjectorIcon, VerifiedIcon, WarningIcon } from '../components/icons'
-import { Button } from '../components/ui/Button'
-import { openPresenter } from '../presenter/channel'
+import { VerifiedIcon, WarningIcon } from '../components/icons'
 
 import type { Check, CheckResults } from './checks'
 
-/** Screen 4.1's check list. */
-export function PreDrawCheck({ eventId, results }: { eventId: string; results: CheckResults }) {
+/** Screen 4.1's check list. The presenter row has no button of its own: Open presenter window is
+ * always at the top of the console. */
+export function PreDrawCheck({ results }: { results: CheckResults }) {
   return (
     <ul className="checks" aria-label="Pre-draw check" aria-live="polite">
       <CheckRow check={results.device} />
       <CheckRow check={results.beacon} />
-      <CheckRow
-        check={results.presenter}
-        action={
-          results.presenter.outcome === 'warning' && (
-            <Button variant="secondary" size="small" onClick={() => openPresenter(eventId)}>
-              <ProjectorIcon />
-              Open presenter window
-            </Button>
-          )
-        }
-      />
+      <CheckRow check={results.presenter} />
     </ul>
   )
 }
 
-function CheckRow({ check, action }: { check: Check; action?: ReactNode }) {
+function CheckRow({ check }: { check: Check }) {
   return (
     <li className={`check check--${check.outcome}`}>
       <span className="check__icon">
@@ -37,7 +24,6 @@ function CheckRow({ check, action }: { check: Check; action?: ReactNode }) {
         <p className="check__title">{check.title}</p>
         {check.detail && <p className="small muted">{check.detail}</p>}
       </div>
-      {action}
     </li>
   )
 }

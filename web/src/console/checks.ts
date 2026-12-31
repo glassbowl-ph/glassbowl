@@ -79,7 +79,7 @@ const timeOfDay = (at: number) =>
 const PRESENTER_CLOSED: Check = {
   outcome: 'warning',
   title: 'The presenter window isn’t open yet',
-  detail: 'Open it on the projector screen so the room sees each batch as it’s drawn.',
+  detail: 'Open it with Open presenter window at the top, on the projector screen, so the room sees each batch as it’s drawn.',
 }
 
 /** The presenter row for a window that said whether it can reach the server. */

@@ -482,6 +482,8 @@ test('find your ID: loads the list only when asked, and says whether it won', as
   }
   await find('gb-0412')
   const won = await screen.findByText('GB-0412 is in the list. It won in Round 2 · Door prizes, Batch 1.')
+  // A win reads as one first: a bold headline before the details.
+  expect(won.closest('.audit-answer')?.textContent).toMatch(/^GB-0412 won/)
   // "See the batch" jumps to the row it was drawn in.
   const see = within(won.closest('.audit-answer') as HTMLElement).getByRole('link', { name: 'See the batch' })
   const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
@@ -497,6 +499,7 @@ test('find your ID: loads the list only when asked, and says whether it won', as
   expect(screen.getByText('GB-0087 is in the list. It won in Round 1 · Raffle prizes, Batch 1.')).toBeDefined()
   await find('GB-0999')
   expect(screen.getByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
+  expect(document.querySelector('.audit-answer__headline')).toBeNull() // no headline without a win
   expect(screen.queryByRole('link', { name: 'See the batch' })).toBeNull() // never drawn: nowhere to go
   await find('GB-4242')
   expect(screen.getByText('There’s no GB-4242 in the list: IDs run from GB-0001 to GB-0999. Check the ID on your ticket.')).toBeDefined()
@@ -710,6 +713,7 @@ test('the top bar links to how it works, and the ticket check comes right under 
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
   const answer = await within(ticket).findByText('GB-0412 is in the list. It won in Round 2 · Door prizes, Batch 1.')
   expect(answer.closest('.audit-answer')?.querySelector('.winner-ball--landed')).not.toBeNull()
+  expect(answer.closest('.audit-answer')?.querySelector('.audit-answer__headline')?.textContent).toBe('GB-0412 won')
   expect(within(ticket).getByRole('link', { name: 'See the batch' }).getAttribute('href')).toBe('#batch-1')
   fireEvent.change(field, { target: { value: '999' } })
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))

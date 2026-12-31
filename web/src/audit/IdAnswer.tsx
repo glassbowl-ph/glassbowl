@@ -11,12 +11,14 @@ export function IdAnswerStatus({ answer }: { answer: IdAnswerData | null }) {
 }
 
 /** The answer as a pill: a gold ball for a win, an empty ring otherwise, and "See the batch" to the
- * row it was drawn in. */
-function IdAnswer({ answer: { won, text, batch } }: { answer: IdAnswerData }) {
+ * row it was drawn in. A win leads with its headline in bold, on its own line (the answer sits in a
+ * status paragraph, so not a heading). */
+function IdAnswer({ answer: { won, text, batch, headline } }: { answer: IdAnswerData }) {
   return (
     <span className="surface-card audit-answer">
       <WinnerBall landed={won} size="medium" />
       <span>
+        {headline && <strong className="audit-answer__headline">{headline}</strong>}
         <span>{text}</span>
         {batch && (
           <>

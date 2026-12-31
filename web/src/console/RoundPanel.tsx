@@ -4,7 +4,7 @@ import type { Batch, RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
 import { batchPool, bowlCountFor, nextBatchOf, poolShortfall } from '../components/draw/rules'
 import { type Shortfall, shortfallWords } from '../components/draw/words'
-import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon, WarningIcon } from '../components/icons'
+import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { counted } from '../lib/counts'
@@ -59,7 +59,8 @@ export type PanelProps = {
   onNext: (number: number) => void
   /** Edit a round that hasn't started. */
   onEdit: (round: RoundState) => void
-  nextRound: number | undefined
+  /** The round after this one, if there is one: Next moves the console on to it. */
+  nextRound: RoundState | undefined
   /** Whether the round's latest batch is the event's newest, so it can still be redrawn or voided. */
   amendable: boolean
   /** Whether the console's live connection is down (screen 4.7). */
@@ -75,7 +76,7 @@ export type PanelProps = {
  * (the bowl beside the batch, mounted once, so the first lock-in doesn't refill it) and every batch
  * so far. */
 export function RoundPanel(props: PanelProps) {
-  const { eventId, round, current, mode, onMode, drawing, failure, onDraw } = props
+  const { eventId, round, current, drawing, failure, onDraw } = props
   const batches = batchesIn(round)
   const about = [
     `${counted(round.batch_size, 'winner', 'winners')} per batch`,
@@ -105,17 +106,9 @@ export function RoundPanel(props: PanelProps) {
         <Title className="heading-1">
           Round {round.number} · {round.prize}
         </Title>
-        <p className="muted">
-          {first
-            ? 'Before the first batch, we check that everything can reach everything else. There is no offline mode, so this matters.'
-            : about.join(' · ')}
-        </p>
+        <p className="muted">{about.join(' · ')}</p>
       </div>
-      {!first && (
-        <div className="console__options">
-          <RevealModePicker mode={mode} onMode={onMode} />
-        </div>
-      )}
+      {!first && <ProjectorOptions {...props} />}
       <FailureAlert failure={failure} />
       <DrawCard
         bowl={draw.bowl}
@@ -159,11 +152,11 @@ export function RoundPanel(props: PanelProps) {
             </CardActions>
           </ReadyBody>
         ) : (
-          <DrawingBody {...props} draw={draw} due={due} />
+          <DrawingBody {...props} draw={draw} />
         )}
       </DrawCard>
       {/* The card comes first, so it's in view on opening; the checks and options follow it. */}
-      {first ? <FirstBatchChecks {...props} check={check} /> : <DrawingNotes {...props} />}
+      {first ? <FirstBatchChecks {...props} check={check} /> : <DrawingNotes {...props} due={due} />}
     </>
   )
 }
@@ -225,6 +218,18 @@ function ProjectorThemePicker({ theme, onTheme }: { theme: Theme; onTheme: (them
   )
 }
 
+/** The projector's options, colours then reveal: in every round state, so the colours can change
+ * mid-round when the room's light does. Only a message to the presenter window; nothing is drawn or
+ * logged. */
+function ProjectorOptions({ mode, onMode, projectorTheme, onProjectorTheme }: PanelProps) {
+  return (
+    <div className="console__options">
+      <ProjectorThemePicker theme={projectorTheme} onTheme={onProjectorTheme} />
+      <RevealModePicker mode={mode} onMode={onMode} />
+    </div>
+  )
+}
+
 /** Beside the first lock-in, while the pre-draw check (under the card) holds it back. */
 function CheckNote({ check }: { check: PreDrawCheckState }) {
   if (check.running) return <p className="small muted">Running the pre-draw check below…</p>
@@ -276,54 +281,42 @@ function CardActions({ primary, reason, children }: { primary: ReactNode; reason
 
 /** Screen 4.1: the pre-draw check before a round's first batch, and the projector's options, under
  * the card, which locks it in once the checks pass. */
-function FirstBatchChecks({
-  eventId,
-  check,
-  mode,
-  onMode,
-  projectorTheme,
-  onProjectorTheme,
-}: PanelProps & { check: PreDrawCheckState }) {
+function FirstBatchChecks(props: PanelProps & { check: PreDrawCheckState }) {
+  const { check } = props
   return (
     <>
       <div className="console__checks">
-        <PreDrawCheck eventId={eventId} results={check.results} />
+        <p className="muted">
+          Before the first batch, we check that everything can reach everything else. There is no offline mode, so this
+          matters.
+        </p>
+        <PreDrawCheck results={check.results} />
         <Button variant="ghost" size="small" disabled={check.running} onClick={check.run}>
           <RedrawIcon />
           Run the checks again
         </Button>
       </div>
-      <div className="console__options">
-        <ProjectorThemePicker theme={projectorTheme} onTheme={onProjectorTheme} />
-        <RevealModePicker mode={mode} onMode={onMode} />
-      </div>
+      <ProjectorOptions {...props} />
     </>
   )
 }
 
 /** Screens 4.2–4.7: the card's body while drawing the round's batches. It shows the newest batch:
  * ready to lock in, waiting for its random number, or drawn, with what can be done next. */
-function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
-  const { round, current, lockedAt, presenter, drawing, draw, due } = props
+function DrawingBody(props: PanelProps & { draw: BatchBowl }) {
+  const { round, current, lockedAt, presenter, drawing, draw } = props
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
   const complete = isComplete(round)
   // The round is complete once its last winners are in their rows: until then the rows are still
-  // filling, so neither the completion nor Finish says so ahead of them.
+  // filling, so neither the completion nor Next says so ahead of them.
   const finished = complete && revealed !== undefined && draw.landed >= revealed.winners.length
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
-  const voidable = latest !== undefined && latest.status !== 'VOIDED' && props.amendable && !(waiting && due)
   const reasonId = useId()
 
   if (blocked) return <BlockedBody round={round} current={blocked} />
 
-  const voidButton = voidable && (
-    <Button variant="danger-ghost" onClick={props.onVoid}>
-      <VoidIcon size={20} />
-      Void batch {latest.batch}
-    </Button>
-  )
   if (waiting) {
     return (
       <WaitingBody batch={waiting} lockedAt={lockedAt} again={props.relocked}>
@@ -334,9 +327,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
               Drawing batch {waiting.batch}…
             </Button>
           }
-        >
-          {voidButton}
-        </CardActions>
+        />
       </WaitingBody>
     )
   }
@@ -379,36 +370,41 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
           record has every batch.
         </p>
       )}
+      {/* Not a primary action, so on a narrow screen there's no bar along the foot for it. */}
+      {finished && props.nextRound === undefined && (
+        <p className="console__done">
+          <VerifiedIcon size={20} />
+          Every round is drawn.
+        </p>
+      )}
       <CardActions
-        primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}
+        primary={complete ? finished && props.nextRound && <NextRoundButton next={props.nextRound} onNext={props.onNext} /> : lockIn}
         reason={!complete && lockInReason}
-      >
-        {voidButton}
-      </CardActions>
+      />
     </ResultBody>
   )
 }
 
-/** Once the round is complete: on to the next round, or, after the last, the end of the draw. */
-function FinishRound({ round, next, onNext }: { round: RoundState; next: number | undefined; onNext: (number: number) => void }) {
-  if (next === undefined) {
-    return (
-      <p className="console__done">
-        <VerifiedIcon size={20} />
-        Every round is drawn.
-      </p>
-    )
-  }
+/** Once the round is complete, on to the next one. */
+function NextRoundButton({ next, onNext }: { next: RoundState; onNext: (number: number) => void }) {
   return (
-    <Button size="large" onClick={() => onNext(next)}>
+    <Button size="large" onClick={() => onNext(next.number)}>
       <CheckIcon />
-      Finish round {round.number}
+      Next: Round {next.number} · {next.prize}
     </Button>
   )
 }
 
-/** After the card: the notes about a late random number or a lost connection, then every batch so far. */
-function DrawingNotes({ eventId, round, relocked, offline }: PanelProps) {
+/** Whether the round's newest batch can still be voided: it's the event's newest, not set aside
+ * already, and not past the moment its random number is due (``due``), when the server reveals it. */
+function canVoid(round: RoundState, amendable: boolean, due: boolean): boolean {
+  const latest = latestBatch(round)
+  return latest !== undefined && latest.status !== 'VOIDED' && amendable && !(latest.status === 'COMMITTED' && due)
+}
+
+/** After the card: the notes about a late random number or a lost connection, then every batch so
+ * far, the newest with Void while it can be voided. */
+function DrawingNotes({ eventId, round, relocked, offline, amendable, due, onVoid }: PanelProps & { due: boolean }) {
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   return (
@@ -427,7 +423,9 @@ function DrawingNotes({ eventId, round, relocked, offline }: PanelProps) {
             : 'The result of any batch the server finishes meanwhile shows when it’s back.'}
         </p>
       )}
-      {round.batches.length > 0 && <BatchTable eventId={eventId} round={round} />}
+      {round.batches.length > 0 && (
+        <BatchTable eventId={eventId} round={round} onVoid={canVoid(round, amendable, due) ? onVoid : undefined} />
+      )}
     </>
   )
 }

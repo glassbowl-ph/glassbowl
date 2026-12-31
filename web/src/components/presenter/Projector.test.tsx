@@ -28,3 +28,13 @@ test('every tile shows by default, each with a landed ball, and lifts can find t
   expect(screen.getAllByRole('paragraph').map((p) => p.textContent)).toHaveLength(6)
   expect(balls.map((ball) => ball?.className.includes('winner-ball--landed'))).toEqual([true, true, true])
 })
+
+test('a redraw’s replacement has a Redraw tag on its ID’s line, with or without a name', () => {
+  const { container } = render(
+    <ProjectorWinnerGrid winners={[WINNERS[0], { ...WINNERS[1], redraw: true }, { id: 'GB-0301', redraw: true }]} />,
+  )
+  const tags = [...container.querySelectorAll('.projector-tile__tag')]
+  expect(tags.map((tag) => tag.textContent)).toEqual(['Redraw', 'Redraw'])
+  expect(tags[0].closest('.projector-tile__id')?.textContent).toBe('GB-0242 Redraw')
+  expect(tags[1].closest('.projector-tile__id')?.textContent).toBe('Redraw')
+})

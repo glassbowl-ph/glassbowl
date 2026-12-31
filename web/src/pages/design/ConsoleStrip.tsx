@@ -135,7 +135,7 @@ export function ConsoleStrip() {
               onVoid={() => setStep('aside')}
               onEdit={() => {}}
               onNext={setSelected}
-              nextRound={rounds.find((round) => round.number > shown.number)?.number}
+              nextRound={rounds.find((round) => round.number > shown.number)}
               amendable={shown.number === 2}
               offline={false}
               relocked={false}

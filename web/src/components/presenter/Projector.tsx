@@ -9,9 +9,13 @@ import './projector.css'
  * ``.projector`` in components.css). On a dark projector a winner's name is gold on the stage; on
  * a light one it sits in ink on a gold tile, as gold text on white is unreadable. */
 
+/** A winner on the projector; ``redraw`` marks one that replaced a redrawn entry. */
+export type ProjectorWinnerData = Winner & { redraw?: boolean }
+
 /** One winner: its gold ball, then the name (on a gold tile on a light projector), with the
  * public ID below it in mono, outside the tile. Without a name (signed out, or no label column)
- * the ID stands in its place. ``order`` staggers the reveal.
+ * the ID stands in its place. A redraw's replacement gets a small neutral Redraw tag on the ID's
+ * line (not gold, so it never competes with the winner). ``order`` staggers the reveal.
  * Until the bowl's lift has ``landed`` here, the tile keeps its place but is hidden, from screen
  * readers too; ``ballRef`` is where the lift lands. */
 export function ProjectorWinner({
@@ -21,7 +25,7 @@ export function ProjectorWinner({
   landed = true,
   ballRef,
 }: {
-  winner: Winner
+  winner: ProjectorWinnerData
   size?: WinnerLayout
   order?: number
   landed?: boolean
@@ -35,7 +39,14 @@ export function ProjectorWinner({
       <div className="projector-tile__card">
         <p className="projector-tile__name">{name ?? winner.id}</p>
       </div>
-      {name && <p className="projector-tile__id">{winner.id}</p>}
+      {(name || winner.redraw) && (
+        <p className="projector-tile__id">
+          {name && winner.id}
+          {/* A space, so the ID and the tag are read as two words, not "GB-0242Redraw". */}
+          {name && winner.redraw && ' '}
+          {winner.redraw && <span className="projector-tile__tag">Redraw</span>}
+        </p>
+      )}
     </div>
   )
 }
@@ -53,7 +64,7 @@ export function ProjectorWinnerGrid({
   landed = ALL_LANDED,
   ballRef,
 }: {
-  winners: readonly Winner[]
+  winners: readonly ProjectorWinnerData[]
   size?: WinnerLayout
   landed?: (index: number) => boolean
   ballRef?: (index: number) => Ref<HTMLSpanElement>

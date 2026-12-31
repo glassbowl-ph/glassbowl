@@ -1,7 +1,8 @@
 import type { RevealMode } from '../api'
 import { isLateNumber, LATE_NUMBER_REASONS, nextBatchWinners } from '../components/draw/rules'
 import { type WinnerLayout, winnerLayout } from '../components/presenter/layout'
-import { nameOf, type Winner } from '../components/ui/winner'
+import type { ProjectorWinnerData } from '../components/presenter/Projector'
+import { nameOf } from '../components/ui/winner'
 import { roundTime } from '../public/drand'
 import type { PresenterStatus } from './channel'
 import type { PublicIndex, PublicResult, PublicRound } from '../public/publicApi'
@@ -32,8 +33,8 @@ export type View =
   | (OnStage & {
       kind: 'winners'
       eyebrow: string
-      /** This screen's winners, with their labels. */
-      winners: Winner[]
+      /** This screen's winners, with their labels; a redraw's replacement is marked. */
+      winners: ProjectorWinnerData[]
       /** The first winner on screen, by position in the batch. */
       from: number
       /** Every winner the bowl has lifted by this screen, in the locked-in order: those of the
@@ -148,9 +149,11 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   // The newest redraw whose replacement stands on this screen: on another screen it would sit
   // over winners it has nothing to do with.
   const latestRedraw = result.replacements.findLast((r) => onScreen.has(r.replacedBy))
-  const winners = result.winners.slice(from, to).map((id) => {
+  const replacements = new Set(result.replacements.map((r) => r.replacedBy))
+  const winners = result.winners.slice(from, to).map((id): ProjectorWinnerData => {
     const name = nameOf({ id, label: labels[id] })
-    return name ? { id, label: name } : { id }
+    const winner = name ? { id, label: name } : { id }
+    return replacements.has(id) ? { ...winner, redraw: true } : winner
   })
   const view: View = {
     ...onStage,
