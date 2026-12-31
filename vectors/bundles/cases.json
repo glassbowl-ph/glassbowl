@@ -351,6 +351,16 @@
       "inconclusive": false,
       "at": 0,
       "code": "BATCH_NUMBER_MISMATCH"
+    },
+    {
+      "name": "real, private columns deleted",
+      "description": "The owner deleted the private columns after the draws: still checks.",
+      "bundle": "private-deleted.json",
+      "drand": "up",
+      "ok": true,
+      "inconclusive": false,
+      "at": null,
+      "beacons": "drand"
     }
   ]
 }

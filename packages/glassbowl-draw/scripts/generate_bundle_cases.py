@@ -2,7 +2,8 @@
 the Rust core's verifier, the audit page's Verify button and ``glassbowl-verify``.
 
 Run with ``just vectors``. Every case starts from ``real.json``, a real event drawn against drand
-quicknet, and changes it the way a forger might. ``drand`` says how drand's relays answer:
+quicknet, and changes it the way a forger might, or as the server later does without touching a
+draw. ``drand`` says how drand's relays answer:
 
 - ``up``: with drand's genuine beacons (the ones in ``real.json``);
 - ``down``: not at all;
@@ -186,6 +187,31 @@ def frozen_twice() -> Bundle:
     return bundle
 
 
+def private_deleted() -> Bundle:
+    """The owner deleted the private columns after the last draw, as the server logs it. Not a
+    forgery: verifiers read only ``entries.frozen`` and ``draw.*`` records, and must still pass."""
+    bundle = real()
+    created = next(r for r in bundle["audit"] if r["type"] == "event.created")
+    frozen = next(r for r in bundle["audit"] if r["type"] == "entries.frozen")
+    at = datetime.fromisoformat(bundle["audit"][-1]["at"]) + timedelta(minutes=10)
+    bundle["upto"] += 1
+    bundle["audit"].append(
+        {
+            "at": at.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),  # as the server writes it
+            "payload": {
+                "by": created["payload"]["owner"],
+                "count": frozen["payload"]["count"],
+                "reason": "owner",
+            },
+            "seq": bundle["upto"],
+            "type": "entries.private_deleted",
+        }
+    )
+    rechain(bundle)
+    bundle["audit"][-1] = dict(sorted(bundle["audit"][-1].items()))  # keys sorted, as served
+    return bundle
+
+
 def committed_late() -> Bundle:
     bundle = real()
     commit = next(r for r in draws(bundle) if r["type"] == "draw.commit")
@@ -314,6 +340,7 @@ def main() -> None:
         "missing-batch": missing_batch,
         "audit-cut-short": audit_cut_short,
         "frozen-twice": frozen_twice,
+        "private-deleted": private_deleted,
         "committed-late": committed_late,
         "malformed": malformed,
         "void-reason-missing": void_reason_missing,
@@ -594,6 +621,13 @@ def main() -> None:
             code="BATCH_NUMBER_MISMATCH",
             at=0,
             describe="Two batches' round and batch numbers swapped, their commitments left alone.",
+        ),
+        case(
+            "real, private columns deleted",
+            "private-deleted.json",
+            ok=True,
+            beacons="drand",
+            describe="The owner deleted the private columns after the draws: still checks.",
         ),
     ]
     document = {
