@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { Batch, RoundState } from '../api'
-import { type RoundsSeen, stageCountOf } from './bowlCount'
+import { type RoundsSeen, stageCountOf, stagePoolOf } from './bowlCount'
 import type { View } from './view'
 
 const batch = (number: number, winners: number, overrides: Partial<Batch> = {}): Batch => ({
@@ -91,5 +91,13 @@ describe('the bowl count on the projector', () => {
 
   test('no count once the draw is over', () => {
     expect(stageCountOf({ kind: 'done', winners: 13, rounds: 3 }, SEEN, 0)).toBeNull()
+  })
+
+  test('once the draw is over, the bowl holds what the last round left, not every entry', () => {
+    const done: View = { kind: 'done', winners: 13, rounds: 2 }
+    const first = { ...ROUND, number: 1, eligible: 405 }
+    expect(stagePoolOf(done, { ...SEEN, rounds: [first, ROUND] })).toBe(398)
+    expect(stagePoolOf(done, DENIED)).toBe(0)
+    expect(stagePoolOf(done, { ...SEEN, rounds: [] })).toBe(0)
   })
 })
