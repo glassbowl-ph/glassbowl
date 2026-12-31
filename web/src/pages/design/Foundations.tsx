@@ -127,9 +127,10 @@ function Inputs() {
         <TextField label="Public ID column" defaultValue="Ticket number" error="Duplicate IDs in rows 14 and 52." />
       </div>
       <PasteBox
-        label="Paste entries · one per line, up to 10"
-        helper="IDs E-1 to E-4 are assigned automatically. More than 10? Upload a CSV, Excel or TXT file."
+        label="Or paste up to 1,000 lines"
+        helper="IDs GB-0001 to GB-0004 are given automatically. Your list has its own IDs? Upload a file."
         value={pasted}
+        maxLines={1000}
         onChange={(event) => setPasted(event.target.value)}
       />
     </Group>

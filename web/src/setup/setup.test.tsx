@@ -194,14 +194,14 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   await press('Continue')
   expect(screen.getByText('Add a file or paste your entries first.')).toBeDefined()
 
-  type('Or paste up to 10 lines', Array.from({ length: 11 }, (_, i) => `Person ${i}`).join('\n'))
-  expect(screen.getByText(/More than 10 lines/)).toBeDefined()
+  type('Or paste up to 1,000 lines', Array.from({ length: 1001 }, (_, i) => `Person ${i}`).join('\n'))
+  expect(screen.getByText('More than 1,000 lines: paste up to 1,000, or upload a file.')).toBeDefined()
 
-  type('Or paste up to 10 lines', 'Ana\nbad')
+  type('Or paste up to 1,000 lines', 'Ana\nbad')
   await press('Continue')
   expect(screen.getByText('Line 2 is longer than 200 characters.')).toBeDefined()
 
-  type('Or paste up to 10 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
+  type('Or paste up to 1,000 lines', 'Ana Cruz\nBen Reyes\nCara Lim')
   expect(screen.getByText(/IDs GB-0001 to GB-0003 are given automatically/)).toBeDefined()
   await press('Continue')
   await heading('Check the IDs')
@@ -215,6 +215,22 @@ test('pasted lines are checked here and by the API, then lead to the ID check', 
   expect(screen.getByRole('link', { name: 'Download the ID list' }).getAttribute('href')).toBe(
     `${API_URL}/events/e1/entries/export.csv`,
   )
+})
+
+test('an Event Pass bought mid-setup raises the paste limit on the entries step', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let gets = 0
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': () => ok(++gets <= 2 ? EVENT : PASS), // the webhook lands on the third look
+    'GET /events/e1/entries': ok(NO_ENTRIES),
+  })
+  await open('/events/e1/setup/entries?checkout=done')
+  expect(await screen.findByLabelText('Or paste up to 1,000 lines')).toBeDefined()
+
+  for (const _ of [1, 2]) await act(async () => vi.advanceTimersByTimeAsync(POLL_MS))
+  expect(await screen.findByLabelText('Or paste up to 3,000 lines')).toBeDefined()
+  expect(screen.getByText('0 / 3,000 lines · One entry per line. IDs are given automatically. Your list has its own IDs? Upload a file.')).toBeDefined()
 })
 
 test('an uploaded file has its columns chosen, and blank and duplicate IDs are listed with their rows', async () => {
@@ -311,6 +327,7 @@ test('the upload box names the event’s plan, and a file over it is flagged at 
   await open('/events/e1/setup/entries')
   await heading('Add your entries')
   expect(screen.getByText(/Event Pass: up to 3,000 entries/)).toBeDefined()
+  expect(screen.getByLabelText('Or paste up to 3,000 lines')).toBeDefined()
 
   const file = new File(['Ticket\n'], 'entries-3001.csv', { type: 'text/csv' })
   await act(async () => fireEvent.change(screen.getByLabelText('Choose a file'), { target: { files: [file] } }))

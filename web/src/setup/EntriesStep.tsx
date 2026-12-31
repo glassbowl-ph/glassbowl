@@ -79,6 +79,8 @@ export function EntriesStep() {
   }
 
   const lines = pastedLines(text).length
+  // The plan's limit: it rises as soon as an Event Pass bought mid-setup refreshes the event.
+  const maxLines = event.limits.entries
   return (
     <StepPage
       step="entries"
@@ -113,13 +115,14 @@ export function EntriesStep() {
           onFile={(file) => void chooseFile(file)}
         />
         <PasteBox
-          label="Or paste up to 10 lines"
+          label={`Or paste up to ${formatCount(maxLines)} lines`}
           rows={6}
           value={text}
+          maxLines={maxLines}
           helper={
-            lines > 0 && lines <= 10
-              ? `IDs ${autoIdRange(lines)} are given automatically. More than 10? Upload a file.`
-              : 'One entry per line. IDs are given automatically. More than 10? Upload a file.'
+            lines > 0 && lines <= maxLines
+              ? `IDs ${autoIdRange(lines)} are given automatically. Your list has its own IDs? Upload a file.`
+              : 'One entry per line. IDs are given automatically. Your list has its own IDs? Upload a file.'
           }
           error={pasteFailure ?? undefined}
           onChange={(change) => {
