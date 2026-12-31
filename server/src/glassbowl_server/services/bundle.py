@@ -6,8 +6,9 @@ batch's commitment, beacon and winners, and the hash-chained audit records thems
 function of the append-only log, so ``/bundles/{upto}`` never changes and is cached for good.
 
 The latest bundle stops just before the first draw record that isn't public yet (a reveal held
-back in a live-off round): the audit chain and the draw log must be contiguous to verify and
-replay, so nothing after that point can be included until it's published.
+back in a live-off round, until its round ends or the event closes): the audit chain and the draw
+log must be contiguous to verify and replay, so nothing after that point can be included until
+it's published.
 
 Building is the expensive part (a replay of every batch over up to 20,000 entries), and anyone
 can ask for any ``upto``. So the frozen list's JSON is rendered once per event, replayed batches
