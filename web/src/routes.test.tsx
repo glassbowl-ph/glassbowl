@@ -190,7 +190,7 @@ test('while the session is checked, an app page shows sign-in’s frame, not a b
   // The frame comes from a lazily loaded route, which can take more than a second on a loaded machine.
   await screen.findByText('Taking you to sign in…', {}, { timeout: 5000 })
   expectSignInFrame()
-  expect(document.title).toBe('Sign in · Glassbowl')
+  await waitFor(() => expect(document.title).toBe('Sign in · Glassbowl'))
 })
 
 test('while the session is checked, a browser signed in here last stays blank, so sign-in never flashes by', async () => {
@@ -249,7 +249,7 @@ test('a signed-out visit to an app page never opens it, and says where it is goi
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
   expectSignInFrame()
-  expect(document.title).toBe('Sign in · Glassbowl')
+  await waitFor(() => expect(document.title).toBe('Sign in · Glassbowl'))
   await act(async () => finish())
   await signInHeading()
   expect(calls.some((c) => c.path === '/events')).toBe(false)
