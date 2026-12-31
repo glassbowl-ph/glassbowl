@@ -170,13 +170,15 @@ export function privateDeletedLine(deleted: PrivateDeleted, timeZone: string | n
 }
 
 /** How a round's summary reads: whether it's the event's ``first`` round (all entries could win),
- * and whether the event is ``closed`` (no owner, so a round left part drawn never ends). */
-export type SummaryContext = { first: boolean; closed: boolean }
+ * whether the event is ``closed`` (no owner, so a round left part drawn never ends), and whether
+ * its closure is ``released`` (on the record, so nothing is held back any more). */
+export type SummaryContext = { first: boolean; closed: boolean; released: boolean }
 
 /** "5 winners · 1 batch · all entries could win · in progress"; a round left part drawn on a closed
- * event says it stopped, and why, and with live view off that its drawn batches stay unpublished
- * (they're published only when the round ends, which it now never will). */
-export function roundSummary(record: RoundRecord, { first, closed }: SummaryContext): string {
+ * event says it stopped, and why, and with live view off on an event closed before closures were
+ * logged that its drawn batches stay unpublished (they're published only when the round ends,
+ * which it now never will). */
+export function roundSummary(record: RoundRecord, { first, closed, released }: SummaryContext): string {
   const { round, state } = record
   const batches = Math.ceil(round.winners / round.batchSize)
   const parts = [
@@ -185,7 +187,7 @@ export function roundSummary(record: RoundRecord, { first, closed }: SummaryCont
     first ? 'all entries could win' : round.priorWinners === 'EXCLUDE' ? 'earlier winners left out' : 'earlier winners could win again',
   ]
   if (closed && state === 'drawing') {
-    parts.push(round.liveView ? `stopped: ${CLOSED_EVENT}` : `stopped: ${CLOSED_EVENT}; drawn batches aren’t published`)
+    parts.push(publishesAtOnce(round, released) ? `stopped: ${CLOSED_EVENT}` : `stopped: ${CLOSED_EVENT}; drawn batches aren’t published`)
     return parts.join(' · ')
   }
   if (!round.liveView && state !== 'complete') parts.push('winners published when the round ends')
@@ -193,9 +195,14 @@ export function roundSummary(record: RoundRecord, { first, closed }: SummaryCont
   return parts.join(' · ')
 }
 
+/** Whether a round's batches are published as they're drawn: live view on, or the event's closure is
+ * on the record (``released``), which ends the wait for every round. */
+export const publishesAtOnce = (round: PublicRound, released: boolean) => round.liveView || released
+
 /** The batches a closed event holds back for good: locked in, in a round with live view off that
  * isn't complete. Their results are published only when the round ends, and with no owner it never
- * will, so they're not waiting for anything and aren't shown live. Only for a closed event. */
+ * will, so they're not waiting for anything and aren't shown live. Only for an event closed before
+ * closures were logged (not ``released``). */
 export function heldForGood(record: EventRecord): ReadonlySet<number> {
   const held = new Set<number>()
   for (const { round, rows, state } of record.rounds) {
@@ -214,10 +221,11 @@ export function voidWords(reason: string | null): { text: string; by: 'glassbowl
 }
 
 /** A batch locked in but not shown yet, in the words of the line over its countdown: waiting for
- * its public random number, arriving now, or (live view off) drawn and held until the round ends. */
-export function waitingWords(row: Row, round: PublicRound, now: number): string {
+ * its public random number, arriving now, or (live view off, unless the event's closure is
+ * ``released``) drawn and held until the round ends. */
+export function waitingWords(row: Row, round: PublicRound, now: number, released: boolean): string {
   if (now < roundTime(row.beaconRound)) return waitingLine(row.beaconRound)
-  return round.liveView ? arrivingLine(row.beaconRound) : 'Drawn · shown when the round ends'
+  return publishesAtOnce(round, released) ? arrivingLine(row.beaconRound) : 'Drawn · shown when the round ends'
 }
 
 /** Whether the last check found this batch doesn't follow from the draw. */

@@ -87,9 +87,12 @@ function AuditEvent({ eventId }: { eventId: string }) {
   }, [eventId, version, settled, online, attempt])
 
   const record = useMemo(() => (live.index ? recordOf(live.index, live.results) : null), [live.index, live.results])
-  // A closed event's batches held back for good (live view off, a round that can't end now).
+  // A closed event's batches held back for good (live view off, a round that can't end now), unless
+  // its closure is on the record, which published them.
   const closed = about?.closed ?? false
-  const held = useMemo(() => (record && closed ? heldForGood(record) : NONE_HELD), [record, closed])
+  const released = about?.released ?? false
+  const holdsForGood = closed && !released
+  const held = useMemo(() => (record && holdsForGood ? heldForGood(record) : NONE_HELD), [record, holdsForGood])
   // Ask often only while a batch is about to be revealed: one held until its round ends, or
   // locked in and left, would otherwise keep every open phone polling the server for hours. One
   // timer to the last moment a batch is due; only the live rows tick.
@@ -160,6 +163,7 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
   const entries = useEntries(eventId)
   const title = useFocusAfterRetry(detailsRetry?.retrying ?? false, about !== null)
   const closed = about?.closed ?? false
+  const released = about?.released ?? false
   // Closed before anything was locked in: there are no draws to show or check.
   const neverDrawn = closed && record !== null && record.rows.length === 0
   const facts = [
@@ -249,6 +253,7 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
           isLive={live}
           pool={about?.entries?.count ?? 0}
           closed={closed}
+          released={released}
         />
       ))}
       {later.map((round) => (
