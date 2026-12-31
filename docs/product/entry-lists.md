@@ -32,6 +32,7 @@ Plan limits (Free 1,000 entries, Event Pass 3,000) are checked at the freeze: se
 - Each entry stores `private_hash`, the hash of its private columns, and the entry list returns it, so the root can be recomputed even after the columns are deleted.
 - Database triggers reject any change to a frozen event's entries except clearing `private` and `label` (the app may update only those two columns), and any change to its `frozen_at` and `pool_root`.
 - The plan can't change once the list is frozen (a trigger enforces it).
+- Every round must fit the list: a round asking for more winners than its pool can hold is 422 `round_too_large`, after the plan limits are checked (see [Rounds](draws.md#rounds)). Check IDs and Lock in warn about it first, and Lock in stays off until it's fixed.
 
 ## Telling entrants their IDs
 

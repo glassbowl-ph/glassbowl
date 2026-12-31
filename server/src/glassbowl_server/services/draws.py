@@ -47,6 +47,7 @@ from glassbowl_server.repositories.draws import PendingBatchRepository, RoundRep
 from glassbowl_server.repositories.entries import EntryRepository
 from glassbowl_server.repositories.events import EventView
 from glassbowl_server.rules import plans
+from glassbowl_server.rules.rounds import RoundSize, Shortfall, check_change, check_first_batch
 from glassbowl_server.services.events import EventService
 from glassbowl_server.services.permissions import Action
 
@@ -163,6 +164,24 @@ def _ineligible(batches: list[Batch], round_: Round) -> set[str]:
     return taken
 
 
+def _voidable_redraws(batches: list[Batch]) -> int | None:
+    """The latest batch's number when it had winners redrawn: voiding it puts those entries,
+    and its winners, back in the round's pool."""
+    latest = batches[-1] if batches else None
+    if latest is None or not latest.counts or not latest.replacements:
+        return None
+    return latest.batch
+
+
+def _draw_refusal(error: ReplayError, shortfall: Shortfall | None = None) -> DrawRuleError:
+    """The engine's refusal for people, its code kept in ``details["rule"]``: a pool too small
+    for the next batch in words, when the caller knows the numbers, else the engine's sentence."""
+    details = {"rule": str(error.code)}
+    if error.code is ErrorCode.POOL_TOO_SMALL and shortfall is not None:
+        return DrawRuleError(shortfall.message, details)
+    return DrawRuleError(error.message, details)
+
+
 def _shown(batches: list[Batch]) -> set[str]:
     return {i for b in batches for i in [*b.sequence, *b.winners]}
 
@@ -225,10 +244,11 @@ class DrawService:
         return await RoundRepository(self.session, event_id).all()
 
     async def add_round(self, event_id: uuid.UUID, settings: RoundSettings) -> Round:
-        event = (await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)).event
+        view = await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
         rounds = RoundRepository(self.session, event_id)
         number = await rounds.next_number()
-        plans.check_rounds(event, number)
+        plans.check_rounds(view.event, number)
+        await self._check_round_sizes(view, number, settings)
         round_ = Round(event_id=event_id, number=number, **self._columns(settings))
         await rounds.add(round_)
         await self._log("round.configured", event_id, self._by(settings.audit_payload(number)))
@@ -239,11 +259,12 @@ class DrawService:
         self, event_id: uuid.UUID, number: int, settings: RoundSettings
     ) -> Round:
         """Change a round's settings; refused once its first batch is committed."""
-        await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
+        view = await self.events.authorize_locked(event_id, Action.CONFIGURE_ROUNDS)
         round_ = await self._round(event_id, number)
         events = await draw_events(self.events.audit(event_id))
         if any(e["type"] == "commit" and e["round"] == number for e in events):
             raise ConflictError(f"round {number} has started; its settings are fixed")
+        await self._check_round_sizes(view, number, settings)
         columns = self._columns(settings)
         # Reveal mode isn't audited: changing only that adds no record.
         audited_change = any(
@@ -257,6 +278,21 @@ class DrawService:
             await self._log("round.configured", event_id, self._by(settings.audit_payload(number)))
         await self.session.commit()
         return round_
+
+    async def _check_round_sizes(
+        self, view: EventView, number: int, settings: RoundSettings
+    ) -> None:
+        """Once the list is frozen, refuse saving round ``number`` with ``settings`` if it, or
+        a round it changes the pool of, asks for more winners than it can draw (``rules.rounds``).
+        Before the freeze the list can still change; the freeze checks every round."""
+        if view.event.frozen_at is None:
+            return
+        event_id = view.event.id
+        before = [RoundSize.of(r) for r in await RoundRepository(self.session, event_id).all()]
+        saved = RoundSize(number, settings.winners, settings.prior_winners, settings.prize)
+        after = [*(r for r in before if r.number != number), saved]
+        entries = await EntryRepository(self.session, event_id).count()
+        check_change(entries, before, after, number)
 
     @staticmethod
     def _columns(settings: RoundSettings) -> dict[str, object]:
@@ -311,8 +347,22 @@ class DrawService:
         mine = [b for b in draws.batches if b.round == number]
         entries = EntryRepository(self.session, event_id)
         labels = await entries.labels(_shown(mine))
-        eligible = await entries.count() - len(_ineligible(draws.batches, draws.round))
+        eligible = await self._eligible(event_id, draws.round, draws.batches)
         return RoundState(draws.round, mine, _drawn(draws.batches, number), labels, eligible)
+
+    async def _eligible(self, event_id: uuid.UUID, round_: Round, batches: list[Batch]) -> int:
+        """How many entries the round's next batch would draw from."""
+        entries = await EntryRepository(self.session, event_id).count()
+        return entries - len(_ineligible(batches, round_))
+
+    async def _check_first_batch(
+        self, event_id: uuid.UUID, round_: Round, batches: list[Batch]
+    ) -> None:
+        """Refuse a round's first batch if the round can't have all its winners
+        (``rules.rounds.check_first_batch``): an event frozen before the freeze checked rounds."""
+        entries = await EntryRepository(self.session, event_id).count()
+        eligible = entries - len(_ineligible(batches, round_))
+        check_first_batch(RoundSize.of(round_), entries=entries, eligible=eligible)
 
     async def _draws(self, event_id: uuid.UUID, number: int) -> _Draws:
         round_ = await self._round(event_id, number)
@@ -411,7 +461,7 @@ class DrawService:
                 raise AlternatesExhaustedError(
                     "this batch has no reserves left; void it to draw again"
                 ) from None
-            raise DrawRuleError(str(error), {"rule": str(error.code)}) from None
+            raise _draw_refusal(error) from None
         if draws.batches[-1].status is BatchStatus.COMMITTED and not batches[-1].counts:
             await self.pending.remove(event_id)
         for payload in new:
@@ -455,6 +505,8 @@ class DrawService:
         remaining = round_.winners - _drawn(batches, number)
         if remaining <= 0:
             raise ConflictError(f"round {number} has all its {round_.winners} winners")
+        if not any(b.round == number for b in batches):
+            await self._check_first_batch(event_id, round_, batches)
 
         beacon_round = self._beacon_round(batches, latest)
         commit = Commit(
@@ -468,7 +520,9 @@ class DrawService:
         try:
             batch = (await self._replay(event_id, [*logged, event_json(commit)], logged=False))[-1]
         except ReplayError as error:
-            raise DrawRuleError(str(error), {"rule": str(error.code)}) from None
+            eligible = await self._eligible(event_id, round_, batches)
+            shortfall = Shortfall(number, eligible, commit.batch_size, _voidable_redraws(batches))
+            raise _draw_refusal(error, shortfall) from None
         assert batch.status is BatchStatus.COMMITTED
         self._require_lead(beacon_round, latest, latest_at)
 

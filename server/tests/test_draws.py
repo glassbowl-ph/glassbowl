@@ -19,6 +19,7 @@ from drawing import (
     audit_records,
     draw,
     frozen_event,
+    imported_event,
     resolve,
     revealed,
     statuses,
@@ -344,6 +345,109 @@ def test_round_settings_are_fixed_once_the_round_starts(sign_in: SignIn) -> None
     assert bad.json()["detail"][0]["loc"] == ["body", "batch_size"]
 
 
+def _round_too_large(response: Any) -> dict[str, Any]:
+    assert response.status_code == 422, response.text
+    error: dict[str, Any] = response.json()["error"]
+    assert error["code"] == "round_too_large"
+    return error
+
+
+def test_the_freeze_is_refused_while_a_round_asks_for_more_winners_than_its_pool(
+    sign_in: SignIn,
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = imported_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=7, batch_size=7, prior_winners="EXCLUDE")
+
+    error = _round_too_large(ada.post(f"/events/{event_id}/entries/freeze"))
+
+    assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
+    assert error["message"] == (
+        "Round 2 · Hamper asks for 7 winners, but only 6 entries are left once earlier rounds'"
+        " 4 winners are left out."
+    )
+    smaller = {"prize": "Hamper", "winners": 6, "batch_size": 6, "prior_winners": "EXCLUDE"}
+    assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200
+    assert ada.post(f"/events/{event_id}/entries/freeze").status_code == 200
+
+
+def test_a_round_added_after_the_freeze_must_fit_its_pool(sign_in: SignIn) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    url = f"/events/{event_id}/rounds"
+
+    everyone = _round_too_large(
+        ada.post(url, json={"prize": "Bike", "winners": 11, "batch_size": 5})
+    )
+    add_round(ada, event_id, winners=4, batch_size=4)
+    rest = _round_too_large(
+        ada.post(
+            url,
+            json={"prize": "Bike", "winners": 7, "batch_size": 7, "prior_winners": "EXCLUDE"},
+        )
+    )
+
+    message = "Round 1 · Bike asks for 11 winners, but the list has 10 entries."
+    assert everyone["details"] == {
+        "round": 1,
+        "winners": 11,
+        "maximum": 10,
+        "fields": {"winners": message},
+    }
+    assert (rest["details"]["round"], rest["details"]["maximum"]) == (2, 6)
+    assert [r["number"] for r in ada.get(url).json()] == [1]
+
+
+def test_a_round_edited_after_the_freeze_may_not_break_a_later_round(sign_in: SignIn) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=4, batch_size=4, prior_winners="EXCLUDE")
+    larger = {"prize": "Hamper", "winners": 8, "batch_size": 4}
+
+    error = _round_too_large(ada.put(f"/events/{event_id}/rounds/1", json=larger))
+
+    assert error["details"] == {"round": 2, "winners": 4, "maximum": 2}
+    assert [r["winners"] for r in ada.get(f"/events/{event_id}/rounds").json()] == [4, 4]
+
+
+async def _set_winners(url: str, event_id: str, number: int, winners: int) -> None:
+    """Change a round's winners behind the rules' back, as an event frozen before the freeze
+    checked rounds could have them."""
+    engine = create_engine(url)
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(
+                text("UPDATE rounds SET winners = :w WHERE event_id = :event AND number = :n"),
+                {"w": winners, "event": event_id, "n": number},
+            )
+    finally:
+        await engine.dispose()
+
+
+def test_a_round_too_large_from_before_the_rule_is_refused_at_its_first_batch_until_edited(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=4, batch_size=4, prior_winners="EXCLUDE")
+    asyncio.run(_set_winners(database_url, event_id, 2, 7))
+    revealed(ada, clock, beacons, event_id)  # round 1 fits, and draws as before
+
+    error = _round_too_large(ada.post(f"/events/{event_id}/rounds/2/batches"))
+
+    assert error["details"] == {"round": 2, "winners": 7, "maximum": 6}
+    assert error["message"] == (
+        "Round 2 · Hamper asks for 7 winners, but only 6 entries are left once earlier rounds'"
+        " 4 winners are left out."
+    )
+    smaller = {"prize": "Hamper", "winners": 6, "batch_size": 4, "prior_winners": "EXCLUDE"}
+    assert ada.put(f"/events/{event_id}/rounds/2", json=smaller).status_code == 200
+    assert draw(ada, event_id, 2)["batch"] == 1
+
+
 def test_a_round_keeps_its_reveal_mode_out_of_the_audit_log(
     sign_in: SignIn, database_url: str
 ) -> None:
@@ -461,6 +565,56 @@ def test_redraws_stop_when_the_alternates_run_out_and_only_a_void_moves_on(
     assert void.status_code == 200
     again = revealed(ada, clock, beacons, event_id)
     assert (again["batch"], again["status"]) == (1, "REVEALED")
+
+
+def _redraw_first_winner(client: TestClient, event_id: str, batch: dict[str, Any]) -> None:
+    url = f"/events/{event_id}/rounds/{batch['round']}/batches/{batch['batch']}/redraws"
+    response = client.post(url, json={"entry_id": batch["winners"][0]["id"], "reason": "no-show"})
+    assert response.status_code == 200, response.text
+
+
+def _pool_too_small(response: Any) -> str:
+    assert response.status_code == 409, response.text
+    error = response.json()["error"]
+    assert (error["code"], error["details"]) == ("draw_rule", {"rule": "POOL_TOO_SMALL"})
+    assert "POOL_TOO_SMALL" not in error["message"]
+    message: str = error["message"]
+    return message
+
+
+def test_a_draw_after_redraws_emptied_the_pool_is_refused_in_words(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=10, batch_size=5, alternates=5)
+    _redraw_first_winner(ada, event_id, revealed(ada, clock, beacons, event_id))
+
+    message = _pool_too_small(ada.post(f"/events/{event_id}/rounds/1/batches"))
+
+    assert message == (
+        "Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5."
+        " Void batch 1 to put its entries back."
+    )
+
+
+def test_a_round_excluding_earlier_winners_is_refused_in_words_once_redraws_empty_it(
+    sign_in: SignIn, clock: FakeClock, beacons: FakeBeacons
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=4, batch_size=4)
+    add_round(ada, event_id, winners=6, batch_size=3, prior_winners="EXCLUDE")
+    revealed(ada, clock, beacons, event_id)
+    _redraw_first_winner(ada, event_id, revealed(ada, clock, beacons, event_id, 2))
+
+    message = _pool_too_small(ada.post(f"/events/{event_id}/rounds/2/batches"))
+
+    assert message == (
+        "Round 2 has too few entries left to draw: only 2 can win, and the next batch needs 3."
+        " Void batch 1 to put its entries back."
+    )
+    assert ada.get(f"/events/{event_id}/rounds/2").json()["eligible"] == 2
 
 
 def test_committing_the_next_batch_closes_redraws_on_the_previous_one(

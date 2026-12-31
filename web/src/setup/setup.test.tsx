@@ -48,6 +48,8 @@ const ROUND = {
   live_view: true,
   reveal_mode: 'batch',
 }
+/** A round the three-entry list can draw: the lock refuses a round larger than the list. */
+const LOCKABLE = { ...ROUND, winners: 3, batch_size: 3 }
 
 async function open(path: string) {
   const router = await routerAt(path)
@@ -440,7 +442,7 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
   fakeApi({
     ...SIGNED_IN,
     'GET /events/e1': () => ok(frozen ? FROZEN : EVENT),
-    'GET /events/e1/rounds': ok([ROUND]),
+    'GET /events/e1/rounds': ok([LOCKABLE]),
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
     'POST /events/e1/entries/freeze': () => {
@@ -452,7 +454,7 @@ test('locking in needs the box ticked, then the list is read-only', async () => 
   await heading('Lock in the list')
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
   expect(screen.getByText('Spring Fair · Mon 12 Apr 2027')).toBeDefined()
-  expect(screen.getByText('Raffle prizes · 10 winners')).toBeDefined()
+  expect(screen.getByText('Raffle prizes · 3 winners')).toBeDefined()
 
   const lock = screen.getByRole('button', { name: 'Lock in the list' })
   expect(lock).toHaveProperty('disabled', true)
@@ -832,6 +834,47 @@ test('a list within the plan has no upgrade prompt', async () => {
   expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
 })
 
+test('Check IDs warns about a round larger than the list, with a way back to the rounds', async () => {
+  const third = { ...LOCKABLE, number: 2, prize: 'Hampers', winners: 1, batch_size: 1 }
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES), 'GET /events/e1/rounds': ok([ROUND, third]) })
+  await open('/events/e1/setup/check')
+
+  const warnings = await screen.findAllByText(/^Round \d · .+ asks for/)
+
+  expect(warnings.map((warning) => warning.closest('.callout')?.textContent)).toEqual([
+    'Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries. Edit rounds',
+    'Round 2 · Hampers asks for 1 winner, but no entries are left once earlier rounds’ 10 winners are left out. Edit rounds',
+  ])
+  expect(screen.getAllByRole('link', { name: 'Edit rounds' })[0].getAttribute('href')).toBe('/events/e1/setup/rounds')
+  expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', false)
+})
+
+test('Check IDs says nothing about rounds while the list is empty', async () => {
+  fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(NO_ENTRIES), 'GET /events/e1/rounds': ok([ROUND]) })
+  await open('/events/e1/setup/check')
+  await screen.findByText('Add your entries first.')
+
+  expect(screen.queryByText(/asks for/)).toBeNull()
+})
+
+test('the lock stays off while a round is larger than the list, and says why', async () => {
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/entries': ok(ENTRIES),
+    'GET /events/e1/rounds': ok([ROUND]),
+  })
+  await open('/events/e1/setup/lock')
+  await screen.findByText('Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries.', { exact: false })
+
+  fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
+
+  expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
+  expect(screen.getByText('Lock opens once every round fits the list.')).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Edit rounds' }).getAttribute('href')).toBe('/events/e1/setup/rounds')
+  expect(calls.some((c) => c.path === '/events/e1/entries/freeze')).toBe(false)
+})
+
 test('back from Polar, the step waits for the payment to land, then carries on', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   let gets = 0
@@ -981,7 +1024,7 @@ async function openLock(liveEvents: unknown, more: Replies = {}) {
     'GET /events/e1': ok({ ...EVENT, live_events: liveEvents }),
     'GET /events/e1/entries': ok(ENTRIES),
     'GET /events/e1/entries?offset=2&limit=1': ok({ ...ENTRIES, entries: [ENTRIES.entries[2]] }),
-    'GET /events/e1/rounds': ok([ROUND]),
+    'GET /events/e1/rounds': ok([LOCKABLE]),
     ...more,
   })
   await open('/events/e1/setup/lock')
@@ -1059,6 +1102,22 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
   expect(assign).toHaveBeenCalledWith('https://sandbox.polar.sh/checkout/polar_c_test_3')
   expect(calls.some((c) => c.path === '/events/e1/entries/freeze')).toBe(false)
   vi.unstubAllGlobals()
+})
+
+test('with a round too large and no slot left, the lock names the round first and offers no Event Pass', async () => {
+  const calls = await openLock({ ...LIVE, others: [AUTUMN, WINTER] }, { 'GET /events/e1/rounds': ok([ROUND]) })
+  await screen.findByText('Round 1 · Raffle prizes asks for 10 winners, but the list has 3 entries.', { exact: false })
+
+  fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
+
+  expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
+  expect(
+    screen.getByText('Lock opens once every round fits the list, then when a slot frees up or with an Event Pass.'),
+  ).toBeDefined()
+  expect(screen.queryByRole('button', { name: /Buy Event Pass/ })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Both of your live events on Free are taken.' })).toBeNull()
+  expect(screen.queryByText(/This will use/)).toBeNull()
+  expect(calls.some((c) => c.path === '/events/e1/checkout')).toBe(false)
 })
 
 test('a paid event’s lock step says nothing about live events', async () => {

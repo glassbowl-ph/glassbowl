@@ -18,6 +18,7 @@ from glassbowl_server.repositories.draws import RoundRepository
 from glassbowl_server.repositories.entries import EntryRepository
 from glassbowl_server.repositories.retention import RetentionRepository
 from glassbowl_server.rules import plans
+from glassbowl_server.rules.rounds import RoundSize, check_fit
 from glassbowl_server.services.events import EventService
 from glassbowl_server.services.permissions import Action
 
@@ -161,6 +162,8 @@ class EntryService:
             operators=await self.events.operator_count(event_id),
             others_live=others_live,
         )
+        rounds = await RoundRepository(self.session, event_id).all()
+        check_fit(len(entries), [RoundSize.of(r) for r in rounds])
         root = await in_process(
             preparing.pool_root, [(e.public_id, e.private_hash) for e in entries]
         )

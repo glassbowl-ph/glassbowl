@@ -497,6 +497,7 @@
 
 /* The lock step's notices line up with its summary card (LiveEventsNote.css sizes its own). */
 .summary ~ .upgrade,
+.summary ~ .oversized-round,
 .upgrade:has(~ .summary) {
   max-width: 720px;
 }

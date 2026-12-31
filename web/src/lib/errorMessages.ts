@@ -1,9 +1,16 @@
 import { ApiError } from '../api'
 
+/** The draw engine's own text, its code in capitals ("POOL_TOO_SMALL: …"): an older server sent it
+ * for a refused draw, and no code is ever shown. */
+const ENGINE_CODE = /\b[A-Z]+(?:_[A-Z]+)+:/
+
 /** What to tell the organiser when a call fails: the API's own message, or a network note. */
 export function messageOf(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'http_error') return 'Something went wrong on our side. Try again in a moment.'
+    if (error.code === 'draw_rule' && ENGINE_CODE.test(error.message)) {
+      return 'The draw can’t go ahead as things stand. Reload to see the latest.'
+    }
     const text = error.message.trim()
     // An address starting the message stays as it is: "Cy@example.org" isn't how it's written.
     const startsWithEmail = /^\S+@/.test(text)

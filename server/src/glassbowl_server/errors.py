@@ -85,6 +85,13 @@ class PastEventDateError(InvalidInputError):
     code = "event_date_past"
 
 
+class RoundTooLargeError(InvalidInputError):
+    """A round asks for more winners than its pool can hold. ``details`` has ``round``,
+    ``winners`` and ``maximum``, and ``fields.winners`` when it's the round being saved."""
+
+    code = "round_too_large"
+
+
 class PlanLimitExceededError(DomainError):
     """The event's plan doesn't allow this. ``details`` names the limit, the plan and what lifts
     it: ``"event_pass"``, or ``null`` when no plan does (over the Event Pass)."""

@@ -288,7 +288,7 @@ class Replay:
         self._batches = None
         if failure is not None:
             code, message, index = failure
-            raise ReplayError(ErrorCode(code), f"{code}: {message}", index)
+            raise ReplayError(ErrorCode(code), message, index)
 
     def copy(self) -> "Replay":
         """The Rust state is immutable and extending replaces it, so a copy shares it."""

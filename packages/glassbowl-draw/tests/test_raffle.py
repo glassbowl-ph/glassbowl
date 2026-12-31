@@ -312,6 +312,14 @@ def test_error_reports_the_event_index() -> None:
     assert caught.value.event_index == 2
 
 
+def test_error_text_names_the_code_once() -> None:
+    with pytest.raises(ReplayError) as caught:
+        run([commit(1, 1, 11, 100)])
+    assert caught.value.code is ErrorCode.POOL_TOO_SMALL
+    assert str(caught.value).startswith("event 0: POOL_TOO_SMALL: ")
+    assert "POOL_TOO_SMALL" not in caught.value.message
+
+
 def test_batch_settings_are_checked() -> None:
     assert error_code([commit(1, 1, 0, 100)]) is ErrorCode.INVALID_EVENT
     assert error_code([commit(1, 1, 1, 100, alternates=-1)]) is ErrorCode.INVALID_EVENT

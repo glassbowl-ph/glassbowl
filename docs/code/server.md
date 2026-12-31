@@ -35,7 +35,7 @@ flowchart TD
 | `api/` | Routes by area, `deps.py` (dependencies), and the HTTP guards: `csrf.py` (the client header on unsafe requests), `cors.py` (the app's exact origin), `body_limit.py` (a size cap checked before anything reads the body), `cache_control.py` (`no-store` on every response that sets no `Cache-Control` of its own), `memory_log.py` (a memory line in the log after every request that changes something, from `memory.py`), and `health.py` (`GET /health`). |
 | `services/` | One service per area: auth, events, entries, draws, live, bundle, plans, payments, logos, retention; and `permissions.py`. |
 | `repositories/` | Queries, by table or area; `event_rows.py` for the event-row lock. |
-| `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `event_dates.py` (no event dated in the past), `logos.py` (the PNG checks and the SVG allowlist). |
+| `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `event_dates.py` (no event dated in the past), `rounds.py` (each round's winners fit its pool), `logos.py` (the PNG checks and the SVG allowlist). |
 | `integrations/` | Adapters for outside services: `email.py` (Resend, or the log locally) and `payments.py` (Polar's SDK: checkout, order lookups and webhook signatures). |
 | `audit/` | `chain.py`: the audit record format, its hash and `verify_chain`. |
 | `draws/` | `log.py` (the draw log over the audit chain), `replays.py` (kept replays), `cold.py` (replaying a log, run in a CPU thread), `beacons.py` (drand, or made-up beacons locally), `resolver.py` (reveals due batches). |
@@ -72,7 +72,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | `POST /events/{id}/entries/import`, `…/paste` | owner, operator | Import a file, or pasted lines |
 | `GET /events/{id}/entries` | member | The list, with each entry's private hash |
 | `GET /events/{id}/entries/export.csv` | owner, operator | The ID-to-row export |
-| `POST /events/{id}/entries/freeze` | owner, operator | Lock the list in (counting the owner's live free events, whoever locks) |
+| `POST /events/{id}/entries/freeze` | owner, operator | Lock the list in (counting the owner's live free events, whoever locks). 422 `round_too_large` while a round asks for more winners than its pool, with `details {round, winners, maximum}` (`rules/rounds.py`) |
 | `DELETE /events/{id}/entries/private` | owner | Delete the list's private columns now: `{entries}`, or 409 if already deleted or there's no list. Logs `entries.private_deleted` |
 | `PUT /events/{id}/logo`, `DELETE /events/{id}/logo` | owner | Organiser logo (paid plans) |
 | `POST /events/{id}/checkout` | owner | Start an Event Pass checkout |
@@ -82,10 +82,10 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 
 | Route | Who | Does |
 |---|---|---|
-| `GET /events/{id}/rounds`, `POST /events/{id}/rounds` | member; owner, operator | List rounds; add one |
-| `GET /events/{id}/rounds/{n}`, `PUT /events/{id}/rounds/{n}` | member; owner, operator | Read a round with its batches; change its settings before the first batch |
+| `GET /events/{id}/rounds`, `POST /events/{id}/rounds` | member; owner, operator | List rounds; add one. Once the list is frozen, 422 `round_too_large` if the round, or a later one whose pool it shrinks, asks for more winners than it can draw (`details {round, winners, maximum}`, plus `fields.winners` for the round saved); a round too large before the change doesn't count |
+| `GET /events/{id}/rounds/{n}`, `PUT /events/{id}/rounds/{n}` | member; owner, operator | Read a round with its batches; change its settings before the first batch (422 `round_too_large` as for adding) |
 | `GET /events/{id}/draw-check` | member | The pre-draw check's server side: can the server reach drand right now |
-| `POST /events/{id}/rounds/{n}/batches` | owner, operator | Commit the next batch; with `{"batch": k}`, 409 `batch_already_drawn` unless k is the next batch |
+| `POST /events/{id}/rounds/{n}/batches` | owner, operator | Commit the next batch; with `{"batch": k}`, 409 `batch_already_drawn` unless k is the next batch. A round's first batch is 422 `round_too_large` if its winners are more than its pool (an event frozen before the freeze checked rounds; `rules/rounds.py` `check_first_batch`). An engine refusal is 409 `draw_rule` with its code in `details.rule`: a pool too small for the batch says so in a sentence ("Round 1 has too few entries left to draw: only 4 can win, and the next batch needs 5.", plus "Void batch N to put its entries back." when the latest batch's redraws took them), others give the engine's sentence |
 | `GET /events/{id}/rounds/{n}/batches/{b}/winners.csv` | owner, operator | A revealed batch's winners as CSV; 409 if voided or not revealed |
 | `POST /events/{id}/rounds/{n}/batches/{b}/redraws` | owner, operator | Redraw one winner |
 | `POST /events/{id}/rounds/{n}/batches/{b}/void` | owner, operator | Void the latest batch |

@@ -11,6 +11,7 @@ import {
   leftOutOf,
   nextBatchOf,
   nextBatchWinners,
+  poolShortfall,
   replacementChains,
 } from './rules'
 
@@ -122,6 +123,31 @@ describe('the next batch', () => {
     expect(nextBatchWinners({ batchSize: 10, winners: 24, drawn: 10 })).toBe(10)
     expect(nextBatchWinners({ batchSize: 10, winners: 24, drawn: 20 })).toBe(4)
     expect(nextBatchWinners({ batchSize: 10, winners: 24, drawn: 24 })).toBe(0)
+  })
+})
+
+describe('poolShortfall', () => {
+  test('is null while the round has entries enough for its next batch', () => {
+    expect(poolShortfall(round({ eligible: 10 }))).toBeNull()
+  })
+
+  test('is null once the round has all its winners', () => {
+    expect(poolShortfall(round({ winners: 20, drawn: 20, eligible: 0 }))).toBeNull()
+  })
+
+  test('says how many can win and how many the next batch needs', () => {
+    expect(poolShortfall(round({ eligible: 4 }))).toEqual({ eligible: 4, needs: 10, voidBatch: null })
+  })
+
+  test('names the latest batch when its redraws took entries, as voiding it puts them back', () => {
+    const redrawn = batch({ batch: 2, winners: [entry(3)], replacements: [{ entry: entry(1), replaced_by: entry(3), reason: 'No-show' }] })
+    expect(poolShortfall(round({ drawn: 10, eligible: 4, batches: [batch(), redrawn] }))?.voidBatch).toBe(2)
+    expect(poolShortfall(round({ drawn: 10, eligible: 4, batches: [redrawn, batch({ batch: 2 })] }))?.voidBatch).toBeNull()
+  })
+
+  test('counts the next batch capped at the winners the round has left', () => {
+    expect(poolShortfall(round({ drawn: 16, eligible: 4 }))).toBeNull()
+    expect(poolShortfall(round({ drawn: 16, eligible: 3 }))).toEqual({ eligible: 3, needs: 4, voidBatch: null })
   })
 })
 

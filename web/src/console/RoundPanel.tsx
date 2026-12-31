@@ -1,9 +1,10 @@
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useId, useMemo } from 'react'
 
 import type { Batch, RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
-import { batchPool, bowlCountFor, nextBatchOf } from '../components/draw/rules'
-import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon } from '../components/icons'
+import { batchPool, bowlCountFor, nextBatchOf, poolShortfall } from '../components/draw/rules'
+import { type Shortfall, shortfallWords } from '../components/draw/words'
+import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon, WarningIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { counted } from '../lib/counts'
@@ -11,6 +12,7 @@ import { useDue } from '../lib/time'
 import type { PresenterStatus } from '../presenter/channel'
 import { formatRound } from '../public/drand'
 import { REVEAL_OPTIONS } from '../setup/reveal'
+import { oversizedWords, unstartedOversized } from '../setup/rounds'
 import type { Theme } from '../theme/theme'
 
 import { BatchTable, BlockedBody, ReadyBody, ResultBody, WaitingBody } from './BatchViews'
@@ -55,6 +57,8 @@ export type PanelProps = {
   onRedraw: (entryId: string) => void
   onVoid: () => void
   onNext: (number: number) => void
+  /** Edit a round that hasn't started. */
+  onEdit: (round: RoundState) => void
   nextRound: number | undefined
   /** Whether the round's latest batch is the event's newest, so it can still be redrawn or voided. */
   amendable: boolean
@@ -85,6 +89,10 @@ export function RoundPanel(props: PanelProps) {
   const draw = useRoundBowl(round, due)
   const count = bowlCountFor(round, props.entries, latest, draw.landed)
   const check = usePreDrawCheck(eventId, first)
+  // Only for the first batch's card; DrawingBody works out its own.
+  const oversized = unstartedOversized(round, props.entries)
+  const shortfall = poolShortfall(round)
+  const reasonId = useId()
   const Title = props.titleAs ?? 'h1'
 
   return (
@@ -121,13 +129,30 @@ export function RoundPanel(props: PanelProps) {
               primary={
                 <Button
                   size="large"
-                  disabled={check.running || drawing || !canDraw(check.results)}
+                  disabled={check.running || drawing || !canDraw(check.results) || oversized !== null || shortfall !== null}
                   aria-busy={drawing || undefined}
+                  aria-describedby={oversized || shortfall ? reasonId : undefined}
                   onClick={onDraw}
                 >
                   <LockIcon size={20} />
                   Lock in and draw batch 1
                 </Button>
+              }
+              reason={
+                oversized ? (
+                  <LockInReason
+                    id={reasonId}
+                    action={
+                      <Button variant="ghost" size="small" onClick={() => props.onEdit(round)}>
+                        Edit round {oversized.number}
+                      </Button>
+                    }
+                  >
+                    {oversizedWords(oversized)}
+                  </LockInReason>
+                ) : (
+                  <ShortfallReason id={reasonId} round={round.number} shortfall={shortfall} />
+                )
               }
             >
               <CheckNote check={check} />
@@ -207,6 +232,24 @@ function CheckNote({ check }: { check: PreDrawCheckState }) {
   return null
 }
 
+/** Why the lock-in beside it is off, as its description (``id``): next to the button, so on a narrow
+ * screen it sits in the bar along the foot with it. ``action`` is the way to fix it, if there's one. */
+function LockInReason({ id, action, children }: { id: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <p className="draw-card__reason" role="status">
+      <WarningIcon />
+      <span id={id}>{children}</span>
+      {action}
+    </p>
+  )
+}
+
+/** For a lock-in the round can't make: redraws left it too few entries for its next batch, and the
+ * server would refuse it. */
+function ShortfallReason({ id, round, shortfall }: { id: string; round: number; shortfall: Shortfall | null }) {
+  return shortfall && <LockInReason id={id}>{shortfallWords(round, shortfall)}</LockInReason>
+}
+
 function FailureAlert({ failure }: { failure: string | null }) {
   return failure ? (
     <p role="alert" className="alert">
@@ -216,11 +259,16 @@ function FailureAlert({ failure }: { failure: string | null }) {
 }
 
 /** The draw card's actions: the primary one (on a narrow screen, in a bar along the foot of the
- * screen) and the rest beside it. */
-function CardActions({ primary, children }: { primary: ReactNode; children?: ReactNode }) {
+ * screen) with the ``reason`` it's off, if it is, and the rest beside it. */
+function CardActions({ primary, reason, children }: { primary: ReactNode; reason?: ReactNode; children?: ReactNode }) {
   return (
     <div className="draw-card__actions">
-      {primary && <div className="draw-card__primary">{primary}</div>}
+      {primary && (
+        <div className="draw-card__primary">
+          {primary}
+          {reason}
+        </div>
+      )}
       {children}
     </div>
   )
@@ -266,6 +314,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   const finished = complete && revealed !== undefined && draw.landed >= revealed.winners.length
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
   const voidable = latest !== undefined && latest.status !== 'VOIDED' && props.amendable && !(waiting && due)
+  const reasonId = useId()
 
   if (blocked) return <BlockedBody round={round} current={blocked} />
 
@@ -292,16 +341,24 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
     )
   }
 
+  const shortfall = poolShortfall(round)
   const lockIn = (
-    <Button size="large" disabled={drawing} aria-busy={drawing || undefined} onClick={props.onDraw}>
+    <Button
+      size="large"
+      disabled={drawing || shortfall !== null}
+      aria-busy={drawing || undefined}
+      aria-describedby={shortfall ? reasonId : undefined}
+      onClick={props.onDraw}
+    >
       <LockIcon size={20} />
       Lock in and draw batch {nextBatchOf(round)}
     </Button>
   )
+  const lockInReason = <ShortfallReason id={reasonId} round={round.number} shortfall={shortfall} />
   if (!revealed) {
     return (
       <ReadyBody round={round} setAside={latest?.status === 'VOIDED' ? latest : undefined}>
-        <CardActions primary={lockIn} />
+        <CardActions primary={lockIn} reason={lockInReason} />
       </ReadyBody>
     )
   }
@@ -322,7 +379,10 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
           record has every batch.
         </p>
       )}
-      <CardActions primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}>
+      <CardActions
+        primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}
+        reason={!complete && lockInReason}
+      >
         {voidButton}
       </CardActions>
     </ResultBody>

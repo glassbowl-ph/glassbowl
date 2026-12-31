@@ -31,8 +31,8 @@ def vector_csv() -> bytes:
     return out.getvalue().encode()
 
 
-def frozen_event(client: TestClient, event_id: str | None = None) -> str:
-    """``event_id`` frozen with the vector entries; a new event without one."""
+def imported_event(client: TestClient, event_id: str | None = None) -> str:
+    """``event_id`` with the vector entries imported, not frozen; a new event without one."""
     if event_id is None:
         event_id = client.post("/events", json={"name": "Spring fair"}).json()["id"]
     response = client.post(
@@ -41,6 +41,12 @@ def frozen_event(client: TestClient, event_id: str | None = None) -> str:
         data={"id_column": "id", "label_column": "name"},
     )
     assert response.status_code == 200, response.text
+    return event_id
+
+
+def frozen_event(client: TestClient, event_id: str | None = None) -> str:
+    """``event_id`` frozen with the vector entries; a new event without one."""
+    event_id = imported_event(client, event_id)
     assert client.post(f"/events/{event_id}/entries/freeze").status_code == 200
     return event_id
 

@@ -669,6 +669,64 @@ test('a round says how many entries can win, and a drawn winner shows name then 
   expect(first.textContent).toBe('Booth 12GB-0088Redraw…')
 })
 
+test('after redraws leave too few entries for the next batch, the lock-in is off and says why', async () => {
+  const redrawn = { ...REVEALED, replacements: [{ entry: WINNERS[1], replaced_by: { id: 'GB-0402', label: 'Lou' }, reason: 'Not here' }] }
+  const calls = consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 2, batches: [redrawn] }))
+  await open()
+
+  const lockIn = await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
+
+  expect((lockIn as HTMLButtonElement).disabled).toBe(true)
+  // The reason describes the button, and sits beside it (in the foot bar with it on a phone).
+  const reason = document.getElementById(lockIn.getAttribute('aria-describedby') ?? '')
+  expect(reason?.textContent).toBe(
+    'Round 1 has too few entries left to draw: only 2 can win, and the next batch needs 3. Void batch 1 to put its entries back.',
+  )
+  expect(lockIn.closest('.draw-card__primary')?.contains(reason ?? null)).toBe(true)
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+})
+
+test('a round too large for its pool, from before the lock checked rounds, is edited before its first batch', async () => {
+  const calls = consoleApi(() => ({ ...ROUND, winners: 410, batch_size: 10 }))
+  await open()
+
+  const lockIn = await screen.findByRole('button', { name: 'Lock in and draw batch 1' })
+  await vi.waitFor(() => expect(screen.queryByText('Running the pre-draw check below…')).toBeNull(), { timeout: 3000 })
+
+  expect((lockIn as HTMLButtonElement).disabled).toBe(true)
+  const reason = document.getElementById(lockIn.getAttribute('aria-describedby') ?? '')
+  expect(reason?.textContent).toBe('Round 1 · Door prizes asks for 410 winners, but the list has 409 entries.')
+  const primary = lockIn.closest('.draw-card__primary') as HTMLElement
+  expect(primary.contains(reason)).toBe(true)
+  await act(async () => fireEvent.click(within(primary).getByRole('button', { name: 'Edit round 1' })))
+  expect(screen.getByRole('dialog', { name: 'Edit round 1' })).toBeDefined()
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
+})
+
+test('a draw refused with the engine’s raw text shows no error code', async () => {
+  consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }), {
+    'POST /events/e1/rounds/1/batches': {
+      status: 409,
+      body: {
+        error: {
+          code: 'draw_rule',
+          message: 'event 2: POOL_TOO_SMALL: POOL_TOO_SMALL: 2 eligible entries for a batch of 3',
+          details: { rule: 'POOL_TOO_SMALL' },
+        },
+      },
+    },
+  })
+  await open()
+  await screen.findByRole('button', { name: 'Lock in and draw batch 2' })
+  await press('Lock in and draw batch 2')
+  await press('Draw now')
+
+  const alert = await screen.findByRole('alert')
+
+  expect(alert.textContent).toBe('The draw can’t go ahead as things stand. Reload to see the latest.')
+  expect(document.body.textContent).not.toContain('POOL_TOO_SMALL')
+})
+
 test('“Not yet” closes the confirm without drawing', async () => {
   const calls = consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, eligible: 406, batches: [REVEALED] }))
   await open()
