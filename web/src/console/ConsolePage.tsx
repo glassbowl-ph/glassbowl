@@ -15,6 +15,7 @@ import { useDue } from '../lib/time'
 import { useLoaded } from '../lib/useLoaded'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { eventPath } from '../paths'
+import { usePageTitle } from '../seo/title'
 import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
@@ -43,9 +44,14 @@ type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }
  * it), void the newest batch, or add a round. */
 type OpenDialog = { kind: 'draw' } | { kind: 'redraw'; entryId: string } | { kind: 'void' } | { kind: 'add' }
 
-/** Screens 4.1–4.5: where the operator draws the event's batches, round by round. */
+/** Screens 4.1–4.5: where the operator draws the event's batches, round by round. Keyed by event,
+ * so another event's name never stands in its title or crumb while it loads, or if it fails to. */
 export function ConsolePage() {
   const { eventId = '' } = useParams()
+  return <ConsoleEvent key={eventId} eventId={eventId} />
+}
+
+function ConsoleEvent({ eventId }: { eventId: string }) {
   const load = useCallback(async (): Promise<Loaded> => {
     // The head first: the stream starts after it, so nothing committed while loading is missed.
     const head = await auditHead(eventId)
@@ -56,6 +62,7 @@ export function ConsolePage() {
   const { value: loaded, failed, error } = useLoaded(load)
   useCrumb(loaded?.event.name)
 
+  // Each state titles the tab itself: a failure as EventLoadFailed says, the rest as the console.
   if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <ConsoleLoading />
   if (loaded.event.frozen_at === null) return <Navigate to={eventPath(eventId)} replace />
@@ -64,6 +71,7 @@ export function ConsolePage() {
 
 function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
   const { event, head } = initial
+  usePageTitle('Console', event.name)
   const { rounds, applyRound, reloadRound, reloadAll } = useRoundStates(eventId, initial.rounds)
   // The round on screen: the one being drawn, until the operator moves on ("Finish round"), so
   // a round's last batch stays in view once it's drawn.
@@ -345,6 +353,7 @@ function useRelockAfterLateNumber(
 
 /** Screen 4.8: the console's shape, with placeholders where the rounds and the panel will be. */
 function ConsoleLoading() {
+  usePageTitle('Console')
   return (
     <div className="console" aria-busy="true" aria-label="Loading the console">
       <nav className="console__rounds">

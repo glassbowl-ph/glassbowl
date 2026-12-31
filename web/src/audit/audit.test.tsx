@@ -166,6 +166,11 @@ function publicApi(more: Replies = {}) {
   })
 }
 
+const NO_SUCH_RECORD = {
+  'GET /public/events/e1': { status: 404 },
+  'GET /public/events/e1/version': { status: 404 },
+}
+
 async function open(path = '/v/e1') {
   render(<RouterProvider router={await routerAt(path)} />)
 }
@@ -181,6 +186,7 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   await open()
   await screen.findByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
   expect(calls.some((call) => call.path === '/me')).toBe(false) // nobody's account is asked for
+  expect(document.title).toBe('Spring Fair Raffle 2027 · public record · Glassbowl')
   expect(screen.getByText('Sunday 14 March 2027 · run by PTA · 1,284 entries · 3 rounds · updated after every batch')).toBeDefined()
 
   await screen.findByText('batch set aside')
@@ -194,7 +200,9 @@ test('anyone sees the rounds, batches, proofs, redraws and voids, with the void 
   const round2 = screen.getByRole('region', { name: 'Round 2 · Door prizes' })
   const rows = batchesOf(round2)
   expect(rows).toHaveLength(3)
-  expect(rows[0].textContent).toContain('4e1a…c09f')
+  // The commitment under the projector's name for it, cut the same way.
+  const lockedIn = within(rows[0]).getByText('Locked in', { selector: 'abbr' }).closest('div')!
+  expect(lockedIn.querySelector('dd')!.textContent).toBe('4e1a…c09f')
   expect(rows[0].textContent).toContain('drand round #8,412,907')
   expect(rows[0].textContent).toContain('GB-0251 redrawn, replaced by →GB-0412')
   expect(within(rows[0]).getByRole('link', { name: 'drand round #8,412,907' }).getAttribute('href')).toBe(
@@ -490,12 +498,10 @@ test('a page left open stops asking after a long quiet spell, and asks again whe
 })
 
 test('a wrong link says so', async () => {
-  publicApi({
-    'GET /public/events/e1': { status: 404 },
-    'GET /public/events/e1/version': { status: 404 },
-  })
+  publicApi(NO_SUCH_RECORD)
   await open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
+  expect(document.title).toBe('Public record · Glassbowl')
   expect(screen.getByText('Public record')).toBeDefined()
   expect(document.querySelector('.missed-ball')).not.toBeNull()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
@@ -561,6 +567,21 @@ test('the top bar links to how it works, and the ticket check comes right under 
   fireEvent.change(field, { target: { value: '999' } })
   await act(async () => fireEvent.click(within(ticket).getByRole('button', { name: 'Check' })))
   expect(await within(ticket).findByText('GB-0999 is in the list. It hasn’t been drawn.')).toBeDefined()
+})
+
+test.each([
+  ['the record', {}, 'Spring Fair Raffle 2027'],
+  ['a wrong link', NO_SUCH_RECORD, 'No record at this address'],
+])('%s sits on the public pages’ column, between its own top bar and the public footer', async (_, replies, heading) => {
+  publicApi(replies)
+  await open()
+  await screen.findByRole('heading', { name: heading, level: 1 })
+  expect(screen.getByRole('main').classList).toContain('public-inner')
+  expect(screen.getByRole('banner').querySelector('.audit-top__inner')?.classList).toContain('public-inner')
+  const footer = within(screen.getByRole('contentinfo'))
+  expect(footer.getByRole('link', { name: 'Terms' })).toBeDefined()
+  expect(footer.getByRole('link', { name: 'Privacy' })).toBeDefined()
+  expect(footer.getByRole('link', { name: 'Contact' }).getAttribute('href')).toMatch(/^mailto:/)
 })
 
 test('the ticket field starts loading the list on focus, not on pointer-enter, and Check joins the same load', async () => {

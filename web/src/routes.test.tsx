@@ -66,6 +66,7 @@ test('a signed-out visitor is sent to sign in and can ask for a code', async () 
   const router = await open('/events')
   await signInHeading()
   expect(router.state.location.pathname).toBe('/sign-in')
+  await waitFor(() => expect(document.title).toBe('Sign in · Glassbowl'))
 
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'org@example.com' } })
   fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in code' }))
@@ -189,6 +190,7 @@ test('while the session is checked, an app page shows sign-in’s frame, not a b
   // The frame comes from a lazily loaded route, which can take more than a second on a loaded machine.
   await screen.findByText('Taking you to sign in…', {}, { timeout: 5000 })
   expectSignInFrame()
+  await waitFor(() => expect(document.title).toBe('Sign in · Glassbowl'))
 })
 
 test('while the session is checked, a browser signed in here last stays blank, so sign-in never flashes by', async () => {
@@ -247,6 +249,7 @@ test('a signed-out visit to an app page never opens it, and says where it is goi
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
   expectSignInFrame()
+  await waitFor(() => expect(document.title).toBe('Sign in · Glassbowl'))
   await act(async () => finish())
   await signInHeading()
   expect(calls.some((c) => c.path === '/events')).toBe(false)
@@ -325,6 +328,7 @@ test('the start page lists the events with their plan, role and status', async (
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
   await open('/events')
   const spring = (await screen.findByText('Spring Fair Raffle 2027')).closest('li')
+  expect(document.title).toBe('Your events · Glassbowl')
   const bazaar = screen.getByText('Parish Bazaar Draw').closest('li')
   expect(spring?.querySelector('.badge--pass')?.textContent).toBe('Event Pass')
   expect(bazaar?.querySelector('.badge--free')?.textContent).toBe('Free')
@@ -388,6 +392,7 @@ test('an address that matches no page says so, without waking the API', async ()
   const calls = fakeApi({})
   await open('/no-such-page')
   await screen.findByRole('heading', { name: 'Page not found' })
+  expect(document.title).toBe('Page not found · Glassbowl')
   expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe('/')
   expect(calls).toHaveLength(0)
 })
@@ -562,12 +567,14 @@ test('an event the server fails to load shows its support reference', async () =
   expect(screen.getAllByText(/Something went wrong/)).toHaveLength(1)
   expect(screen.getByText('Error 500')).toBeDefined()
   expect(screen.getByText('Reference: 7f3a-21c0')).toBeDefined()
+  expect(document.title).toBe('Something went wrong · Glassbowl')
 })
 
 test('an event that can’t be opened is asked for once, not with its rounds and entries', async () => {
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
   await open('/events/e9')
   await screen.findByRole('heading', { name: 'This event isn’t available' })
+  expect(document.title).toBe('Not available · Glassbowl')
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
 })
@@ -591,6 +598,7 @@ test.each(['/events/not-a-uuid', '/events/not-a-uuid/console', '/events/not-a-uu
     await open(path)
     await screen.findByRole('heading', { level: 1, name: 'This event isn’t available' })
     expect(screen.queryByText(/valid UUID/)).toBeNull()
+    expect(document.title).toBe('Not available · Glassbowl')
   },
 )
 
@@ -617,6 +625,26 @@ test('the logo goes home from the signed-in pages', async () => {
   const logos = screen.getAllByRole('link').filter((link) => link.querySelector('svg, img') && link.getAttribute('href') === '/')
   expect(logos.length).toBeGreaterThan(0)
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href') === '/events' && link.closest('.topbar__place'))).toBe(false)
+})
+
+test('Help opens the FAQ in a new tab, so the page it was pressed on stays open', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  const help = screen.getByRole('link', { name: 'Help (opens in a new tab)' })
+  expect(help.getAttribute('href')).toBe('/faq')
+  expect(help.getAttribute('target')).toBe('_blank')
+  expect(help.getAttribute('rel')).toBe('noopener')
+})
+
+test('the account menu offers to email us, and closes once it is pressed', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  fireEvent.click(await screen.findByRole('button', { name: `Account: ${ACCOUNT.email}` }))
+  const email = screen.getByRole('link', { name: 'Email us' })
+  expect(email.getAttribute('href')).toMatch(/^mailto:/)
+  fireEvent.click(email)
+  expect(screen.queryByRole('link', { name: 'Email us' })).toBeNull()
 })
 
 test('the account menu leads back to the events list', async () => {
@@ -653,6 +681,7 @@ test('the top bar names the open event after Your events, with the setup step', 
   expect(within(crumbs).getByRole('link', { name: 'Your events' }).getAttribute('href')).toBe('/events')
   expect(within(crumbs).getByText('Parish Bazaar Draw').getAttribute('aria-current')).toBe('page')
   expect(screen.getByText('Setting up · step 1 of 6')).toBeDefined()
+  expect(document.title).toBe('Setting up · step 1 of 6 · Parish Bazaar Draw · Glassbowl')
 })
 
 test('the public nav shows Sign in, or Your events once the browser has signed in, with no request', async () => {

@@ -7,6 +7,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 
 import { PageMain } from '../components/PageMain'
 import { useCrumbSub } from '../layouts/crumb'
+import { usePageTitle } from '../seo/title'
 
 import { SetupContext } from './context'
 import { Stepper } from './Stepper'
@@ -56,7 +57,9 @@ export function StepPage({
   const setup = useContext(SetupContext)
   const reach = setup?.reach
   useEffect(() => reach?.(step), [reach, step])
-  useCrumbSub(`Setting up · step ${at} of ${STEPS.length}`)
+  const whereInSetup = `Setting up · step ${at} of ${STEPS.length}`
+  useCrumbSub(whereInSetup)
+  usePageTitle(whereInSetup, setup?.event.name)
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!busy && !continueDisabled) onContinue()

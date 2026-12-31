@@ -3,6 +3,7 @@ import { Link, Outlet } from 'react-router'
 
 import { useAuth } from '../auth/context'
 import { Lockup } from '../components/Logo'
+import { FAQ } from '../components/public/sections'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
 import { eventsPath } from '../paths'
@@ -69,8 +70,9 @@ export function AppLayout() {
         <div className="topbar__end">
           <ThemeToggle />
           <div className="topbar__actions" ref={setActions} />
-          <a className="topbar__help" href={`mailto:${CONTACT}`}>
-            Help
+          {/* A new tab, so an operator mid-draw keeps the console. */}
+          <a className="topbar__help" href={FAQ} target="_blank" rel="noopener">
+            Help <span className="visually-hidden">(opens in a new tab)</span>
           </a>
           <div className="topbar__account" ref={accountRef}>
             <button
@@ -97,6 +99,9 @@ export function AppLayout() {
                 >
                   Your events
                 </Link>
+                <a href={`mailto:${CONTACT}`} className={buttonClass('ghost', 'small')} onClick={() => setMenuOpen(false)}>
+                  Email us
+                </a>
                 <Button
                   variant="ghost"
                   size="small"

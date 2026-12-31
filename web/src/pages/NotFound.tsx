@@ -5,11 +5,13 @@ import { MissedBall } from '../components/public/MissedBall'
 import { PublicPage } from '../components/public/PublicPage'
 import { CHECK_A_DRAW, OTHER_PAGES } from '../components/public/sections'
 import { buttonClass } from '../components/ui/buttonClass'
+import { usePageTitle } from '../seo/title'
 import './NotFound.css'
 
 /** Screen 2.7 (404.html): any address that matches no page, between the public header and footer.
  * Static, so a mistyped link never wakes the API. */
 export function NotFound() {
+  usePageTitle('Page not found')
   return (
     <PublicPage className="public-inner not-found">
       <ErrorPage

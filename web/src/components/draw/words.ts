@@ -2,6 +2,7 @@
  * the same thing. Before a batch is locked in, nothing names its random number. */
 import { counted, formatCount } from '../../lib/counts'
 import { formatRound } from '../../public/drand'
+import { shortHash } from '../ui/shortHash'
 
 /** A batch's status as the draw pieces show it (not the API's ``BatchStatus``). */
 export type BatchDisplayStatus = 'drawn' | 'locked' | 'aside' | 'next' | 'mismatch'
@@ -54,8 +55,16 @@ export const bowlCaption = (beaconRound: number | null) => bowlCaptionParts(beac
 /** The promise for a batch locked in, under the projector's bowl and on its proof strip. */
 export const lockedBeforeLine = 'Locked in before the public random number existed'
 
-/** "Fingerprint 9f3a71c0…c21e": a batch's commitment, short, to compare with the public record. */
-export const fingerprintLabel = (fingerprint: string) => `Fingerprint ${fingerprint}`
+/** "4e1a…c09f": a batch's commitment cut the same way wherever it's shown, so an attendee can
+ * compare the projector with the public record by eye. The verifier checks the full hash. */
+export const shortCommitment = (commitmentHash: string) => shortHash(commitmentHash, 4, 4)
+
+/** What the projector and the record's batch rows call a batch's commitment, so the two can't
+ * drift apart. */
+export const COMMITMENT_NAME = 'Locked in'
+
+/** "Locked in 4e1a…c09f": a batch's commitment, named and cut as the public record shows it. */
+export const commitmentLabel = (commitmentHash: string) => `${COMMITMENT_NAME} ${shortCommitment(commitmentHash)}`
 
 /** "Next: Batch 4 · 3 winners · not locked in yet"; naming its round (``withRound``), "Next: Round 2 ·
  * batch 4 · 3 winners · not locked in yet". */

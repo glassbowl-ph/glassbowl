@@ -12,10 +12,12 @@ import { TextField } from '../components/ui/TextField'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { useRedirect } from '../lib/useRedirect'
 import { eventsPath } from '../paths'
+import { usePageTitle } from '../seo/title'
 
 /** ``/sign-in``: ask for a sign-in email, then enter its code; ``/sign-in?token=…`` (the email's
  * link) completes sign-in directly. */
 export function SignIn() {
+  usePageTitle('Sign in')
   const { account } = useAuth()
   // Signed in here, by any route (the code, the link, or arriving signed in): go to your events.
   // The screen stays up until the events page has loaded (#133).

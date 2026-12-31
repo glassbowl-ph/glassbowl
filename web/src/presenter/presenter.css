@@ -186,7 +186,7 @@
   margin: calc(8 * var(--u)) 0 0;
 }
 
-.present__fingerprint {
+.present__commitment {
   margin: calc(4 * var(--u)) 0 0;
   color: var(--faint);
   font-family: var(--font-mono);

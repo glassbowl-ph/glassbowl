@@ -12,7 +12,8 @@ from html import escape
 from glassbowl_server.integrations.email import EmailMessage
 
 CONTACT = "hello@glassbowl.app"
-TAGLINE = "Random draws anyone can check"
+TAGLINE = "Raffle draws everyone can check"
+"""The site's tagline (web/src/seo/site.ts), so the emails and the site say the same thing."""
 
 # The brand's light tokens; DARK_CSS below swaps in the dark ones. Gold appears only in the logo's
 # ball, so it isn't here.

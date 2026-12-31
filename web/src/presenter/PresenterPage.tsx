@@ -10,6 +10,7 @@ import { useMediaQuery } from '../lib/useMediaQuery'
 import { auditPath } from '../paths'
 import { type PublicIndex, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
+import { usePageTitle } from '../seo/title'
 import { setupPath } from '../setup/steps'
 
 import { projectorClass, savedProjectorTheme } from './channel'
@@ -43,14 +44,19 @@ const HINT_MS = 8000
 const LABEL_WAIT_MS = 2000
 
 /** The presenter window (issue #21): what the room sees on the projector, for someone signed in
- * on the event. An event they can't open shows as unavailable (2.8), on the stage. */
+ * on the event. An event they can't open shows as unavailable (2.8), on the stage. Keyed by event,
+ * so nothing (its title included) carries over from another. */
 export function PresenterPage() {
   const { eventId = '' } = useParams()
+  return <PresenterEvent key={eventId} eventId={eventId} />
+}
+
+function PresenterEvent({ eventId }: { eventId: string }) {
   const load = useCallback(() => getEvent(eventId), [eventId])
   const { failed, error } = useLoaded(load)
   // Only a refusal replaces the projector; a dropped connection shows as Reconnecting on it.
   if (failed && isRefusal(error)) return <PresenterUnavailable />
-  return <Presenter key={eventId} eventId={eventId} />
+  return <Presenter eventId={eventId} />
 }
 
 /** Whether the event won't open for this account: not found (or an ID that isn't one), or forbidden. */
@@ -64,6 +70,7 @@ const NARROW = '(orientation: portrait), (width < 600px)'
  * name, no Live badge and no QR code, since there's no record to open. On a narrow or upright
  * screen, an unscaled column instead, as nobody projects from there. */
 function PresenterUnavailable() {
+  usePageTitle('Not available')
   const narrow = useMediaQuery(NARROW)
   if (narrow) {
     return (
@@ -87,6 +94,8 @@ function Presenter({ eventId }: { eventId: string }) {
   const live = usePublicState(eventId)
   const rounds = useMemo(() => live.index?.rounds.map((r) => r.round) ?? [], [live.index])
   const operator = useOperatorView(eventId, live.index?.version ?? null, rounds)
+  // The name the stage shows, once the operator's view has it.
+  usePageTitle('Projector', operator.name)
   const [overrides, setOverrides] = useState<Record<number, RevealMode>>({})
   const [theme, setTheme] = useState(() => savedProjectorTheme(eventId))
 
@@ -314,13 +323,13 @@ function screenOf(
     case 'countdown':
       return {
         body: <CountdownScreen {...view} skew={skew} />,
-        extra: { drand: view.drand, proof: lockedProof(view.fingerprint) },
+        extra: { drand: view.drand, proof: lockedProof(view.commitment) },
       }
     case 'winners': {
       const later = view.winners.every((_, i) => reveal.hasLanded(view.from + i)) ? view.later : 0
       return {
         body: <WinnersScreen {...view} landed={reveal.hasLanded} ballRef={reveal.refFor} />,
-        extra: { drand: view.drand, proof: lockedProof(view.fingerprint), later },
+        extra: { drand: view.drand, proof: lockedProof(view.commitment), later },
       }
     }
     case 'void':
@@ -328,7 +337,7 @@ function screenOf(
   }
 }
 
-const lockedProof = (fingerprint: string): StageProof => ({ kind: 'locked', fingerprint })
+const lockedProof = (commitment: string): StageProof => ({ kind: 'locked', commitment })
 
 const NO_WINNERS: readonly string[] = []
 

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { Lockup } from '../components/Logo'
+import { usePageTitle } from '../seo/title'
 import type { Theme } from '../theme/theme'
 import { BowlProjectors, BowlSection } from './design/BowlSection'
 import { ConsoleStrip } from './design/ConsoleStrip'
@@ -27,6 +28,7 @@ const SECTIONS: ComponentType<{ theme: Theme }>[] = [
 /** ``/design``: every base component in both themes, for checking against the Penpot board.
  * Internal: nothing links here, and it needs no account or server. */
 export function DesignPreview() {
+  usePageTitle('Design preview')
   return (
     <PageMain className="preview">
       <header className="preview__intro">

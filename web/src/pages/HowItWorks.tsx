@@ -43,11 +43,11 @@ type Detail = { term: string; formula?: string; detail: string }
 const DETAILS: Detail[] = [
   {
     term: 'The list’s fingerprint',
-    detail: 'A Merkle root over every entry in its locked-in order. Each leaf holds the entry’s public ID and a SHA-256 of its private columns, so names are never published, but changing, adding or reordering any entry changes the root. Each batch commits to the root of the entries still eligible for it.',
+    detail: 'A Merkle root over every entry in its locked-in order. Each leaf holds the entry’s public ID and a SHA-256 of its private columns, so names are never published, but changing, adding or reordering any entry changes the root. Each batch commits to the root of the entries still eligible for it. It’s a different value from a batch’s commitment.',
   },
   {
     term: 'The commitment',
-    detail: 'For each batch: the event, round and batch, the list’s fingerprint and size, how many winners and reserves to draw, whether earlier winners are left out, the chosen drand quicknet round, and the previous commitment’s hash. Its SHA-256, over canonical JSON (RFC 8785), chains every batch to the one before.',
+    detail: 'For each batch: the event, round and batch, the list’s fingerprint and size, how many winners and reserves to draw, whether earlier winners are left out, the chosen drand quicknet round, and the previous commitment’s hash. Its SHA-256, over canonical JSON (RFC 8785), chains every batch to the one before. The projector and the public record show it as “Locked in” with its first and last four characters, so you can compare the two.',
   },
   {
     term: 'The random number',

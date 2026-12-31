@@ -62,7 +62,7 @@ export const FAQ_GROUPS: { title: string; questions: Question[] }[] = [
       },
       {
         question: 'Could Glassbowl rewrite the whole record afterwards?',
-        answer: 'Not without it showing. Each entry in the record is chained to the one before, so changing anything changes every fingerprint after it. The projector and the public record show the latest fingerprint during the event, and a check shows the record’s latest fingerprint too: compare the two.',
+        answer: 'Not the batches you saw locked in. The projector shows each batch’s commitment as “Locked in” with its first and last four characters. It fixes that batch: the entries in the bowl, how many winners, and which public random number it uses. It includes the commitment before it, so it fixes the batches before it too. If it matches that batch’s row on the public record, none of that changed after it was locked in. It doesn’t cover what was recorded later, such as a redraw, or a record cut short: for the whole record, press “Check every batch on this device”, which also shows the last record’s hash to compare with a copy taken earlier.',
       },
       {
         question: 'Does checking a draw cost anything?',

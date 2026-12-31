@@ -19,6 +19,7 @@ import { buttonClass } from '../components/ui/buttonClass'
 import { FingerprintChip } from '../components/ui/FingerprintChip'
 import { TicketStub } from '../components/ui/TicketStub'
 import { useCrumb } from '../layouts/crumb'
+import { usePageTitle } from '../seo/title'
 import { counted, formatCount } from '../lib/counts'
 import { formatDayTime, formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
@@ -58,10 +59,14 @@ const hasPeople = (event: EventSummary) => event.limits.max_operators > 0
 
 /** An event's page. While the event is still being set up, it sends its owner or operator back into
  * setup; once the list is locked in, it shows the event as a ticket, then the list and the rounds,
- * read-only. */
+ * read-only. Keyed by event, so another event's name never stands in its title or crumb while it
+ * loads, or if it fails to. */
 export function EventPage() {
   const { eventId = '' } = useParams()
-  const [params] = useSearchParams()
+  return <EventView key={eventId} eventId={eventId} />
+}
+
+function EventView({ eventId }: { eventId: string }) {
   // Bumped to load the event again, after its private columns are deleted.
   const [version, setVersion] = useState(0)
   const load = useCallback(async (): Promise<Loaded> => {
@@ -70,8 +75,18 @@ export function EventPage() {
     const event = await getEvent(eventId)
     return { event, rounds: await listRounds(eventId) }
   }, [eventId, version])
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
   const { value: loaded, failed, error } = useLoaded(load)
+  // Before the page's own title: the failure titles the tab itself.
+  if (failed) return <EventLoadFailed error={error} />
+  return <EventShown eventId={eventId} loaded={loaded} version={version} onReload={reload} />
+}
+
+/** The event page while it loads and once it has. */
+function EventShown({ eventId, loaded, version, onReload }: { eventId: string; loaded: Loaded | null; version: number; onReload: () => void }) {
+  const [params] = useSearchParams()
   useCrumb(loaded?.event.name)
+  usePageTitle(loaded?.event.name)
   const asked = tabOf(params.get('tab'))
   const tabs = loaded ? TABS.filter((each) => each.id !== 'people' || hasPeople(loaded.event)) : TABS
   const tab = tabs.some((each) => each.id === asked) ? asked : 'overview'
@@ -79,7 +94,6 @@ export function EventPage() {
   const showsRounds = loaded?.event.frozen_at != null && (tab === 'overview' || tab === 'rounds')
   const states = useOverviewRoundStates(eventId, loaded?.rounds ?? null, showsRounds)
 
-  if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <EventPageLoading />
 
   const { event, rounds } = loaded
@@ -129,7 +143,7 @@ export function EventPage() {
               </a>
             }
           />
-          <PrivateColumns event={event} entries={entries} onDeleted={() => setVersion((v) => v + 1)} />
+          <PrivateColumns event={event} entries={entries} onDeleted={onReload} />
         </section>
       )}
       {tab === 'rounds' && <Rounds rounds={rounds} states={states} />}

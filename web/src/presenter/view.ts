@@ -2,7 +2,6 @@ import type { RevealMode } from '../api'
 import { isLateNumber, LATE_NUMBER_REASONS, nextBatchWinners } from '../components/draw/rules'
 import { type WinnerLayout, winnerLayout } from '../components/presenter/layout'
 import { nameOf, type Winner } from '../components/ui/winner'
-import { shortHash } from '../components/ui/shortHash'
 import { roundTime } from '../public/drand'
 import type { PresenterStatus } from './channel'
 import type { PublicIndex, PublicResult, PublicRound } from '../public/publicApi'
@@ -27,7 +26,8 @@ export type View =
       drand: number
       revealAt: number
       held: boolean
-      fingerprint: string
+      /** The batch's commitment hash, whole. */
+      commitment: string
     })
   | (OnStage & {
       kind: 'winners'
@@ -47,7 +47,8 @@ export type View =
       /** The newest redraw whose replacement is on this screen, on its own line under the heading:
        * "GB-0009 replaces GB-0002". */
       redraw: string | null
-      fingerprint: string
+      /** The batch's commitment hash, whole. */
+      commitment: string
       /** How the batch is shown: one at a time, up to three in a row, or the 5 × 2 grid. */
       layout: WinnerLayout
     })
@@ -106,7 +107,6 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
   const roundLine = round?.prize ? `Round ${result.round} · ${round.prize}` : `Round ${result.round}`
   const of = round ? Math.ceil(round.winners / round.batchSize) : null
   const batchLine = of ? `Batch ${result.batch} of ${of}` : `Batch ${result.batch}`
-  const fingerprint = shortHash(result.commitmentHash)
   const onStage: OnStage = {
     round: result.round,
     batch: result.batch,
@@ -123,7 +123,7 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
       drand: result.commitment.beaconRound,
       revealAt: roundTime(result.commitment.beaconRound),
       held: round?.liveView === false,
-      fingerprint,
+      commitment: result.commitmentHash,
     }
     // Nothing to step through yet, so the console offers no Next.
     return { view, screens: 1, showing: null, more: false, position: '', last: false }
@@ -163,7 +163,7 @@ export function viewOf({ index, results, show, modeOf, labels, finished = false 
     replay: `${show.current}/${result.seq}/${mode}/${step}`,
     drand: result.beacon?.round ?? null,
     redraw: latestRedraw ? `${latestRedraw.replacedBy} replaces ${latestRedraw.entryId}` : null,
-    fingerprint,
+    commitment: result.commitmentHash,
     layout: winnerLayout(winners.length, mode === 'one'),
   }
   const showing = { round: result.round, batch: result.batch, shown: mode === 'one' ? step + 1 : to, total }

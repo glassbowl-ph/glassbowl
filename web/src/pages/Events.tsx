@@ -18,6 +18,7 @@ import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
 import { LiveEventsInUse } from '../setup/LiveEventsNote'
+import { usePageTitle } from '../seo/title'
 import { PlanBadge } from '../setup/PlanBadge'
 import './Events.css'
 
@@ -33,6 +34,7 @@ function about(event: EventSummary): string {
 /** Screen 2.3, the signed-in start page: the events this account owns or helps run. Retry after a
  * failed load starts the page again, so it shows loading, then the list. */
 export function Events() {
+  usePageTitle('Your events')
   const [attempt, setAttempt] = useState(0)
   return <EventsPage key={attempt} retried={attempt > 0} onRetry={() => setAttempt((n) => n + 1)} />
 }
