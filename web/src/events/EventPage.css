@@ -186,6 +186,12 @@
   font-weight: 500;
 }
 
+/* An address in a dialog title: it wraps at the <wbr>s (after @, before dots), and only
+   breaks inside a part as a last resort, for one longer than the line. */
+.people__address {
+  overflow-wrap: anywhere;
+}
+
 /* Tabs: a pill row; the open one is a raised pill. Scrolls sideways rather than wrapping. */
 .event-tabs {
   display: flex;
