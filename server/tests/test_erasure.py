@@ -156,12 +156,13 @@ def test_an_owner_deleting_their_account_leaves_each_event_as_a_public_record(
     assert cy.get(f"/public/events/{event_id}/bundle").status_code == 200
     assert cy.get(f"/events/{event_id}").status_code == 404
     records = asyncio.run(audit_records(database_url, event_id))
-    assert records[-2][0] == "entries.private_deleted"
-    assert records[-2][1]["reason"] == "account deleted"
-    assert records[-1] == (
+    assert records[-3][0] == "entries.private_deleted"
+    assert records[-3][1]["reason"] == "account deleted"
+    assert records[-2] == (
         "member.removed",
         {"account": cy_id, "role": "operator", "by": ada_id},
     )
+    assert records[-1] == ("event.closed", {"by": ada_id, "reason": "account deleted"})
     assert all("ada@example.com" not in str(payload) for _, payload in records)
     assert asyncio.run(_count(database_url, Account)) == 1  # only Cy's
 
@@ -175,16 +176,19 @@ def test_an_owner_deleting_their_account_leaves_each_event_as_a_public_record(
 
 
 def test_an_owner_deleting_their_account_closes_an_event_without_entries(
-    sign_in: SignIn, client: TestClient
+    sign_in: SignIn, client: TestClient, database_url: str
 ) -> None:
     ada = sign_in("ada@example.com")
     event_id = ada.post("/events", json={"name": "Gala"}).json()["id"]
+    ada_id = ada.get("/me").json()["id"]
 
     assert ada.request("DELETE", "/me", json={"confirm": "ada@example.com"}).status_code == 204
 
     about = client.get(f"/public/events/{event_id}").json()
     assert about["closed"] is True
     assert about["privateDeleted"] is None
+    records = asyncio.run(audit_records(database_url, event_id))
+    assert records[-1] == ("event.closed", {"by": ada_id, "reason": "account deleted"})
 
 
 def test_an_operator_deleting_their_account_leaves_the_event_alone(
