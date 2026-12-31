@@ -16,11 +16,16 @@ export async function eventAccess(eventId: string): Promise<'ok' | 'gone' | 'sig
 }
 
 /** After an action on the event failed: if it was refused with a 403 or 404, which can also mean
- * only that its round or batch isn't there, asks whether the account has lost the event, and if
- * so calls ``onGone``. Other failures ask nothing. */
-export function checkAccessAfter(error: unknown, eventId: string, onGone: () => void): void {
-  if (!isAccessRefused(error)) return
+ * only that its round or batch isn't there, asks whether the account has lost the event first, and
+ * calls ``onGone`` if so; otherwise ``show`` puts the failure up. Waiting for the answer keeps the
+ * server's "not found" from flashing up before the removed state replaces the console. */
+export function showUnlessGone(error: unknown, eventId: string, onGone: () => void, show: () => void): void {
+  if (!isAccessRefused(error)) {
+    show()
+    return
+  }
   void eventAccess(eventId).then((access) => {
     if (access === 'gone') onGone()
+    else show()
   })
 }

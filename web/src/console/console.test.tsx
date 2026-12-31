@@ -577,6 +577,19 @@ function removableConsole(
   return { calls, remove: () => (removed = true) }
 }
 
+/** Holds back the next ``GET /events/e1`` (the access check) until ``release()``, so a test can see
+ * what the console shows while it waits. */
+function holdAccessCheck() {
+  const fetchNow = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if ((init.method ?? 'GET') === 'GET' && url.endsWith('/events/e1')) await held
+    return fetchNow(url, init)
+  })
+  return { release: () => act(async () => release()) }
+}
+
 test('a removed operator’s console says so after the stream is refused, and nothing stays live', async () => {
   const { remove } = removableConsole()
   await open()
@@ -623,7 +636,10 @@ test('a lock-in refused because the operator was removed shows the removed state
   )
   remove()
   await press('Lock in and draw batch 1')
+  const check = holdAccessCheck()
   await act(async () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Draw now' })))
+  expect(screen.queryByText('No such event.')).toBeNull() // nothing flashes up while access is checked
+  await check.release()
   await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
   expect(actionButtons()).toHaveLength(0)
 })
@@ -651,7 +667,10 @@ test('a void refused because the operator was removed shows the removed state', 
   const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
   fireEvent.click(within(dialog).getByLabelText('Wrong round settings'))
   remove()
+  const check = holdAccessCheck()
   await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Void batch 1' })))
+  expect(within(dialog).queryByText('No such event.')).toBeNull()
+  await check.release()
   await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
   expect(screen.queryByRole('dialog')).toBeNull()
 })

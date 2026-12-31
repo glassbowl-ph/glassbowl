@@ -11,7 +11,7 @@ import { ordinalNumber } from '../lib/counts'
 import { fieldError, messageOf } from '../lib/errorMessages'
 import { confirmOf, drawActionOf } from '../presenter/nextAction'
 
-import { checkAccessAfter } from './access'
+import { showUnlessGone } from './access'
 import { ordinalWord } from './progress'
 
 type Props = {
@@ -32,11 +32,12 @@ const REASON_MAX = 200
 
 /** The reason both dialogs ask for and the form around it: a preset or Other, with details (needed
  * for Other). It goes on the public record, so it's required; ``send`` gets it as "Preset: details".
- * A refusal (403 or 404) checks whether the account lost the event, and ``onFailed`` gets it. */
+ * A failure goes to ``onFailed`` with ``show``, which puts it up: a refusal (403 or 404) first
+ * checks whether the account lost the event, and shows nothing if it did. */
 function useReasonForm(
   send: (reason: string) => Promise<RoundState>,
   onDone: (state: RoundState) => void,
-  onFailed: (error: unknown) => void,
+  onFailed: (error: unknown, show: () => void) => void,
 ) {
   const [preset, setPreset] = useState('')
   const [details, setDetails] = useState('')
@@ -65,9 +66,10 @@ function useReasonForm(
     setBusy(true)
     setFailure(null)
     send(reason).then(onDone, (error: unknown) => {
-      setFailure(error)
-      setBusy(false)
-      onFailed(error)
+      onFailed(error, () => {
+        setFailure(error)
+        setBusy(false)
+      })
     })
   }
   const field = { preset, setPreset, details, setDetails, presetError, detailsError }
@@ -133,7 +135,7 @@ export function RedrawDialog({ eventId, batch, entryId: initial, onDone, onClose
   const form = useReasonForm(
     (reason) => redrawWinner(eventId, batch.round, batch.batch, entryId, reason),
     onDone,
-    (error) => checkAccessAfter(error, eventId, onGone),
+    (error, show) => showUnlessGone(error, eventId, onGone, show),
   )
 
   return (
@@ -175,7 +177,7 @@ export function VoidDialog({ eventId, batch, voids, onDone, onClose, onGone }: P
   const form = useReasonForm(
     (reason) => voidBatch(eventId, batch.round, batch.batch, reason),
     onDone,
-    (error) => checkAccessAfter(error, eventId, onGone),
+    (error, show) => showUnlessGone(error, eventId, onGone, show),
   )
   const n = batch.batch
 
