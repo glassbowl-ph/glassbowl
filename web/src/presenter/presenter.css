@@ -158,7 +158,8 @@
   bottom: calc(54 * var(--u));
   left: calc(96 * var(--u));
   z-index: 1;
-  width: calc(500 * var(--u));
+  /* Ends well short of the caption (620u in from either side), so a long void note never runs into it. */
+  width: calc(460 * var(--u));
   color: var(--muted);
   font-size: calc(24 * var(--u));
   font-weight: 500;
@@ -354,8 +355,7 @@
   line-height: 1.2;
 }
 
-.present-batchhead__round,
-.present-batchhead__drand {
+.present-batchhead__round {
   white-space: nowrap;
 }
 
@@ -363,18 +363,6 @@
   color: var(--text);
   letter-spacing: calc(3 * var(--u));
   text-transform: uppercase;
-}
-
-.present-batchhead__drand {
-  color: var(--primary);
-}
-
-/* The separator ends the round's part, so if the heading wraps no line starts with it. */
-.present-batchhead__round:not(:last-child)::after {
-  margin-left: calc(18 * var(--u));
-  color: var(--muted);
-  letter-spacing: 0;
-  content: '·';
 }
 
 /* The newest redraw, on its own line under the heading, pushing the tiles down by its height: the

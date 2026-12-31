@@ -9,7 +9,6 @@ import {
   bowlCaptionParts,
   type BowlCountData,
   commitmentLabel,
-  drandRound,
   lockedBeforeLine,
   nextBatchLine,
   waitingLine,
@@ -238,7 +237,6 @@ export function CountdownScreen(props: { eyebrow: string; drand: number; revealA
  * lands. ``replay`` starts the screen afresh when it changes. */
 export function WinnersScreen(props: {
   eyebrow: string
-  drand: number | null
   redraw: string | null
   winners: Winner[]
   from: number
@@ -250,9 +248,9 @@ export function WinnersScreen(props: {
   const { winners, layout, from } = props
   return (
     <>
+      {/* The caption under the bowl names the batch's public random number, so the heading doesn't. */}
       <p className="present-batchhead">
         <span className="present-batchhead__round">{props.eyebrow}</span>
-        {props.drand !== null && <span className="present-batchhead__drand">Public random number · {drandRound(props.drand)}</span>}
       </p>
       {props.redraw && <p className="present-batchhead__redraw">{props.redraw}</p>}
       <div className={`present-winners present-winners--${layout}`} key={props.replay}>

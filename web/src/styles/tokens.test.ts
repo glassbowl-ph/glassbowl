@@ -121,7 +121,7 @@ const PROJECTOR_PAIRS: [mode: Mode, fg: string, bg: string, min: number, where: 
     [mode, 'verified', 'surface', BODY, 'proof strip claim'],
     [mode, 'primary', 'surface', BODY, 'proof strip link'],
     [mode, 'primary', 'primary-tint', BODY, 'live badge'],
-    [mode, 'primary', 'bg', BODY, 'live badge, the caption’s random number, the batch heading’s drand round'],
+    [mode, 'primary', 'bg', BODY, 'live badge, the caption’s random number'],
     [mode, 'text', 'projector-glow', BODY, 'the caption, over the stage’s light'],
     [mode, 'muted', 'projector-glow', BODY, 'the bowl count, over the stage’s light'],
     [mode, 'faint', 'projector-glow', BODY, 'the fingerprint, over the stage’s light'],

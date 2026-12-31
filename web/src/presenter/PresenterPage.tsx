@@ -118,6 +118,10 @@ function Presenter({ eventId }: { eventId: string }) {
     setFed(live.index)
     if (live.index) dispatch({ type: 'index', batches: live.index.batches })
   }
+  // Whether the window opened on an event with nothing drawn yet, from the first index it shows:
+  // reopened mid-event, the operator has already seen the keyboard hint.
+  const [fresh, setFresh] = useState<boolean | undefined>(undefined)
+  if (fresh === undefined && fed) setFresh(fed.batches.length === 0)
 
   // Finish the draw puts up the thank-you screen until something new goes on screen.
   const [finishedOn, setFinishedOn] = useState<BatchKey | null | undefined>(undefined)
@@ -214,7 +218,7 @@ function Presenter({ eventId }: { eventId: string }) {
   }
 
   const { full, toggle } = useFullscreen()
-  const hint = useHint(bar.visible)
+  const hint = useHint(bar.visible, fresh)
   const checkUrl = `${window.location.origin}${auditPath(eventId)}`
   const brand = useBrand(eventId)
   const isLive = !unlocked && shown.view.kind !== 'done'
@@ -363,9 +367,10 @@ function stageBatchOf(view: View | null, pool: number): Omit<BatchBowlInput, 'du
   }
 }
 
-/** Whether to show the keyboard hint: for a while after the window opens, until it goes full
- * screen or the control bar first shows. */
-function useHint(barShown: boolean): boolean {
+/** Whether to show the keyboard hint: for a while after the window opens on an event with nothing
+ * drawn yet (``fresh``; never while that isn't known), until it goes full screen or the control
+ * bar first shows. */
+function useHint(barShown: boolean, fresh: boolean | undefined): boolean {
   const [hint, setHint] = useState(true)
   if (barShown && hint) setHint(false)
   useEffect(() => {
@@ -379,7 +384,7 @@ function useHint(barShown: boolean): boolean {
       document.removeEventListener('fullscreenchange', onChange)
     }
   }, [])
-  return hint
+  return hint && fresh === true
 }
 
 /** The organiser's logo (paid plans) or the "Powered by Glassbowl" badge (Free), from the
