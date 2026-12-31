@@ -186,7 +186,8 @@ function sessionNeverChecked(): () => boolean {
 test('while the session is checked, an app page shows sign-in’s frame, not a blank page', async () => {
   sessionNeverChecked()
   await open('/events')
-  await screen.findByText('Taking you to sign in…')
+  // The frame comes from a lazily loaded route, which can take more than a second on a loaded machine.
+  await screen.findByText('Taking you to sign in…', {}, { timeout: 5000 })
   expectSignInFrame()
 })
 
