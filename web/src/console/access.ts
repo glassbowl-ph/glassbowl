@@ -15,6 +15,12 @@ export async function eventAccess(eventId: string): Promise<'ok' | 'gone' | 'sig
   }
 }
 
-/** Whether the account has lost the event, for an action refused with a 403 or 404 (which can
- * also mean only that its round or batch isn't there). */
-export const eventAccessGone = async (eventId: string) => (await eventAccess(eventId)) === 'gone'
+/** After an action on the event failed: if it was refused with a 403 or 404, which can also mean
+ * only that its round or batch isn't there, asks whether the account has lost the event, and if
+ * so calls ``onGone``. Other failures ask nothing. */
+export function checkAccessAfter(error: unknown, eventId: string, onGone: () => void): void {
+  if (!isAccessRefused(error)) return
+  void eventAccess(eventId).then((access) => {
+    if (access === 'gone') onGone()
+  })
+}

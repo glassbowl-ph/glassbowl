@@ -11,6 +11,7 @@ import { ordinalNumber } from '../lib/counts'
 import { fieldError, messageOf } from '../lib/errorMessages'
 import { confirmOf, drawActionOf } from '../presenter/nextAction'
 
+import { checkAccessAfter } from './access'
 import { ordinalWord } from './progress'
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
   batch: Batch
   onDone: (state: RoundState) => void
   onClose: () => void
+  /** The account can't open the event any more (removed, or the event closed). */
+  onGone: () => void
 }
 
 /** The reasons a dialog offers, before "Other". */
@@ -28,8 +31,13 @@ const OTHER = 'other'
 const REASON_MAX = 200
 
 /** The reason both dialogs ask for and the form around it: a preset or Other, with details (needed
- * for Other). It goes on the public record, so it's required; ``send`` gets it as "Preset: details". */
-function useReasonForm(send: (reason: string) => Promise<RoundState>, onDone: (state: RoundState) => void) {
+ * for Other). It goes on the public record, so it's required; ``send`` gets it as "Preset: details".
+ * A refusal (403 or 404) checks whether the account lost the event, and ``onFailed`` gets it. */
+function useReasonForm(
+  send: (reason: string) => Promise<RoundState>,
+  onDone: (state: RoundState) => void,
+  onFailed: (error: unknown) => void,
+) {
   const [preset, setPreset] = useState('')
   const [details, setDetails] = useState('')
   const [tried, setTried] = useState(false)
@@ -59,6 +67,7 @@ function useReasonForm(send: (reason: string) => Promise<RoundState>, onDone: (s
     send(reason).then(onDone, (error: unknown) => {
       setFailure(error)
       setBusy(false)
+      onFailed(error)
     })
   }
   const field = { preset, setPreset, details, setDetails, presetError, detailsError }
@@ -119,9 +128,13 @@ function FailureAlert({ message }: { message: string | null }) {
 
 /** Screen 4.4: replace one winner of the latest batch with the next in the locked-in order, the
  * one whose Redraw was pressed first. */
-export function RedrawDialog({ eventId, batch, entryId: initial, onDone, onClose }: Props & { entryId: string }) {
+export function RedrawDialog({ eventId, batch, entryId: initial, onDone, onClose, onGone }: Props & { entryId: string }) {
   const [entryId, setEntryId] = useState(initial || (batch.winners[0]?.id ?? ''))
-  const form = useReasonForm((reason) => redrawWinner(eventId, batch.round, batch.batch, entryId, reason), onDone)
+  const form = useReasonForm(
+    (reason) => redrawWinner(eventId, batch.round, batch.batch, entryId, reason),
+    onDone,
+    (error) => checkAccessAfter(error, eventId, onGone),
+  )
 
   return (
     <Dialog title="Redraw a winner" icon={<RedrawIcon size={24} />} onClose={onClose}>
@@ -158,8 +171,12 @@ export function RedrawDialog({ eventId, batch, entryId: initial, onDone, onClose
 
 /** Screen 4.5: void the latest batch (the owner or an operator). It stays on the public record,
  * set aside. */
-export function VoidDialog({ eventId, batch, voids, onDone, onClose }: Props & { voids: number }) {
-  const form = useReasonForm((reason) => voidBatch(eventId, batch.round, batch.batch, reason), onDone)
+export function VoidDialog({ eventId, batch, voids, onDone, onClose, onGone }: Props & { voids: number }) {
+  const form = useReasonForm(
+    (reason) => voidBatch(eventId, batch.round, batch.batch, reason),
+    onDone,
+    (error) => checkAccessAfter(error, eventId, onGone),
+  )
   const n = batch.batch
 
   return (

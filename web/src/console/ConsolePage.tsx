@@ -31,6 +31,7 @@ import { PlanBadge } from '../setup/PlanBadge'
 import { planName } from '../setup/plan'
 import { RoundEditor } from '../setup/RoundEditor'
 
+import { checkAccessAfter } from './access'
 import { DrawDialog, RedrawDialog, VoidDialog } from './dialogs'
 import { STATUS_HEADING_ID } from './DrawCard'
 import { currentRound, latestBatch } from './progress'
@@ -165,7 +166,10 @@ function Console({ eventId, initial, onGone }: { eventId: string; initial: Loade
       return true
     } catch (error) {
       if (error instanceof ApiError && error.code === 'batch_already_drawn') await reloadRound(round.number)
-      else setFailure(messageOf(error))
+      else {
+        setFailure(messageOf(error))
+        checkAccessAfter(error, eventId, onGone)
+      }
       return false
     } finally {
       setDrawing(false)
@@ -278,6 +282,7 @@ function Console({ eventId, initial, onGone }: { eventId: string; initial: Loade
             focusStatusSoon()
           }}
           onClose={closeDialog}
+          onGone={onGone}
         />
       )}
       {dialog?.kind === 'void' && latest && (
@@ -290,6 +295,7 @@ function Console({ eventId, initial, onGone }: { eventId: string; initial: Loade
             setDialog(null)
           }}
           onClose={closeDialog}
+          onGone={onGone}
         />
       )}
       {editing && (

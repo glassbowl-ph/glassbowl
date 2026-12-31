@@ -564,9 +564,12 @@ const MEMBERS = [
 const actionButtons = () => screen.queryAllByRole('button', { name: /lock in|draw|void|redraw|add round/i })
 
 /** An operator's console, until ``remove()``: from then every event endpoint answers 404. */
-function removableConsole(more: Record<string, Reply | ((call: never) => Reply)> = {}) {
+function removableConsole(
+  more: Record<string, Reply | ((call: never) => Reply)> = {},
+  state: () => RoundState = () => ({ ...ROUND, batches: [batch()] }),
+) {
   let removed = false
-  const calls = consoleApi(() => ({ ...ROUND, batches: [batch()] }), {
+  const calls = consoleApi(state, {
     'GET /events/e1': () => (removed ? NOT_FOUND : ok({ ...EVENT, role: 'operator' })),
     'GET /events/e1/members': () => (removed ? NOT_FOUND : ok(MEMBERS)),
     ...more,
@@ -610,6 +613,63 @@ test('without the owner’s address the removed state asks the event’s owner',
   } finally {
     vi.useRealTimers()
   }
+})
+
+test('a lock-in refused because the operator was removed shows the removed state', async () => {
+  const { remove } = removableConsole({ 'POST /events/e1/rounds/1/batches': NOT_FOUND }, () => ROUND)
+  await open()
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Lock in and draw batch 1' })).toHaveProperty('disabled', false),
+  )
+  remove()
+  await press('Lock in and draw batch 1')
+  await act(async () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Draw now' })))
+  await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
+  expect(actionButtons()).toHaveLength(0)
+})
+
+test('a lock-in refused while the event still opens shows why, and the console stays', async () => {
+  const notFound = { status: 404, body: { error: { code: 'not_found', message: 'no such round' } } }
+  const { calls } = removableConsole({ 'POST /events/e1/rounds/1/batches': notFound }, () => ROUND)
+  await open()
+  await vi.waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Lock in and draw batch 1' })).toHaveProperty('disabled', false),
+  )
+  await press('Lock in and draw batch 1')
+  await act(async () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Draw now' })))
+  await screen.findByText('No such round.')
+  await vi.waitFor(() => expect(calls.filter((c) => c.path === '/events/e1' && c.method === 'GET')).toHaveLength(2))
+  expect(screen.getByRole('button', { name: 'Lock in and draw batch 1' })).toBeDefined()
+  expect(screen.queryByRole('heading', { name: /no longer on/ })).toBeNull()
+})
+
+test('a void refused because the operator was removed shows the removed state', async () => {
+  const { remove } = removableConsole({ 'POST /events/e1/rounds/1/batches/1/void': NOT_FOUND })
+  await open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await press('Void batch 1')
+  const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
+  fireEvent.click(within(dialog).getByLabelText('Wrong round settings'))
+  remove()
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Void batch 1' })))
+  await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('a redraw refused because the operator was removed shows the removed state', async () => {
+  const { remove } = removableConsole({ 'POST /events/e1/rounds/1/batches/1/redraws': NOT_FOUND }, () => ({
+    ...ROUND,
+    drawn: 3,
+    batches: [REVEALED],
+  }))
+  await open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  await press('Redraw Booth 12, GB-0088')
+  const dialog = screen.getByRole('dialog', { name: 'Redraw a winner' })
+  fireEvent.click(within(dialog).getByLabelText('Not there when called'))
+  remove()
+  await act(async () => fireEvent.click(within(dialog).getByRole('button', { name: 'Redraw GB-0088' })))
+  await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
 })
 
 test('a stream refused because the session ended goes to sign-in, not the removed state', async () => {
