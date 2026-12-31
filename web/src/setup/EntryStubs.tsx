@@ -10,9 +10,17 @@ const SHOWN = 12
 /** The list the draw will use, as ticket stubs: each entry's ID and name, its row in the file on the
  * stub. Searchable by ID or name; ``actions`` sit beside the search box. */
 export function EntryStubs({ eventId, actions }: { eventId: string; actions?: ReactNode }) {
-  const { query, setQuery, search, page, failed } = useEntrySearch(eventId, SHOWN)
+  const { query, setQuery, search, page, failed, clear } = useEntrySearch(eventId, SHOWN)
   return (
-    <EntrySearchBar query={query} onQuery={setQuery} showNames actions={actions} failed={failed}>
+    <EntrySearchBar
+      query={query}
+      onQuery={setQuery}
+      showNames
+      actions={actions}
+      failed={failed}
+      noMatch={page?.total === 0 && search !== ''}
+      onClear={clear}
+    >
       <div className="entry-stubs" aria-busy={page === null || undefined}>
         <ul className="entry-stubs__list" aria-label="Entries">
           {page?.entries.map((entry) => (

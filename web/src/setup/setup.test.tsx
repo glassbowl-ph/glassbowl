@@ -906,6 +906,26 @@ test('searching the list asks the API', async () => {
   await screen.findByText('Showing 1 of 1 matching “ben”')
   expect(calls.some((c) => c.path.includes('q=ben'))).toBe(true)
   expect(screen.queryByText('Cara Lim')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull() // only when nothing matches
+})
+
+test('a search that finds nothing offers Clear search, which empties it, refocuses it and shows the list again', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([LOCKABLE]),
+    'GET /events/e1/entries': ({ path }) => ok(path.includes('q=zed') ? { ...ENTRIES, total: 0, entries: [] } : ENTRIES),
+  })
+  await open('/events/e1/setup/check')
+  await screen.findByText('Cara Lim')
+  type('Search entries', 'zed')
+  await screen.findByText('No entries match “zed”.')
+  await press('Clear search')
+  const box = screen.getByLabelText('Search entries')
+  expect(box).toHaveProperty('value', '')
+  expect(document.activeElement).toBe(box)
+  await screen.findByText('Cara Lim')
+  expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull()
 })
 
 const listOf = (total: number) => ({ ...ENTRIES, total })
