@@ -1,23 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { InfoIcon } from '../components/icons'
 import { Symbol } from '../components/Logo'
 import { PageMain } from '../components/PageMain'
 import { ErrorPage, type PageLink, Skeleton } from '../components/PageStatus'
+import { MissedBall } from '../components/public/MissedBall'
 import { RecordLinkForm } from '../components/public/RecordLinkForm'
 import { HOW_IT_WORKS } from '../components/public/sections'
+import { StillBowl } from '../components/public/StillBowl'
 import { Button } from '../components/ui/Button'
 import { counted, formatCount, plural } from '../lib/counts'
 import { formatDay } from '../lib/dates'
 import { useDue } from '../lib/time'
-import { PublicError, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
+import { MissingEvent, type PublicEvent, type PublicResult, publicEvent } from '../public/publicApi'
 import { usePublicState } from '../public/usePublicState'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
 import { batchAnchor, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
+import { DetailsFailed, type DetailsRetry, RecordTitle, TicketCheckLoading } from './RecordDetails'
 import { RoundSection } from './RoundSection'
 import { TicketCheck } from './TicketCheck'
 import { type CheckState, useCheck } from './useCheck'
@@ -39,25 +42,39 @@ function AuditEvent({ eventId }: { eventId: string }) {
   const live = usePublicState(eventId, { every: true, sleeps: true })
   const [about, setAbout] = useState<PublicEvent | null>(null)
   const [missing, setMissing] = useState(false)
+  const [details, setDetails] = useState<DetailsLoad>('ok')
+  // Bumped by Try again, to ask for the details once more.
+  const [attempt, setAttempt] = useState(0)
+  const retryDetails = useCallback(() => {
+    setDetails('retrying')
+    setAttempt((n) => n + 1)
+  }, [])
 
-  // The details are asked for again until the list is locked in: after a failed load, when the
-  // connection comes back, and when the record moves (the list may have been locked in since).
+  // The details are asked for again until the list is locked in: when the connection comes back,
+  // when the record moves (the list may have been locked in since), and when Try again is pressed
+  // after a failed load. Never on a timer: a quiet record would otherwise ask forever.
   const version = live.index?.version ?? null
   const settled = about?.entries != null
   const { online } = live
   useEffect(() => {
     if (settled || !online) return
     let current = true
-    publicEvent(eventId, { fresh: version !== null })
-      .then((found) => current && setAbout(found))
+    publicEvent(eventId, { fresh: version !== null || attempt > 0 })
+      .then((found) => {
+        if (!current) return
+        setAbout(found)
+        setDetails('ok')
+      })
       .catch((error: unknown) => {
-        // Anything but a 404 leaves the details as they were, until the next try.
-        if (current && error instanceof PublicError && error.status === 404) setMissing(true)
+        if (!current) return
+        // Anything but no such record leaves the details as they were, and says so.
+        if (error instanceof MissingEvent) setMissing(true)
+        else setDetails('failed')
       })
     return () => {
       current = false
     }
-  }, [eventId, version, settled, online])
+  }, [eventId, version, settled, online, attempt])
 
   const record = useMemo(() => (live.index ? recordOf(live.index, live.results) : null), [live.index, live.results])
   // Ask often only while a batch is about to be revealed: one held until its round ends, or
@@ -118,6 +135,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
             skew={live.skew}
             check={check.state}
             onCheck={() => void check.start()}
+            detailsRetry={details === 'ok' ? null : { retry: retryDetails, retrying: details === 'retrying' }}
           />
         )}
       </PageMain>
@@ -125,7 +143,10 @@ function AuditEvent({ eventId }: { eventId: string }) {
   )
 }
 
-function Record({ eventId, about, record, online, asleep, skew, check, onCheck }: {
+/** Where the details stand: loading or loaded (``ok``), failed, or asked for again by Try again. */
+type DetailsLoad = 'ok' | 'failed' | 'retrying'
+
+function Record({ eventId, about, record, online, asleep, skew, check, onCheck, detailsRetry }: {
   eventId: string
   about: PublicEvent | null
   record: EventRecord | null
@@ -135,8 +156,11 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
   skew: number
   check: CheckState
   onCheck: () => void
+  /** Set while the details have failed to load: the way to ask again. */
+  detailsRetry: DetailsRetry | null
 }) {
   const entries = useEntries(eventId)
+  const title = useFocusAfterRetry(detailsRetry?.retrying ?? false, about !== null)
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
@@ -154,8 +178,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
   return (
     <>
       <div className="audit-head">
-        <p className="page-eyebrow">Public record</p>
-        <h1 className="hero audit-title">{about?.name ?? 'Raffle record'}</h1>
+        <RecordTitle name={about?.name ?? null} ref={title} />
         <p className="audit-facts">{facts.join(' · ')}</p>
         {waiting && (
           <a className="audit-jump" href={`#${batchAnchor(waiting)}`}>
@@ -164,6 +187,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
           </a>
         )}
       </div>
+      {about === null && <TicketCheckLoading />}
       {about?.entries && <TicketCheck record={record} example={entries.range?.first ?? null} load={entries.load} />}
       {/* Always in the page, so screen readers announce what appears in it. */}
       <div role="status" className="audit-status">
@@ -172,6 +196,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
             Glassbowl can’t be reached right now. This is the record as last loaded; it updates when the connection is back.
           </p>
         )}
+        {online && detailsRetry && <DetailsFailed {...detailsRetry} />}
         {online && asleep && (
           <p className="audit-status__note">Nothing has happened for a while, so updates are paused. Tap the page to check for new draws.</p>
         )}
@@ -234,6 +259,22 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck }
 
 const NO_ROWS: Row[] = []
 
+/** A ref for the title, which takes focus when the details arrive after Try again: the button had
+ * focus and goes with the note, which would leave focus on the page itself. */
+function useFocusAfterRetry(retrying: boolean, loaded: boolean) {
+  const title = useRef<HTMLHeadingElement>(null)
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (retrying) {
+      pressed.current = true
+      return
+    }
+    if (pressed.current && loaded) title.current?.focus()
+    pressed.current = false
+  }, [retrying, loaded])
+  return title
+}
+
 /** ``items`` split by ``test``: those that pass, then the rest. */
 function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[]] {
   const yes: T[] = []
@@ -273,7 +314,13 @@ function RecordLinkCard() {
 /** No record at this address (review-2 #6): the 404 page's pattern, with the record-link field. */
 function RecordMissing() {
   return (
-    <ErrorPage eyebrow="Public record" heading="No record at this address" aside={<RecordLinkCard />} links={LOST_LINKS}>
+    <ErrorPage
+      eyebrow="Public record"
+      heading="No record at this address"
+      aside={<RecordLinkCard />}
+      links={LOST_LINKS}
+      figure={<MissedBall />}
+    >
       The link may be mistyped, cut short, or from an old QR code. Paste the record link again, or scan the QR code on the projector.
     </ErrorPage>
   )
@@ -292,6 +339,7 @@ function RecordUnavailable() {
       }
       aside={<RecordLinkCard />}
       links={LOST_LINKS}
+      figure={<StillBowl />}
     >
       Glassbowl can’t be reached right now. The record is stored safely, and nothing in it can be changed or removed. Try again in a
       moment.

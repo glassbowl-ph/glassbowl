@@ -1,12 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { ApiError } from '../api'
-import { messageOf } from '../lib/errorMessages'
-import { eventsPath } from '../paths'
 import { PageMain } from './PageMain'
 import { Button } from './ui/Button'
-import { buttonClass } from './ui/buttonClass'
 
 /** A placeholder block in the shape of what will load (Penpot's skeletons): no spinner, and
  * nothing jumps when the content arrives. */
@@ -72,8 +68,10 @@ export function PageLoadFailed() {
   )
 }
 
-/** An error page as a whole page in the app's frame: its main, in the app's page column. */
-function AppErrorPage(props: ErrorPageProps) {
+/** An error page as a whole page in the app's frame: its main, in the app's page column. As a
+ * catalogue sample (/design) it is the content alone, since the catalogue has its own main. */
+export function AppErrorPage(props: ErrorPageProps) {
+  if (props.sample) return <ErrorPage {...props} />
   return (
     <PageMain className="page">
       <ErrorPage {...props} />
@@ -116,80 +114,5 @@ export function EmptyState({
       <p className="muted">{children}</p>
       <div className="empty-state__action">{action}</div>
     </section>
-  )
-}
-
-/** Screen 2.8: an event this account can't open. Tenancy shows as not found, so it never says
- * whether the event exists. Said once: the heading, then why it may be so. */
-export function EventUnavailable() {
-  return (
-    <AppErrorPage
-      heading="This event isn’t available"
-      action={
-        <Link to={eventsPath} className={buttonClass('secondary')}>
-          Go to your events
-        </Link>
-      }
-    >
-      Its organiser may have deleted it, or your account isn’t one of its owners or operators. Public draw records stay open at
-      their link.
-    </AppErrorPage>
-  )
-}
-
-/** The support reference the server gave a 500 (``details.reference``), if any. */
-function referenceOf(error: unknown): string | null {
-  if (!(error instanceof ApiError) || typeof error.details !== 'object' || error.details === null) return null
-  const reference = (error.details as { reference?: unknown }).reference
-  return typeof reference === 'string' ? reference : null
-}
-
-/** Screen 2.9: the server failed. Draws are safe, so it says so, and shows the reference for
- * support. */
-export function SomethingWentWrong({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const reference = referenceOf(error)
-  return (
-    <AppErrorPage
-      eyebrow={error instanceof ApiError ? `Error ${error.status}` : undefined}
-      heading="Something went wrong on our side"
-      action={
-        <>
-          <Button variant="secondary" onClick={onRetry ?? (() => window.location.reload())}>
-            Try again
-          </Button>
-          {reference && <p className="mono muted">Reference: {reference}</p>}
-        </>
-      }
-    >
-      Nothing about your draws has changed: every lock-in and result is saved. Try again in a moment.
-    </AppErrorPage>
-  )
-}
-
-/** What a page shows when its event didn't load: not found becomes 2.8, a server failure 2.9,
- * anything else (a dropped connection, say) the reason in plain words with Try again. */
-export function EventLoadFailed({ error }: { error: unknown }) {
-  if (error instanceof ApiError && error.status === 404) return <EventUnavailable />
-  if (error instanceof ApiError && error.status >= 500) return <SomethingWentWrong error={error} />
-  return (
-    <AppErrorPage
-      heading="This didn’t load"
-      action={
-        <Button variant="secondary" onClick={() => window.location.reload()}>
-          Try again
-        </Button>
-      }
-    >
-      {messageOf(error)} Nothing about your draws has changed.
-    </AppErrorPage>
-  )
-}
-
-/** A page waiting for its data, when it has no skeleton of its own. */
-export function PageLoading({ children }: { children: ReactNode }) {
-  return (
-    <PageMain className="page" aria-busy="true">
-      <p className="muted">{children}</p>
-    </PageMain>
   )
 }

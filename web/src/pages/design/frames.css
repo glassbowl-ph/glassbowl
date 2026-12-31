@@ -27,3 +27,8 @@
 .design-frame > .error-page {
   padding: var(--space-32);
 }
+
+/* A state that isn't an error page (a record in part, waking up), with the same room. */
+.design-frame--padded {
+  padding: var(--space-32);
+}

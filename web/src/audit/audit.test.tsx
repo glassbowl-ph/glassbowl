@@ -292,6 +292,127 @@ test('the details are asked for again after a failure, and once the list is lock
   expect(asked).toBe(3)
 })
 
+test('while the details load, the title keeps its name over a placeholder, and the ticket check is a placeholder', async () => {
+  publicApi()
+  const fetchStub = globalThis.fetch
+  // The details never answer, so they stay loading.
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.endsWith('/public/events/e1') ? new Promise<Response>(() => {}) : fetchStub(url, init),
+  )
+  await open()
+  const title = await screen.findByRole('heading', { name: 'Raffle record', level: 1 })
+  expect(title.querySelector('.skeleton')).not.toBeNull()
+  const placeholder = screen.getByLabelText('Loading the ticket check')
+  expect(placeholder.getAttribute('aria-busy')).toBe('true')
+  expect(screen.queryByRole('form', { name: 'Check your ticket' })).toBeNull()
+})
+
+/** A server whose details fail (503) until told otherwise, and whose next ask can be held back
+ * to see the page while it's out. */
+function detailsThatFail(more: Replies = {}) {
+  let answer: 'fail' | 'ok' = 'fail'
+  let holding = false
+  let release: (() => void) | null = null
+  const calls = publicApi({ 'GET /public/events/e1': () => (answer === 'ok' ? ok(ABOUT) : { status: 503 }), ...more })
+  const fetchStub = globalThis.fetch
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    if (!holding || !url.endsWith('/public/events/e1')) return fetchStub(url, init)
+    return new Promise<Response>((resolve) => {
+      release = () => resolve(fetchStub(url, init))
+    })
+  })
+  return {
+    asked: () => calls.filter((c) => c.path === '/public/events/e1').length,
+    holdNext: () => {
+      holding = true
+    },
+    answer: async (next: 'fail' | 'ok') => {
+      answer = next
+      holding = false
+      await act(async () => release?.())
+    },
+  }
+}
+
+/** Opens the record and waits until it has loaded with its details failed; the status region. */
+async function openWithFailedDetails() {
+  await open()
+  await screen.findByText('batch set aside') // the record has loaded
+  const status = document.querySelector<HTMLElement>('.audit-status')!
+  expect(status.getAttribute('role')).toBe('status')
+  await within(status).findByText('Some of this record didn’t load.')
+  return status
+}
+
+test('details that failed say so in the status region, with Try again, under the title’s placeholder', async () => {
+  detailsThatFail()
+  const status = await openWithFailedDetails()
+  expect(within(status).getByRole('button', { name: 'Try again' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Raffle record', level: 1 })).toBeDefined()
+  expect(screen.getByLabelText('Loading the ticket check')).toBeDefined()
+})
+
+test('failed details are not asked for again on their own, however long the page stays open', async () => {
+  const server = detailsThatFail()
+  await openWithFailedDetails()
+  const asked = server.asked()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  try {
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(server.asked()).toBe(asked)
+})
+
+test('Try again says it is trying, then shows the ticket check and moves focus to the title', async () => {
+  const server = detailsThatFail()
+  const status = await openWithFailedDetails()
+  const asked = server.asked()
+  server.holdNext()
+  const button = within(status).getByRole('button', { name: 'Try again' })
+  button.focus()
+  fireEvent.click(button)
+  await within(status).findByText('Trying again…')
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(button) // still focusable while the request is out
+
+  await server.answer('ok')
+  await screen.findByRole('form', { name: 'Check your ticket' })
+  expect(server.asked()).toBe(asked + 1)
+  const title = screen.getByRole('heading', { name: 'Spring Fair Raffle 2027', level: 1 })
+  await waitFor(() => expect(document.activeElement).toBe(title))
+  expect(within(status).queryByText(/didn’t load|Trying again/)).toBeNull()
+})
+
+test('a second failure after Try again puts the note back, so it is announced again', async () => {
+  const server = detailsThatFail()
+  const status = await openWithFailedDetails()
+  const asked = server.asked()
+  server.holdNext()
+  fireEvent.click(within(status).getByRole('button', { name: 'Try again' }))
+  await within(status).findByText('Trying again…')
+  expect(within(status).queryByText('Some of this record didn’t load.')).toBeNull()
+
+  await server.answer('fail')
+  await within(status).findByText('Some of this record didn’t load.')
+  expect(server.asked()).toBe(asked + 1)
+  expect(within(status).getByRole('button', { name: 'Try again' }).getAttribute('aria-disabled')).toBeNull()
+  expect(screen.getByLabelText('Loading the ticket check')).toBeDefined()
+})
+
+test('offline, the details note and Try again give way to the connection alert', async () => {
+  let down = false
+  detailsThatFail({
+    'GET /public/events/e1/version': () => (down ? { status: 502 } : ok({ version: 16, index: '/public/events/e1/versions/16' })),
+  })
+  const status = await openWithFailedDetails()
+  down = true
+  await within(status).findByText(/Glassbowl can’t be reached right now/, {}, { timeout: 4000 })
+  expect(within(status).queryByText('Some of this record didn’t load.')).toBeNull()
+  expect(within(status).queryByRole('button', { name: 'Try again' })).toBeNull()
+})
+
 test('find your ID: loads the list only when asked, and says whether it won', async () => {
   const calls = publicApi()
   await open()
@@ -376,6 +497,7 @@ test('a wrong link says so', async () => {
   await open()
   expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
   expect(screen.getByText('Public record')).toBeDefined()
+  expect(document.querySelector('.missed-ball')).not.toBeNull()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getByRole('button', { name: 'Open the record' })).toBeDefined()
   // Said once, in the field's hint, not again under the card.
@@ -396,6 +518,18 @@ test('a record that couldn’t load says it’s safe, offers Try again, and anot
   expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
   expect(screen.getByLabelText('Public record link')).toBeDefined() // as on Check a draw
   expect(screen.getAllByText(/ask the organiser/i)).toHaveLength(1)
+  expect(document.querySelector('.still-bowl')).not.toBeNull()
+})
+
+test('a record address whose ID isn’t one says there’s no record there', async () => {
+  const notAUuid = {
+    status: 422,
+    body: { detail: [{ type: 'uuid_parsing', loc: ['path', 'event_id'], msg: 'Input should be a valid UUID', input: 'not-a-uuid' }] },
+  }
+  publicApi({ 'GET /public/events/not-a-uuid': notAUuid, 'GET /public/events/not-a-uuid/version': notAUuid })
+  await open('/v/not-a-uuid')
+  expect(await screen.findByRole('heading', { name: 'No record at this address', level: 1 })).toBeDefined()
+  expect(screen.queryByText(/valid UUID/)).toBeNull()
 })
 
 test('the top bar links to how it works, and the ticket check comes right under the title', async () => {

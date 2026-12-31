@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router'
 
 import { type EventSummary, getEvent, type ImportSummary } from '../api'
-import { EventLoadFailed, PageLoading } from '../components/PageStatus'
+import { EventLoadFailed } from '../components/EventLoadFailed'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TopbarActionsContext, useCrumb } from '../layouts/crumb'
 import { fetchListSummary, type ListSummary } from '../events/listSummary'
@@ -11,6 +11,7 @@ import { eventPath } from '../paths'
 
 import { importedList } from './ids'
 import { type Setup, SetupContext, type Upload } from './context'
+import { SetupLoading } from './SetupLoading'
 import { type StepPath, stepNumber, stepsDoneBy } from './steps'
 
 /** The setup steps of one event. Holds what the steps share (the event, a file being mapped) and
@@ -96,7 +97,7 @@ function EventSetup({ eventId }: { eventId: string }) {
   )
 
   if (failure) return <EventLoadFailed error={failure} />
-  if (!setup) return <PageLoading>Loading the event…</PageLoading>
+  if (!setup) return <SetupLoading />
   if (setup.event.frozen_at !== null) {
     return <Navigate to={eventPath(eventId)} replace />
   }

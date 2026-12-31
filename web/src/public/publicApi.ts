@@ -60,9 +60,15 @@ export class PublicError extends Error {
   }
 }
 
-/** The event has no public view: a wrong link. Only the version says so; an index or result
- * that isn't there yet is an ordinary failure, retried. */
+/** The event has no public view: a wrong link. The version and the details say so; an index or
+ * result that isn't there yet is an ordinary failure, retried. */
 export class MissingEvent extends Error {}
+
+/** ``MissingEvent`` for an answer that means there's no such event: a 404, or a 422 for an ID that
+ * isn't one (whose validation message no page shows); otherwise ``error`` as it was. */
+function missingOr(error: unknown): unknown {
+  return error instanceof PublicError && (error.status === 404 || error.status === 422) ? new MissingEvent() : error
+}
 
 /** How long a whole audit bundle may take: it holds every entry's hashes, megabytes on a big event. */
 const BUNDLE_TIMEOUT_MS = 60_000
@@ -98,8 +104,7 @@ export async function publicVersion(eventId: string, known: number | null): Prom
     // The browser's HTTP cache would answer the version poll itself; the ETag is checked here.
     response = await get(`${publicPath(eventId)}/version`, { headers, cache: 'no-store' })
   } catch (error) {
-    if (error instanceof PublicError && (error.status === 404 || error.status === 422)) throw new MissingEvent()
-    throw error
+    throw missingOr(error)
   }
   const received = Date.now()
   const date = Date.parse(response.headers.get('Date') ?? '')
@@ -130,8 +135,14 @@ export type PublicEntry = { id: string; privateHash: string; leafHash: string }
 
 /** ``fresh`` skips the browser's minute-long copy: asked again because the list may have been
  * locked in since. */
+/** The event's public details. Throws ``MissingEvent`` when there's no such event. */
 export async function publicEvent(eventId: string, { fresh = false }: { fresh?: boolean } = {}): Promise<PublicEvent> {
-  const response = await get(publicPath(eventId), { cache: fresh ? 'no-cache' : 'default' })
+  let response: Response
+  try {
+    response = await get(publicPath(eventId), { cache: fresh ? 'no-cache' : 'default' })
+  } catch (error) {
+    throw missingOr(error)
+  }
   return (await response.json()) as PublicEvent
 }
 

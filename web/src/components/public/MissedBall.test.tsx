@@ -15,3 +15,8 @@ test('the 404 picture is a still small bowl and one landed gold ball, captioned 
   expect(ball?.classList.contains('winner-ball--landed')).toBe(true)
   expect(ball?.getAttribute('aria-hidden')).toBe('true')
 })
+
+test('the 404 picture takes another caption', () => {
+  render(<MissedBall caption="This operator missed the bowl." />)
+  expect(screen.getByText('This operator missed the bowl.').tagName).toBe('FIGCAPTION')
+})

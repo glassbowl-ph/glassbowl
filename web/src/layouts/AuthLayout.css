@@ -65,6 +65,11 @@
     justify-items: center;
   }
 
+  /* No bowl here (AuthLayout), so no room kept for it either (SignInLoading). */
+  .auth__stage {
+    display: none;
+  }
+
   .auth__card {
     box-sizing: border-box;
     width: 100%;

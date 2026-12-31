@@ -12,7 +12,7 @@ import {
 } from '../api'
 import { DownloadIcon } from '../components/icons'
 import { PageMain } from '../components/PageMain'
-import { EventLoadFailed, PageLoading } from '../components/PageStatus'
+import { EventLoadFailed } from '../components/EventLoadFailed'
 import { NumberBall } from '../components/public/NumberBall'
 import { Badge } from '../components/ui/Badge'
 import { buttonClass } from '../components/ui/buttonClass'
@@ -30,6 +30,7 @@ import { roundSummary } from '../setup/rounds'
 import { setupPath } from '../setup/steps'
 
 import { EntryCount } from './EntryCount'
+import { EventPageLoading } from './EventPageLoading'
 import { EntryTable } from './EntryTable'
 import { PeopleSection } from './PeopleSection'
 import { PrivateColumns } from './PrivateColumns'
@@ -79,7 +80,7 @@ export function EventPage() {
   const states = useOverviewRoundStates(eventId, loaded?.rounds ?? null, showsRounds)
 
   if (failed) return <EventLoadFailed error={error} />
-  if (!loaded) return <PageLoading>Loading the event…</PageLoading>
+  if (!loaded) return <EventPageLoading />
 
   const { event, rounds } = loaded
   const entries = event.entry_count

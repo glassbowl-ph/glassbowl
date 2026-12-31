@@ -160,6 +160,50 @@ async function whileLoading(router: Awaited<ReturnType<typeof openSlow>>['router
   expect(document.querySelector('main')).not.toBeNull()
 }
 
+/** A signed-out app page while sign-in loads: sign-in's own frame (the public header) around its
+ * card as placeholders, saying where it is going. */
+function expectSignInFrame() {
+  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expect(screen.getByRole('navigation', { name: 'Glassbowl' })).toBeDefined()
+  expect(document.querySelector('.auth__card[aria-busy="true"] .skeleton')).not.toBeNull()
+  // The bowl's column is kept, empty, so nothing moves when sign-in's bowl arrives.
+  expect(document.querySelector('.auth__stage')?.childElementCount).toBe(0)
+}
+
+/** ``/me`` never answers, so the session stays unknown; whether it has been asked. */
+function sessionNeverChecked(): () => boolean {
+  let asked = false
+  fakeApi({ 'GET /health': HEALTHY, 'GET /events': EVENTS })
+  const fetchStub = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (!url.endsWith('/me')) return fetchStub(url, init)
+    asked = true
+    return new Promise<Response>(() => {})
+  })
+  return () => asked
+}
+
+test('while the session is checked, an app page shows sign-in’s frame, not a blank page', async () => {
+  sessionNeverChecked()
+  await open('/events')
+  // The frame comes from a lazily loaded route, which can take more than a second on a loaded machine.
+  await screen.findByText('Taking you to sign in…', {}, { timeout: 5000 })
+  expectSignInFrame()
+})
+
+test('while the session is checked, a browser signed in here last stays blank, so sign-in never flashes by', async () => {
+  localStorage.setItem('glassbowl-signed-in', '1')
+  try {
+    const asked = sessionNeverChecked()
+    await open('/events')
+    await waitFor(() => expect(asked()).toBe(true))
+    expect(document.querySelector('.auth__card')).toBeNull()
+    expect(screen.queryByText('Taking you to sign in…')).toBeNull()
+  } finally {
+    localStorage.removeItem('glassbowl-signed-in')
+  }
+})
+
 test('signing in with the link keeps "Signing you in…" up until the events page has loaded', async () => {
   const calls = fakeApi({
     'GET /health': HEALTHY,
@@ -183,7 +227,7 @@ test('signing out says it is taking you to sign in until the sign-in page has lo
   fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' })))
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
   expect(router.state.location.pathname).toBe('/sign-in')
@@ -193,7 +237,7 @@ test('a session that ends says it is taking you to sign in until the sign-in pag
   fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': SIGNED_OUT })
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
 })
@@ -202,7 +246,7 @@ test('a signed-out visit to an app page never opens it, and says where it is goi
   const calls = fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_OUT, 'GET /events': EVENTS })
   const { router, finish } = await openSlow('/events', '/sign-in')
   await whileLoading(router)
-  expect(screen.getByText('Taking you to sign in…')).toBeDefined()
+  expectSignInFrame()
   await act(async () => finish())
   await signInHeading()
   expect(calls.some((c) => c.path === '/events')).toBe(false)
@@ -245,11 +289,36 @@ test('nothing shows until the server is awake', async () => {
   )
   vi.useFakeTimers()
   await open('/sign-in')
-  expect(screen.getByText('Waking up the server…')).toBeDefined()
+  expect(screen.getByText('Waking up Glassbowl. The first visit after a quiet spell can take up to a minute.')).toBeDefined()
   awake = true
   await act(() => vi.advanceTimersByTimeAsync(2_000))
   vi.useRealTimers()
   await signInHeading()
+})
+
+test('waking up takes a while: after 10 seconds it says it still is, asking only for /health meanwhile', async () => {
+  fakeApi({ 'GET /me': SIGNED_OUT })
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (url: string) => {
+    asked.push(url)
+    return new Response(null, { status: 503 })
+  })
+  vi.useFakeTimers()
+  try {
+    await open('/sign-in')
+    const still = /^Still waking up/
+    await act(() => vi.advanceTimersByTimeAsync(9_000))
+    expect(screen.queryByText(still)).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
+    const status = screen.getByRole('status')
+    expect(status.textContent).toMatch(still)
+    // Announced: no busy element around it holds the update back.
+    expect(status.closest('[aria-busy="true"]')).toBeNull()
+    expect(asked.length).toBeGreaterThan(0)
+    expect(asked.every((url) => url.endsWith('/health'))).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('the start page lists the events with their plan, role and status', async () => {
@@ -444,6 +513,33 @@ test('the design preview renders without an account or server', async () => {
   expect(screen.getAllByText('Verified').length).toBeGreaterThan(0)
 })
 
+test('the design preview shows the error, loading and waking states in both themes, and the presenter’s on its stage', async () => {
+  fakeApi({})
+  await open('/design')
+  await screen.findByRole('heading', { name: 'Design system', level: 1 }, { timeout: 5000 })
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  for (const name of ['Light theme', 'Dark theme']) {
+    const column = within(screen.getByRole('region', { name }))
+    for (const heading of [
+      'This event isn’t available',
+      'Something went wrong on our side',
+      'No record at this address',
+      'We couldn’t load this record',
+      'Raffle record',
+    ])
+      expect(column.getByRole('heading', { level: 2, name: heading })).toBeDefined()
+    expect(column.getByText('Some of this record didn’t load.')).toBeDefined()
+    expect(column.getByLabelText('Loading the ticket check')).toBeDefined()
+    expect(column.getByText(/^Still waking up/)).toBeDefined()
+    // The event page and setup loading, and the sign-in card while a signed-out page redirects.
+    expect(column.getAllByRole('group', { name: 'Loading the event' })).toHaveLength(2)
+    expect(column.getByText('Taking you to sign in…').closest('.auth__card')?.getAttribute('aria-busy')).toBe('true')
+  }
+  expect(document.querySelectorAll('main')).toHaveLength(1)
+  const presenter = within(screen.getByRole('region', { name: 'Presenter, large display' }))
+  expect(presenter.getByRole('heading', { level: 2, name: 'This event isn’t available.' })).toBeDefined()
+})
+
 test('initials come from the email', () => {
   expect(initials('jo.smith@example.com')).toBe('JS')
   expect(initials('organiser@example.com')).toBe('O')
@@ -474,6 +570,42 @@ test('an event that can’t be opened is asked for once, not with its rounds and
   await screen.findByRole('heading', { name: 'This event isn’t available' })
   // Once per StrictMode run of the effect; never the rounds or the entries.
   expect(new Set(calls.filter((c) => c.path.startsWith('/events/e9')).map((c) => c.path))).toEqual(new Set(['/events/e9']))
+})
+
+/** FastAPI's own answer to a path whose event ID isn't a UUID: a validation message no page shows. */
+const NOT_A_UUID = {
+  status: 422,
+  body: { detail: [{ type: 'uuid_parsing', loc: ['path', 'event_id'], msg: 'Input should be a valid UUID', input: 'not-a-uuid' }] },
+}
+
+test.each(['/events/not-a-uuid', '/events/not-a-uuid/console', '/events/not-a-uuid/setup/details'])(
+  '%s, an address whose event ID isn’t one, shows as not available, never the validation message',
+  async (path) => {
+    fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+    const fetchStub = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url.includes('/events/not-a-uuid')
+        ? new Response(JSON.stringify(NOT_A_UUID.body), { status: NOT_A_UUID.status })
+        : fetchStub(url, init),
+    )
+    await open(path)
+    await screen.findByRole('heading', { level: 1, name: 'This event isn’t available' })
+    expect(screen.queryByText(/valid UUID/)).toBeNull()
+  },
+)
+
+test.each(['/events/e1', '/events/e1/setup/details'])('%s loads in its own shape, with skeletons, not a line of text', async (path) => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT } })
+  const fetchStub = globalThis.fetch
+  // The event never answers, so the page stays loading.
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.endsWith('/events/e1') ? new Promise<Response>(() => {}) : fetchStub(url, init),
+  )
+  await open(path)
+  const main = await screen.findByRole('main', { name: 'Loading the event' })
+  expect(main.getAttribute('aria-busy')).toBe('true')
+  expect(main.querySelector('.skeleton')).not.toBeNull()
+  expect(screen.queryByText('Loading the event…')).toBeNull()
 })
 
 const HINT = 'glassbowl-signed-in'

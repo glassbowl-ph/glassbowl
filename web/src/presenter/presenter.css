@@ -11,6 +11,12 @@
   user-select: none;
 }
 
+/* The glow fills the window, not just the stage: on a window that isn't 16:9 a glow that stopped at
+   the stage's edge left a seam above the letterbox. Two classes, over .projector's plain colour. */
+.projector.present {
+  background: radial-gradient(ellipse 70% 60% at 50% 100%, var(--projector-glow) 0%, var(--bg) 70%);
+}
+
 :root:fullscreen .present-root--idle .present {
   cursor: none;
 }
@@ -21,7 +27,6 @@
   width: calc(1920 * var(--u));
   height: calc(1080 * var(--u));
   overflow: hidden;
-  background: radial-gradient(ellipse 70% 60% at 50% 100%, var(--projector-glow) 0%, var(--bg) 70%);
 }
 
 /* Everything stays in a 5% safe area for projector overscan: 96 px at the sides, 54 px at the top
@@ -285,6 +290,18 @@
   font-size: calc(24 * var(--u));
   font-weight: 500;
   line-height: 1.25;
+}
+
+/* An event that won't open, on a narrow or upright screen (PresenterUnavailable): the screen's
+   words unscaled, at half the stage's pixels, in a centred column. */
+.present-column {
+  --u: 0.5px;
+  display: grid;
+  place-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-24);
+  text-align: center;
 }
 
 /* Type shared by the screens */

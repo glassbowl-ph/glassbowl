@@ -2,14 +2,17 @@
    then what's wrong with the link. The field itself is styled by .field (components.css). */
 .record-link__row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-8);
   margin-top: var(--space-4);
 }
 
 /* The field keeps .field's rectangle, as sign-in's, the record's and the app's do; it takes the
-   row's room beside its button. */
+   row's room beside its button, and in a column too narrow for both (an error page beside its
+   figure) the button wraps under it rather than squeezing it. */
 .record-link__row input {
-  flex: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .record-link__row .button {

@@ -1,0 +1,20 @@
+/* WakeGate.tsx: the still bowl in a box of its own size, so the words don't move when it arrives. */
+.waking-up,
+.waking-up__now {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-16);
+}
+
+.waking-up {
+  max-width: 32rem;
+}
+
+.waking-up__figure {
+  width: 10rem;
+  aspect-ratio: 680 / 614.18;
+}
+
+.waking-up__figure .still-bowl__bowl {
+  width: 100%;
+}
