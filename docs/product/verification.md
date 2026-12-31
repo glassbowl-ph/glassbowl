@@ -38,7 +38,7 @@ What neither guard can stop, a cut-off tail or a rewritten chain, `verify_chain(
 | `batches` | Each batch's commitment and hash, beacon (round, randomness, drand's signature), winners, redraws and void reason. |
 | `audit` | The hash-chained audit records, which `verify_chain` checks back to the event's published head. |
 
-A bundle is a pure function of the append-only log, so it never changes and is served `immutable` for Cloudflare to keep. The newest stops just before the first draw record that isn't public yet (a reveal held back in a round with live view off), because the chain and the draw log must be contiguous to verify and replay.
+A bundle is a pure function of the append-only log, so it never changes and is served `immutable` for Cloudflare to keep. The newest stops just before the first draw record that isn't public yet (a reveal held back in a round with live view off, until the round ends or the event closes), because the chain and the draw log must be contiguous to verify and replay.
 
 Building one replays every batch over the frozen list, and anyone can ask for any `upto`. So the list's JSON is rendered once per event, replayed batches are kept per draw prefix, only one bundle is built at a time, and the newest `upto` is held for a second. A Cloudflare rate-limiting rule on `/public/*/bundles/*` is the backstop.
 

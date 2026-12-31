@@ -27,7 +27,7 @@ Indexes and results are a pure function of the append-only log, so they never ch
 
 - Round settings and commitments are public as soon as they're logged.
 - Reveals, redraws and voids are public at once in a round with live view on.
-- With live view off, they're logged as usual but published only when the round has all its winners, all together.
+- With live view off, they're logged as usual but published only when the round has all its winners, all together, or once the event closes (`event.closed`, logged when its owner deletes their account); after that, at once. Events closed before `event.closed` existed keep theirs held.
 - Publication never goes back, even if a void later reopens the round.
 
 Live view off keeps results off the projector and phones; it doesn't make them secret. The draw stays verifiable, so once a batch's beacon is out, anyone with the entry list can compute its winners from its public commitment.
