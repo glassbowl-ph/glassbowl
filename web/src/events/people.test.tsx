@@ -260,6 +260,9 @@ test('the owner can open People while still setting the event up', async () => {
   await openEvent({ ...EVENT, frozen_at: null, pool_root: null }, { 'GET /events/e1/members': ok([JO]) })
   expect(await people()).toBeTruthy()
   expect(screen.getByLabelText('Email address')).toBeTruthy()
+  // The other tabs would only send them back to setup, so only People is listed.
+  const tabs = screen.getByRole('navigation', { name: 'Event' })
+  expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['People'])
 })
 
 test('the overview shows how far the draw has got and links to the public record', async () => {

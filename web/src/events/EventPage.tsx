@@ -123,7 +123,10 @@ function EventShown({
   useCrumb(loaded?.event.name)
   usePageTitle(loaded?.event.name)
   const asked = tabOf(params.get('tab'))
-  const tabs = loaded ? TABS.filter((each) => each.id !== 'people' || hasPeople(loaded.event)) : TABS
+  // During setup only People opens here (the rest send you to setup), so it's the only tab listed.
+  const tabs = loaded
+    ? TABS.filter((each) => (each.id === 'people' ? hasPeople(loaded.event) : loaded.event.frozen_at !== null))
+    : TABS
   const tab = tabs.some((each) => each.id === asked) ? asked : 'overview'
   // Only a locked event shows them: one being set up goes back to setup.
   const showsRounds = loaded?.event.frozen_at != null && (tab === 'overview' || tab === 'rounds')
