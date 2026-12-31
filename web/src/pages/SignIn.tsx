@@ -12,18 +12,20 @@ import { TextField } from '../components/ui/TextField'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { LOOKS_LIKE_EMAIL } from '../lib/email'
 import { useRedirect } from '../lib/useRedirect'
-import { eventsPath } from '../paths'
+import { afterSignInPath } from '../paths'
 import { usePageTitle } from '../seo/title'
 
 /** ``/sign-in``: ask for a sign-in email, then enter its code; ``/sign-in?token=…`` (the email's
- * link) completes sign-in directly. */
+ * link) completes sign-in directly. ``/sign-in?next=/events/…`` (the operator invite) goes to that
+ * event once signed in. */
 export function SignIn() {
   usePageTitle('Sign in')
   const { account } = useAuth()
-  // Signed in here, by any route (the code, the link, or arriving signed in): go to your events.
-  // The screen stays up until the events page has loaded (#133).
-  useRedirect(account ? eventsPath : null)
   const [params] = useSearchParams()
+  // Signed in here, by any route (the code, the link, or arriving signed in): go to ``next`` if
+  // it is an event page, otherwise your events. The screen stays up until that page has loaded
+  // (#133).
+  useRedirect(account ? afterSignInPath(params.get('next')) : null)
   const token = params.get('token')
   return <AuthLayout>{token ? <CompleteSignIn key={token} token={token} /> : <RequestLink />}</AuthLayout>
 }
