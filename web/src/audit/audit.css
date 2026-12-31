@@ -167,6 +167,12 @@
   font-size: 15px;
 }
 
+.audit-answer__headline {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+}
+
 .audit-answer__link {
   font-weight: 600;
   white-space: nowrap;

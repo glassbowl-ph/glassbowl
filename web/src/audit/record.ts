@@ -344,7 +344,8 @@ export const batchAnchor = (row: Row) => `batch-${row.index}`
 
 /** What the record says about a typed ID: whether it's in the list, and what became of it, with
  * the batch it was drawn in (its row's anchor) when it was. */
-export type IdAnswerData = { won: boolean; text: string; batch?: string }
+/** ``headline`` leads a win ("GB-0412 won"), so it reads as a win before the details. */
+export type IdAnswerData = { won: boolean; text: string; batch?: string; headline?: string }
 
 /** The answer for ``typed`` against the frozen ``list``. Something with no digits at all isn't an
  * ID (every event's IDs are numbered); an ID that isn't there is told what the IDs run from and to. */
@@ -359,5 +360,6 @@ export function answerFor(list: readonly PublicEntry[], typed: string, record: E
     return { won: false, text: `There’s no ${shown.toUpperCase()} in the list${range}. Check the ID on your ticket.` }
   }
   const { won, text, batch } = standing(found.id, record)
-  return { won, text: `${found.id} is in the list. ${text}`, batch }
+  const answer = { won, text: `${found.id} is in the list. ${text}`, batch }
+  return won ? { ...answer, headline: `${found.id} won` } : answer
 }
