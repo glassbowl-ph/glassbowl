@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 
+import explainerCss from '../pages/Explainer.css?raw'
 import tokensCss from './tokens.css?raw'
 
 /** The token values as written in tokens.css, so the checks below test what ships. */
@@ -68,6 +69,7 @@ const PAIRS: [fg: string, bg: string, min: number, where: string][] = [
   ['text', 'surface', BODY, 'text on the top bar and proof strip'],
   ['text', 'card', BODY, 'card text'],
   ['muted', 'bg', BODY, 'secondary text'],
+  ['muted', 'bg', BODY, 'how it works: the dimmed title of a step not being shown'],
   ['muted', 'surface', BODY, 'free, neutral and redraw badges, muted on surface'],
   ['muted', 'card', BODY, 'chip key'],
   ['primary', 'bg', BODY, 'links, secondary and ghost buttons'],
@@ -151,6 +153,11 @@ test.each(PROJECTOR_PAIRS.map(([mode, fg, bg, min, where]) => ({ mode, fg, bg, m
     expect(contrast(color(fg, mode), color(bg, mode))).toBeGreaterThanOrEqual(min)
   },
 )
+
+test('how it works dims a step’s title with --muted, the colour its pair above holds to AA', () => {
+  const rule = /\.story-step:not\(\[aria-current='step'\]\) \.story-step__title \{([^}]*)\}/.exec(explainerCss)
+  expect(rule?.[1]).toMatch(/color: var\(--muted\);/)
+})
 
 test('dark pending is orange, never winner gold', () => {
   expect(color('pending', 'dark')).toBe('#ffa95c')

@@ -325,6 +325,39 @@ test('the hero ticket shows the count against the plan, the lock-in and the fing
   expect(within(hero).getByText('list fingerprint')).toBeTruthy()
 })
 
+test('the Rounds tab points to the console to edit rounds not started, and only while there are any', async () => {
+  const round = { prize: 'Hamper', winners: 2, batch_size: 2, alternates: 2, prior_winners: 'EXCLUDE', live_view: true, reveal_mode: 'batch' }
+  const started = { ...round, number: 1, drawn: 2, eligible: 10, batches: [{ round: 1, batch: 1, status: 'REVEALED' }] }
+  const rounds = ok([
+    { ...round, number: 1 },
+    { ...round, number: 2 },
+  ])
+  await openEvent(
+    EVENT,
+    {
+      'GET /events/e1/rounds': rounds,
+      'GET /events/e1/rounds/1': ok(started),
+      'GET /events/e1/rounds/2': ok({ ...round, number: 2, drawn: 0, eligible: 8, batches: [] }),
+    },
+    '/events/e1?tab=rounds',
+  )
+  const edit = await screen.findByRole('link', { name: 'Edit rounds not started in the console' })
+  expect(edit.getAttribute('href')).toBe('/events/e1/console')
+  cleanup()
+
+  await openEvent(
+    EVENT,
+    {
+      'GET /events/e1/rounds': ok([{ ...round, number: 1 }]),
+      'GET /events/e1/rounds/1': ok(started),
+    },
+    '/events/e1?tab=rounds',
+  )
+  await screen.findByRole('heading', { name: 'Round 1 · Hamper', level: 3 })
+  await waitFor(() => expect(document.querySelector('.event-round__state')).not.toBeNull())
+  expect(screen.queryByRole('link', { name: 'Edit rounds not started in the console' })).toBeNull()
+})
+
 test('the entries table sets each ID in the mono type, like every other ID', async () => {
   await openEvent(
     EVENT,
