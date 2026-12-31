@@ -173,6 +173,10 @@ describe('what goes on screen', () => {
     expect(on(1)).toMatchObject({ kind: 'winners', redraw: null })
     expect(on(1, 'one')).toMatchObject({ redraw: 'GB-0079 replaces GB-0012' })
     expect(on(2, 'one')).toMatchObject({ redraw: null })
+    // The replacement's tile is marked; no other winner's is.
+    const tiles = on(0)
+    if (tiles.kind !== 'winners') throw new Error('expected winners')
+    expect(tiles.winners.filter((w) => w.redraw).map((w) => w.id)).toEqual(['GB-0079'])
   })
 
   test('a round with live view off is held after its random number is due', () => {
@@ -456,6 +460,10 @@ test('a redraw says who replaced whom', async () => {
   await screen.findByText('Round 1 · Door prizes · Batch 1 of 1 · 3 winners')
   // The redraw has its own line under the heading, which stays as it was.
   expect(screen.getByText('GB-0009 replaces GB-0002').classList.contains('present-batchhead__redraw')).toBe(true)
+  // The replacement's tile carries a small Redraw tag; the others don't.
+  const tags = [...document.querySelectorAll('.projector-tile__tag')]
+  expect(tags.map((tag) => tag.closest('.projector-tile')?.querySelector('.projector-tile__name')?.textContent)).toEqual(['GB-0009'])
+  expect(tags[0].textContent).toBe('Redraw')
 })
 
 test('the console’s nudge makes the window look at once, even when it has gone quiet', async () => {

@@ -15,9 +15,8 @@ import {
 } from '../components/draw/words'
 import { Symbol } from '../components/Logo'
 import type { WinnerLayout } from '../components/presenter/layout'
-import { ProjectorWinnerGrid } from '../components/presenter/Projector'
+import { type ProjectorWinnerData, ProjectorWinnerGrid } from '../components/presenter/Projector'
 import { displayUrl } from '../components/public/recordLink'
-import type { Winner } from '../components/ui/winner'
 import { useSecondsLeft } from '../lib/time'
 import { eventsPath } from '../paths'
 import type { Theme } from '../theme/theme'
@@ -238,7 +237,7 @@ export function CountdownScreen(props: { eyebrow: string; drand: number; revealA
 export function WinnersScreen(props: {
   eyebrow: string
   redraw: string | null
-  winners: Winner[]
+  winners: ProjectorWinnerData[]
   from: number
   layout: WinnerLayout
   replay: string

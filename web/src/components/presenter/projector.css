@@ -166,6 +166,26 @@
   line-height: 1.2;
 }
 
+/* A redraw's replacement: small and neutral, muted on the surface, never gold (#124). */
+.projector-tile__tag {
+  display: inline-block;
+  margin-left: calc(10 * var(--px));
+  padding: calc(2 * var(--px)) calc(10 * var(--px));
+  border-radius: calc(999 * var(--px));
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: calc(var(--id) * 0.7 * var(--px));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.projector-tile__tag:only-child {
+  margin-left: 0;
+}
+
 .projector--light .projector-tile__card {
   background: var(--winner-tile);
 }
