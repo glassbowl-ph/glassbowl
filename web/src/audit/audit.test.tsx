@@ -583,6 +583,21 @@ test('a closed event’s round with live view off promises nothing: its held bat
   expect(await pollsOnceQuiet(open_)).toBeGreaterThanOrEqual(3)
 })
 
+test('an event closed before any draw shows no draws to check: no stats, no check, no first draw', async () => {
+  publicApi({
+    'GET /public/events/e1': ok({ ...ABOUT, closed: true }),
+    'GET /public/events/e1/version': ok({ version: 1, index: '/public/events/e1/versions/1' }),
+    'GET /public/events/e1/versions/1': ok({ version: 1, rounds: ROUNDS, batches: [] }),
+  })
+  await open()
+  await screen.findByText('The organiser closed this event before any draw, so nothing will be drawn.')
+  expect(screen.queryByText(/Every draw on this record still checks/)).toBeNull()
+  expect(screen.getByText('Round 1 · Raffle prizes · 3 winners · not drawn: the organiser closed this event')).toBeDefined()
+  expect(screen.queryByText('batches drawn')).toBeNull()
+  expect(screen.queryByText('Check the draws yourself')).toBeNull()
+  expect(screen.getByText(/^1,284 entries, locked in on 14 March 2027/)).toBeDefined()
+})
+
 test('an event closed before its list was locked in says nothing will be drawn', async () => {
   publicApi({
     'GET /public/events/e1': ok({ ...ABOUT, entries: null, closed: true }),

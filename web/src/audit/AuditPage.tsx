@@ -160,6 +160,8 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
   const entries = useEntries(eventId)
   const title = useFocusAfterRetry(detailsRetry?.retrying ?? false, about !== null)
   const closed = about?.closed ?? false
+  // Closed before anything was locked in: there are no draws to show or check.
+  const neverDrawn = closed && record !== null && record.rows.length === 0
   const facts = [
     about?.date ? formatDay(about.date) : null,
     about?.organiser ? `run by ${about.organiser}` : null,
@@ -180,9 +182,13 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
         <RecordTitle name={about?.name ?? null} ref={title} />
         <p className="audit-facts">{facts.join(' · ')}</p>
         {closed && (
-          <p className="callout audit-closed">
+          <p className="callout callout--info audit-closed">
             <InfoIcon />
-            <span>The organiser closed this event, so no more draws will happen. Every draw on this record still checks.</span>
+            <span>
+              {neverDrawn
+                ? 'The organiser closed this event before any draw, so nothing will be drawn.'
+                : 'The organiser closed this event, so no more draws will happen. Every draw on this record still checks.'}
+            </span>
           </p>
         )}
         {waiting && (
@@ -206,7 +212,7 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
           <p className="audit-status__note">Nothing has happened for a while, so updates are paused. Tap the page to check for new draws.</p>
         )}
       </div>
-      {record && <Stats record={record} />}
+      {record && !neverDrawn && <Stats record={record} />}
       <div className="surface-card audit-statement">
         <span className="audit-statement__icon">
           <InfoIcon />
@@ -220,15 +226,17 @@ function Record({ eventId, about, record, held, online, asleep, skew, check, onC
           </p>
         </div>
       </div>
-      <CheckPanel
-        eventId={eventId}
-        eventName={about?.name ?? 'this raffle'}
-        rows={rows}
-        state={check}
-        stale={stale}
-        onStart={onCheck}
-        onFindId={findId}
-      />
+      {!neverDrawn && (
+        <CheckPanel
+          eventId={eventId}
+          eventName={about?.name ?? 'this raffle'}
+          rows={rows}
+          state={check}
+          stale={stale}
+          onStart={onCheck}
+          onFindId={findId}
+        />
+      )}
       {record === null && <RecordLoading />}
       {drawn.map((round, i) => (
         <RoundSection

@@ -82,10 +82,10 @@
   color: var(--muted);
 }
 
-/* An event whose owner deleted their account: no more draws. */
+/* An event whose owner deleted their account: no more draws. As wide as the cards below it. */
 .audit-closed {
-  max-width: 40em;
   margin-top: 18px;
+  font-size: 15px;
 }
 
 .audit-jump {

@@ -84,6 +84,8 @@ const PAIRS: [fg: string, bg: string, min: number, where: string][] = [
   ['pending', 'pending-tint', BODY, 'pending badge, countdown detail'],
   ['text', 'pending-tint', BODY, 'countdown time'],
   ['info', 'info-tint', BODY, 'info notes on the public record and event page'],
+  ['text', 'info-tint', BODY, 'info callouts'],
+  ['text', 'verified-tint', BODY, 'success callouts'],
   ['on-void', 'danger-hover', BODY, 'danger button, hovered'],
   ['border-strong', 'bg', LARGE, 'input and segmented borders'],
   ['focus-ring', 'bg', LARGE, 'focus ring'],

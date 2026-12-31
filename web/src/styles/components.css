@@ -588,6 +588,26 @@
   flex: none;
 }
 
+/* A callout that informs: a closed event on the public record. */
+.callout--info {
+  background: var(--info-tint);
+  color: var(--text);
+}
+
+.callout--info > svg {
+  color: var(--info);
+}
+
+/* A callout that confirms something worked: private columns deleted. */
+.callout--success {
+  background: var(--verified-tint);
+  color: var(--text);
+}
+
+.callout--success > svg {
+  color: var(--verified);
+}
+
 /* A callout that warns: over the plan's limit, the last of Free's live events. */
 .callout--warning {
   background: var(--pending-tint);

@@ -27,6 +27,8 @@ export function EntryList({ eventId, entries, privateDeleted, closed, timeZone, 
   range: IdRange | null
 }) {
   const lookup = useIdLookup(load, record)
+  // A closed event with nothing locked in never had a first draw for the list to come before.
+  const lockedIn = closed && record?.rows.length === 0 ? 'locked in' : 'locked in before the first draw'
   const [copied, setCopied] = useState(false)
 
   if (!entries) {
@@ -70,8 +72,7 @@ export function EntryList({ eventId, entries, privateDeleted, closed, timeZone, 
       </h2>
       <p className="audit-entries__facts">
         {counted(entries.count, 'entry', 'entries')}
-        {idRange(range)}, locked in before the first draw
-        on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
+        {idRange(range)}, {lockedIn} on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
       </p>
       {privateDeleted && <p className="audit-entries__deleted">{privateDeletedLine(privateDeleted, timeZone)}</p>}
       <div className="surface-card audit-fingerprint">
