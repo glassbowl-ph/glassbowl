@@ -414,6 +414,10 @@ test('voiding needs a reason, which goes on the public record', async () => {
   })
   await open()
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  // Void sits in the batches table, on the newest batch's row, away from the card's main action.
+  const voidButton = screen.getByRole('button', { name: 'Void batch 1' })
+  expect(voidButton.closest('.draw-card__actions')).toBeNull()
+  expect(voidButton.closest('tr')?.querySelector('.batches__batch')?.textContent).toBe('Batch 1')
   await press('Void batch 1')
   const dialog = screen.getByRole('dialog', { name: 'Void batch 1? It will be set aside' })
   expect(within(dialog).getByText('Voids are counted publicly, with the reason. This would be the first in this event.')).toBeDefined()
@@ -428,6 +432,17 @@ test('voiding needs a reason, which goes on the public record', async () => {
   await press('Lock in and draw batch 1')
   const again = screen.getByRole('dialog', { name: 'Lock in batch 1 of round 1 again?' })
   expect(within(again).getByRole('button', { name: 'Draw now' })).toBeDefined()
+})
+
+test('only the newest batch’s row has Void', async () => {
+  const second = batch({ batch: 2, status: 'REVEALED', winners: [{ id: 'GB-0102', label: 'Ana' }], reveal_at: inSeconds(-2) })
+  consoleApi(() => ({ ...ROUND, winners: 9, drawn: 4, batches: [REVEALED, second] }))
+  await open()
+  await screen.findByRole('heading', { name: 'Batch 2 · drawn' })
+  const rows = screen.getAllByRole('row').filter((row) => row.querySelector('.batches__batch'))
+  expect(within(rows[0]).queryByRole('button', { name: /^Void/ })).toBeNull()
+  expect(within(rows[1]).getByRole('button', { name: 'Void batch 2' })).toBeDefined()
+  expect(screen.getAllByRole('button', { name: /^Void batch/ })).toHaveLength(1)
 })
 
 test('an operator draws, voids and adds rounds, as the owner does', async () => {

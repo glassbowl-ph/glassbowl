@@ -6,7 +6,7 @@ import { BatchWinners } from '../components/draw/BatchWinners'
 import { nextBatchOf, nextBatchWinners, replacementChains } from '../components/draw/rules'
 import { Countdown } from '../components/draw/Countdown'
 import { bowlCaption, drandRound, lateNumberCause, nextBatchLine, waitingLine } from '../components/draw/words'
-import { LockIcon, ProjectorIcon } from '../components/icons'
+import { LockIcon, ProjectorIcon, VoidIcon } from '../components/icons'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { buttonClass } from '../components/ui/buttonClass'
@@ -245,8 +245,17 @@ function TimeLeft({ revealAt, children }: { revealAt: number; children: (seconds
   return children(useSecondsLeft(revealAt))
 }
 
-/** Every batch of the round, with what became of it, then the batches still to draw. */
-export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId: string; round: RoundState }) {
+/** Every batch of the round, with what became of it, then the batches still to draw. ``onVoid`` is
+ * set only while the newest batch can be voided: its row then ends with Void. */
+export const BatchTable = memo(function BatchTable({
+  eventId,
+  round,
+  onVoid,
+}: {
+  eventId: string
+  round: RoundState
+  onVoid?: () => void
+}) {
   const { batches } = round
   const next = nextBatchOf(round)
   const toCome = Array.from({ length: Math.max(0, batchesIn(round) - next + 1) }, (_, i) => next + i)
@@ -264,13 +273,23 @@ export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId
               <th scope="col">Status</th>
               <th scope="col">Public random number</th>
               <th scope="col">Winners file</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {batches.map((batch, i) => (
               // A voided batch and the one locked in again share a number. The list only ever grows
               // at the end (commit order), so its position is a stable key.
-              <BatchRow key={i} eventId={eventId} batch={batch} again={lockedInAgain(batches, i)} relocked={relockedLater(batches, i)} />
+              <BatchRow
+                key={i}
+                eventId={eventId}
+                batch={batch}
+                again={lockedInAgain(batches, i)}
+                relocked={relockedLater(batches, i)}
+                onVoid={i === batches.length - 1 ? onVoid : undefined}
+              />
             ))}
             {toCome.map((n) => (
               <tr key={`next-${n}`} className="batches__next">
@@ -281,6 +300,7 @@ export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId
                 </td>
                 <td data-label="Public random number">–</td>
                 <td className="batches__file" />
+                <td className="batches__act" />
               </tr>
             ))}
           </tbody>
@@ -290,7 +310,19 @@ export const BatchTable = memo(function BatchTable({ eventId, round }: { eventId
   )
 })
 
-function BatchRow({ eventId, batch, again, relocked }: { eventId: string; batch: Batch; again: boolean; relocked: boolean }) {
+function BatchRow({
+  eventId,
+  batch,
+  again,
+  relocked,
+  onVoid,
+}: {
+  eventId: string
+  batch: Batch
+  again: boolean
+  relocked: boolean
+  onVoid?: () => void
+}) {
   const aside = batch.status === 'VOIDED'
   return (
     <tr className={aside ? 'batches__aside' : undefined}>
@@ -321,6 +353,14 @@ function BatchRow({ eventId, batch, again, relocked }: { eventId: string; batch:
       </td>
       <td className="batches__file">
         <WinnersDownload eventId={eventId} batch={batch} />
+      </td>
+      <td className="batches__act">
+        {onVoid && (
+          <Button variant="danger-ghost" size="small" onClick={onVoid}>
+            <VoidIcon />
+            Void batch {batch.batch}
+          </Button>
+        )}
       </td>
     </tr>
   )

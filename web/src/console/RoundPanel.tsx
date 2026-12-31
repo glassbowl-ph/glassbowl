@@ -4,7 +4,7 @@ import type { Batch, RevealMode, RoundState } from '../api'
 import { type BatchBowl, useBatchBowl } from '../components/bowl/useBatchBowl'
 import { batchPool, bowlCountFor, nextBatchOf, poolShortfall } from '../components/draw/rules'
 import { type Shortfall, shortfallWords } from '../components/draw/words'
-import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, VoidIcon, WarningIcon } from '../components/icons'
+import { CheckIcon, LockIcon, RedrawIcon, VerifiedIcon, WarningIcon } from '../components/icons'
 import { Button } from '../components/ui/Button'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { counted } from '../lib/counts'
@@ -160,11 +160,11 @@ export function RoundPanel(props: PanelProps) {
             </CardActions>
           </ReadyBody>
         ) : (
-          <DrawingBody {...props} draw={draw} due={due} />
+          <DrawingBody {...props} draw={draw} />
         )}
       </DrawCard>
       {/* The card comes first, so it's in view on opening; the checks and options follow it. */}
-      {first ? <FirstBatchChecks {...props} check={check} /> : <DrawingNotes {...props} />}
+      {first ? <FirstBatchChecks {...props} check={check} /> : <DrawingNotes {...props} due={due} />}
     </>
   )
 }
@@ -304,8 +304,8 @@ function FirstBatchChecks({
 
 /** Screens 4.2–4.7: the card's body while drawing the round's batches. It shows the newest batch:
  * ready to lock in, waiting for its random number, or drawn, with what can be done next. */
-function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
-  const { round, current, lockedAt, presenter, drawing, draw, due } = props
+function DrawingBody(props: PanelProps & { draw: BatchBowl }) {
+  const { round, current, lockedAt, presenter, drawing, draw } = props
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
@@ -314,17 +314,10 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   // filling, so neither the completion nor Next says so ahead of them.
   const finished = complete && revealed !== undefined && draw.landed >= revealed.winners.length
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
-  const voidable = latest !== undefined && latest.status !== 'VOIDED' && props.amendable && !(waiting && due)
   const reasonId = useId()
 
   if (blocked) return <BlockedBody round={round} current={blocked} />
 
-  const voidButton = voidable && (
-    <Button variant="danger-ghost" onClick={props.onVoid}>
-      <VoidIcon size={20} />
-      Void batch {latest.batch}
-    </Button>
-  )
   if (waiting) {
     return (
       <WaitingBody batch={waiting} lockedAt={lockedAt} again={props.relocked}>
@@ -335,9 +328,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
               Drawing batch {waiting.batch}…
             </Button>
           }
-        >
-          {voidButton}
-        </CardActions>
+        />
       </WaitingBody>
     )
   }
@@ -390,9 +381,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
       <CardActions
         primary={complete ? finished && props.nextRound && <NextRoundButton next={props.nextRound} onNext={props.onNext} /> : lockIn}
         reason={!complete && lockInReason}
-      >
-        {voidButton}
-      </CardActions>
+      />
     </ResultBody>
   )
 }
@@ -407,8 +396,16 @@ function NextRoundButton({ next, onNext }: { next: RoundState; onNext: (number: 
   )
 }
 
-/** After the card: the notes about a late random number or a lost connection, then every batch so far. */
-function DrawingNotes({ eventId, round, relocked, offline }: PanelProps) {
+/** Whether the round's newest batch can still be voided: it's the event's newest, not set aside
+ * already, and not past the moment its random number is due (``due``), when the server reveals it. */
+function canVoid(round: RoundState, amendable: boolean, due: boolean): boolean {
+  const latest = latestBatch(round)
+  return latest !== undefined && latest.status !== 'VOIDED' && amendable && !(latest.status === 'COMMITTED' && due)
+}
+
+/** After the card: the notes about a late random number or a lost connection, then every batch so
+ * far, the newest with Void while it can be voided. */
+function DrawingNotes({ eventId, round, relocked, offline, amendable, due, onVoid }: PanelProps & { due: boolean }) {
   const latest = latestBatch(round)
   const waiting = latest?.status === 'COMMITTED' ? latest : undefined
   return (
@@ -427,7 +424,9 @@ function DrawingNotes({ eventId, round, relocked, offline }: PanelProps) {
             : 'The result of any batch the server finishes meanwhile shows when it’s back.'}
         </p>
       )}
-      {round.batches.length > 0 && <BatchTable eventId={eventId} round={round} />}
+      {round.batches.length > 0 && (
+        <BatchTable eventId={eventId} round={round} onVoid={canVoid(round, amendable, due) ? onVoid : undefined} />
+      )}
     </>
   )
 }

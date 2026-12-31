@@ -870,12 +870,14 @@
   }
 
   .batches .table td[data-label],
-  .batches .table td.batches__file {
+  .batches .table td.batches__file,
+  .batches .table td.batches__act {
     grid-column: 1 / -1;
   }
 
   .batches .table td.batches__file:empty,
-  .batches .table td.batches__file:has(> .batches__nofile) {
+  .batches .table td.batches__file:has(> .batches__nofile),
+  .batches .table td.batches__act:empty {
     display: none;
   }
 }
