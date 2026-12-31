@@ -6,8 +6,10 @@ styles, light by default with a dark version for clients that support it, and li
 but the logo, so it still reads with images blocked. Everything that comes from users (addresses,
 event names) is escaped."""
 
+import uuid
 from dataclasses import dataclass
 from html import escape
+from urllib.parse import urlencode
 
 from glassbowl_server.integrations.email import EmailMessage
 
@@ -65,6 +67,7 @@ class OperatorInvite:
     to: str
     inviter: str
     event_name: str
+    event_id: uuid.UUID
 
 
 def sign_in_link(email: SignInLink, app_url: str) -> EmailMessage:
@@ -112,9 +115,10 @@ def sign_in_link(email: SignInLink, app_url: str) -> EmailMessage:
 
 
 def operator_invite(email: OperatorInvite, app_url: str) -> EmailMessage:
-    """Links to the ordinary sign-in page, not a one-time link: the invite stands even if this
-    email is lost."""
-    sign_in = f"{app_url}/sign-in"
+    """Links to the ordinary sign-in page, not a one-time link, so the invite stands even if this
+    email is lost. The link carries only where to go after signing in (the event), never the
+    address, which would end up in browser history and request logs."""
+    sign_in = f"{app_url}/sign-in?" + urlencode({"next": f"/events/{email.event_id}"})
     site = app_url.removeprefix("https://").removeprefix("http://")
     how = (
         f"Sign in at {site} with this email. We'll email you a code and a link; either one signs"
@@ -128,8 +132,8 @@ def operator_invite(email: OperatorInvite, app_url: str) -> EmailMessage:
         [
             _heading(f"You're an operator on {escape(email.event_name)}"),
             _paragraph(
-                f"{_bold(email.inviter)} added you as an operator of {_bold(email.event_name)}"
-                f" ({_bold(email.to)}), to help run its draws."
+                f"{_bold(email.inviter)} added you as an operator of {_bold(email.event_name)}."
+                f" Sign in as {_bold(email.to)} to help run its draws."
             ),
             _paragraph(escape(how, quote=False)),
             _button("Sign in to Glassbowl", sign_in),
@@ -141,8 +145,8 @@ def operator_invite(email: OperatorInvite, app_url: str) -> EmailMessage:
     text = _text(
         app_url,
         f"You're an operator on {email.event_name}",
-        f"{email.inviter} added you as an operator of {email.event_name} ({email.to}), to help"
-        " run its draws.",
+        f"{email.inviter} added you as an operator of {email.event_name}. Sign in as {email.to}"
+        " to help run its draws.",
         how,
         sign_in,
         note,
@@ -150,7 +154,7 @@ def operator_invite(email: OperatorInvite, app_url: str) -> EmailMessage:
     preheader = f"{email.inviter} added you to {email.event_name}. Sign in to help run its draws."
     return EmailMessage(
         to=email.to,
-        subject="You're an operator on Glassbowl",
+        subject=f"You're an operator on {email.event_name}",
         body=text,
         html=_page(preheader, card, app_url),
     )

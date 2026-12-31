@@ -36,7 +36,7 @@ flowchart TD
 | `services/` | One service per area: auth, events, entries, draws, live, bundle, plans, payments, logos, retention; and `permissions.py`. |
 | `repositories/` | Queries, by table or area; `event_rows.py` for the event-row lock. |
 | `rules/` | Pure business rules, no I/O: `plans.py` (what each plan allows), `retention.py` (when private columns fall due), `event_dates.py` (no event dated in the past), `rounds.py` (each round's winners fit its pool), `logos.py` (the PNG checks and the SVG allowlist). |
-| `integrations/` | Adapters for outside services: `email.py` (Resend, or the log locally) and `payments.py` (Polar's SDK: checkout, order lookups and webhook signatures). |
+| `integrations/` | Adapters for outside services: `email.py` (Resend, or the log locally), `email_templates.py` (each email's HTML and plain text; the operator invite links to `/sign-in?next=/events/{id}`) and `payments.py` (Polar's SDK: checkout, order lookups and webhook signatures). |
 | `audit/` | `chain.py`: the audit record format, its hash and `verify_chain`. |
 | `draws/` | `log.py` (the draw log over the audit chain), `replays.py` (kept replays), `cold.py` (replaying a log, run in a CPU thread), `beacons.py` (drand, or made-up beacons locally), `resolver.py` (reveals due batches). |
 | `entries/` | `parsing.py` (CSV, Excel, TXT and paste), `preparing.py` (reading an upload into entries, hashing them and the pool root, in the CPU worker). |
@@ -65,7 +65,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 | `GET /events/{id}`, `PATCH /events/{id}` | member; owner | Read; update details. An event can't be dated before today in its time zone (UTC without one): setting such a date, here or in `POST /events`, is 422 `event_date_past`, with the message in `details.fields.date`. An event whose stored date has since passed keeps it and can still change its other details (`rules/event_dates.py`). For the owner of a free event not yet locked, these and `POST /events` carry `live_events` (Free's live events: the cap, the owner's other live ones, and until when this one would be live; see [Plans and payments](../product/plans-and-payments.md)). `GET /events/{id}` alone also carries `pass_checkout`, `{"status": "open" \| "paid"}` while a free, unlocked event's Event Pass checkout is pending, from Polar through an in-memory cache (`CheckoutStatusCache`: 30 seconds for an answer, 20 for a failure; a checkout over a day past its expiry isn't asked about), or `null` |
 | `GET /events/{id}/members` | member | Owner and operators |
 | `POST /events/{id}/operators` | owner | Invite an operator (paid plans, up to 3) |
-| `POST /events/{id}/operators/{account_id}/invite` | owner | Send an operator's invite email again, only after it failed (409 otherwise) |
+| `POST /events/{id}/operators/{account_id}/invite` | owner | Send an operator's invite email again, after it failed or while the invite is unused (409 once they've signed in) |
 | `DELETE /events/{id}/operators/{account_id}` | owner | Remove an operator: 204, or 404 if that account isn't one. Logs `member.removed` |
 | `GET /events/{id}/audit/head` | member | The latest audit `seq` and hash |
 | `POST /events/{id}/entries/inspect` | owner, operator | An upload's sheets, columns and first rows |
