@@ -682,6 +682,15 @@ test('the owner can delete the private columns now, after confirming', async () 
   expect(screen.queryByRole('columnheader', { name: 'Name' })).toBeNull()
   expect(screen.getByPlaceholderText('Search by ID')).toBeDefined()
   expect(document.activeElement).toBe(note)
+  expect(note.classList).toContain('callout--success')
+
+  // Reopening the tab shows the note again, but leaves focus where the person put it.
+  fireEvent.click(screen.getByRole('link', { name: 'Overview' }))
+  const entriesTab = screen.getByRole('link', { name: 'Entries' })
+  entriesTab.focus()
+  fireEvent.click(entriesTab)
+  await screen.findByText(/^Names and private columns deleted for 3 entries\./)
+  expect(document.activeElement).toBe(entriesTab)
 })
 
 test('an owner isn’t offered to delete the private columns of an empty list', async () => {

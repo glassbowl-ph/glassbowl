@@ -70,7 +70,7 @@ function EventView({ eventId }: { eventId: string }) {
   // Bumped to load the event again, after its private columns are deleted.
   const [version, setVersion] = useState(0)
   // How many entries lost their private columns on this visit, for the note that says so.
-  const [deleted, setDeleted] = useState<number | null>(null)
+  const [deleted, setDeleted] = useState<Deleted | null>(null)
   const load = useCallback(async (): Promise<Loaded> => {
     void version
     // The event first, so an event that can't be opened is one 404, not three.
@@ -78,14 +78,29 @@ function EventView({ eventId }: { eventId: string }) {
     return { event, rounds: await listRounds(eventId) }
   }, [eventId, version])
   const onDeleted = useCallback((count: number) => {
-    setDeleted(count)
+    setDeleted({ entries: count, focus: true })
     setVersion((v) => v + 1)
   }, [])
+  // Focus goes to the note once, right after the deletion: not again when the tab is reopened.
+  const onNoteFocused = useCallback(() => setDeleted((was) => was && { ...was, focus: false }), [])
   const { value: loaded, failed, error } = useLoaded(load)
   // Before the page's own title: the failure titles the tab itself.
   if (failed) return <EventLoadFailed error={error} />
-  return <EventShown eventId={eventId} loaded={loaded} version={version} deleted={deleted} onDeleted={onDeleted} />
+  return (
+    <EventShown
+      eventId={eventId}
+      loaded={loaded}
+      version={version}
+      deleted={deleted}
+      onDeleted={onDeleted}
+      onNoteFocused={onNoteFocused}
+    />
+  )
 }
+
+/** The private columns deleted on this visit: for how many entries, and whether the note that says
+ * so is still to take focus. */
+type Deleted = { entries: number; focus: boolean }
 
 /** The event page while it loads and once it has. */
 function EventShown({
@@ -94,12 +109,14 @@ function EventShown({
   version,
   deleted,
   onDeleted,
+  onNoteFocused,
 }: {
   eventId: string
   loaded: Loaded | null
   version: number
-  deleted: number | null
+  deleted: Deleted | null
   onDeleted: (count: number) => void
+  onNoteFocused: () => void
 }) {
   const [params] = useSearchParams()
   useCrumb(loaded?.event.name)
@@ -149,12 +166,12 @@ function EventShown({
             </h2>
             <p className="small muted">{counted(entries, 'entry', 'entries')} · in the order they were locked in</p>
           </div>
-          {deleted !== null && <PrivateDeletedNote entries={deleted} />}
+          {deleted && <PrivateDeletedNote entries={deleted.entries} focus={deleted.focus} onFocused={onNoteFocused} />}
           {/* Keyed by version, so deleting the private columns reloads the table without their labels. */}
           <EntryTable
             key={version}
             eventId={event.id}
-            names={event.private_deleted_at === null}
+            showNames={event.private_deleted_at === null}
             actions={
               <a href={entriesExportUrl(event.id)} download className={buttonClass('secondary')}>
                 <DownloadIcon />

@@ -108,13 +108,18 @@ function DeleteDialog({ eventId, entries, onClose, onDeleted }: {
   )
 }
 
-/** Says the private columns were deleted, once the dialog that did it is gone. It takes focus, as
- * the button that opened the dialog goes too. */
-export function PrivateDeletedNote({ entries }: { entries: number }) {
+/** Says the private columns were deleted, once the dialog that did it is gone. With ``focus`` it
+ * takes focus, as the button that opened the dialog goes too, then calls ``onFocused`` so it doesn't
+ * again when the tab is reopened. */
+export function PrivateDeletedNote({ entries, focus, onFocused }: { entries: number; focus: boolean; onFocused: () => void }) {
   const note = useRef<HTMLParagraphElement>(null)
-  useEffect(() => note.current?.focus(), [])
+  useEffect(() => {
+    if (!focus) return
+    note.current?.focus()
+    onFocused()
+  }, [focus, onFocused])
   return (
-    <p ref={note} className="callout" role="status" tabIndex={-1}>
+    <p ref={note} className="callout callout--success" role="status" tabIndex={-1}>
       <TickIcon />
       <span>
         Names and private columns deleted for {counted(entries, 'entry', 'entries')}. IDs and fingerprints are unchanged, so
