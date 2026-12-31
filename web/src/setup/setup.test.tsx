@@ -107,6 +107,32 @@ test('a new event is created from its details, then asks for the rounds', async 
   expect(await screen.findByText('Spring Fair')).toBeDefined() // in the top bar
 })
 
+const ME_WITH = (others: { name: string; live_until: string }[]) =>
+  ok({ id: 'a1', email: 'jo@example.com', live_events: { cap: 2, others } })
+
+test('New event says when both of Free’s live slots are taken, before the draft gets to the lock', async () => {
+  fakeApi({
+    ...SIGNED_IN,
+    'GET /me': ME_WITH([
+      { name: 'Autumn Fair', live_until: '2027-04-03T16:00:00Z' },
+      { name: 'Winter Fete', live_until: '2027-04-04T16:00:00Z' },
+    ]),
+  })
+  await open('/events/new')
+  await heading('Name your event')
+  const note = (await screen.findByText('2 of your 2 live events on Free in use.')).closest('.callout') as HTMLElement
+  expect(note.textContent).toMatch(/Autumn Fair holds a live slot until .+\./)
+  expect(note.textContent).toContain('Until a slot frees up, you can’t lock another free event. An Event Pass doesn’t use a slot.')
+})
+
+test('New event says nothing while a live slot is left', async () => {
+  fakeApi({ ...SIGNED_IN, 'GET /me': ME_WITH([{ name: 'Autumn Fair', live_until: '2027-04-03T16:00:00Z' }]) })
+  await open('/events/new')
+  await heading('Name your event')
+  await act(async () => {})
+  expect(screen.queryByText(/live events on Free in use/)).toBeNull()
+})
+
 test('a field the API refuses shows its message on that field', async () => {
   fakeApi({
     ...SIGNED_IN,
@@ -1275,7 +1301,8 @@ test('on Free with no slot left, the lock is disabled up front and the Event Pas
   ).toBeDefined()
   expect(within(callout).queryByRole('link')).toBeNull()
   await screen.findByText('3 · IDs GB-0001 to GB-0003 · no duplicates')
-  fireEvent.click(screen.getByLabelText('I’ve checked the list. Lock it in.'))
+  // The box is off with the lock: there's nothing to tick that couldn't be locked.
+  expect(screen.getByLabelText('I’ve checked the list. Lock it in.')).toHaveProperty('disabled', true)
   expect(screen.getByRole('button', { name: 'Lock in the list' })).toHaveProperty('disabled', true)
   expect(screen.getByText('Lock opens when a slot frees up, or with an Event Pass.')).toBeDefined()
   expect(screen.queryByText(/This will use/)).toBeNull()

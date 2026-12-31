@@ -1,7 +1,7 @@
 import { type Ref, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import { type EventSummary, getEvent, listEvents, type LiveEvents } from '../api'
+import { type EventSummary, listEvents, type LiveSlots } from '../api'
 import { Bowl } from '../components/bowl/Bowl'
 import { PlusIcon } from '../components/icons'
 import { PageMain } from '../components/PageMain'
@@ -18,6 +18,7 @@ import { formatShortDay } from '../lib/dates'
 import { useLoaded } from '../lib/useLoaded'
 import { auditPath, consolePath, eventPath } from '../paths'
 import { LiveEventsInUse } from '../setup/LiveEventsNote'
+import { slotsFull, useLiveSlots } from '../setup/useLiveSlots'
 import { usePageTitle } from '../seo/title'
 import { PlanBadge } from '../setup/PlanBadge'
 import './Events.css'
@@ -39,32 +40,19 @@ export function Events() {
   return <EventsPage key={attempt} retried={attempt > 0} onRetry={() => setAttempt((n) => n + 1)} />
 }
 
-/** Free's live events, as the server works them out for one of the account's own free events not locked yet:
- * ``GET /events`` doesn't carry them, so that event is read once, when the list arrives. A locked free event of
- * the account's own is what takes a slot, so with none there is nothing to show and nothing is read. ``null``
- * without such events, while it loads, or if it doesn't. */
-function useLiveEvents(events: EventSummary[] | null): LiveEvents | null {
-  const ownedFree = events?.filter((event) => event.role === 'owner' && event.plan === 'FREE')
-  const draft = ownedFree?.some((event) => event.frozen_at !== null)
-    ? ownedFree.find((event) => event.frozen_at === null)?.id
-    : undefined
-  const [live, setLive] = useState<{ id: string; live: LiveEvents | null } | null>(null)
-  useEffect(() => {
-    if (!draft) return
-    let current = true
-    getEvent(draft)
-      .then((event) => current && setLive({ id: draft, live: event.live_events ?? null }))
-      .catch(() => undefined) // Only a note: without it the list is still whole.
-    return () => {
-      current = false
-    }
-  }, [draft])
-  return live && live.id === draft ? live.live : null
+/** Free's live events of the account's own, to say how many are in use: only a locked free event of its own takes a
+ * slot, so without one nothing is read. Shown when every slot is taken, or when some are and a free draft is waiting
+ * to be locked. ``null`` otherwise, while it loads, or if it doesn't. */
+function useLiveSlotsNote(events: EventSummary[] | null): LiveSlots | null {
+  const ownedFree = events?.filter((event) => event.role === 'owner' && event.plan === 'FREE') ?? []
+  const slots = useLiveSlots(ownedFree.some((event) => event.frozen_at !== null))
+  if (!slots || slots.others.length === 0) return null
+  return slotsFull(slots) || ownedFree.some((event) => event.frozen_at === null) ? slots : null
 }
 
 function EventsPage({ retried, onRetry }: { retried: boolean; onRetry: () => void }) {
   const { value: events, failed } = useLoaded(listEvents)
-  const live = useLiveEvents(events)
+  const live = useLiveSlotsNote(events)
   // After Retry the button is gone, so focus goes on to the first event (or the heading).
   const firstLink = useRef<HTMLAnchorElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)

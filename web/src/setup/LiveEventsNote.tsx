@@ -1,8 +1,9 @@
-import type { LiveEvent, LiveEvents } from '../api'
+import type { LiveEvent, LiveEvents, LiveSlots } from '../api'
 import { InfoIcon } from '../components/icons'
 import { formatDayEnding, formatUntil } from '../lib/dates'
 
 import { browserZone, todayIn } from './timeZones'
+import { slotsFull } from './useLiveSlots'
 import './LiveEventsNote.css'
 
 /** "Autumn Fair holds a live slot until Mon 12 Apr, 17:00": ``zone`` is the clock the end is read in. An event
@@ -75,12 +76,12 @@ export function LiveEventsNote({
   )
 }
 
-/** Your events on Free: how many of Free's live events are in use, and until when, so an owner can see why a
- * draft can't be locked yet. The server works them out (``live_events`` on one of the owner's free events not
- * locked yet); each other event's end is a midnight in its own zone, so it's shown as this device's clock reads it. */
-export function LiveEventsInUse({ live }: { live: LiveEvents }) {
+/** Your events and New event on Free: how many of Free's live events are in use, and until when, so an owner can
+ * see why a free event can't be locked yet. The server works them out (``live_events`` on ``GET /me``); each event's
+ * end is a midnight in its own zone, so it's shown as this device's clock reads it. */
+export function LiveEventsInUse({ live }: { live: LiveSlots }) {
   const used = live.others.length
-  const full = used >= live.cap
+  const full = slotsFull(live)
   const zone = browserZone()
   return (
     <div className={`callout live-note${full ? ' callout--warning live-note--warning' : ''}`}>
