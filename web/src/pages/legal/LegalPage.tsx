@@ -42,13 +42,14 @@ function LegalContents({ children }: { children: ReactNode }) {
       <p className="legal__contents-title" aria-hidden="true">
         Contents
       </p>
-      <ol>
+      {/* role="list": Safari drops the list's semantics once its bullets are styled away. */}
+      <ul role="list">
         {sections.map(({ props }) => (
           <li key={props.id}>
             <a href={`#${props.id}`}>{props.title}</a>
           </li>
         ))}
-      </ol>
+      </ul>
     </nav>
   )
 }
