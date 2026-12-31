@@ -18,7 +18,17 @@ import { usePageTitle } from '../seo/title'
 import { changedSince } from './checked'
 import { CheckPanel } from './CheckPanel'
 import { EntryList } from './EntryList'
-import { batchAnchor, CLOSED_EVENT, dueUntil, type EventRecord, isLive, type Row, recordOf, waitingKeys } from './record'
+import {
+  batchAnchor,
+  CLOSED_EVENT,
+  dueUntil,
+  type EventRecord,
+  heldForGood,
+  isLive,
+  type Row,
+  recordOf,
+  waitingKeys,
+} from './record'
 import { DetailsFailed, type DetailsRetry, RecordTitle, TicketCheckLoading } from './RecordDetails'
 import { RecordTopBar } from './RecordTopBar'
 import { RoundSection } from './RoundSection'
@@ -77,10 +87,13 @@ function AuditEvent({ eventId }: { eventId: string }) {
   }, [eventId, version, settled, online, attempt])
 
   const record = useMemo(() => (live.index ? recordOf(live.index, live.results) : null), [live.index, live.results])
+  // A closed event's batches held back for good (live view off, a round that can't end now).
+  const closed = about?.closed ?? false
+  const held = useMemo(() => (record && closed ? heldForGood(record) : NONE_HELD), [record, closed])
   // Ask often only while a batch is about to be revealed: one held until its round ends, or
   // locked in and left, would otherwise keep every open phone polling the server for hours. One
   // timer to the last moment a batch is due; only the live rows tick.
-  const until = record ? dueUntil(record.rows) : null
+  const until = record ? dueUntil(record.rows.filter((row) => !held.has(row.index))) : null
   const past = useDue(until, live.skew)
   const due = until !== null && !past
   const { setFast } = live
@@ -113,6 +126,7 @@ function AuditEvent({ eventId }: { eventId: string }) {
           eventId={eventId}
           about={about}
           record={record}
+          held={held}
           online={live.online}
           asleep={live.asleep}
           skew={live.skew}
@@ -128,10 +142,12 @@ function AuditEvent({ eventId }: { eventId: string }) {
 /** Where the details stand: loading or loaded (``ok``), failed, or asked for again by Try again. */
 type DetailsLoad = 'ok' | 'failed' | 'retrying'
 
-function Record({ eventId, about, record, online, asleep, skew, check, onCheck, detailsRetry }: {
+function Record({ eventId, about, record, held, online, asleep, skew, check, onCheck, detailsRetry }: {
   eventId: string
   about: PublicEvent | null
   record: EventRecord | null
+  /** Batches held back for good on a closed event (``heldForGood``): neither live nor waiting. */
+  held: ReadonlySet<number>
   online: boolean
   asleep: boolean
   /** How far the server's clock is ahead of this one, for the live rows' countdowns. */
@@ -154,8 +170,8 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
   const rows = record?.rows ?? NO_ROWS
   const checks = check.phase === 'done' ? check.verdict.batches : null
   const [drawn, later] = partition(record?.rounds ?? [], (round) => round.rows.length > 0)
-  const live = useLiveRows(rows)
-  const waiting = rows.find((row) => row.status === 'COMMITTED')
+  const live = useLiveRows(rows, held)
+  const waiting = rows.find((row) => row.status === 'COMMITTED' && !held.has(row.index))
   const stale = useMemo(() => check.phase === 'done' && changedSince(rows, check.verdict.batches), [rows, check])
 
   return (
@@ -251,6 +267,7 @@ function Record({ eventId, about, record, online, asleep, skew, check, onCheck, 
 }
 
 const NO_ROWS: Row[] = []
+const NONE_HELD: ReadonlySet<number> = new Set()
 
 /** A ref for the title, which takes focus when the details arrive after Try again: the button had
  * focus and goes with the note, which would leave focus on the page itself. */
@@ -279,12 +296,13 @@ function partition<T>(items: readonly T[], test: (item: T) => boolean): [T[], T[
 /** The batches shown live, in place (``isLive``): each one locked in and waiting, and each this
  * page saw waiting, so its winners lift into its row once revealed and it stays open after. The
  * rows seen waiting are kept as state, updated while rendering when new ones appear (React's own
- * pattern; a ref can't be read while rendering). */
-function useLiveRows(rows: readonly Row[]): (row: Row) => boolean {
+ * pattern; a ref can't be read while rendering). A batch ``held`` back for good is never live: it
+ * waits for nothing. */
+function useLiveRows(rows: readonly Row[], held: ReadonlySet<number>): (row: Row) => boolean {
   const [seen, setSeen] = useState<ReadonlySet<string>>(() => new Set())
-  const waiting = useMemo(() => waitingKeys(rows), [rows])
+  const waiting = useMemo(() => waitingKeys(rows.filter((row) => !held.has(row.index))), [rows, held])
   if (waiting.some((key) => !seen.has(key))) setSeen(new Set([...seen, ...waiting]))
-  return useCallback((row: Row) => isLive(row, seen), [seen])
+  return useCallback((row: Row) => !held.has(row.index) && isLive(row, seen), [seen, held])
 }
 
 /** Somewhere else to go from a record that isn't there. */

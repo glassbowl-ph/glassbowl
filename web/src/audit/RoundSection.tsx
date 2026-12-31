@@ -75,7 +75,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
           <h2 id={`round-${round.round}`} className="heading-1 audit-section-title">
             {title}
           </h2>
-          <p className="audit-round__summary">{roundSummary(record, first, closed)}</p>
+          <p className="audit-round__summary">{roundSummary(record, { first, closed })}</p>
         </div>
         <ProgressPips pips={pipsOf(rows, checks, drawing)} label={pipsLabel(rows, drawing)} />
       </div>

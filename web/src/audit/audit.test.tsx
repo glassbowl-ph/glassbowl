@@ -11,6 +11,7 @@ import {
   asideMarks,
   batchLabel,
   dueUntil,
+  heldForGood,
   isDue,
   privateDeletedLine,
   recordOf,
@@ -75,6 +76,10 @@ const ABOUT: PublicEvent = {
   badge: true,
 }
 
+/** Summary contexts for a round that isn't the first, on an open event and on a closed one. */
+const OPEN = { first: false, closed: false }
+const CLOSED = { first: false, closed: true }
+
 const results = Object.fromEntries(RESULTS.map((r) => [`/public/events/e1/results/${r.seq}`, r]))
 
 describe('the record', () => {
@@ -120,18 +125,27 @@ describe('the record', () => {
 
   test('says each round’s rules plainly', () => {
     const record = recordOf(INDEX, results)
-    expect(roundSummary(record.rounds[0], true)).toBe('3 winners · 1 batch · all entries could win')
-    expect(roundSummary(record.rounds[1], false)).toBe('6 winners · 3 per batch · earlier winners left out · in progress')
+    expect(roundSummary(record.rounds[0], { first: true, closed: false })).toBe('3 winners · 1 batch · all entries could win')
+    expect(roundSummary(record.rounds[1], OPEN)).toBe('6 winners · 3 per batch · earlier winners left out · in progress')
     const held = { ...record.rounds[1], round: { ...ROUNDS[1], liveView: false } }
-    expect(roundSummary(held, false)).toContain('winners published when the round ends')
-    expect(roundSummary(record.rounds[2], false)).toBe('1 winner · 1 batch · earlier winners could win again')
+    expect(roundSummary(held, OPEN)).toContain('winners published when the round ends')
+    expect(roundSummary(record.rounds[2], OPEN)).toBe('1 winner · 1 batch · earlier winners could win again')
   })
 
   test('a round left part drawn on a closed event says it stopped, not that it’s in progress', () => {
     const record = recordOf(INDEX, results)
-    expect(roundSummary(record.rounds[1], false, true)).toBe(
+    expect(roundSummary(record.rounds[1], CLOSED)).toBe(
       '6 winners · 3 per batch · earlier winners left out · stopped: the organiser closed this event',
     )
+  })
+
+  test('a closed event’s part-drawn round with live view off doesn’t promise its winners, and its batches are held', () => {
+    const record = recordOf({ ...INDEX, rounds: ROUNDS.map((r) => (r.round === 2 ? { ...r, liveView: false } : r)) }, results)
+    expect(roundSummary(record.rounds[1], CLOSED)).toBe(
+      '6 winners · 3 per batch · earlier winners left out · stopped: the organiser closed this event; drawn batches aren’t published',
+    )
+    expect([...heldForGood(record)]).toEqual(record.rounds[1].rows.filter((row) => row.status === 'COMMITTED').map((row) => row.index))
+    expect(heldForGood(recordOf(INDEX, results)).size).toBe(0) // live view on: still drawn live
   })
 
   test('dates an early deletion in the event’s time zone, or in UTC saying so', () => {
@@ -511,6 +525,62 @@ test('a closed event’s record says no more draws will happen, and why rounds w
   expect(within(round2).getByText(/stopped: the organiser closed this event$/)).toBeDefined()
   // A batch already locked in is still drawn, closed or not: the live link stays.
   expect(screen.getByRole('link', { name: 'Live · Round 2 · Batch 2 is locked in' })).toBeDefined()
+})
+
+/** Round 2 with live view off, and its locked-in batch due in two minutes; ``closed`` or not. */
+function heldRound(closed: boolean) {
+  const soon = Math.floor((Date.now() + 120_000 - roundTime(1)) / 3000) + 1
+  const waiting = result(16, { round: 2, batch: 2, status: 'COMMITTED', beacon: null, winners: [], commitment: { beaconRound: soon, batchSize: 3, poolSize: 1280 } })
+  const rounds = ROUNDS.map((r) => (r.round === 2 ? { ...r, liveView: false } : r))
+  let first = true
+  return publicApi({
+    // As the real server: 304 while the version is the one the page sent, so nothing moves.
+    'GET /public/events/e1/version': () => {
+      if (!first) return { status: 304 }
+      first = false
+      return ok({ version: 16, index: '/public/events/e1/versions/16' })
+    },
+    'GET /public/events/e1': ok({ ...ABOUT, closed }),
+    'GET /public/events/e1/versions/16': ok({ ...INDEX, rounds }),
+    'GET /public/events/e1/results/16': ok(waiting),
+  })
+}
+
+/** How often the page asks for the version over six seconds, once a minute has passed since it
+ * opened: by then only a batch about to be revealed keeps it asking often. The timers must be fake
+ * from before the page opens (``fakeClock``), so the polls it has already scheduled move too. */
+async function pollsOnceQuiet(calls: { path: string }[]) {
+  await act(() => vi.advanceTimersByTimeAsync(61_000))
+  const before = calls.filter((c) => c.path.endsWith('/version')).length
+  await act(() => vi.advanceTimersByTimeAsync(6000))
+  return calls.filter((c) => c.path.endsWith('/version')).length - before
+}
+
+/** Fake timers that still run on their own, so the page loads as usual. ``afterEach`` restores them. */
+const fakeClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], shouldAdvanceTime: true })
+
+test('a closed event’s round with live view off promises nothing: its held batch isn’t live, linked or polled for', async () => {
+  fakeClock()
+  const calls = heldRound(true)
+  await open()
+  const round2 = await screen.findByRole('region', { name: 'Round 2 · Door prizes' })
+  await within(round2).findByText(/stopped: the organiser closed this event; drawn batches aren’t published$/)
+  expect(within(round2).queryByText(/winners published when the round ends/)).toBeNull()
+  const held = batchesOf(round2)[2]
+  expect(held.classList).not.toContain('audit-batch--live')
+  expect(within(held).queryByText(/^0:0\d$/)).toBeNull()
+  expect(screen.queryByText('Drawn · shown when the round ends')).toBeNull()
+  expect(screen.queryByRole('link', { name: /^Live · / })).toBeNull()
+  expect(await pollsOnceQuiet(calls)).toBeLessThanOrEqual(1)
+  cleanup()
+  vi.useRealTimers()
+
+  // The same round on an open event waits for its number, and asks often meanwhile.
+  fakeClock()
+  const open_ = heldRound(false)
+  await open()
+  await screen.findByRole('link', { name: 'Live · Round 2 · Batch 2 is locked in' })
+  expect(await pollsOnceQuiet(open_)).toBeGreaterThanOrEqual(3)
 })
 
 test('an event closed before its list was locked in says nothing will be drawn', async () => {
