@@ -14,20 +14,22 @@ import { autoIdRange } from './ids'
 import { overPlan, overPlanWords, planName } from './plan'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
+import { paying as payingNow } from './useCheckoutReturn'
 
 const ACCEPT = '.csv,.xlsx,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** The list already loaded is over the plan: said here too, not only at Check IDs (review-2 #20). */
-const loadedOverWords = (event: EventSummary, total: number) =>
+const loadedOverWords = (event: EventSummary, total: number, paying: boolean) =>
   overPlanWords(event, total, {
     opening: `That’s ${formatCount(total - event.limits.entries)} over ${planName(event)}’s limit of ${formatCount(event.limits.entries)} entries.`,
     then: 'continue',
     where: 'at Check IDs',
+    paying,
   })
 
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
-  const { event, setUpload, list, recordImport } = useSetup()
+  const { event, setUpload, list, recordImport, checkout } = useSetup()
   const loaded = list.total
   const navigate = useNavigate()
   const [text, setText] = useState('')
@@ -100,7 +102,7 @@ export function EntriesStep() {
       {loaded && overPlan(event, loaded) ? (
         <p className="callout callout--warning" role="status">
           <WarningIcon />
-          <span>{loadedOverWords(event, loaded)}</span>
+          <span>{loadedOverWords(event, loaded, payingNow(checkout))}</span>
         </p>
       ) : null}
       <div className="setup__columns">

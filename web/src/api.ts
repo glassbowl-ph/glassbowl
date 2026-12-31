@@ -186,6 +186,10 @@ export type EventSummary = {
   /** For the owner of a free event not locked yet (from ``GET /events/{id}``, ``POST /events`` and
    * ``PATCH /events/{id}``); ``null`` otherwise. */
   live_events: LiveEvents | null
+  /** A free event's Event Pass checkout while it's pending, as Polar last said (asked at most every
+   * 30 seconds): ``paid`` means the pass is on its way. Only from ``GET /events/{id}``; ``null``
+   * otherwise, and when there's none or Polar can't be reached. */
+  pass_checkout: { status: 'open' | 'paid' } | null
 }
 
 export type EventFields = {

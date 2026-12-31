@@ -5,18 +5,24 @@ import uuid
 import zoneinfo
 from datetime import datetime
 from functools import cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
-from glassbowl_server.api.deps import DrawServiceDep, EventServiceDep, SettingsDep
+from glassbowl_server.api.deps import (
+    CheckoutServiceDep,
+    DrawServiceDep,
+    EventServiceDep,
+    SettingsDep,
+)
 from glassbowl_server.errors import InvalidInputError
 from glassbowl_server.models import Plan, Role
 from glassbowl_server.repositories.events import EventDetails, EventView, Member
 from glassbowl_server.rules import plans, retention
 from glassbowl_server.services.events import LiveEvents
 from glassbowl_server.services.live import logo_url
+from glassbowl_server.services.payments import PassCheckoutStatus
 
 router = APIRouter(tags=["events"])
 
@@ -114,6 +120,12 @@ class LiveEventsOut(BaseModel):
         )
 
 
+class PassCheckoutOut(BaseModel):
+    status: Literal["open", "paid"]
+    """``open``: started on Polar, not paid. ``paid``: paid, and the pass is on its way (the
+    order's webhook hasn't landed yet)."""
+
+
 class EventOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -145,10 +157,19 @@ class EventOut(BaseModel):
     live_events: LiveEventsOut | None
     """For the owner of a free event that isn't locked yet: Free's live events. Worked out for
     ``GET /events/{id}``, ``POST /events`` and ``PATCH /events/{id}``; ``None`` otherwise."""
+    pass_checkout: PassCheckoutOut | None
+    """For a Free event not locked in whose Event Pass checkout is pending (its order isn't
+    recorded): where it stands in Polar, asked at most every 30 seconds. ``None`` when there's
+    none, it's dead, or Polar can't be reached. Worked out for ``GET /events/{id}`` only."""
 
     @classmethod
     def of(
-        cls, view: EventView, *, finished: bool = False, live_events: LiveEvents | None = None
+        cls,
+        view: EventView,
+        *,
+        finished: bool = False,
+        live_events: LiveEvents | None = None,
+        pass_checkout: PassCheckoutStatus | None = None,
     ) -> "EventOut":
         event = view.event
         root = event.pool_root.hex() if event.pool_root else None
@@ -179,6 +200,7 @@ class EventOut(BaseModel):
             round_count=view.round_count,
             finished=finished,
             live_events=LiveEventsOut.of(live_events) if live_events else None,
+            pass_checkout=PassCheckoutOut(status=pass_checkout.value) if pass_checkout else None,
         )
 
 
@@ -223,11 +245,17 @@ async def list_events(events: EventServiceDep, draws: DrawServiceDep) -> list[Ev
 
 @router.get("/events/{event_id}")
 async def get_event(
-    event_id: uuid.UUID, events: EventServiceDep, draws: DrawServiceDep
+    event_id: uuid.UUID,
+    events: EventServiceDep,
+    draws: DrawServiceDep,
+    checkouts: CheckoutServiceDep,
 ) -> EventOut:
     view = await events.get(event_id)
     return EventOut.of(
-        view, finished=await draws.finished(view), live_events=await events.live_events(view)
+        view,
+        finished=await draws.finished(view),
+        live_events=await events.live_events(view),
+        pass_checkout=await checkouts.pass_checkout(view),
     )
 
 

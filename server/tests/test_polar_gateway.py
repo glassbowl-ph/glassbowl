@@ -13,7 +13,12 @@ import pytest
 from polar_events import checkout, order
 
 from glassbowl_server.errors import PaymentsUnavailableError
-from glassbowl_server.integrations.payments import Checkout, CheckoutRequest, PolarGateway
+from glassbowl_server.integrations.payments import (
+    Checkout,
+    CheckoutRequest,
+    CheckoutStatus,
+    PolarGateway,
+)
 
 
 @dataclass
@@ -116,29 +121,39 @@ def test_the_buyers_email_is_prefilled_unless_polar_refuses_it(
 
 
 @pytest.mark.parametrize(
-    ("status", "live"),
+    ("polar_status", "status"),
     [
-        ("open", True),
-        ("confirmed", True),
-        ("succeeded", True),
-        ("expired", False),
-        ("failed", False),
+        ("open", CheckoutStatus.OPEN),
+        ("confirmed", CheckoutStatus.PAID),
+        ("succeeded", CheckoutStatus.PAID),
+        ("expired", CheckoutStatus.DEAD),
+        ("failed", CheckoutStatus.DEAD),
     ],
 )
-def test_a_checkout_is_live_until_it_expires_or_fails(
-    polar: FakePolar, status: str, live: bool
+def test_a_checkout_is_open_until_it_is_paid_expires_or_fails(
+    polar: FakePolar, polar_status: str, status: CheckoutStatus
 ) -> None:
-    polar.answer = lambda _: httpx2.Response(200, json=checkout(status=status))
+    polar.answer = lambda _: httpx2.Response(200, json=checkout(status=polar_status))
 
-    assert _run(lambda g: g.is_checkout_live("checkout-1")) is live
+    assert _run(lambda g: g.checkout_status("checkout-1")) is status
     assert polar.sent[0].url.path == "/v1/checkouts/checkout-1"
 
 
-def test_a_checkout_or_order_polar_doesnt_know_is_neither_live_nor_ours(polar: FakePolar) -> None:
+def test_a_checkout_status_read_can_give_up_sooner_than_the_client(polar: FakePolar) -> None:
+    polar.answer = lambda _: httpx2.Response(200, json=checkout())
+
+    _run(lambda g: g.checkout_status("checkout-1"))
+    _run(lambda g: g.checkout_status("checkout-1", timeout=3.0))
+
+    usual, sooner = (sent.extensions["timeout"]["read"] for sent in polar.sent)
+    assert (usual, sooner) == (10.0, 3.0)
+
+
+def test_a_checkout_or_order_polar_doesnt_know_is_dead_and_not_ours(polar: FakePolar) -> None:
     missing = {"error": "ResourceNotFound", "detail": "Not found"}
     polar.answer = lambda _: httpx2.Response(404, json=missing)
 
-    assert _run(lambda g: g.is_checkout_live("checkout-1")) is False
+    assert _run(lambda g: g.checkout_status("checkout-1")) is CheckoutStatus.DEAD
     assert _run(lambda g: g.is_event_pass("order-1")) is False
 
 
@@ -173,6 +188,6 @@ def test_the_client_opens_again_after_it_is_closed(polar: FakePolar) -> None:
     polar.answer = lambda _: httpx2.Response(200, json=checkout())
     gateway = _gateway()
 
-    assert _run(lambda g: g.is_checkout_live("checkout-1"), gateway)
-    assert _run(lambda g: g.is_checkout_live("checkout-1"), gateway)  # after close
+    for _ in range(2):  # the second after the first closed it
+        assert _run(lambda g: g.checkout_status("checkout-1"), gateway) is CheckoutStatus.OPEN
     assert len(polar.sent) == 2

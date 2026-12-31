@@ -2,14 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { type CheckoutStep, type EventSummary, type LiveEvent, startCheckout } from '../api'
-import { TicketIcon, UploadIcon } from '../components/icons'
+import { CloseIcon, InfoIcon, TicketIcon, UploadIcon, WarningIcon } from '../components/icons'
 import { EVENT_PASS_PLAN } from '../components/public/plans'
 import { buttonClass } from '../components/ui/buttonClass'
 import { TicketStub } from '../components/ui/TicketStub'
 import { formatUntil } from '../lib/dates'
 import { messageOf } from '../lib/errorMessages'
+import { eventPath } from '../paths'
 
-import { CONTACT, EVENT_PASS_ENTRIES, EVENT_PASS_PRICE, passCovers, planName } from './plan'
+import {
+  CONTACT,
+  EVENT_PASS_ENTRIES,
+  EVENT_PASS_OPERATORS,
+  EVENT_PASS_PRICE,
+  passCovers,
+  planName,
+} from './plan'
 import { setupPath } from './steps'
 import type { CheckoutReturn } from './useCheckoutReturn'
 
@@ -25,9 +33,15 @@ export type Limit =
 
 const EITHER_WAY = 'Checking the draw stays free for everyone either way.'
 
+/** More entries than even the Event Pass takes: no plan lifts the limit yet. */
+const beyondEveryPlan = (limit: Limit) => limit.kind === 'entries' && limit.total > EVENT_PASS_ENTRIES
+
 function title(event: EventSummary, limit: Limit): string {
   switch (limit.kind) {
     case 'entries':
+      if (beyondEveryPlan(limit)) {
+        return `${count(limit.total)} entries is more than any plan covers yet (up to ${count(EVENT_PASS_ENTRIES)}).`
+      }
       return `This list has ${count(limit.total)} entries. ${planName(event)} covers up to ${count(event.limits.entries)}.`
     case 'rounds':
       return `${planName(event)} covers up to ${event.limits.rounds ?? 0} rounds.`
@@ -58,7 +72,7 @@ function offer(event: EventSummary, limit: Limit): string {
 
 /** Screen 3.7 and its kin, as an Event Pass ticket: the event has reached a limit of its plan. Offers the Event Pass when
  * it would lift it (paid on Polar's page, which sends the organiser back to ``step``); otherwise
- * says the Event Pass is the largest plan for now. Only the owner can buy one: an operator is told
+ * says the Event Pass is the largest plan for now, on a ticket without the pass's stub. Only the owner can buy one: an operator is told
  * so instead of offered the button. While a payment is ``pending``, it says the pass is on its way
  * instead. */
 export function UpgradeCallout({
@@ -78,6 +92,9 @@ export function UpgradeCallout({
   const [failure, setFailure] = useState<string | null>(null)
   const buyable = limit.kind === 'entries' ? passCovers(event, limit.total) : event.plan === 'FREE'
   const owner = event.role === 'owner'
+  // Over the list's limit or Free's live events, the step can't go on without the pass: Buy leads.
+  // At the rounds and the logo, Continue still works, so Buy steps back beside it.
+  const blocking = limit.kind === 'entries' || limit.kind === 'free_events'
 
   useEffect(() => {
     // Back from Polar's page, a browser may restore this page as it was left: busy.
@@ -104,7 +121,11 @@ export function UpgradeCallout({
         tone="primary"
         decorativeStub
         className="upgrade__ticket"
-        stub={<span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>}
+        stub={
+          beyondEveryPlan(limit) ? undefined : (
+            <span className="ticket-code ticket-code--vertical">{EVENT_PASS_PLAN.code}</span>
+          )
+        }
       >
         <p id={`upgrade-${limit.kind}`} className="heading-3 upgrade__title">
           {title(event, limit)}
@@ -131,7 +152,12 @@ export function UpgradeCallout({
         {buyable && !owner && !pending && <p className="small muted">Only the event’s owner can buy an Event Pass.</p>}
         <div className="upgrade__actions">
           {buyable && owner && !pending ? (
-            <button type="button" className={buttonClass()} disabled={busy} onClick={() => void buy()}>
+            <button
+              type="button"
+              className={buttonClass(blocking ? 'primary' : 'secondary')}
+              disabled={busy}
+              onClick={() => void buy()}
+            >
               <TicketIcon />
               {busy ? 'Opening the payment page…' : `Buy Event Pass · ${EVENT_PASS_PRICE}`}
             </button>
@@ -143,24 +169,63 @@ export function UpgradeCallout({
             </Link>
           )}
         </div>
+        {buyable && owner && !pending && (
+          <p className="small muted">Secure checkout by Polar, our reseller. You’ll come back here.</p>
+        )}
       </TicketStub>
+    </div>
+  )
+}
+
+/** The Event Pass arrived: what it added to the event, and for the owner, where to use it. */
+function PassAdded({ event, onDismiss }: { event: EventSummary; onDismiss: () => void }) {
+  return (
+    <div role="status" className="callout callout--pass">
+      <TicketIcon />
+      <div className="callout__body">
+        <p className="callout__strong">
+          Event Pass added to {event.name}: up to {count(EVENT_PASS_ENTRIES)} entries, unlimited rounds, up to{' '}
+          {EVENT_PASS_OPERATORS} operators, your logo on the projector.
+        </p>
+        {event.role === 'owner' && (
+          <p className="callout__links">
+            <Link to={`${eventPath(event.id)}?tab=people`}>Invite operators</Link>
+            <Link to={setupPath(event.id, 'details')}>Add your logo</Link>
+          </p>
+        )}
+      </div>
+      <button type="button" className="callout__close" aria-label="Dismiss" onClick={onDismiss}>
+        <CloseIcon />
+      </button>
     </div>
   )
 }
 
 const NOTES = {
   waiting: 'Payment received, updating your event…',
-  done: 'Event Pass added. Thank you!',
   slow: `Your payment is taking longer than usual to reach us. Reload the page in a minute; if the pass still isn’t there, email ${CONTACT}.`,
   cancelled: 'Payment cancelled. Nothing was charged.',
 } as const
 
-/** Where a payment stands after Polar sent the organiser back, if it sent them back here. */
-export function CheckoutNote({ status }: { status: CheckoutReturn }) {
+/** Where a payment stands after Polar sent the organiser back, or the server heard it was paid: a
+ * note while it's on its way, a warning (not an error: nothing failed) when it's slow, and what the
+ * pass added once it lands, which ``onDismiss`` closes. */
+export function CheckoutNote({
+  status,
+  event,
+  onDismiss,
+}: {
+  status: CheckoutReturn
+  event: EventSummary
+  onDismiss: () => void
+}) {
   if (status === 'none') return null
+  if (status === 'done') return <PassAdded event={event} onDismiss={onDismiss} />
+  const slow = status === 'slow'
   return (
-    <p role="status" className={status === 'slow' ? 'alert' : 'callout'} aria-busy={status === 'waiting'}>
-      {NOTES[status]}
-    </p>
+    <div role="status" className={slow ? 'callout callout--warning' : 'callout'} aria-busy={status === 'waiting'}>
+      {slow ? <WarningIcon /> : <InfoIcon />}
+      <p>{NOTES[status]}</p>
+    </div>
   )
 }

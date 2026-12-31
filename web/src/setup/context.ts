@@ -3,6 +3,7 @@ import { createContext, useContext } from 'react'
 import type { EventSummary, ImportSummary, Inspection } from '../api'
 import type { ListSummary } from '../events/listSummary'
 import type { StepPath } from './steps'
+import type { CheckoutReturn } from './useCheckoutReturn'
 
 /** A file chosen on the entries step, kept while its columns are picked: it's only sent to the
  * server for good once the columns are chosen. */
@@ -26,6 +27,11 @@ export type Setup = {
   doneThrough: number
   /** A step was opened: the ones before it are done. */
   reach: (step: StepPath) => void
+  /** Where an Event Pass payment stands, for every step: one wait, whichever step is open. */
+  checkout: CheckoutReturn
+  /** The checkout note ``StepPage`` shows (``useCheckoutNote``), and closing it. */
+  checkoutNote: CheckoutReturn
+  dismissCheckoutNote: () => void
 }
 
 export const SetupContext = createContext<Setup | null>(null)

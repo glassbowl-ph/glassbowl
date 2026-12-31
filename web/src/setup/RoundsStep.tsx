@@ -15,8 +15,8 @@ import { RoundEditor } from './RoundEditor'
 import { roundSummary } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
-import { CheckoutNote, UpgradeCallout } from './UpgradeCallout'
-import { paying, useCheckoutReturn } from './useCheckoutReturn'
+import { UpgradeCallout } from './UpgradeCallout'
+import { paying } from './useCheckoutReturn'
 
 /** A round's batches as pips, none drawn yet: "2 batches". */
 function BatchPips({ round }: { round: Round }) {
@@ -34,8 +34,7 @@ type Editing = number | 'new' | null
 
 /** Screen 3.2: one card per round (prize category); one open for editing at a time. */
 export function RoundsStep() {
-  const { event, setEvent } = useSetup()
-  const checkout = useCheckoutReturn(event, setEvent)
+  const { event, checkout } = useSetup()
   const navigate = useNavigate()
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [editing, setEditing] = useState<Editing>(null)
@@ -85,7 +84,6 @@ export function RoundsStep() {
       back={setupPath(event.id, 'details')}
       onContinue={proceed}
     >
-      <CheckoutNote status={checkout} />
       <div className="rounds">
         {rounds?.map((round) =>
           editing === round.number ? (

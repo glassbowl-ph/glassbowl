@@ -13,6 +13,7 @@ import { setupPath } from './steps'
 import { LogoSection } from './LogoSection'
 import { StepPage } from './StepPage'
 import { browserZone, todayIn, zoneOptions } from './timeZones'
+import type { CheckoutReturn } from './useCheckoutReturn'
 
 const DEFAULT_RETENTION_DAYS = 30
 const RETENTION_CHOICES = [7, 14, 30, 60, 90]
@@ -44,8 +45,12 @@ export function NewEvent() {
 /** Screen 3.1 again, from the stepper: change the event's details. Only the owner can; an operator
  * sees them read-only, so the stepper is the same for both (#90). */
 export function DetailsStep() {
-  const { event, setEvent } = useSetup()
-  return event.role === 'owner' ? <DetailsForm event={event} onSaved={setEvent} /> : <DetailsSummary event={event} />
+  const { event, setEvent, checkout } = useSetup()
+  return event.role === 'owner' ? (
+    <DetailsForm event={event} onSaved={setEvent} checkout={checkout} />
+  ) : (
+    <DetailsSummary event={event} />
+  )
 }
 
 /** The event's details as an operator sees them in setup: nothing to save, Continue goes on. */
@@ -78,7 +83,17 @@ function DetailsSummary({ event }: { event: EventSummary }) {
   )
 }
 
-function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (event: EventSummary) => void }) {
+/** The details form, for a new event or (with ``event`` and ``onSaved``) the owner's own, where
+ * the logo section shows a ``checkout`` on its way. */
+function DetailsForm({
+  event,
+  onSaved,
+  checkout = 'none',
+}: {
+  event?: EventSummary
+  onSaved?: (event: EventSummary) => void
+  checkout?: CheckoutReturn
+}) {
   const navigate = useNavigate()
   const [name, setName] = useState(event?.name ?? '')
   const [date, setDate] = useState(event?.date ?? '')
@@ -200,7 +215,7 @@ function DetailsForm({ event, onSaved }: { event?: EventSummary; onSaved?: (even
           </Callout>
         )}
       </div>
-      {event && onSaved && <LogoSection event={event} onChange={onSaved} />}
+      {event && onSaved && <LogoSection event={event} onChange={onSaved} checkout={checkout} />}
     </StepPage>
   )
 }

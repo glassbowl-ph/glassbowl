@@ -11,11 +11,13 @@ import { usePageTitle } from '../seo/title'
 
 import { SetupContext } from './context'
 import { Stepper } from './Stepper'
+import { CheckoutNote } from './UpgradeCallout'
 import { STEPS, type StepPath, stepNumber } from './steps'
 import { YourBowl } from './YourBowl'
 import './setup.css'
 
-/** One setup screen: the stepper, the heading with which step it is, the step's content, then
+/** One setup screen: the stepper, the heading with which step it is, where an Event Pass payment
+ * stands (in an event's setup), the step's content, then
  * Continue and Back, with the "Your bowl" card beside them (above them on narrow screens). The
  * whole step is a form, so Enter continues. */
 export function StepPage({
@@ -77,6 +79,9 @@ export function StepPage({
               <h1 className="setup__title">{title}</h1>
               <p className="setup__intro">{intro}</p>
             </div>
+            {setup && (
+              <CheckoutNote status={setup.checkoutNote} event={setup.event} onDismiss={setup.dismissCheckoutNote} />
+            )}
             {children}
             {error && (
               <p role="alert" className="alert">
