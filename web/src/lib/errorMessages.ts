@@ -29,3 +29,9 @@ export const fieldError = (error: unknown, field: string) =>
 export function isEventNotFound(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 422)
 }
+
+/** Whether a call on an event was refused because this account can't act on it (any more): a
+ * 403, or a 404, which is how the API hides another tenant's event (and a removed operator's). */
+export function isAccessRefused(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404)
+}

@@ -2,9 +2,20 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate, useParams } from 'react-router'
 
-import { ApiError, auditHead, type Batch, drawBatch, type EventSummary, getEvent, getRoundState, listRounds, type RoundState } from '../api'
+import {
+  ApiError,
+  auditHead,
+  type Batch,
+  drawBatch,
+  type EventSummary,
+  getEvent,
+  getRoundState,
+  listMembers,
+  listRounds,
+  type RoundState,
+} from '../api'
 import { PlusIcon } from '../components/icons'
-import { EventLoadFailed } from '../components/EventLoadFailed'
+import { EventLoadFailed, RemovedFromEvent } from '../components/EventLoadFailed'
 import { Skeleton } from '../components/PageStatus'
 import { isLateNumber, nextBatchOf } from '../components/draw/rules'
 import { Button } from '../components/ui/Button'
@@ -38,7 +49,9 @@ const NARROW = '(max-width: 860px)'
 /** After a batch's random number is due, how long to wait for the stream before asking. */
 const LATE_RESULT_MS = 5000
 
-type Loaded = { event: EventSummary; rounds: RoundState[]; head: number }
+/** ``owner`` is the owner's address, for the removed state: once removed, an operator can't ask
+ * for it, so it's read up front (``null`` if that read failed). */
+type Loaded = { event: EventSummary; rounds: RoundState[]; head: number; owner: string | null }
 
 /** The dialog open over the console: lock in the next batch, redraw a winner (``entryId`` first in
  * it), void the newest batch, or add a round. */
@@ -55,21 +68,35 @@ function ConsoleEvent({ eventId }: { eventId: string }) {
   const load = useCallback(async (): Promise<Loaded> => {
     // The head first: the stream starts after it, so nothing committed while loading is missed.
     const head = await auditHead(eventId)
-    const [event, rounds] = await Promise.all([getEvent(eventId), listRounds(eventId)])
+    const [event, rounds, members] = await Promise.all([
+      getEvent(eventId),
+      listRounds(eventId),
+      listMembers(eventId).catch(() => []),
+    ])
     const states = await Promise.all(rounds.map((round) => getRoundState(eventId, round.number)))
-    return { event, rounds: states, head: head.seq }
+    const owner = members.find((member) => member.role === 'owner')?.email ?? null
+    return { event, rounds: states, head: head.seq, owner }
   }, [eventId])
   const { value: loaded, failed, error } = useLoaded(load)
+  const [gone, setGone] = useState(false)
+  const onGone = useCallback(() => setGone(true), [])
   useCrumb(loaded?.event.name)
 
   // Each state titles the tab itself: a failure as EventLoadFailed says, the rest as the console.
   if (failed) return <EventLoadFailed error={error} />
   if (!loaded) return <ConsoleLoading />
+  if (gone) return <ConsoleRemoved event={loaded.event.name} owner={loaded.owner} />
   if (loaded.event.frozen_at === null) return <Navigate to={eventPath(eventId)} replace />
-  return <Console eventId={eventId} initial={loaded} />
+  return <Console eventId={eventId} initial={loaded} onGone={onGone} />
 }
 
-function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
+/** The console once its account can't open the event any more, titled as such. */
+function ConsoleRemoved({ event, owner }: { event: string; owner: string | null }) {
+  usePageTitle('No longer on this event')
+  return <RemovedFromEvent event={event} owner={owner} />
+}
+
+function Console({ eventId, initial, onGone }: { eventId: string; initial: Loaded; onGone: () => void }) {
   const { event, head } = initial
   usePageTitle('Console', event.name)
   const { rounds, applyRound, reloadRound, reloadAll } = useRoundStates(eventId, initial.rounds)
@@ -113,7 +140,11 @@ function Console({ eventId, initial }: { eventId: string; initial: Loaded }) {
     },
     [reloadRound, reloadAll, nudge],
   )
-  const connected = useEventStream(eventId, head, onRecord, () => void reloadAll())
+  const stream = useEventStream(eventId, head, onRecord, () => void reloadAll())
+  const connected = stream !== 'reconnecting'
+  useEffect(() => {
+    if (stream === 'gone') onGone()
+  }, [stream, onGone])
 
   const latest = shown ? latestBatch(shown) : undefined
 

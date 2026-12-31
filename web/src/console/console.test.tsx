@@ -555,19 +555,80 @@ test('a refused stream is retried after a pause, from the last record seen', asy
   }
 })
 
-test('a stream refused because access is gone isn’t retried', async () => {
+const NOT_FOUND = { status: 404, body: { error: { code: 'not_found', message: 'no such event' } } }
+const MEMBERS = [
+  { account_id: 'a0', email: 'jo@example.com', role: 'owner', signed_in: true, invite_email_failed: false },
+  { account_id: 'a1', email: 'cy@example.com', role: 'operator', signed_in: true, invite_email_failed: false },
+]
+/** Buttons that would act on the event: none may stay once the operator is removed. */
+const actionButtons = () => screen.queryAllByRole('button', { name: /lock in|draw|void|redraw|add round/i })
+
+/** An operator's console, until ``remove()``: from then every event endpoint answers 404. */
+function removableConsole(more: Record<string, Reply | ((call: never) => Reply)> = {}) {
   let removed = false
-  consoleApi(() => ({ ...ROUND, batches: [batch()] }), {
-    'GET /events/e1': () => (removed ? { status: 404, body: { error: { code: 'not_found', message: 'no' } } } : ok(EVENT)),
+  const calls = consoleApi(() => ({ ...ROUND, batches: [batch()] }), {
+    'GET /events/e1': () => (removed ? NOT_FOUND : ok({ ...EVENT, role: 'operator' })),
+    'GET /events/e1/members': () => (removed ? NOT_FOUND : ok(MEMBERS)),
+    ...more,
   })
+  return { calls, remove: () => (removed = true) }
+}
+
+test('a removed operator’s console says so after the stream is refused, and nothing stays live', async () => {
+  const { remove } = removableConsole()
   await open()
   await screen.findByRole('button', { name: 'Drawing batch 1…' })
   await streamOpened()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
-    removed = true
+    remove()
     act(() => stream().drop(true))
-    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    await act(() => vi.advanceTimersByTimeAsync(3100))
+    await screen.findByRole('heading', { name: 'You’re no longer on Spring Fair' })
+    expect(screen.getByText(/The owner removed you, or the event was closed\. Ask jo@example\.com if that’s a mistake\./)).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Go to your events' })).toBeDefined()
+    expect(actionButtons()).toHaveLength(0)
+    expect(document.title).toBe('No longer on this event · Glassbowl')
+    await act(() => vi.advanceTimersByTimeAsync(120_000))
+    expect(FakeEventSource.instances).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('without the owner’s address the removed state asks the event’s owner', async () => {
+  const { remove } = removableConsole({ 'GET /events/e1/members': { status: 500 } })
+  await open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await streamOpened()
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    remove()
+    act(() => stream().drop(true))
+    await act(() => vi.advanceTimersByTimeAsync(3100))
+    await screen.findByText(/Ask the event’s owner if that’s a mistake\./)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a stream refused because the session ended goes to sign-in, not the removed state', async () => {
+  let ended = false
+  const signedOut = { status: 401, body: { error: { code: 'unauthenticated', message: 'sign in' } } }
+  consoleApi(() => ({ ...ROUND, batches: [batch()] }), {
+    'GET /events/e1': () => (ended ? signedOut : ok(EVENT)),
+    'GET /me': () => (ended ? signedOut : ok({ id: 'a1', email: 'jo@example.com' })),
+  })
+  const router = await open()
+  await screen.findByRole('button', { name: 'Drawing batch 1…' })
+  await streamOpened()
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    ended = true
+    act(() => stream().drop(true))
+    await act(() => vi.advanceTimersByTimeAsync(3100))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
+    expect(screen.queryByRole('heading', { name: /no longer on/ })).toBeNull()
     expect(FakeEventSource.instances).toHaveLength(1)
   } finally {
     vi.useRealTimers()

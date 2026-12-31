@@ -1,7 +1,7 @@
 import { ApiError } from '../../api'
 import { DetailsFailed, RecordTitle, TicketCheckLoading } from '../../audit/RecordDetails'
 import { Bowl } from '../../components/bowl/Bowl'
-import { EventUnavailable, SomethingWentWrong } from '../../components/EventLoadFailed'
+import { EventUnavailable, RemovedFromEvent, SomethingWentWrong } from '../../components/EventLoadFailed'
 import { PlusIcon } from '../../components/icons'
 import { EmptyState, ErrorPage } from '../../components/PageStatus'
 import { MissedBall } from '../../components/public/MissedBall'
@@ -30,8 +30,9 @@ const recordLinkCard = (
 /** A server failure as the API sends one, with its support reference. */
 const SERVER_FAILURE = new ApiError(500, 'internal_error', 'something went wrong on our side', { reference: '7f3a-21c0' })
 
-/** The whole-page states: an address with no page, an event that won't open, a record that isn't
- * there, didn't load or loaded only in part, pages loading, waking the server, and an empty list. */
+/** The whole-page states: an address with no page, an event that won't open, an operator no
+ * longer on the event, a record that isn't there, didn't load or loaded only in part, pages
+ * loading, waking the server, and an empty list. */
 export function StatesSection() {
   return (
     <>
@@ -58,6 +59,11 @@ export function StatesSection() {
       <Group title="Error page · event not available">
         <div className="design-frame">
           <EventUnavailable sample />
+        </div>
+      </Group>
+      <Group title="Error page · no longer on the event">
+        <div className="design-frame">
+          <RemovedFromEvent sample event="Spring Fair Raffle" owner="maria@example.org" />
         </div>
       </Group>
       <Group title="Error page · something went wrong">
