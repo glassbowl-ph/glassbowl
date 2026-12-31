@@ -1,4 +1,5 @@
 import type { EventSummary } from '../api'
+import { formatLongDay } from '../lib/dates'
 
 /** ``day`` (``2027-04-12``) plus ``days`` calendar days. */
 function addDays(day: string, days: number): string {
@@ -19,7 +20,8 @@ function dayOf(iso: string, zone: string): string {
  * past date, or draws after it, push the deletion later: the note says which it counted from. */
 export function retentionNote(event: EventSummary): string {
   const zone = event.time_zone ?? 'UTC'
-  const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: zone }).format(new Date(iso))
+  // The zone always given, so a day without one reads as the server counts it, unmarked here.
+  const day = (iso: string) => formatLongDay(iso, zone)
   if (event.private_deleted_at) {
     return `Names and other private columns were deleted on ${day(event.private_deleted_at)}. Entries show their IDs.`
   }

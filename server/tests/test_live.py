@@ -393,6 +393,8 @@ def test_the_event_details_are_public_and_briefly_cached(
         "timeZone": "Europe/London",
         "organiser": "PTA",
         "entries": None,
+        "privateDeleted": None,
+        "closed": False,
         "logo": None,
         "badge": True,
     }

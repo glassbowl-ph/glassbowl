@@ -2,8 +2,17 @@ import type { BatchDisplayStatus } from '../components/draw/words'
 import { arrivingLine, lateNumberCause, waitingLine } from '../components/draw/words'
 import type { PipState } from '../components/ui/ProgressPips'
 import { counted, formatCount } from '../lib/counts'
+import { formatLongDay } from '../lib/dates'
 import { roundTime } from '../public/drand'
-import type { PublicBatchStatus, PublicEntry, PublicIndex, PublicReplacement, PublicResult, PublicRound } from '../public/publicApi'
+import type {
+  PrivateDeleted,
+  PublicBatchStatus,
+  PublicEntry,
+  PublicIndex,
+  PublicReplacement,
+  PublicResult,
+  PublicRound,
+} from '../public/publicApi'
 import type { BatchCheck } from './verify'
 
 /** The public record of an event's draws, as the audit page lists it: every commitment, voided
@@ -147,8 +156,27 @@ export function replacedBefore(row: Row, id: string): string[] {
   return chain
 }
 
-/** "5 winners · 1 batch · all entries could win · drawing now". */
-export function roundSummary(record: RoundRecord, first: boolean): string {
+/** Why nothing more will be drawn on an event whose owner deleted their account. */
+export const CLOSED_EVENT = 'the organiser closed this event'
+
+/** The record's line for an early deletion of names and private columns: when, and why. */
+export function privateDeletedLine(deleted: PrivateDeleted, timeZone: string | null): string {
+  const day = formatLongDay(deleted.at, timeZone)
+  const what =
+    deleted.reason === 'owner'
+      ? 'the organiser deleted names and private columns'
+      : 'the organiser closed their account, so names and private columns were deleted'
+  return `${day}: ${what}. IDs and fingerprints are unchanged, so every draw still checks.`
+}
+
+/** How a round's summary reads: whether it's the event's ``first`` round (all entries could win),
+ * and whether the event is ``closed`` (no owner, so a round left part drawn never ends). */
+export type SummaryContext = { first: boolean; closed: boolean }
+
+/** "5 winners · 1 batch · all entries could win · in progress"; a round left part drawn on a closed
+ * event says it stopped, and why, and with live view off that its drawn batches stay unpublished
+ * (they're published only when the round ends, which it now never will). */
+export function roundSummary(record: RoundRecord, { first, closed }: SummaryContext): string {
   const { round, state } = record
   const batches = Math.ceil(round.winners / round.batchSize)
   const parts = [
@@ -156,9 +184,25 @@ export function roundSummary(record: RoundRecord, first: boolean): string {
     batches === 1 ? '1 batch' : `${round.batchSize} per batch`,
     first ? 'all entries could win' : round.priorWinners === 'EXCLUDE' ? 'earlier winners left out' : 'earlier winners could win again',
   ]
+  if (closed && state === 'drawing') {
+    parts.push(round.liveView ? `stopped: ${CLOSED_EVENT}` : `stopped: ${CLOSED_EVENT}; drawn batches aren’t published`)
+    return parts.join(' · ')
+  }
   if (!round.liveView && state !== 'complete') parts.push('winners published when the round ends')
   if (state === 'drawing') parts.push('in progress')
   return parts.join(' · ')
+}
+
+/** The batches a closed event holds back for good: locked in, in a round with live view off that
+ * isn't complete. Their results are published only when the round ends, and with no owner it never
+ * will, so they're not waiting for anything and aren't shown live. Only for a closed event. */
+export function heldForGood(record: EventRecord): ReadonlySet<number> {
+  const held = new Set<number>()
+  for (const { round, rows, state } of record.rounds) {
+    if (round.liveView || state === 'complete') continue
+    for (const row of rows) if (row.status === 'COMMITTED') held.add(row.index)
+  }
+  return held
 }
 
 /** Why a batch was set aside, in plain words. The server's own reasons have names; anything else is

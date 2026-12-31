@@ -6,16 +6,20 @@ import { SearchField } from '../components/ui/TextField'
 import type { PublicEntry, PublicEvent } from '../public/publicApi'
 import { counted } from '../lib/counts'
 import { IdAnswerStatus } from './IdAnswer'
-import { type EventRecord, groupedHash } from './record'
+import { type EventRecord, groupedHash, privateDeletedLine } from './record'
 import { saveFile } from './save'
 import { ENTRIES_FAILED, type IdRange } from './useEntries'
 import { useIdLookup } from './useIdLookup'
 
-/** The frozen entry list: its size, when it was locked in, its fingerprint, and "find your ID".
- * The list itself (IDs and hashes, never names) loads only when someone asks for it (``load``). */
-export function EntryList({ eventId, entries, timeZone, record, load, range }: {
+/** The frozen entry list: its size, when it was locked in, whether its names were deleted early,
+ * its fingerprint, and "find your ID". The list itself (IDs and hashes, never names) loads only
+ * when someone asks for it (``load``). */
+export function EntryList({ eventId, entries, privateDeleted, closed, timeZone, record, load, range }: {
   eventId: string
   entries: PublicEvent['entries']
+  privateDeleted: PublicEvent['privateDeleted']
+  /** The event has no owner any more: a list never locked in never will be. */
+  closed: boolean
   timeZone: string | null
   record: EventRecord | null
   load: () => Promise<PublicEntry[] | null>
@@ -23,6 +27,8 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
   range: IdRange | null
 }) {
   const lookup = useIdLookup(load, record)
+  // A closed event with nothing locked in never had a first draw for the list to come before.
+  const lockedIn = closed && record?.rows.length === 0 ? 'locked in' : 'locked in before the first draw'
   const [copied, setCopied] = useState(false)
 
   if (!entries) {
@@ -31,7 +37,11 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
         <h2 id="entries-heading" className="heading-1 audit-section-title">
           The entry list
         </h2>
-        <p className="muted">The organiser hasn’t locked in the entry list yet. The record starts when they do.</p>
+        <p className="muted">
+          {closed
+            ? 'The organiser closed this event before locking in an entry list, so nothing will be drawn.'
+            : 'The organiser hasn’t locked in the entry list yet. The record starts when they do.'}
+        </p>
       </section>
     )
   }
@@ -62,9 +72,9 @@ export function EntryList({ eventId, entries, timeZone, record, load, range }: {
       </h2>
       <p className="audit-entries__facts">
         {counted(entries.count, 'entry', 'entries')}
-        {idRange(range)}, locked in before the first draw
-        on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
+        {idRange(range)}, {lockedIn} on {lockedAt(entries.frozenAt, timeZone)}. Only public IDs and fingerprints are published, never names.
       </p>
+      {privateDeleted && <p className="audit-entries__deleted">{privateDeletedLine(privateDeleted, timeZone)}</p>}
       <div className="surface-card audit-fingerprint">
         <span className="audit-fingerprint__label">
           <abbr title="The Merkle root of the entry list: one hash that changes if any entry is added, removed or changed">

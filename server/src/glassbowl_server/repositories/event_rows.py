@@ -1,15 +1,16 @@
-"""One event's row, not scoped to an account: locking it and changing its plan.
+"""One event's row and its owner, not scoped to an account: locking the row, changing its plan
+and whether anyone still owns it.
 
 Callers have already authorised the caller for the event, or act for no account at all (the
-payment webhook, the resolver, the retention sweep).
+payment webhook, the resolver, the retention sweep, the public record).
 """
 
 import uuid
 
-from sqlalchemy import Select, select, update
+from sqlalchemy import Select, exists, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from glassbowl_server.models import Event, Plan
+from glassbowl_server.models import Event, EventMember, Plan, Role
 
 
 def _locked(event_id: uuid.UUID) -> Select[Event]:
@@ -40,3 +41,9 @@ async def set_plan(
     await session.execute(
         update(Event).where(Event.id == event_id).values(plan=plan, entry_limit=entry_limit)
     )
+
+
+async def has_owner(session: AsyncSession, event_id: uuid.UUID) -> bool:
+    """Whether someone still owns the event: none does once its owner deletes their account."""
+    owned = exists().where(EventMember.event_id == event_id, EventMember.role == Role.OWNER)
+    return bool(await session.scalar(select(owned)))

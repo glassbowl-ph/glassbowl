@@ -1,16 +1,26 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type RefObject, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { deleteAccount } from '../api'
+import { deleteAccount, type EventSummary, listEvents } from '../api'
+import { ACCOUNT_DELETED } from '../auth/accountDeleted'
 import { setSignedInHint } from '../auth/signedInHint'
+import { WarningIcon } from '../components/icons'
+import { Skeleton } from '../components/PageStatus'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
 import { TextField } from '../components/ui/TextField'
 import { messageOf } from '../lib/errorMessages'
+import { useLoaded } from '../lib/useLoaded'
 
-/** Deleting the signed-in account, confirmed by typing its email address. Afterwards the person
- * is signed out and back on the home page. */
-export function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
+/** Deleting the signed-in account, confirmed by typing its email address, with the events it owns
+ * listed first. Afterwards the person is signed out and back on the home page, which says so.
+ * Cancelled, focus goes to ``returnFocus`` (the account button), as the menu item that opened it is
+ * gone. */
+export function DeleteAccountDialog({ email, onClose, returnFocus }: {
+  email: string
+  onClose: () => void
+  returnFocus: RefObject<HTMLElement | null>
+}) {
   const navigate = useNavigate()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +40,7 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
       // this page signed out before home's render landed (it waits on home's lazy route, #126),
       // and its RequireAccount would send the person to sign in.
       setSignedInHint(false)
-      await navigate('/', { replace: true })
+      await navigate('/', { replace: true, state: ACCOUNT_DELETED })
     } catch (error) {
       setFailure(messageOf(error))
       setBusy(false)
@@ -38,14 +48,17 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
   }
 
   return (
-    <Dialog title="Delete your account?" tone="danger" onClose={onClose}>
+    <Dialog title="Delete your account?" tone="danger" onClose={onClose} returnFocus={returnFocus}>
       <form className="dialog__form" onSubmit={submit}>
         <p>Your email address and sign-ins are deleted, and you lose access to every event you’re on.</p>
         <p className="small muted">
           Events you own stay only as public records anyone can check: their names and other private columns are
           deleted, and their operators lose access. The record shows this, without your email. You can’t undo it.
         </p>
+        <OwnedEvents />
+        {/* Focus starts here: Delete stays disabled until the address matches, so Enter can't delete. */}
         <TextField
+          data-autofocus
           label={`Type ${email} to confirm`}
           type="email"
           autoComplete="off"
@@ -69,3 +82,45 @@ export function DeleteAccountDialog({ email, onClose }: { email: string; onClose
     </Dialog>
   )
 }
+
+/** The events the account owns, which become closed public records, and a warning for each one
+ * not fully drawn. While they load, placeholders; if they can't load, nothing, as deleting the
+ * account doesn't depend on them. */
+function OwnedEvents() {
+  const { value: events, failed } = useLoaded(listEvents)
+  if (failed) return null
+  if (!events) {
+    return (
+      <div className="delete-account__events" aria-busy="true">
+        <Skeleton width="60%" />
+        <Skeleton width="40%" />
+      </div>
+    )
+  }
+  const owned = events.filter((event) => event.role === 'owner')
+  if (owned.length === 0) return null
+  const undrawn = owned.filter(isUndrawn)
+  return (
+    <div className="delete-account__events">
+      <p className="small">{owned.length === 1 ? 'The event you own:' : 'The events you own:'}</p>
+      <ul className="small">
+        {owned.map((event) => (
+          <li key={event.id}>{event.name}</li>
+        ))}
+      </ul>
+      {undrawn.length > 0 && (
+        <div className="callout callout--warning">
+          <WarningIcon />
+          <div className="callout--stack">
+            {undrawn.map((event) => (
+              <p key={event.id}>{event.name} isn’t fully drawn. After this, it never can be.</p>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Locked in but not finished: deleting its owner leaves its rounds undrawn for good. */
+const isUndrawn = (event: EventSummary) => event.frozen_at !== null && !event.finished

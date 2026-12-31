@@ -55,6 +55,8 @@ const signInHeading = () => screen.findByRole('heading', { name: 'Sign in' })
 
 beforeEach(() => {
   vi.unstubAllGlobals()
+  // A signed-in test leaves the hint behind, and a page then stays blank while the session is checked.
+  localStorage.removeItem('glassbowl-signed-in')
 })
 
 afterEach(() => {
@@ -142,6 +144,40 @@ test('deleting your account needs your email typed, then signs you out onto the 
   expect(calls.find((c) => c.method === 'DELETE')).toMatchObject({ path: '/me', body: { confirm: 'Jo.Smith@example.com' } })
   await screen.findByRole('heading', { name: 'Draw winners everyone can check.', level: 1 })
   expect(router.state.location.pathname).toBe('/')
+
+  // Home confirms it, with focus, once: the state that asked is cleared, so a reload won't.
+  const note = screen.getByText('Your account is deleted. Your events’ public records stay checkable.').closest<HTMLElement>('[role="status"]')!
+  expect(document.activeElement).toBe(note)
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  fireEvent.click(within(note).getByRole('button', { name: 'Dismiss' }))
+  expect(screen.queryByText(/^Your account is deleted\./)).toBeNull()
+})
+
+test('the delete-account dialog lists the events you own, flags those not fully drawn, and starts in the field', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Delete your account?' })
+  expect(document.activeElement).toBe(within(dialog).getByLabelText('Type jo.smith@example.com to confirm'))
+  const owned = await within(dialog).findByRole('list')
+  // Only the event Jo owns, not the one they help run.
+  expect(within(owned).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Spring Fair Raffle 2027'])
+  expect(within(dialog).getByText('Spring Fair Raffle 2027 isn’t fully drawn. After this, it never can be.')).toBeDefined()
+})
+
+test('cancelling the delete-account dialog returns focus to the account button', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': { status: 200, body: ACCOUNT }, 'GET /events': EVENTS })
+  await open('/events')
+  await screen.findByRole('heading', { name: 'Your events' })
+  fireEvent.click(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+  // The menu item that opened it went with the menu, so focus goes to the button that opens the menu.
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Delete your account?' })).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Account: jo.smith@example.com' }))
 })
 
 /** Opens ``path`` with the page at ``slowPath`` held back until ``finish()`` (#133). */

@@ -1,22 +1,25 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { type ReactNode, type RefObject, useEffect, useId, useRef } from 'react'
 
 import { CloseIcon } from '../icons'
 
 /** A modal dialog (the native ``<dialog>``, so focus stays inside and Escape closes it). Render
  * it to open it; ``onClose`` runs on Escape, the close button or a click on the backdrop. Focus
  * starts on the child marked ``data-autofocus``, when there is one: a destructive dialog marks its
- * Cancel, so a second Enter never confirms. */
+ * Cancel, so a second Enter never confirms. On closing, focus goes back to what opened it, or to
+ * ``returnFocus`` when that's gone (a menu item that closed with its menu). */
 export function Dialog({
   title,
   icon,
   tone,
   onClose,
+  returnFocus,
   children,
 }: {
   title: string
   icon?: ReactNode
   tone?: 'danger'
   onClose: () => void
+  returnFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -27,14 +30,16 @@ export function Dialog({
     if (!dialog) return
     // Removing an open dialog doesn't hand focus back the way close() does, so do it here.
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const fallback = returnFocus?.current ?? null
     if (typeof dialog.showModal === 'function') dialog.showModal()
     else dialog.setAttribute('open', '') // jsdom
     dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     return () => {
       if (typeof dialog.close === 'function') dialog.close()
       if (opener?.isConnected) opener.focus()
+      else if (fallback?.isConnected) fallback.focus()
     }
-  }, [])
+  }, [returnFocus])
 
   return (
     <dialog

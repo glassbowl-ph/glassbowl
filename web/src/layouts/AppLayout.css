@@ -219,3 +219,14 @@
   margin-top: var(--space-8);
   color: var(--void);
 }
+
+/* The delete-account dialog's list of the events it owns, and its warnings. */
+.delete-account__events {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.delete-account__events ul {
+  margin: 0;
+  padding-left: var(--space-24);
+}

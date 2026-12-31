@@ -6,19 +6,19 @@ import { EntrySearchBar } from './EntrySearchBar'
 
 const PAGE = 50
 
-/** The entry list as the draw uses it, searchable by ID or name. ``actions`` sit beside the
- * search box. */
-export function EntryTable({ eventId, actions }: { eventId: string; actions?: ReactNode }) {
+/** The entry list as the draw uses it, searchable by ID or name; once its private columns are
+ * deleted (``showNames`` off), by ID, with no Name column. ``actions`` sit beside the search box. */
+export function EntryTable({ eventId, showNames, actions }: { eventId: string; showNames: boolean; actions?: ReactNode }) {
   const { query, setQuery, search, page, failed } = useEntrySearch(eventId, PAGE)
   return (
-    <EntrySearchBar query={query} onQuery={setQuery} actions={actions} failed={failed}>
+    <EntrySearchBar query={query} onQuery={setQuery} showNames={showNames} actions={actions} failed={failed}>
       <div className="table" aria-busy={page === null || undefined}>
         <table>
           <caption className="visually-hidden">Entries</caption>
           <thead>
             <tr>
               <th scope="col">ID</th>
-              <th scope="col">Name</th>
+              {showNames && <th scope="col">Name</th>}
               <th scope="col">Row in file</th>
             </tr>
           </thead>
@@ -26,7 +26,7 @@ export function EntryTable({ eventId, actions }: { eventId: string; actions?: Re
             {page?.entries.map((entry) => (
               <tr key={entry.position}>
                 <td className="mono">{entry.id}</td>
-                <td className="table__text">{entry.label}</td>
+                {showNames && <td className="table__text">{entry.label}</td>}
                 <td>{entry.row}</td>
               </tr>
             ))}

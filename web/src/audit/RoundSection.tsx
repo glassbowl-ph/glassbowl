@@ -36,7 +36,7 @@ import type { BatchCheck } from './verify'
 /** A round of the record: its heading, rules and labelled pips, a ticket per batch (set-aside ones
  * included, tagged so a batch and the one locked in in its place aren't both just "Batch 3"), then
  * the reasons for any redraw or set-aside batch. */
-export function RoundSection({ record, isFirst, first, skew, checks, isLive, pool }: {
+export function RoundSection({ record, isFirst, first, skew, checks, isLive, pool, closed }: {
   record: RoundRecord
   /** The first round drawn: under its subtitle, a line says how the batches are drawn (as audit.html
    * has it, however many rounds there are). */
@@ -51,6 +51,8 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
   isLive: (row: Row) => boolean
   /** How many entries the bowl holds when a batch's commitment doesn't say. */
   pool: number
+  /** The event has no owner any more, so a round part drawn stops there. */
+  closed: boolean
 }) {
   const { round, rows } = record
   const title = round.prize ? `Round ${round.round} · ${round.prize}` : `Round ${round.round}`
@@ -73,7 +75,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
           <h2 id={`round-${round.round}`} className="heading-1 audit-section-title">
             {title}
           </h2>
-          <p className="audit-round__summary">{roundSummary(record, first)}</p>
+          <p className="audit-round__summary">{roundSummary(record, { first, closed })}</p>
         </div>
         <ProgressPips pips={pipsOf(rows, checks, drawing)} label={pipsLabel(rows, drawing)} />
       </div>

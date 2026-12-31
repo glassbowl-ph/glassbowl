@@ -80,6 +80,36 @@ def test_the_owner_deletes_the_private_columns_now_and_the_draws_still_verify(
     assert again.status_code == 409
 
 
+def test_the_public_record_shows_when_and_why_the_owner_deleted_the_private_columns(
+    sign_in: SignIn, client: TestClient
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    assert ada.delete(f"/events/{event_id}/entries/private").status_code == 200
+
+    about = client.get(f"/public/events/{event_id}").json()
+    deleted = about["privateDeleted"]
+    assert sorted(deleted) == ["at", "reason"]  # never who deleted
+    assert deleted["reason"] == "owner"
+    assert deleted["at"].endswith("Z")
+    assert about["closed"] is False
+
+
+def test_a_deletion_before_the_list_was_locked_in_is_not_on_the_record(
+    sign_in: SignIn, client: TestClient
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = ada.post("/events", json={"name": "Gala"}).json()["id"]
+    _import(ada, event_id)
+    assert ada.delete(f"/events/{event_id}/entries/private").status_code == 200
+
+    frozen_event(ada, event_id)  # imported again, with names, and locked in
+
+    about = client.get(f"/public/events/{event_id}").json()
+    assert about["entries"] is not None
+    assert about["privateDeleted"] is None
+
+
 def test_there_is_nothing_to_delete_without_a_list(sign_in: SignIn) -> None:
     ada = sign_in("ada@example.com")
     event_id = ada.post("/events", json={"name": "Gala"}).json()["id"]
@@ -135,8 +165,26 @@ def test_an_owner_deleting_their_account_leaves_each_event_as_a_public_record(
     assert all("ada@example.com" not in str(payload) for _, payload in records)
     assert asyncio.run(_count(database_url, Account)) == 1  # only Cy's
 
+    # The public record says why the names went, and that nobody will draw again.
+    about = cy.get(f"/public/events/{event_id}").json()
+    assert about["privateDeleted"]["reason"] == "account deleted"
+    assert about["closed"] is True
+
     # Signing in again makes a new, empty account.
     assert sign_in("ada@example.com").get("/events").json() == []
+
+
+def test_an_owner_deleting_their_account_closes_an_event_without_entries(
+    sign_in: SignIn, client: TestClient
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = ada.post("/events", json={"name": "Gala"}).json()["id"]
+
+    assert ada.request("DELETE", "/me", json={"confirm": "ada@example.com"}).status_code == 204
+
+    about = client.get(f"/public/events/{event_id}").json()
+    assert about["closed"] is True
+    assert about["privateDeleted"] is None
 
 
 def test_an_operator_deleting_their_account_leaves_the_event_alone(

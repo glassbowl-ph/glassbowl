@@ -61,8 +61,9 @@ one, it's one per phone that opens the page, never on a timer."""
 
 @router.get(f"{PUBLIC_PREFIX}/{{event_id}}")
 async def about(event_id: uuid.UUID, live: LiveServiceDep) -> Response:
-    """The event's public details: name, day, organiser, and the frozen list's size and
-    fingerprint. No labels or private columns."""
+    """The event's public details: name, day, organiser, the frozen list's size and
+    fingerprint, when and why its names were deleted early (``privateDeleted``), and whether it's
+    closed (``closed``: it has no owner). No labels or private columns."""
     body = json.dumps(await live.about(event_id))
     return Response(body, media_type="application/json", headers={"Cache-Control": BRIEFLY})
 

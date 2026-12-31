@@ -96,7 +96,7 @@ Unsafe requests need the `X-Glassbowl-Client` header (except the payment webhook
 
 | Route | Does |
 |---|---|
-| `GET /public/events/{id}` | The event's public view (name, logo or badge) |
+| `GET /public/events/{id}` | The event's public view (name, logo or badge; `privateDeleted`: when and why the frozen list's names were deleted early; `closed`: it has no owner). Worked out per request, never on a timer, and cached for 60 s (`max-age=60`), so a deletion shows within a minute |
 | `GET /public/events/{id}/entries` | The frozen list's IDs and hashes, never names (immutable) |
 | `GET /public/events/{id}/version` | The current version (ETag, 304) |
 | `GET /public/events/{id}/versions/{v}` | That version's index (immutable) |

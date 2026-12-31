@@ -12,7 +12,7 @@ const SHOWN = 12
 export function EntryStubs({ eventId, actions }: { eventId: string; actions?: ReactNode }) {
   const { query, setQuery, search, page, failed } = useEntrySearch(eventId, SHOWN)
   return (
-    <EntrySearchBar query={query} onQuery={setQuery} actions={actions} failed={failed}>
+    <EntrySearchBar query={query} onQuery={setQuery} showNames actions={actions} failed={failed}>
       <div className="entry-stubs" aria-busy={page === null || undefined}>
         <ul className="entry-stubs__list" aria-label="Entries">
           {page?.entries.map((entry) => (

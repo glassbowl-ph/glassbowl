@@ -34,7 +34,7 @@ import { EntryCount } from './EntryCount'
 import { EventPageLoading } from './EventPageLoading'
 import { EntryTable } from './EntryTable'
 import { PeopleSection } from './PeopleSection'
-import { PrivateColumns } from './PrivateColumns'
+import { PrivateColumns, PrivateDeletedNote } from './PrivateColumns'
 import { nextInConsole } from './nextInConsole'
 import '../setup/setup.css'
 import './EventPage.css'
@@ -69,21 +69,55 @@ export function EventPage() {
 function EventView({ eventId }: { eventId: string }) {
   // Bumped to load the event again, after its private columns are deleted.
   const [version, setVersion] = useState(0)
+  // How many entries lost their private columns on this visit, for the note that says so.
+  const [deleted, setDeleted] = useState<Deleted | null>(null)
   const load = useCallback(async (): Promise<Loaded> => {
     void version
     // The event first, so an event that can't be opened is one 404, not three.
     const event = await getEvent(eventId)
     return { event, rounds: await listRounds(eventId) }
   }, [eventId, version])
-  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const onDeleted = useCallback((count: number) => {
+    setDeleted({ entries: count, focus: true })
+    setVersion((v) => v + 1)
+  }, [])
+  // Focus goes to the note once, right after the deletion: not again when the tab is reopened.
+  const onNoteFocused = useCallback(() => setDeleted((was) => was && { ...was, focus: false }), [])
   const { value: loaded, failed, error } = useLoaded(load)
   // Before the page's own title: the failure titles the tab itself.
   if (failed) return <EventLoadFailed error={error} />
-  return <EventShown eventId={eventId} loaded={loaded} version={version} onReload={reload} />
+  return (
+    <EventShown
+      eventId={eventId}
+      loaded={loaded}
+      version={version}
+      deleted={deleted}
+      onDeleted={onDeleted}
+      onNoteFocused={onNoteFocused}
+    />
+  )
 }
 
+/** The private columns deleted on this visit: for how many entries, and whether the note that says
+ * so is still to take focus. */
+type Deleted = { entries: number; focus: boolean }
+
 /** The event page while it loads and once it has. */
-function EventShown({ eventId, loaded, version, onReload }: { eventId: string; loaded: Loaded | null; version: number; onReload: () => void }) {
+function EventShown({
+  eventId,
+  loaded,
+  version,
+  deleted,
+  onDeleted,
+  onNoteFocused,
+}: {
+  eventId: string
+  loaded: Loaded | null
+  version: number
+  deleted: Deleted | null
+  onDeleted: (count: number) => void
+  onNoteFocused: () => void
+}) {
   const [params] = useSearchParams()
   useCrumb(loaded?.event.name)
   usePageTitle(loaded?.event.name)
@@ -132,10 +166,12 @@ function EventShown({ eventId, loaded, version, onReload }: { eventId: string; l
             </h2>
             <p className="small muted">{counted(entries, 'entry', 'entries')} · in the order they were locked in</p>
           </div>
+          {deleted && <PrivateDeletedNote entries={deleted.entries} focus={deleted.focus} onFocused={onNoteFocused} />}
           {/* Keyed by version, so deleting the private columns reloads the table without their labels. */}
           <EntryTable
             key={version}
             eventId={event.id}
+            showNames={event.private_deleted_at === null}
             actions={
               <a href={entriesExportUrl(event.id)} download className={buttonClass('secondary')}>
                 <DownloadIcon />
@@ -143,7 +179,7 @@ function EventShown({ eventId, loaded, version, onReload }: { eventId: string; l
               </a>
             }
           />
-          <PrivateColumns event={event} entries={entries} onDeleted={onReload} />
+          <PrivateColumns event={event} entries={entries} onDeleted={onDeleted} />
         </section>
       )}
       {tab === 'rounds' && <Rounds rounds={rounds} states={states} />}

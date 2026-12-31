@@ -28,6 +28,7 @@ export function AppLayout() {
   const [deleting, setDeleting] = useState(false)
   const email = account?.email ?? ''
   const accountRef = useRef<HTMLDivElement>(null)
+  const accountButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -76,6 +77,7 @@ export function AppLayout() {
           </a>
           <div className="topbar__account" ref={accountRef}>
             <button
+              ref={accountButton}
               type="button"
               className="avatar"
               aria-label={`Account: ${email}`}
@@ -133,7 +135,7 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      {deleting && <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} />}
+      {deleting && <DeleteAccountDialog email={email} onClose={() => setDeleting(false)} returnFocus={accountButton} />}
       <CrumbContext value={setCrumb}>
         <CrumbSubContext value={setSub}>
           <TopbarActionsContext value={actions}>
