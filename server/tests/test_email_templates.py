@@ -1,6 +1,7 @@
 """The emails' HTML and plain-text versions (Penpot, page Emails)."""
 
 import re
+import uuid
 
 import pytest
 
@@ -15,6 +16,7 @@ from glassbowl_server.integrations.email_templates import (
 APP = "https://glassbowl.app"
 LINK = f"{APP}/sign-in?token=pQ7x-Vb2c"
 CODE = "481203"
+EVENT_ID = uuid.UUID("0b7e1c4a-2f1d-4a8e-9c3b-5d6e7f8a9b0c")
 
 
 def _sign_in(to: str = "you@example.org") -> EmailMessage:
@@ -22,7 +24,7 @@ def _sign_in(to: str = "you@example.org") -> EmailMessage:
 
 
 def _invite(inviter: str = "maria@example.org", event: str = "Spring Fair Raffle") -> EmailMessage:
-    return operator_invite(OperatorInvite("you@example.org", inviter, event), APP)
+    return operator_invite(OperatorInvite("you@example.org", inviter, event, EVENT_ID), APP)
 
 
 def _html(message: EmailMessage) -> str:
@@ -67,17 +69,26 @@ def test_the_code_stays_out_of_the_subject_and_the_preview_line() -> None:
         assert "481" not in opening
 
 
-def test_both_versions_of_the_invite_say_who_added_you_to_what_and_link_to_sign_in() -> None:
+def test_both_versions_of_the_invite_say_who_added_you_to_what_and_link_to_the_event() -> None:
     message = _invite()
-    assert message.subject == "You're an operator on Glassbowl"
+    assert message.subject == "You're an operator on Spring Fair Raffle"
+    link = f"{APP}/sign-in?next=%2Fevents%2F{EVENT_ID}"
     for version in (message.body, _html(message)):
         assert "maria@example.org" in version
         assert "Spring Fair Raffle" in version
-        assert f"{APP}/sign-in" in version
+        assert "Sign in as" in version and "to help run its draws." in version
+        assert "(you@example.org)" not in version  # the address isn't bracketed on
+        assert link in version
+        assert "email=" not in version  # the link never carries the address
         assert "the event's owner can remove you" in version
         assert "We'll email you a code and a link; either one signs you in." in version
         assert "Sign in at glassbowl.app with this email." in version
     assert "token" not in message.body  # the ordinary sign-in page, not a one-time link
+
+
+def test_the_invite_subject_keeps_an_event_name_with_line_breaks_on_one_line() -> None:
+    message = _invite(event="Spring Fair\r\n  Raffle")
+    assert message.subject == "You're an operator on Spring Fair Raffle"
 
 
 @pytest.mark.parametrize(

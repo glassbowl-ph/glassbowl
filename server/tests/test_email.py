@@ -237,7 +237,9 @@ def test_send_again_resends_an_invite_and_clears_the_failure(
     again = ada.post(f"/events/{event_id}/operators/{cy['account_id']}/invite")
     assert again.status_code == 200
     assert again.json()["invite_email_failed"] is False
-    assert "Spring fair" in outbox.last_to("cy@example.com").body
+    resent = outbox.last_to("cy@example.com").body
+    assert "Spring fair" in resent
+    assert f"/sign-in?next=%2Fevents%2F{event_id}" in resent
     # Still not signed in, so it can go again (the email got lost), within the inbox's limit.
     sent = len(outbox.messages)
     twice = ada.post(f"/events/{event_id}/operators/{cy['account_id']}/invite")

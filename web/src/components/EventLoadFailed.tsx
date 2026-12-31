@@ -34,6 +34,26 @@ export function EventUnavailable({ sample = false }: { sample?: boolean }) {
   )
 }
 
+/** The console's state once its operator can't open the event any more: the owner removed them,
+ * or the event was closed. Replaces the whole console, so nothing on it stays live. ``owner`` is
+ * the owner's address, read with the event (it can't be asked for afterwards), or ``null``. */
+export function RemovedFromEvent({ event, owner, sample = false }: { event: string; owner: string | null; sample?: boolean }) {
+  return (
+    <AppErrorPage
+      heading={`You’re no longer on ${event}`}
+      figure={<MissedBall />}
+      sample={sample}
+      action={
+        <Link to={eventsPath} className={buttonClass('secondary')}>
+          Go to your events
+        </Link>
+      }
+    >
+      The owner removed you, or the event was closed. Ask {owner ?? 'the event’s owner'} if that’s a mistake.
+    </AppErrorPage>
+  )
+}
+
 /** The support reference the server gave a 500 (``details.reference``), if any. */
 function referenceOf(error: unknown): string | null {
   if (!(error instanceof ApiError) || typeof error.details !== 'object' || error.details === null) return null

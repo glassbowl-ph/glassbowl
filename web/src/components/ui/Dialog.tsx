@@ -15,7 +15,7 @@ export function Dialog({
   returnFocus,
   children,
 }: {
-  title: string
+  title: ReactNode
   icon?: ReactNode
   tone?: 'danger'
   onClose: () => void

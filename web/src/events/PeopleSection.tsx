@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, Fragment, useCallback, useEffect, useState } from 'react'
 
 import {
   ApiError,
@@ -164,12 +164,12 @@ function inviteToast(member: Member): Toast {
 }
 
 
-/** The line under a person's address: their role, and where their invite stands. */
+/** The line under a person's address: their role, and where their invite stands when its email
+ * failed (an invite not yet used says so once, as its Invited badge). */
 function roleLine(member: Member, you: boolean): string {
   if (member.role === 'owner') return you ? 'Owner (you)' : 'Owner'
   if (you) return 'Operator (you)'
   if (member.invite_email_failed) return 'Operator · added, but we couldn’t email the invite'
-  if (!member.signed_in) return 'Operator · hasn’t signed in yet'
   return 'Operator'
 }
 
@@ -219,7 +219,7 @@ function PeopleList({
                 {(member.invite_email_failed || !member.signed_in) && (
                   <SendAgain eventId={eventId} member={member} onResent={onResent} onFailed={onFailed} />
                 )}
-                <Button variant="secondary" aria-label={`Remove ${member.email}`} onClick={() => onRemove(member)}>
+                <Button variant="danger-outline" aria-label={`Remove ${member.email}`} onClick={() => onRemove(member)}>
                   Remove
                 </Button>
               </span>
@@ -432,7 +432,15 @@ function RemoveDialog({
   }
 
   return (
-    <Dialog title={`Remove ${member.email}?`} tone="danger" onClose={onClose}>
+    <Dialog
+      title={
+        <>
+          Remove <Address email={member.email} />?
+        </>
+      }
+      tone="danger"
+      onClose={onClose}
+    >
       <div className="dialog__form">
         <p>They lose access to this event at once. If they have the console open, it disconnects.</p>
         <p className="small muted">
@@ -454,5 +462,22 @@ function RemoveDialog({
         </div>
       </div>
     </Dialog>
+  )
+}
+
+/** An address that may wrap, but only where an address reads naturally broken: after the ``@``
+ * and before each dot, never mid-word (``overflow-wrap`` stays as a last resort for a part longer
+ * than the line). ``<wbr>`` has no text, so the accessible name is the address as written. */
+function Address({ email }: { email: string }) {
+  const parts = email.split(/(?<=@)|(?=\.)/)
+  return (
+    <span className="people__address">
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </span>
   )
 }

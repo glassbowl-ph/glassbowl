@@ -60,8 +60,11 @@ test('the owner removes an operator after confirming who', async () => {
   const list = await people()
   expect(within(list).getAllByRole('button', { name: /^Remove/ })).toHaveLength(1) // not on the owner
 
+  expect(within(list).getByRole('button', { name: 'Remove cy@example.org' }).className).toContain('button--danger-outline')
   await press('Remove cy@example.org', list)
   const dialog = screen.getByRole('dialog', { name: 'Remove cy@example.org?' })
+  // The address wraps after the @ and before each dot, never mid-word.
+  expect(dialog.querySelector('.dialog__title')?.innerHTML).toContain('cy@<wbr>example<wbr>.org')
   await press('Remove operator', dialog)
 
   expect(calls.some((c) => c.method === 'DELETE' && c.path === '/events/e1/operators/a2')).toBe(true)
@@ -118,7 +121,9 @@ test('the list counts people, marks the owner as you and an invite not yet used'
   expect(screen.getByText('3 people · 1 owner, 2 operators')).toBeTruthy()
   expect(within(list).getByText('Owner (you)')).toBeTruthy()
   expect(within(list).getByText('Invited')).toBeTruthy()
-  expect(within(list).getByText('Operator · hasn’t signed in yet')).toBeTruthy()
+  // One label for an invite not used yet: the badge, with the plain role under the address.
+  expect(within(list).queryByText(/hasn’t signed in yet/)).toBeNull()
+  expect(within(list).getAllByText('Operator')).toHaveLength(2)
   expect(within(list).getByText('JO')).toBeTruthy()
 })
 
@@ -255,6 +260,9 @@ test('the owner can open People while still setting the event up', async () => {
   await openEvent({ ...EVENT, frozen_at: null, pool_root: null }, { 'GET /events/e1/members': ok([JO]) })
   expect(await people()).toBeTruthy()
   expect(screen.getByLabelText('Email address')).toBeTruthy()
+  // The other tabs would only send them back to setup, so only People is listed.
+  const tabs = screen.getByRole('navigation', { name: 'Event' })
+  expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['People'])
 })
 
 test('the overview shows how far the draw has got and links to the public record', async () => {

@@ -258,3 +258,44 @@ test('opening sign-in while signed in keeps the form up until your events have l
   await screen.findByRole('heading', { name: 'Your events' })
   expect(router.state.location.pathname).toBe('/events')
 })
+
+test('signing in from the operator invite’s link goes to its event', async () => {
+  fakeApi({
+    'GET /health': HEALTHY,
+    'GET /me': SIGNED_OUT,
+    'POST /auth/sign-in': { status: 202 },
+    'POST /auth/sign-in/code': SIGNED_IN,
+  })
+  const router = await routerAt('/sign-in?next=%2Fevents%2Fe1')
+  render(<RouterProvider router={router} />)
+  const email = (await screen.findByLabelText('Email')) as HTMLInputElement
+  expect(email.value).toBe('') // the link never carries the address
+  fireEvent.change(email, { target: { value: 'org@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in code' }))
+  await screen.findByRole('heading', { name: 'Check your email' })
+  await type('481203')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/events/e1'))
+})
+
+test('arriving signed in with an event as next goes straight to it', async () => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_IN })
+  const router = await routerAt('/sign-in?next=/events/e1')
+  render(<RouterProvider router={router} />)
+  await waitFor(() => expect(router.state.location.pathname).toBe('/events/e1'))
+})
+
+test.each([
+  'https://evil.example/events/x',
+  '//evil.example/events/x',
+  '/\\evil.example/events/x',
+  '/v/e1',
+  '/events/../x',
+  '/events\\..\\x',
+  'javascript:alert(1)',
+])('a next of %s is refused, and sign-in goes to your events', async (next) => {
+  fakeApi({ 'GET /health': HEALTHY, 'GET /me': SIGNED_IN, 'GET /events': { status: 200, body: [] } })
+  const router = await routerAt(`/sign-in?next=${encodeURIComponent(next)}`)
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('heading', { name: 'Your events' })
+  expect(router.state.location.pathname).toBe('/events')
+})

@@ -228,7 +228,9 @@ class EventService:
         """Email the invite and remember whether it went. The invite stands without it (they can
         sign in anyway); failing the request would only make a retry say "already on this
         event", so People shows the failure and offers Send again instead."""
-        invite = email_templates.OperatorInvite(email, self.account.email, view.event.name)
+        invite = email_templates.OperatorInvite(
+            email, self.account.email, view.event.name, view.event.id
+        )
         try:
             await self.email.send(email_templates.operator_invite(invite, self.app_url))
             failed = False
