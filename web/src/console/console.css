@@ -151,6 +151,11 @@
   max-width: var(--measure-max);
 }
 
+.console__checks > p {
+  max-width: var(--measure-max);
+  margin-bottom: var(--space-12);
+}
+
 .console__offline {
   padding: var(--space-12) var(--space-16);
   border-radius: var(--radius-sm);

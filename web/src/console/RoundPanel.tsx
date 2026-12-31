@@ -76,7 +76,7 @@ export type PanelProps = {
  * (the bowl beside the batch, mounted once, so the first lock-in doesn't refill it) and every batch
  * so far. */
 export function RoundPanel(props: PanelProps) {
-  const { eventId, round, current, mode, onMode, drawing, failure, onDraw } = props
+  const { eventId, round, current, drawing, failure, onDraw } = props
   const batches = batchesIn(round)
   const about = [
     `${counted(round.batch_size, 'winner', 'winners')} per batch`,
@@ -106,17 +106,9 @@ export function RoundPanel(props: PanelProps) {
         <Title className="heading-1">
           Round {round.number} · {round.prize}
         </Title>
-        <p className="muted">
-          {first
-            ? 'Before the first batch, we check that everything can reach everything else. There is no offline mode, so this matters.'
-            : about.join(' · ')}
-        </p>
+        <p className="muted">{about.join(' · ')}</p>
       </div>
-      {!first && (
-        <div className="console__options">
-          <RevealModePicker mode={mode} onMode={onMode} />
-        </div>
-      )}
+      {!first && <ProjectorOptions {...props} />}
       <FailureAlert failure={failure} />
       <DrawCard
         bowl={draw.bowl}
@@ -226,6 +218,18 @@ function ProjectorThemePicker({ theme, onTheme }: { theme: Theme; onTheme: (them
   )
 }
 
+/** The projector's options, colours then reveal: in every round state, so the colours can change
+ * mid-round when the room's light does. Only a message to the presenter window; nothing is drawn or
+ * logged. */
+function ProjectorOptions({ mode, onMode, projectorTheme, onProjectorTheme }: PanelProps) {
+  return (
+    <div className="console__options">
+      <ProjectorThemePicker theme={projectorTheme} onTheme={onProjectorTheme} />
+      <RevealModePicker mode={mode} onMode={onMode} />
+    </div>
+  )
+}
+
 /** Beside the first lock-in, while the pre-draw check (under the card) holds it back. */
 function CheckNote({ check }: { check: PreDrawCheckState }) {
   if (check.running) return <p className="small muted">Running the pre-draw check below…</p>
@@ -277,27 +281,22 @@ function CardActions({ primary, reason, children }: { primary: ReactNode; reason
 
 /** Screen 4.1: the pre-draw check before a round's first batch, and the projector's options, under
  * the card, which locks it in once the checks pass. */
-function FirstBatchChecks({
-  eventId,
-  check,
-  mode,
-  onMode,
-  projectorTheme,
-  onProjectorTheme,
-}: PanelProps & { check: PreDrawCheckState }) {
+function FirstBatchChecks(props: PanelProps & { check: PreDrawCheckState }) {
+  const { check } = props
   return (
     <>
       <div className="console__checks">
-        <PreDrawCheck eventId={eventId} results={check.results} />
+        <p className="muted">
+          Before the first batch, we check that everything can reach everything else. There is no offline mode, so this
+          matters.
+        </p>
+        <PreDrawCheck results={check.results} />
         <Button variant="ghost" size="small" disabled={check.running} onClick={check.run}>
           <RedrawIcon />
           Run the checks again
         </Button>
       </div>
-      <div className="console__options">
-        <ProjectorThemePicker theme={projectorTheme} onTheme={onProjectorTheme} />
-        <RevealModePicker mode={mode} onMode={onMode} />
-      </div>
+      <ProjectorOptions {...props} />
     </>
   )
 }

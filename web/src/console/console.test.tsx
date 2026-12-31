@@ -151,7 +151,12 @@ test('the pre-draw check runs, then a batch is locked in, counts down and is rev
   await screen.findByText('This device can reach Glassbowl')
   expect(screen.getByText(/The public random number service answered/)).toBeDefined()
   await screen.findByText('The presenter window isn’t open yet', undefined, { timeout: 3000 })
-  expect(screen.getAllByRole('button', { name: 'Open presenter window' })).toHaveLength(2) // top bar and check
+  // Only the top bar's: the check's presenter row points there rather than repeating it.
+  expect(screen.getAllByRole('button', { name: 'Open presenter window' })).toHaveLength(1)
+  expect(screen.getByText(/Open it with Open presenter window at the top/)).toBeDefined()
+  // Under the title, the round's settings, as in every state; why the checks matter goes with them.
+  expect(screen.getByText('3 winners per batch · 1 batch · earlier winners left out · 409 entries can win')).toBeDefined()
+  expect(screen.getByText(/^Before the first batch, we check/).closest('.console__checks')).not.toBeNull()
   expect(screen.getByText('Event Pass · up to 3,000')).toBeDefined()
   // The draw card comes before the checks, so it's in view on opening.
   const card = document.querySelector('.draw-card')!
@@ -432,6 +437,17 @@ test('voiding needs a reason, which goes on the public record', async () => {
   await press('Lock in and draw batch 1')
   const again = screen.getByRole('dialog', { name: 'Lock in batch 1 of round 1 again?' })
   expect(within(again).getByRole('button', { name: 'Draw now' })).toBeDefined()
+})
+
+test('the projector’s colours can be switched mid-round', async () => {
+  consoleApi(() => ({ ...ROUND, winners: 6, drawn: 3, batches: [REVEALED] }))
+  await open()
+  await screen.findByRole('heading', { name: 'Batch 1 · drawn' })
+  const colours = screen.getByRole('group', { name: 'Projector colours' })
+  expect(screen.getByRole('group', { name: 'Reveal on the projector' })).toBeDefined()
+  fireEvent.click(within(colours).getByRole('radio', { name: 'Light' }))
+  expect(localStorage.getItem('glassbowl-projector-theme-e1')).toBe('light')
+  localStorage.clear()
 })
 
 test('only the newest batch’s row has Void', async () => {
