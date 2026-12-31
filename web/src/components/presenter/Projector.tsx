@@ -42,6 +42,8 @@ export function ProjectorWinner({
       {(name || winner.redraw) && (
         <p className="projector-tile__id">
           {name && winner.id}
+          {/* A space, so the ID and the tag are read as two words, not "GB-0242Redraw". */}
+          {name && winner.redraw && ' '}
           {winner.redraw && <span className="projector-tile__tag">Redraw</span>}
         </p>
       )}

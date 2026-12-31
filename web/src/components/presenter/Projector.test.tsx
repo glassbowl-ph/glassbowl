@@ -35,6 +35,6 @@ test('a redraw’s replacement has a Redraw tag on its ID’s line, with or with
   )
   const tags = [...container.querySelectorAll('.projector-tile__tag')]
   expect(tags.map((tag) => tag.textContent)).toEqual(['Redraw', 'Redraw'])
-  expect(tags[0].closest('.projector-tile__id')?.textContent).toBe('GB-0242Redraw')
+  expect(tags[0].closest('.projector-tile__id')?.textContent).toBe('GB-0242 Redraw')
   expect(tags[1].closest('.projector-tile__id')?.textContent).toBe('Redraw')
 })
