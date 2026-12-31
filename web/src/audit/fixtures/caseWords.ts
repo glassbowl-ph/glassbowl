@@ -2,7 +2,7 @@ import type { Difference } from '../verify'
 
 /** What the Verify button says for each bundle case in ``vectors/bundles/cases.json``, word for word,
  * captured from the TypeScript engine before the switch to the Rust core (#107). The WebAssembly
- * Verify must say exactly the same. */
+ * Verify must say exactly the same. A passing case added since then has nothing to say. */
 export const caseWords: Record<string, { problem: string | null; difference: Difference | null }> = {
   "real": {
     "problem": null,
@@ -157,6 +157,10 @@ export const caseWords: Record<string, { problem: string | null; difference: Dif
   },
   "batch numbers swapped": {
     "problem": "Round 1 · Batch 1: the record lists it as Round 2 · Batch 1.",
+    "difference": null
+  },
+  "real, private columns deleted": {
+    "problem": null,
     "difference": null
   }
 }
