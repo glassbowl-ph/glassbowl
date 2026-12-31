@@ -467,8 +467,11 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   expect(screen.queryByRole('switch', { name: 'Leave out winners of earlier rounds' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
 
+  // Continue saves the open round, so it checks it first: an empty prize stays here, said under the field.
   await press('Continue')
-  expect(screen.getByText('Save round 1 first.')).toBeDefined()
+  expect(screen.getByText('Name the prize.')).toBeDefined()
+  expect(router.state.location.pathname).toBe('/events/e1/setup/rounds')
+  expect(calls.some((c) => c.method === 'POST')).toBe(false)
 
   // The numbers are checked before anything is sent, each under its own field.
   type('Per batch', '20')
@@ -494,7 +497,6 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   // Enter in a field saves the round rather than continuing the step.
   fireEvent.click(screen.getByLabelText('One at a time'))
   await act(async () => fireEvent.keyDown(screen.getByLabelText('Reserves per batch'), { key: 'Enter' }))
-  expect(screen.queryByText('Save round 1 first.')).toBeNull()
   expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toEqual({
     prize: 'Raffle prizes',
     winners: 10,
@@ -505,8 +507,11 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
     reveal_mode: 'one',
   })
   await screen.findByText('10 winners · batches of 5 · 2 reserves per batch · one at a time on screen')
+  // The editor is gone, so focus goes to the saved round, not to the page.
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Round 1 · Raffle prizes' }))
 
   await press('Edit round 1')
+  expect(document.activeElement).toBe(screen.getByLabelText('Prize'))
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDefined()
   fireEvent.click(screen.getByRole('switch', { name: 'Publish each batch as it’s drawn' }))
   await press('Save round')
@@ -516,6 +521,25 @@ test('rounds are added and edited, checked in the browser, with the API’s fiel
   await press('Continue')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+})
+
+test('Continue saves the round being edited, then goes on to the entries', async () => {
+  const calls = fakeApi({
+    ...SIGNED_IN,
+    'GET /events/e1': ok(EVENT),
+    'GET /events/e1/rounds': ok([ROUND]),
+    'POST /events/e1/rounds': ({ body }) => ok({ ...ROUND, ...(body as object), number: 2 }),
+    'GET /events/e1/entries': ok(ENTRIES),
+  })
+  const router = await open('/events/e1/setup/rounds')
+  await screen.findByRole('heading', { name: 'Round 1 · Raffle prizes' })
+  await press('Add a round')
+  expect(document.activeElement).toBe(screen.getByLabelText('Prize'))
+  type('Prize', 'Grand hamper')
+  await press('Continue')
+  await heading('Add your entries')
+  expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toMatchObject({ prize: 'Grand hamper' })
 })
 
 test('locking in needs the box ticked, then the list is read-only', async () => {

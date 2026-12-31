@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { listRounds, type Round } from '../api'
@@ -11,7 +11,7 @@ import { counted } from '../lib/counts'
 import { messageOf } from '../lib/errorMessages'
 
 import { useSetup } from './context'
-import { RoundEditor } from './RoundEditor'
+import { RoundEditor, type RoundEditorHandle } from './RoundEditor'
 import { roundSummary } from './rounds'
 import { setupPath } from './steps'
 import { StepPage } from './StepPage'
@@ -39,6 +39,14 @@ export function RoundsStep() {
   const [rounds, setRounds] = useState<Round[] | null>(null)
   const [editing, setEditing] = useState<Editing>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const editor = useRef<RoundEditorHandle>(null)
+  // After a save the editor is gone: focus goes to the saved round's heading, not to the page.
+  const [justSaved, setJustSaved] = useState<number | null>(null)
+  const headings = useRef(new Map<number, HTMLHeadingElement>())
+  useEffect(() => {
+    if (justSaved !== null) headings.current.get(justSaved)?.focus()
+  }, [justSaved])
 
   useEffect(() => {
     let current = true
@@ -61,13 +69,18 @@ export function RoundsStep() {
     })
     setEditing(null)
     setFailure(null)
+    setJustSaved(round.number)
   }
 
-  const proceed = () => {
-    // The first round, still unsaved, has nothing to go back to, so no Cancel to point to.
-    if (editing === 'new' && !rounds?.length) setFailure('Save round 1 first.')
-    else if (editing !== null) setFailure('Save or cancel the round you’re editing first.')
-    else if (!rounds?.length) setFailure('Add at least one round.')
+  const proceed = async () => {
+    setFailure(null)
+    if (editing !== null) {
+      // Continue saves the round being edited, as Save round would; if it can't, the editor says why.
+      setBusy(true)
+      const done = (await editor.current?.save()) ?? false
+      if (done) navigate(setupPath(event.id, 'entries'))
+      else setBusy(false)
+    } else if (!rounds?.length) setFailure('Add at least one round.')
     else navigate(setupPath(event.id, 'entries'))
   }
 
@@ -80,18 +93,21 @@ export function RoundsStep() {
       title="Set up the rounds"
       intro="A round is one prize category. Its winners are drawn in batches, each locked in before its public random number exists."
       error={failure}
+      busy={busy}
       continueDisabled={rounds === null}
       back={setupPath(event.id, 'details')}
-      onContinue={proceed}
+      onContinue={() => void proceed()}
     >
       <div className="rounds">
         {rounds?.map((round) =>
           editing === round.number ? (
             <RoundEditor
               key={round.number}
+              ref={editor}
               eventId={event.id}
               number={round.number}
               initial={round}
+              focusOnOpen
               onSaved={saved}
               onCancel={() => setEditing(null)}
             />
@@ -99,7 +115,14 @@ export function RoundsStep() {
             <div key={round.number} className="round-row surface-card">
               <NumberBall n={round.number} size="large" />
               <div className="round-row__text">
-                <h2 className="heading-3">
+                <h2
+                  className="heading-3"
+                  tabIndex={-1}
+                  ref={(heading) => {
+                    if (heading) headings.current.set(round.number, heading)
+                    else headings.current.delete(round.number)
+                  }}
+                >
                   Round {round.number} · {round.prize}
                 </h2>
                 <p className="small muted">{roundSummary(round)}</p>
@@ -111,7 +134,10 @@ export function RoundsStep() {
                 size="small"
                 disabled={editing !== null}
                 aria-label={`Edit round ${round.number}`}
-                onClick={() => setEditing(round.number)}
+                onClick={() => {
+                setJustSaved(null)
+                setEditing(round.number)
+              }}
               >
                 Edit
               </Button>
@@ -120,9 +146,12 @@ export function RoundsStep() {
         )}
         {editing === 'new' && (
           <RoundEditor
+            ref={editor}
             eventId={event.id}
             number={nextNumber}
             canCancel={Boolean(rounds?.length)}
+            // Opened by Add a round, not on arriving at a step with no rounds yet.
+            focusOnOpen={Boolean(rounds?.length)}
             onSaved={saved}
             onCancel={() => setEditing(null)}
           />
@@ -132,7 +161,13 @@ export function RoundsStep() {
         )}
         {rounds !== null && editing === null && !atLimit && (
           <div>
-            <Button variant="secondary" onClick={() => setEditing('new')}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setJustSaved(null)
+                setEditing('new')
+              }}
+            >
               <PlusIcon />
               Add a round
             </Button>

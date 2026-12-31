@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from 'react'
 
 import { addRound, type RevealMode, type Round, type RoundFields, updateRound } from '../api'
 import { Button } from '../components/ui/Button'
@@ -29,21 +29,30 @@ const draftOf = (round?: Round): Draft => ({
   reveal_mode: round?.reveal_mode ?? 'batch',
 })
 
-/** One round's settings, as a card: adds a round, or changes ``initial``. */
+/** What a step around the editor can ask of it: ``save`` checks and saves the round as Save round does, and says
+ * whether it did (when not, the editor shows why). */
+export type RoundEditorHandle = { save: () => Promise<boolean> }
+
+/** One round's settings, as a card: adds a round, or changes ``initial``. With ``focusOnOpen``, the Prize field
+ * takes focus as it opens (it was opened from a button that's now gone). */
 export function RoundEditor({
   eventId,
   number,
   initial,
   canCancel = true,
+  focusOnOpen = false,
   onSaved,
   onCancel,
+  ref,
 }: {
   eventId: string
   number: number
   initial?: Round
   canCancel?: boolean
+  focusOnOpen?: boolean
   onSaved: (round: Round) => void
   onCancel: () => void
+  ref?: Ref<RoundEditorHandle>
 }) {
   const [draft, setDraft] = useState(() => draftOf(initial))
   const [failure, setFailure] = useState<unknown>(null)
@@ -54,9 +63,9 @@ export function RoundEditor({
 
   const problems = { prize: draft.prize.trim() ? undefined : 'Name the prize.', ...numberErrors(draft) }
   const own: Partial<typeof problems> = tried ? problems : {}
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setTried(true)
-    if (Object.values(problems).some(Boolean)) return
+    if (Object.values(problems).some(Boolean)) return false
     const fields: RoundFields = {
       ...draft,
       prize: draft.prize.trim(),
@@ -68,11 +77,18 @@ export function RoundEditor({
     setFailure(null)
     try {
       onSaved(initial ? await updateRound(eventId, number, fields) : await addRound(eventId, fields))
+      return true
     } catch (error) {
       setFailure(error)
       setBusy(false)
+      return false
     }
   }
+  useImperativeHandle(ref, () => ({ save }))
+  const card = useRef<HTMLFieldSetElement>(null)
+  useEffect(() => {
+    if (focusOnOpen) card.current?.querySelector('input')?.focus()
+  }, [focusOnOpen])
 
   const errors = {
     prize: own.prize ?? fieldError(failure, 'prize'),
@@ -92,6 +108,7 @@ export function RoundEditor({
 
   return (
     <fieldset
+      ref={card}
       className="round-editor"
       disabled={busy}
       onKeyDown={(key) => {
