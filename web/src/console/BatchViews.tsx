@@ -95,7 +95,7 @@ export function BlockedBody({ round, current }: { round: RoundState; current: Ro
         Round {round.number} starts after Round {round.number - 1}
       </StatusHeading>
       <p className="draw-card__help">
-        Finish round {current.number} first: rounds are drawn in order. You can change this round until its first batch
+        Draw round {current.number} first: rounds are drawn in order. You can change this round until its first batch
         is locked in.
       </p>
       <RoundSetup round={round} />

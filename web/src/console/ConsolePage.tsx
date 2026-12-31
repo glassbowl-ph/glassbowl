@@ -101,7 +101,7 @@ function Console({ eventId, initial, onGone }: { eventId: string; initial: Loade
   const { event, head } = initial
   usePageTitle('Console', event.name)
   const { rounds, applyRound, reloadRound, reloadAll } = useRoundStates(eventId, initial.rounds)
-  // The round on screen: the one being drawn, until the operator moves on ("Finish round"), so
+  // The round on screen: the one being drawn, until the operator moves on ("Next: Round N"), so
   // a round's last batch stays in view once it's drawn.
   const [selected, setSelected] = useState<number | null>(
     () => (currentRound(initial.rounds) ?? initial.rounds.at(-1))?.number ?? null,
@@ -241,7 +241,7 @@ function Console({ eventId, initial, onGone }: { eventId: string; initial: Loade
             onVoid={onVoid}
             onEdit={setEditing}
             onNext={setSelected}
-            nextRound={rounds.find((round) => round.number > shown.number)?.number}
+            nextRound={rounds.find((round) => round.number > shown.number)}
             amendable={amendable}
             offline={!connected}
             relocked={latest !== undefined && relocked === `${latest.round}/${latest.batch}`}

@@ -59,7 +59,8 @@ export type PanelProps = {
   onNext: (number: number) => void
   /** Edit a round that hasn't started. */
   onEdit: (round: RoundState) => void
-  nextRound: number | undefined
+  /** The round after this one, if there is one: Next moves the console on to it. */
+  nextRound: RoundState | undefined
   /** Whether the round's latest batch is the event's newest, so it can still be redrawn or voided. */
   amendable: boolean
   /** Whether the console's live connection is down (screen 4.7). */
@@ -310,7 +311,7 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   const revealed = latest?.status === 'REVEALED' ? latest : undefined
   const complete = isComplete(round)
   // The round is complete once its last winners are in their rows: until then the rows are still
-  // filling, so neither the completion nor Finish says so ahead of them.
+  // filling, so neither the completion nor Next says so ahead of them.
   const finished = complete && revealed !== undefined && draw.landed >= revealed.winners.length
   const blocked = !complete && current !== undefined && round.number !== current.number ? current : undefined
   const voidable = latest !== undefined && latest.status !== 'VOIDED' && props.amendable && !(waiting && due)
@@ -379,8 +380,15 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
           record has every batch.
         </p>
       )}
+      {/* Not a primary action, so on a narrow screen there's no bar along the foot for it. */}
+      {finished && props.nextRound === undefined && (
+        <p className="console__done">
+          <VerifiedIcon size={20} />
+          Every round is drawn.
+        </p>
+      )}
       <CardActions
-        primary={complete ? finished && <FinishRound round={round} next={props.nextRound} onNext={props.onNext} /> : lockIn}
+        primary={complete ? finished && props.nextRound && <NextRoundButton next={props.nextRound} onNext={props.onNext} /> : lockIn}
         reason={!complete && lockInReason}
       >
         {voidButton}
@@ -389,20 +397,12 @@ function DrawingBody(props: PanelProps & { draw: BatchBowl; due: boolean }) {
   )
 }
 
-/** Once the round is complete: on to the next round, or, after the last, the end of the draw. */
-function FinishRound({ round, next, onNext }: { round: RoundState; next: number | undefined; onNext: (number: number) => void }) {
-  if (next === undefined) {
-    return (
-      <p className="console__done">
-        <VerifiedIcon size={20} />
-        Every round is drawn.
-      </p>
-    )
-  }
+/** Once the round is complete, on to the next one. */
+function NextRoundButton({ next, onNext }: { next: RoundState; onNext: (number: number) => void }) {
   return (
-    <Button size="large" onClick={() => onNext(next)}>
+    <Button size="large" onClick={() => onNext(next.number)}>
       <CheckIcon />
-      Finish round {round.number}
+      Next: Round {next.number} · {next.prize}
     </Button>
   )
 }
