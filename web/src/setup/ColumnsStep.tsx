@@ -33,7 +33,8 @@ export function ColumnsStep() {
   const [failure, setFailure] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
-  if (!upload) return <Navigate to={setupPath(event.id, 'entries')} replace />
+  // The file lives in memory only, so a reload loses it: the entries step says why it's back there.
+  if (!upload) return <Navigate to={setupPath(event.id, 'entries')} replace state={{ fileDropped: true }} />
   const { file, inspection } = upload
 
   const changeSheet = async (sheet: string) => {

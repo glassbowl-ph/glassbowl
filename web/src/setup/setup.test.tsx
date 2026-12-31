@@ -435,11 +435,16 @@ test('a public ID column that looks like it holds people’s details is warned a
   expect(screen.queryByText(warning)).toBeNull()
 })
 
-test('the columns step without a file goes back to the entries step', async () => {
+test('the columns step without a file goes back to the entries step, which says why', async () => {
   fakeApi({ ...SIGNED_IN, 'GET /events/e1': ok(EVENT), 'GET /events/e1/entries': ok(ENTRIES) })
   const router = await open('/events/e1/setup/columns')
   await heading('Add your entries')
   expect(router.state.location.pathname).toBe('/events/e1/setup/entries')
+  const note = screen.getByText('We didn’t keep your file after the reload. Choose it again.').closest('.callout')
+  expect(note?.getAttribute('role')).toBe('status')
+  // Said once: the history entry forgets it, so a reload or Back won't say it again.
+  await waitFor(() => expect(router.state.location.state).toBeNull())
+  expect(screen.getByText('We didn’t keep your file after the reload. Choose it again.')).toBeDefined()
 })
 
 test('rounds are added and edited, checked in the browser, with the API’s field errors shown', async () => {

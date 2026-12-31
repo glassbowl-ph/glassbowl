@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import { type EventSummary, importPaste, importUpload, inspectUpload } from '../api'
 import { InfoIcon, WarningIcon } from '../components/icons'
@@ -27,11 +27,23 @@ const loadedOverWords = (event: EventSummary, total: number, paying: boolean) =>
     paying,
   })
 
+/** Whether the columns step sent us back for want of a file (a reload loses it). */
+const fileDropped = (state: unknown) =>
+  typeof state === 'object' && state !== null && (state as { fileDropped?: unknown }).fileDropped === true
+
 /** Screen 3.3: upload a file, or paste a short list. */
 export function EntriesStep() {
   const { event, setUpload, list, recordImport, checkout } = useSetup()
   const loaded = list.total
   const navigate = useNavigate()
+  const location = useLocation()
+  // Read once, then cleared from the history entry, so a reload or Back doesn't say it again.
+  const [dropped, setDropped] = useState(() => fileDropped(location.state))
+  useEffect(() => {
+    if (!fileDropped(location.state)) return
+    const { pathname, search, hash } = location
+    void navigate({ pathname, search, hash }, { replace: true, state: null })
+  }, [location, navigate])
   const [text, setText] = useState('')
   const [failure, setFailure] = useState<string | null>(null)
   const [pasteFailure, setPasteFailure] = useState<string | null>(null)
@@ -42,6 +54,7 @@ export function EntriesStep() {
   const [importing, setImporting] = useState<number | null>(null)
 
   const chooseFile = async (file: File) => {
+    setDropped(false)
     setBusy(true)
     setReading(file.name)
     setFailure(null)
@@ -101,6 +114,12 @@ export function EntriesStep() {
       back={setupPath(event.id, 'rounds')}
       onContinue={() => void proceed()}
     >
+      {dropped && (
+        <p className="callout callout--warning" role="status">
+          <WarningIcon />
+          <span>We didn’t keep your file after the reload. Choose it again.</span>
+        </p>
+      )}
       {loaded ? (
         <p className="callout">
           <InfoIcon />
