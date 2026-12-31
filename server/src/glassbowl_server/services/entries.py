@@ -78,8 +78,9 @@ class EntryService:
         return await self._replace(event_id, source, prepared)
 
     async def import_paste(self, event_id: uuid.UUID, text: str) -> ImportSummary:
-        await self.events.authorize(event_id, Action.MANAGE_ENTRIES)
-        prepared = await in_process(preparing.prepare_paste, text)
+        view = await self.events.authorize(event_id, Action.MANAGE_ENTRIES)
+        limit = plans.event_limits(view.event).entries
+        prepared = await in_process(preparing.prepare_paste, text, limit)
         return await self._replace(event_id, SourceFormat.PASTE, prepared)
 
     async def _replace(
