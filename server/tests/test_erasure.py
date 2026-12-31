@@ -3,17 +3,31 @@ the sweep purging sign-in links and sessions that can no longer be used."""
 
 import asyncio
 import uuid
-from datetime import timedelta
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 import pytest
-from drawing import add_round, audit_records, frozen_event, revealed, statuses, vector_csv
+from drawing import (
+    add_round,
+    at,
+    audit_records,
+    draw,
+    frozen_event,
+    resolve,
+    revealed,
+    statuses,
+    vector_csv,
+)
 from fakes import FakeBeacons, FakeClock, Outbox, SignIn
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from paid import paid_event
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from glassbowl_draw.raffle import Entry, replay_json
+from glassbowl_server.audit.chain import AuditRecord, verify_chain
 from glassbowl_server.db import create_engine, create_sessionmaker
 from glassbowl_server.models import Account, EventMember, Session, SignInToken
 from glassbowl_server.repositories.event_rows import lock_event
@@ -170,6 +184,7 @@ def test_an_owner_deleting_their_account_leaves_each_event_as_a_public_record(
     about = cy.get(f"/public/events/{event_id}").json()
     assert about["privateDeleted"]["reason"] == "account deleted"
     assert about["closed"] is True
+    assert about["released"] is True
 
     # Signing in again makes a new, empty account.
     assert sign_in("ada@example.com").get("/events").json() == []
@@ -186,6 +201,7 @@ def test_an_owner_deleting_their_account_closes_an_event_without_entries(
 
     about = client.get(f"/public/events/{event_id}").json()
     assert about["closed"] is True
+    assert about["released"] is True
     assert about["privateDeleted"] is None
     records = asyncio.run(audit_records(database_url, event_id))
     assert records[-1] == ("event.closed", {"by": ada_id, "reason": "account deleted"})
@@ -262,6 +278,136 @@ def test_an_operator_removed_while_waiting_for_the_lock_cannot_draw(
     assert response.status_code == 404, response.text
     monkeypatch.undo()
     assert statuses(ada, event_id) == []  # nothing was committed
+
+
+# Closing an event: what a live-off round held back is published.
+
+
+def _version(client: TestClient, event_id: str) -> dict[str, Any]:
+    version: dict[str, Any] = client.get(f"/public/events/{event_id}/version").json()
+    return version
+
+
+def _held_live_off_batch(
+    ada: TestClient, clock: FakeClock, beacons: FakeBeacons, database_url: str
+) -> tuple[str, int]:
+    """An event with one batch of a two-batch live-off round revealed, so held back; and the
+    reveal's seq."""
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=2, batch_size=1, live_view=False)
+    revealed(ada, clock, beacons, event_id)
+    log = asyncio.run(audit_records(database_url, event_id))
+    assert log[-1][0] == "draw.reveal"
+    return event_id, len(log)
+
+
+def _bundle_records(bundle: dict[str, Any]) -> list[AuditRecord]:
+    return [
+        AuditRecord(
+            event_id=uuid.UUID(bundle["event"]),
+            seq=r["seq"],
+            type=r["type"],
+            at=datetime.fromisoformat(r["at"]),
+            payload=r["payload"],
+            prev_hash=bytes.fromhex(r["prevHash"]),
+            hash=bytes.fromhex(r["hash"]),
+        )
+        for r in bundle["audit"]
+    ]
+
+
+def test_an_owner_deleting_their_account_publishes_what_a_live_off_round_held(
+    held_sign_in: SignIn,
+    make_app: Callable[[], FastAPI],
+    clock: FakeClock,
+    beacons: FakeBeacons,
+    database_url: str,
+) -> None:
+    # One client, whose app holds the public version for a minute, acts and reads: only the
+    # deletion forgetting what its app held can show the release.
+    client = ada = held_sign_in("ada@example.com")
+    event_id, reveal_seq = _held_live_off_batch(ada, clock, beacons, database_url)
+    held_version = _version(client, event_id)
+    held_index = client.get(held_version["index"])
+    assert [b["status"] for b in held_index.json()["batches"]] == ["COMMITTED"]
+    held_result = f"/public/events/{event_id}/results/{reveal_seq}"
+    assert client.get(held_result).status_code == 404
+    latest = client.get(f"/public/events/{event_id}/bundle", follow_redirects=False)
+    held_bundle_url = latest.headers["location"]
+    held_bundle = client.get(held_bundle_url)
+    assert held_bundle.json()["upto"] < reveal_seq  # cut before the held reveal
+
+    assert ada.request("DELETE", "/me", json={"confirm": "ada@example.com"}).status_code == 204
+    head = len(asyncio.run(audit_records(database_url, event_id)))
+
+    # The deletion forgot the held version and bundle: the version moves to the closure.
+    released = _version(client, event_id)
+    assert released["version"] == head > held_version["version"]
+    index = client.get(released["index"]).json()
+    assert [b["status"] for b in index["batches"]] == ["REVEALED"]
+    assert index["batches"][0]["result"].endswith(f"/results/{reveal_seq}")
+    assert client.get(held_result).status_code == 200
+
+    # The newest bundle runs to the head, and it replays and verifies.
+    bundle = client.get(f"/public/events/{event_id}/bundle").json()
+    assert bundle["upto"] == head
+    types = [r["type"] for r in bundle["audit"]]
+    assert "draw.reveal" in types and types[-1] == "event.closed"
+    assert [b["status"] for b in bundle["batches"]] == ["REVEALED"]
+    entries = [Entry(e["id"], private_hash=e["privateHash"]) for e in bundle["entries"]["list"]]
+    replayed = replay_json(bundle["raffleId"], entries, bundle["draws"])
+    assert [b.winners for b in replayed] == [b["winners"] for b in bundle["batches"]]
+    assert verify_chain(uuid.UUID(event_id), _bundle_records(bundle)).seq == head
+    assert client.get(f"/public/events/{event_id}").json()["released"] is True
+
+    # What was served before keeps its bytes, even from a fresh server.
+    with TestClient(make_app()) as fresh:
+        assert fresh.get(held_version["index"]).content == held_index.content
+        assert fresh.get(held_bundle_url).content == held_bundle.content
+
+
+def test_a_batch_revealed_after_the_event_closes_is_public_at_once(
+    sign_in: SignIn, client: TestClient, clock: FakeClock, beacons: FakeBeacons, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id = frozen_event(ada)
+    add_round(ada, event_id, winners=2, batch_size=1, live_view=False)
+    batch = draw(ada, event_id)  # locked in, not yet revealed
+    assert ada.request("DELETE", "/me", json={"confirm": "ada@example.com"}).status_code == 204
+
+    clock.now = at(batch["beacon_round"])
+    beacons.publish(batch["beacon_round"], bytes(32))
+    assert resolve(client) == 1
+    head = len(asyncio.run(audit_records(database_url, event_id)))
+    version = _version(client, event_id)
+    assert version["version"] == head  # the reveal, published as it was logged
+    index = client.get(version["index"]).json()
+    assert [b["status"] for b in index["batches"]] == ["REVEALED"]
+
+
+def test_an_event_closed_before_closures_were_logged_still_holds_its_results(
+    sign_in: SignIn, client: TestClient, clock: FakeClock, beacons: FakeBeacons, database_url: str
+) -> None:
+    ada = sign_in("ada@example.com")
+    event_id, reveal_seq = _held_live_off_batch(ada, clock, beacons, database_url)
+    held_version = _version(client, event_id)
+
+    # As account deletion did before event.closed: the owner goes, nothing is logged.
+    async def remove_owner() -> None:
+        engine = create_engine(database_url)
+        async with create_sessionmaker(engine)() as session, session.begin():
+            await session.execute(
+                delete(EventMember).where(EventMember.event_id == uuid.UUID(event_id))
+            )
+        await engine.dispose()
+
+    asyncio.run(remove_owner())
+    about = client.get(f"/public/events/{event_id}").json()
+    assert (about["closed"], about["released"]) == (True, False)
+    assert _version(client, event_id) == held_version
+    assert client.get(f"/public/events/{event_id}/results/{reveal_seq}").status_code == 404
+    bundle = client.get(f"/public/events/{event_id}/bundle").json()
+    assert bundle["upto"] < reveal_seq
 
 
 # Purging sign-in links and sessions.

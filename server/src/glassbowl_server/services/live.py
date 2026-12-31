@@ -22,6 +22,7 @@ from glassbowl_server.live.broker import Broker
 from glassbowl_server.live.caches import ResultCache, VersionCache
 from glassbowl_server.live.publication import (
     DRAW_PREFIX,
+    EVENT_CLOSED,
     ROUND_CONFIGURED,
     Commitment,
     LogRecord,
@@ -207,13 +208,15 @@ class LiveService:
     async def about(self, event_id: uuid.UUID) -> dict[str, Any]:
         """What the audit page says about the event: its name, day and organiser (all shown
         publicly, as the organiser was told when entering them), the frozen list's size,
-        fingerprint and when it was locked in, whether its names were deleted early, and whether
-        it's closed (its owner deleted their account, so nobody can draw again). One row, its
-        owner and a few records: cheap, and cached briefly by the browser and Cloudflare."""
+        fingerprint and when it was locked in, whether its names were deleted early, whether
+        it's closed (its owner deleted their account, so nobody can draw again), and whether the
+        closure was logged (``released``: nothing is held back for its live-off rounds; events
+        closed before ``event.closed`` existed keep theirs held). One row, its owner and a few
+        records: cheap, and cached briefly by the browser and Cloudflare."""
         event = await require_event(self.session, event_id)
         entries = None
         records = await AuditRepository(self.session, event_id).records(
-            types=(FROZEN, PRIVATE_DELETED)
+            types=(FROZEN, PRIVATE_DELETED, EVENT_CLOSED)
         )
         frozen = [r for r in records if r.type == FROZEN]
         if frozen and event.frozen_at is not None:
@@ -233,6 +236,7 @@ class LiveService:
             "entries": entries,
             "privateDeleted": private_deleted_json(records),
             "closed": not await has_owner(self.session, event_id),
+            "released": any(r.type == EVENT_CLOSED for r in records),
             # The presenter shows the organiser's logo on a paid plan, else the Glassbowl badge.
             "logo": logo_url(event_id, digest) if digest else None,
             "badge": not shows_logo,
@@ -269,7 +273,9 @@ class LiveService:
     async def _log(self, event_id: uuid.UUID) -> _PublicLog:
         await require_event(self.session, event_id)
         audit = AuditRepository(self.session, event_id)
-        records = await audit.records(types=(ROUND_CONFIGURED,), prefixes=(DRAW_PREFIX,))
+        records = await audit.records(
+            types=(ROUND_CONFIGURED, EVENT_CLOSED), prefixes=(DRAW_PREFIX,)
+        )
         publication = await publication_of(self.session, event_id, records)
         return _PublicLog(publication, {r.seq: r for r in records})
 
