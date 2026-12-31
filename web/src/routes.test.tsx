@@ -55,6 +55,8 @@ const signInHeading = () => screen.findByRole('heading', { name: 'Sign in' })
 
 beforeEach(() => {
   vi.unstubAllGlobals()
+  // A signed-in test leaves the hint behind, and a page then stays blank while the session is checked.
+  localStorage.removeItem('glassbowl-signed-in')
 })
 
 afterEach(() => {
