@@ -395,6 +395,7 @@ def test_the_event_details_are_public_and_briefly_cached(
         "entries": None,
         "privateDeleted": None,
         "closed": False,
+        "released": False,
         "logo": None,
         "badge": True,
     }

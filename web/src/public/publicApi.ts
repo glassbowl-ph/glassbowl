@@ -129,6 +129,10 @@ export type PublicEvent = {
   privateDeleted: PrivateDeleted | null
   /** Whether the event has no owner any more (they deleted their account), so nobody can draw. */
   closed: boolean
+  /** Whether the closure is on the record (``event.closed``): nothing is held back for its live-off
+   * rounds, so their batches are published at once. False for events closed before closures were
+   * logged, whose held batches stay held, and on an older server that doesn't send it. */
+  released: boolean
   /** The organiser's logo for the presenter, a path on the API, on a paid plan. */
   logo: string | null
   /** Whether the presenter shows "Powered by Glassbowl" (the Free plan). */
@@ -152,7 +156,8 @@ export async function publicEvent(eventId: string, { fresh = false }: { fresh?: 
   } catch (error) {
     throw missingOr(error)
   }
-  return (await response.json()) as PublicEvent
+  const about = (await response.json()) as PublicEvent
+  return { ...about, released: about.released ?? false }
 }
 
 export const publicEntries = (eventId: string) =>

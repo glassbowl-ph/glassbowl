@@ -4,8 +4,10 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from glassbowl_draw.canonical import CanonicalValue
 from glassbowl_server.clock import Clock
 from glassbowl_server.errors import InvalidInputError
+from glassbowl_server.live.publication import EVENT_CLOSED
 from glassbowl_server.models import Role
 from glassbowl_server.repositories.accounts import AccountRepository, SignInTokenRepository
 from glassbowl_server.repositories.entries import EntryRepository
@@ -29,8 +31,9 @@ class AccountService:
 
         - Each event it owns keeps its public record (the audit log can't change, and holds
           account IDs, never emails) but loses its private columns and its operators: it stays
-          only as a record anyone can check, with no one to run it. Operators who were only ever
-          invited (never signed in, on no other event) are deleted with it.
+          only as a record anyone can check, with no one to run it. Its closure is logged last
+          (``event.closed``), which publishes any results a live-off round held back. Operators
+          who were only ever invited (never signed in, on no other event) are deleted with it.
         - Each event it operates logs its leaving (``member.removed``), which ends its streams.
         - Its sign-in links, sessions and memberships go, then the account itself.
         """
@@ -55,8 +58,8 @@ class AccountService:
         await self.session.commit()
 
     async def _retire(self, event_id: uuid.UUID) -> set[uuid.UUID]:
-        """Leave an owned event as a public record only: no private columns, no operators.
-        Returns the operators it removed."""
+        """Leave an owned event as a public record only: no private columns, no operators, and
+        its closure logged. Returns the operators it removed."""
         event = await lock_event(self.session, event_id)
         if (
             event.private_deleted_at is None
@@ -71,4 +74,9 @@ class AccountService:
                 event_id, member.account_id
             ):
                 removed.add(member.account_id)
+        payload: dict[str, CanonicalValue] = {
+            "by": self.events.actor_id,
+            "reason": DELETED_WITH_ACCOUNT,
+        }
+        await self.events.audit(event_id).append(EVENT_CLOSED, payload, self.clock())
         return removed

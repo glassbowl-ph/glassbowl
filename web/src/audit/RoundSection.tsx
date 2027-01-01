@@ -24,6 +24,7 @@ import {
   displayStatus,
   pipsLabel,
   pipsOf,
+  publishesAtOnce,
   type RoundRecord,
   type Row,
   replacedBefore,
@@ -36,7 +37,7 @@ import type { BatchCheck } from './verify'
 /** A round of the record: its heading, rules and labelled pips, a ticket per batch (set-aside ones
  * included, tagged so a batch and the one locked in in its place aren't both just "Batch 3"), then
  * the reasons for any redraw or set-aside batch. */
-export function RoundSection({ record, isFirst, first, skew, checks, isLive, pool, closed }: {
+export function RoundSection({ record, isFirst, first, skew, checks, isLive, pool, closed, released }: {
   record: RoundRecord
   /** The first round drawn: under its subtitle, a line says how the batches are drawn (as audit.html
    * has it, however many rounds there are). */
@@ -53,6 +54,8 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
   pool: number
   /** The event has no owner any more, so a round part drawn stops there. */
   closed: boolean
+  /** The event's closure is on the record, so no round holds its batches back any more. */
+  released: boolean
 }) {
   const { round, rows } = record
   const title = round.prize ? `Round ${round.round} · ${round.prize}` : `Round ${round.round}`
@@ -75,7 +78,7 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
           <h2 id={`round-${round.round}`} className="heading-1 audit-section-title">
             {title}
           </h2>
-          <p className="audit-round__summary">{roundSummary(record, { first, closed })}</p>
+          <p className="audit-round__summary">{roundSummary(record, { first, closed, released })}</p>
         </div>
         <ProgressPips pips={pipsOf(rows, checks, drawing)} label={pipsLabel(rows, drawing)} />
       </div>
@@ -88,7 +91,16 @@ export function RoundSection({ record, isFirst, first, skew, checks, isLive, poo
       <ol className="audit-batches">
         {rows.map((row) =>
           isLive(row) ? (
-            <LiveBatchRow key={row.index} row={row} round={round} skew={skew} check={checks?.[row.index]} pool={pool} onDrawing={markDrawing} />
+            <LiveBatchRow
+              key={row.index}
+              row={row}
+              round={round}
+              released={released}
+              skew={skew}
+              check={checks?.[row.index]}
+              pool={pool}
+              onDrawing={markDrawing}
+            />
           ) : (
             <BatchRow key={row.index} row={row} check={checks?.[row.index]} />
           ),
@@ -245,9 +257,11 @@ function Winners({ row, ball, landed }: { row: Row; ball?: LiveParts['ball']; la
 
 /** A batch shown live, in place on its own row (review M4): the bowl shakes while it waits for its
  * public random number, a big countdown beside it, then its winners lift into the row's places. */
-function LiveBatchRow({ row, round, skew, check, pool, onDrawing }: {
+function LiveBatchRow({ row, round, released, skew, check, pool, onDrawing }: {
   row: Row
   round: PublicRound
+  /** The event's closure is on the record: a live-off round's batch isn't held. */
+  released: boolean
   skew: number
   check: BatchCheck | undefined
   pool: number
@@ -285,7 +299,7 @@ function LiveBatchRow({ row, round, skew, check, pool, onDrawing }: {
               <Bowl size="panel" className="audit-live__bowl" {...batch.bowl} />
               <figcaption className="audit-live__caption">{bowlCaption(row.beaconRound)}</figcaption>
             </figure>
-            <LiveWords row={row} round={round} now={now} landed={batch.landed} />
+            <LiveWords row={row} round={round} released={released} now={now} landed={batch.landed} />
           </div>
         ),
       }}
@@ -293,11 +307,11 @@ function LiveBatchRow({ row, round, skew, check, pool, onDrawing }: {
   )
 }
 
-function LiveWords({ row, round, now, landed }: { row: Row; round: PublicRound; now: number; landed: number }) {
+function LiveWords({ row, round, released, now, landed }: { row: Row; round: PublicRound; released: boolean; now: number; landed: number }) {
   const due = now >= roundTime(row.beaconRound)
-  const held = row.status === 'COMMITTED' && due && !round.liveView
+  const held = row.status === 'COMMITTED' && due && !publishesAtOnce(round, released)
   const label =
-    row.status === 'COMMITTED' ? waitingWords(row, round, now) : `Round ${row.round} · Batch ${row.batch} · ${landed < row.winners.length ? 'drawing' : 'drawn'}`
+    row.status === 'COMMITTED' ? waitingWords(row, round, now, released) : `Round ${row.round} · Batch ${row.batch} · ${landed < row.winners.length ? 'drawing' : 'drawn'}`
   return (
     <div className="audit-live__body">
       <p className="audit-live__label" aria-live="polite">
